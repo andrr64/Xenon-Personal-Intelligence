@@ -61,6 +61,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.andreas.smartmoney.domain.usecase.CategoryRules
+import com.andreas.smartmoney.domain.repository.CategoryRepository
 import com.andreas.smartmoney.core.icons.IconCatalog
 import com.andreas.smartmoney.core.result.UserMessageException
 import com.andreas.smartmoney.core.ui.components.ActionIcon
@@ -96,7 +98,6 @@ import com.andreas.smartmoney.core.ui.components.Tone
 import com.andreas.smartmoney.core.ui.theme.BadgeSize
 import com.andreas.smartmoney.core.ui.theme.Spacing
 import com.andreas.smartmoney.core.ui.theme.shape
-import com.andreas.smartmoney.di.UnlockedScope
 import com.andreas.smartmoney.domain.model.Category
 import com.andreas.smartmoney.domain.model.CategoryKind
 import com.andreas.smartmoney.domain.repository.AppLock
@@ -172,18 +173,30 @@ class SecurityViewModel(private val lock: AppLock) : ViewModel() {
     val pinEnabled: StateFlow<Boolean> = lock.pinEnabled
     val autoLockMinutes: StateFlow<Int> = lock.autoLockMinutes
 
-    fun enablePin(pin: String, confirm: String, onDone: () -> Unit) {
-        if (pin != confirm) return reject("Konfirmasi PIN tidak sama")
-        perform(onDone) { lock.enablePin(pin.toCharArray()); "PIN diaktifkan" }
+    /** PIN diterima sebagai CharArray dan diisi nol setelah dipakai (dokumen 03 §6). */
+    fun enablePin(pin: CharArray, confirm: CharArray, onDone: () -> Unit) {
+        val same = pin.contentEquals(confirm)
+        confirm.fill('\u0000')
+        if (!same) {
+            pin.fill('\u0000')
+            return reject("Konfirmasi PIN tidak sama")
+        }
+        perform(onDone, pin) { lock.enablePin(pin); "PIN diaktifkan" }
     }
 
-    fun changePin(old: String, pin: String, confirm: String, onDone: () -> Unit) {
-        if (pin != confirm) return reject("Konfirmasi PIN tidak sama")
-        perform(onDone) { lock.changePin(old.toCharArray(), pin.toCharArray()); "PIN diubah" }
+    fun changePin(old: CharArray, pin: CharArray, confirm: CharArray, onDone: () -> Unit) {
+        val same = pin.contentEquals(confirm)
+        confirm.fill('\u0000')
+        if (!same) {
+            old.fill('\u0000')
+            pin.fill('\u0000')
+            return reject("Konfirmasi PIN tidak sama")
+        }
+        perform(onDone, old, pin) { lock.changePin(old, pin); "PIN diubah" }
     }
 
-    fun disablePin(pin: String, onDone: () -> Unit) {
-        perform(onDone) { lock.disablePin(pin.toCharArray()); "PIN dimatikan" }
+    fun disablePin(pin: CharArray, onDone: () -> Unit) {
+        perform(onDone, pin) { lock.disablePin(pin); "PIN dimatikan" }
     }
 
     fun setAutoLock(minutes: Int) {
@@ -194,8 +207,8 @@ class SecurityViewModel(private val lock: AppLock) : ViewModel() {
         viewModelScope.launch { _message.emit(SettingsMessage(text)) }
     }
 
-    /** Menjalankan aksi PIN; pesan galat tampil, dialog tetap terbuka bila gagal. */
-    private fun perform(onDone: () -> Unit, block: suspend () -> String) {
+    /** Menjalankan aksi PIN; pesan galat tampil, dialog tetap terbuka bila gagal. PIN diisi nol di akhir. */
+    private fun perform(onDone: () -> Unit, vararg pins: CharArray, block: suspend () -> String) {
         viewModelScope.launch {
             try {
                 val text = block()
@@ -203,6 +216,8 @@ class SecurityViewModel(private val lock: AppLock) : ViewModel() {
                 onDone()
             } catch (e: UserMessageException) {
                 _message.emit(SettingsMessage(e.message.orEmpty()))
+            } finally {
+                pins.forEach { it.fill('\u0000') }
             }
         }
     }
@@ -285,21 +300,23 @@ fun SecurityScreen(vm: SecurityViewModel, onBack: () -> Unit) {
             title = "Aktifkan PIN",
             labels = listOf("PIN baru", "Ulangi PIN"),
             hint = "6–12 digit angka atau minimal 8 karakter kata sandi.",
-            onSubmit = { values -> vm.enablePin(values[0], values[1]) { dialog = null } },
+            onSubmit = { values -> vm.enablePin(values[0].toCharArray(), values[1].toCharArray()) { dialog = null } },
             onDismiss = { dialog = null },
         )
         PinDialogKind.CHANGE -> PinDialog(
             title = "Ubah PIN",
             labels = listOf("PIN lama", "PIN baru", "Ulangi PIN baru"),
             hint = null,
-            onSubmit = { values -> vm.changePin(values[0], values[1], values[2]) { dialog = null } },
+            onSubmit = { values ->
+                vm.changePin(values[0].toCharArray(), values[1].toCharArray(), values[2].toCharArray()) { dialog = null }
+            },
             onDismiss = { dialog = null },
         )
         PinDialogKind.DISABLE -> PinDialog(
             title = "Matikan PIN",
             labels = listOf("PIN saat ini"),
             hint = "Data tetap terenkripsi, tetapi aplikasi tidak lagi memakai PIN.",
-            onSubmit = { values -> vm.disablePin(values[0]) { dialog = null } },
+            onSubmit = { values -> vm.disablePin(values[0].toCharArray()) { dialog = null } },
             onDismiss = { dialog = null },
             destructive = true,
         )
@@ -342,8 +359,8 @@ private fun PinDialog(
 
 data class PendingCategoryDelete(val category: Category, val used: Int, val targets: List<Category>)
 
-class CategoriesViewModel(private val scope: UnlockedScope) : ViewModel() {
-    val categories: StateFlow<List<Category>> = scope.categories.observe(null)
+class CategoriesViewModel(private val repository: CategoryRepository) : ViewModel() {
+    val categories: StateFlow<List<Category>> = repository.observe(null)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     private val _pending = MutableStateFlow<PendingCategoryDelete?>(null)
@@ -355,8 +372,8 @@ class CategoriesViewModel(private val scope: UnlockedScope) : ViewModel() {
     fun save(id: Long?, name: String, kind: CategoryKind, iconKey: String, colorHex: String?, onDone: () -> Unit) {
         viewModelScope.launch {
             try {
-                if (id == null) scope.categories.create(name, kind, iconKey, colorHex)
-                else scope.categories.update(id, name, iconKey, colorHex)
+                if (id == null) repository.create(name, kind, iconKey, colorHex)
+                else repository.update(id, name, iconKey, colorHex)
                 onDone()
             } catch (e: UserMessageException) {
                 _message.emit(SettingsMessage(e.message.orEmpty()))
@@ -365,14 +382,13 @@ class CategoriesViewModel(private val scope: UnlockedScope) : ViewModel() {
     }
 
     fun setArchived(category: Category, archived: Boolean) {
-        viewModelScope.launch { scope.categories.setArchived(category.id, archived) }
+        viewModelScope.launch { repository.setArchived(category.id, archived) }
     }
 
     fun requestDelete(category: Category) {
         viewModelScope.launch {
-            val used = scope.categories.usageCount(category.id)
-            val targets = scope.categories.all()
-                .filter { it.kind == category.kind && it.id != category.id && !it.isArchived }
+            val used = repository.usageCount(category.id)
+            val targets = CategoryRules.transferTargets(category, repository.all())
             _pending.value = PendingCategoryDelete(category, used, targets)
         }
     }
@@ -381,7 +397,7 @@ class CategoriesViewModel(private val scope: UnlockedScope) : ViewModel() {
         val pending = _pending.value ?: return
         viewModelScope.launch {
             try {
-                scope.categories.delete(pending.category.id, moveTo)
+                repository.delete(pending.category.id, moveTo)
                 _pending.value = null
             } catch (e: UserMessageException) {
                 _message.emit(SettingsMessage(e.message.orEmpty()))

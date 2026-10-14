@@ -52,6 +52,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.toColorInt
+import com.andreas.smartmoney.core.ui.labels.label
 import com.andreas.smartmoney.core.icons.IconCatalog
 import com.andreas.smartmoney.core.money.Money
 import com.andreas.smartmoney.core.money.formatRupiah

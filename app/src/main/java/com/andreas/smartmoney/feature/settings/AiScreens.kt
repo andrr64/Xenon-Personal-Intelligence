@@ -42,6 +42,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.andreas.smartmoney.domain.repository.AiRepository
+import com.andreas.smartmoney.core.ui.labels.label
 import com.andreas.smartmoney.core.result.UserMessageException
 import com.andreas.smartmoney.core.ui.components.ActionIcon
 import com.andreas.smartmoney.core.ui.components.AddFab
@@ -67,7 +69,6 @@ import com.andreas.smartmoney.core.ui.components.SectionLabel
 import com.andreas.smartmoney.core.ui.components.StatusPill
 import com.andreas.smartmoney.core.ui.components.Tone
 import com.andreas.smartmoney.core.ui.theme.Spacing
-import com.andreas.smartmoney.di.UnlockedScope
 import com.andreas.smartmoney.domain.model.AiConfig
 import com.andreas.smartmoney.domain.model.AiCredential
 import com.andreas.smartmoney.domain.model.AiProviderId
@@ -83,7 +84,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-class AiViewModel(private val scope: UnlockedScope) : ViewModel() {
+class AiViewModel(private val ai: AiRepository) : ViewModel() {
     data class Ui(
         val provider: AiProviderId = AiProviderId.OPENAI,
         val model: String = "",
@@ -103,15 +104,15 @@ class AiViewModel(private val scope: UnlockedScope) : ViewModel() {
 
     init {
         viewModelScope.launch {
-            scope.ai.observeConfig().collect { config: AiConfig ->
+            ai.observeConfig().collect { config: AiConfig ->
                 _ui.update { it.copy(provider = config.activeProvider, model = config.model.orEmpty()) }
             }
         }
         viewModelScope.launch {
-            scope.ai.observeConfig()
+            ai.observeConfig()
                 .map { it.activeProvider }
                 .distinctUntilChanged()
-                .flatMapLatest { scope.ai.observeCredentials(it) }
+                .flatMapLatest { ai.observeCredentials(it) }
                 .collect { list -> _ui.update { it.copy(credentials = list) } }
         }
     }
@@ -124,14 +125,14 @@ class AiViewModel(private val scope: UnlockedScope) : ViewModel() {
     fun confirmProvider() {
         val target = _ui.value.pendingProvider ?: return
         _ui.update { it.copy(pendingProvider = null, modelOptions = emptyList()) }
-        viewModelScope.launch { scope.ai.setActiveProvider(target) }
+        viewModelScope.launch { ai.setActiveProvider(target) }
     }
 
     fun cancelProvider() = _ui.update { it.copy(pendingProvider = null) }
 
     fun saveModel(model: String) {
         viewModelScope.launch {
-            scope.ai.setModel(_ui.value.provider, model)
+            ai.setModel(_ui.value.provider, model)
             _message.emit(SettingsMessage("Model disimpan"))
         }
     }
@@ -145,7 +146,7 @@ class AiViewModel(private val scope: UnlockedScope) : ViewModel() {
         _ui.update { it.copy(loadingModels = true) }
         viewModelScope.launch {
             try {
-                val models = scope.ai.listModels(_ui.value.provider, first.apiKey, first.baseUrl)
+                val models = ai.listModels(_ui.value.provider, first.apiKey, first.baseUrl)
                 _ui.update { it.copy(modelOptions = models, loadingModels = false) }
             } catch (e: UserMessageException) {
                 _ui.update { it.copy(loadingModels = false) }
@@ -155,22 +156,22 @@ class AiViewModel(private val scope: UnlockedScope) : ViewModel() {
     }
 
     fun delete(id: Long) {
-        viewModelScope.launch { scope.ai.deleteCredential(id) }
+        viewModelScope.launch { ai.deleteCredential(id) }
     }
 
     fun setEnabled(id: Long, enabled: Boolean) {
-        viewModelScope.launch { scope.ai.setEnabled(id, enabled) }
+        viewModelScope.launch { ai.setEnabled(id, enabled) }
     }
 
     fun move(id: Long, up: Boolean) {
-        viewModelScope.launch { scope.ai.move(id, up) }
+        viewModelScope.launch { ai.move(id, up) }
     }
 
     fun test(id: Long) {
         _ui.update { it.copy(busyIds = it.busyIds + id) }
         viewModelScope.launch {
             try {
-                val result = scope.ai.testCredential(id)
+                val result = ai.testCredential(id)
                 _message.emit(SettingsMessage(result.message))
             } catch (e: UserMessageException) {
                 _message.emit(SettingsMessage(e.message.orEmpty()))
@@ -186,7 +187,7 @@ class AiViewModel(private val scope: UnlockedScope) : ViewModel() {
             for (id in ids) {
                 _ui.update { it.copy(busyIds = it.busyIds + id) }
                 val text = try {
-                    scope.ai.testCredential(id).message
+                    ai.testCredential(id).message
                 } catch (e: UserMessageException) {
                     e.message.orEmpty()
                 }
@@ -201,7 +202,7 @@ class AiViewModel(private val scope: UnlockedScope) : ViewModel() {
         _ui.update { it.copy(poolBusy = true) }
         viewModelScope.launch {
             try {
-                _message.emit(SettingsMessage(scope.ai.poolCheck().message))
+                _message.emit(SettingsMessage(ai.poolCheck().message))
             } finally {
                 _ui.update { it.copy(poolBusy = false) }
             }
@@ -439,7 +440,7 @@ internal fun maskKey(key: String): String =
     if (key.length <= 8) "••••" else key.take(3) + "…" + key.takeLast(4)
 
 class CredentialFormViewModel(
-    private val scope: UnlockedScope,
+    private val ai: AiRepository,
     private val credentialId: Long?,
     providerName: String,
 ) : ViewModel() {
@@ -467,7 +468,7 @@ class CredentialFormViewModel(
     init {
         if (credentialId != null) {
             viewModelScope.launch {
-                val existing = scope.ai.observeCredentials(_ui.value.provider).first().firstOrNull { it.id == credentialId }
+                val existing = ai.observeCredentials(_ui.value.provider).first().firstOrNull { it.id == credentialId }
                 if (existing != null) {
                     _ui.update {
                         it.copy(
@@ -494,7 +495,7 @@ class CredentialFormViewModel(
         _ui.update { it.copy(testing = true, testMessage = null, testOk = null) }
         viewModelScope.launch {
             val (ok, message) = try {
-                val models = scope.ai.listModels(state.provider, state.apiKey, state.baseUrl.ifBlank { null })
+                val models = ai.listModels(state.provider, state.apiKey, state.baseUrl.ifBlank { null })
                 true to "Terhubung · ${models.size} model tersedia"
             } catch (e: UserMessageException) {
                 false to e.message.orEmpty()
@@ -508,7 +509,7 @@ class CredentialFormViewModel(
         _ui.update { it.copy(testing = true, testMessage = null, testOk = null) }
         viewModelScope.launch {
             val (ok, message) = try {
-                val result = scope.ai.testCredential(id)
+                val result = ai.testCredential(id)
                 result.ok to result.message
             } catch (e: UserMessageException) {
                 false to e.message.orEmpty()
@@ -521,7 +522,7 @@ class CredentialFormViewModel(
         val state = _ui.value
         viewModelScope.launch {
             try {
-                scope.ai.saveCredential(
+                ai.saveCredential(
                     id = credentialId,
                     provider = state.provider,
                     label = state.label,
@@ -539,7 +540,7 @@ class CredentialFormViewModel(
     fun delete() {
         val id = credentialId ?: return
         viewModelScope.launch {
-            scope.ai.deleteCredential(id)
+            ai.deleteCredential(id)
             _ui.update { it.copy(done = true) }
         }
     }

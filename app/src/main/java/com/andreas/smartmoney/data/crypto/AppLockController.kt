@@ -2,6 +2,7 @@ package com.andreas.smartmoney.data.crypto
 
 import android.content.Context
 import com.andreas.smartmoney.core.result.UserMessageException
+import com.andreas.smartmoney.core.time.AppClock
 import com.andreas.smartmoney.data.db.DatabaseFactory
 import com.andreas.smartmoney.data.prefs.AppPreferences
 import com.andreas.smartmoney.di.UnlockedScope
@@ -27,6 +28,9 @@ class AppLockController(
     private val keyVault: KeyVault,
     private val openScope: (ByteArray) -> UnlockedScope,
     private val scopeHolder: MutableStateFlow<UnlockedScope?>,
+    private val clock: AppClock,
+    /** Isi awal onboarding (kategori dan wallet pertama). Berupa use case, bukan urusan kunci. */
+    private val firstRun: suspend (UnlockedScope, WalletDraft) -> Unit,
     appScope: CoroutineScope,
 ) : AppLock {
     override val state = MutableStateFlow<AppLockState>(AppLockState.Booting)
@@ -59,17 +63,14 @@ class AppLockController(
         prefs.saveWrappedKey(blob, pinEnabled = false)
 
         val scope = openScope(dek)
-        withContext(Dispatchers.IO) {
-            scope.categories.seedDefaults()
-            scope.wallets.create(first)
-        }
+        withContext(Dispatchers.IO) { firstRun(scope, first) }
         scopeHolder.value = scope
         prefs.setOnboardingDone(true)
         state.value = AppLockState.Unlocked
     }
 
     override suspend fun unlock(pin: CharArray) = mutex.withLock {
-        val now = System.currentTimeMillis()
+        val now = clock.nowMillis()
         val until = prefs.lockUntil()
         if (now < until) {
             throw UserMessageException("Tunggu ${(until - now + 999) / 1000} detik lagi")
@@ -152,7 +153,7 @@ class AppLockController(
 
     private suspend fun lockedState(): AppLockState.Locked {
         val until = prefs.lockUntil()
-        val retry = until.takeIf { it > System.currentTimeMillis() }
+        val retry = until.takeIf { it > clock.nowMillis() }
         return AppLockState.Locked(retry, prefs.failures())
     }
 

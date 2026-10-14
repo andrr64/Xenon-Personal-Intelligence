@@ -11,6 +11,7 @@ import com.andreas.smartmoney.domain.model.AiProviderId
 import com.andreas.smartmoney.domain.model.AiTestResult
 import com.andreas.smartmoney.domain.model.CredentialStatus
 import com.andreas.smartmoney.domain.repository.AiRepository
+import com.andreas.smartmoney.domain.usecase.AiCredentialRules
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -62,14 +63,9 @@ class AiRepositoryImpl(
         enabled: Boolean,
     ): Long {
         val cleanLabel = label.trim()
-        if (cleanLabel.isEmpty()) throw UserMessageException("Label tidak boleh kosong")
-        if (cleanLabel.length > MAX_LABEL) throw UserMessageException("Label maksimal $MAX_LABEL karakter")
         val key = apiKey.trim()
-        if (key.length < MIN_KEY_LENGTH) throw UserMessageException("API key terlalu pendek")
         val url = UrlRules.normalize(baseUrl)
-        if (provider == AiProviderId.CUSTOM_OPENAI && url == null) {
-            throw UserMessageException("Base URL wajib diisi untuk penyedia kustom")
-        }
+        AiCredentialRules.firstError(provider, cleanLabel, key, url)?.let { throw UserMessageException(it) }
         val now = clock()
         return mutex.withLock {
             if (id == null) {
@@ -173,7 +169,7 @@ class AiRepositoryImpl(
     override suspend fun poolCheck(): AiTestResult {
         val provider = prefs.activeProviderFlow.first()
         val model = dao.config(provider.name)?.model
-            ?: return AiTestResult(false, "Pilih model untuk ${provider.label} dulu", null, null)
+            ?: return AiTestResult(false, "Pilih model untuk penyedia aktif dulu", null, null)
         val adapter = AdapterFactory.forProvider(provider, http, clock)
         return when (val outcome = execute(provider) { cred, base -> adapter.ping(cred.apiKey, base, model) }) {
             is Outcome.Success -> AiTestResult(
@@ -182,7 +178,7 @@ class AiRepositoryImpl(
             is Outcome.NoKey -> AiTestResult(
                 false,
                 outcome.retryAt?.let { "Semua key sedang cooldown, coba lagi pukul ${formatTime(it)}" }
-                    ?: "Tidak ada key yang aktif untuk ${provider.label}",
+                    ?: "Tidak ada key yang aktif untuk penyedia ini",
                 model,
                 null,
             )
@@ -296,7 +292,7 @@ class AiRepositoryImpl(
     }
 
     private fun resolveBaseUrl(provider: AiProviderId, url: String?): String =
-        url ?: provider.defaultBaseUrl ?: throw UserMessageException("Base URL wajib diisi")
+        url ?: ProviderEndpoints.defaultBaseUrl(provider) ?: throw UserMessageException("Base URL wajib diisi")
 
     private fun formatTime(millis: Long): String =
         DateTimeFormatter.ofPattern("HH:mm").format(Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()))
@@ -315,8 +311,6 @@ class AiRepositoryImpl(
         const val RETRY_JITTER_MS = 250L
         const val TRANSIENT_COOLDOWN_MS = 30_000L
         const val QUOTA_COOLDOWN_MS = 6L * 60 * 60 * 1000
-        private const val MAX_LABEL = 40
-        private const val MIN_KEY_LENGTH = 8
 
         /** Tangga cooldown RATE_LIMITED tanpa Retry-After: 30 detik, 2 menit, 10 menit, lalu 1 jam. */
         fun cooldownLadder(failCount: Int): Long = when (failCount) {

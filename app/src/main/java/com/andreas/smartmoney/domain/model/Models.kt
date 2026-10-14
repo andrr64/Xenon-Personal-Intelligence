@@ -1,20 +1,11 @@
 package com.andreas.smartmoney.domain.model
 
 import com.andreas.smartmoney.core.money.Money
+import com.andreas.smartmoney.core.time.TimeRange
 
-enum class WalletType(val label: String) {
-    CASH("Tunai"),
-    BANK("Rekening bank"),
-    EWALLET("E-wallet"),
-    SAVINGS("Tabungan"),
-    OTHER("Lainnya"),
-}
+enum class WalletType { CASH, BANK, EWALLET, SAVINGS, OTHER }
 
-enum class TxType(val label: String) {
-    INCOME("Pemasukan"),
-    EXPENSE("Pengeluaran"),
-    TRANSFER("Transfer"),
-}
+enum class TxType { INCOME, EXPENSE, TRANSFER }
 
 enum class CategoryKind { INCOME, EXPENSE }
 
@@ -108,26 +99,10 @@ data class TxFilter(
     val range: TimeRange = TimeRange.ALL,
 )
 
-data class TimeRange(val fromMillis: Long, val toMillis: Long) {
-    companion object {
-        val ALL = TimeRange(0L, Long.MAX_VALUE)
-    }
-}
+/** Penyedia AI. Alamat resmi tiap penyedia ada di lapisan data (ProviderEndpoints), bukan di domain. */
+enum class AiProviderId { OPENAI, GEMINI, CLAUDE, OPENROUTER, CUSTOM_OPENAI }
 
-enum class AiProviderId(val label: String, val defaultBaseUrl: String?) {
-    OPENAI("OpenAI", "https://api.openai.com/v1"),
-    GEMINI("Google Gemini", "https://generativelanguage.googleapis.com"),
-    CLAUDE("Anthropic Claude", "https://api.anthropic.com"),
-    OPENROUTER("OpenRouter", "https://openrouter.ai/api/v1"),
-    CUSTOM_OPENAI("Kustom (kompatibel OpenAI)", null),
-}
-
-enum class CredentialStatus(val label: String) {
-    ACTIVE("Aktif"),
-    COOLING_DOWN("Cooldown"),
-    EXHAUSTED("Kuota habis"),
-    INVALID("Tidak valid"),
-}
+enum class CredentialStatus { ACTIVE, COOLING_DOWN, EXHAUSTED, INVALID }
 
 data class AiCredential(
     val id: Long,
@@ -177,9 +152,5 @@ data class BackupPreview(
     val encrypted: Boolean,
 )
 
-/** Pilihan tema tampilan. SYSTEM mengikuti pengaturan terang/gelap ponsel. */
-enum class ThemeMode(val label: String, val hint: String) {
-    SYSTEM("Ikuti sistem", "Terang atau gelap mengikuti pengaturan ponsel"),
-    LIGHT("Terang", "Latar kertas terang"),
-    DARK("Gelap", "Latar gelap, nyaman untuk malam hari"),
-}
+/** Pilihan tema tampilan. SYSTEM mengikuti pengaturan terang/gelap ponsel. Teksnya ada di layar pengaturan. */
+enum class ThemeMode { SYSTEM, LIGHT, DARK }

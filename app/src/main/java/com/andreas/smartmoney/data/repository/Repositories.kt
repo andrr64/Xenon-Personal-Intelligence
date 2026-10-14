@@ -3,7 +3,9 @@ package com.andreas.smartmoney.data.repository
 import androidx.room.withTransaction
 import com.andreas.smartmoney.core.money.Money
 import com.andreas.smartmoney.core.result.UserMessageException
+import com.andreas.smartmoney.core.time.AppClock
 import com.andreas.smartmoney.core.time.Periods
+import com.andreas.smartmoney.core.time.TimeRange
 import com.andreas.smartmoney.data.db.AppDatabase
 import com.andreas.smartmoney.data.db.CategoryEntity
 import com.andreas.smartmoney.data.db.CategorySeeds
@@ -16,7 +18,6 @@ import com.andreas.smartmoney.domain.model.Category
 import com.andreas.smartmoney.domain.model.CategoryKind
 import com.andreas.smartmoney.domain.model.QuarterTotals
 import com.andreas.smartmoney.domain.model.StatRow
-import com.andreas.smartmoney.domain.model.TimeRange
 import com.andreas.smartmoney.domain.model.TransactionDraft
 import com.andreas.smartmoney.domain.model.TransactionItem
 import com.andreas.smartmoney.domain.model.TransactionRecord
@@ -29,20 +30,24 @@ import com.andreas.smartmoney.domain.model.WalletWithBalance
 import com.andreas.smartmoney.domain.repository.CategoryRepository
 import com.andreas.smartmoney.domain.repository.TransactionRepository
 import com.andreas.smartmoney.domain.repository.WalletRepository
+import com.andreas.smartmoney.domain.usecase.CategoryRules
+import com.andreas.smartmoney.domain.usecase.NameRules
 import com.andreas.smartmoney.domain.usecase.TransactionRules
+import com.andreas.smartmoney.domain.usecase.WalletRules
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-private const val MAX_NAME_LENGTH = 40
-
+/**
+ * Repository hanya menerjemahkan antara Room dan domain. Aturan bisnis (validasi, saldo, kategori)
+ * ada di domain/usecase; di sini hanya dipanggil dan galatnya dilempar sebagai pesan pengguna.
+ */
 private fun validName(raw: String): String {
     val name = raw.trim()
-    if (name.isEmpty()) throw UserMessageException("Nama tidak boleh kosong")
-    if (name.length > MAX_NAME_LENGTH) throw UserMessageException("Nama maksimal $MAX_NAME_LENGTH karakter")
+    NameRules.error(name)?.let { throw UserMessageException(it) }
     return name
 }
 
-class WalletRepositoryImpl(private val db: AppDatabase) : WalletRepository {
+class WalletRepositoryImpl(private val db: AppDatabase, private val clock: AppClock) : WalletRepository {
     private val dao = db.walletDao()
 
     override fun observeWallets(): Flow<List<WalletWithBalance>> =
@@ -51,10 +56,7 @@ class WalletRepositoryImpl(private val db: AppDatabase) : WalletRepository {
     override fun observeWallet(id: Long): Flow<WalletWithBalance?> =
         observeWallets().map { list -> list.firstOrNull { it.wallet.id == id } }
 
-    override fun observeNetWorth(): Flow<Money> =
-        observeWallets().map { list ->
-            Money.sum(list.filter { !it.wallet.isArchived }.map { it.balance })
-        }
+    override fun observeNetWorth(): Flow<Money> = observeWallets().map { WalletRules.netWorth(it) }
 
     override suspend fun wallets(): List<Wallet> = dao.all().map { it.toWallet() }
 
@@ -65,7 +67,7 @@ class WalletRepositoryImpl(private val db: AppDatabase) : WalletRepository {
                 type = draft.type.name,
                 initialBalance = draft.initialBalance.minor,
                 colorHex = draft.colorHex,
-                createdAt = System.currentTimeMillis(),
+                createdAt = clock.nowMillis(),
             ),
         )
 
@@ -83,13 +85,13 @@ class WalletRepositoryImpl(private val db: AppDatabase) : WalletRepository {
 
     override suspend fun archive(id: Long) {
         val existing = dao.byId(id) ?: throw UserMessageException("Wallet tidak ditemukan")
-        val balance = dao.balanceOf(id)?.balance ?: 0L
-        if (balance != 0L) throw UserMessageException("Saldo wallet harus Rp 0 sebelum diarsipkan")
+        val balance = Money(dao.balanceOf(id)?.balance ?: 0L)
+        WalletRules.archiveError(balance)?.let { throw UserMessageException(it) }
         dao.update(existing.copy(isArchived = true))
     }
 }
 
-class CategoryRepositoryImpl(private val db: AppDatabase) : CategoryRepository {
+class CategoryRepositoryImpl(private val db: AppDatabase, private val clock: AppClock) : CategoryRepository {
     private val dao = db.categoryDao()
 
     override fun observe(kind: CategoryKind?): Flow<List<Category>> =
@@ -112,7 +114,7 @@ class CategoryRepositoryImpl(private val db: AppDatabase) : CategoryRepository {
                 colorHex = colorHex,
                 systemKey = null,
                 sortOrder = CUSTOM_SORT_ORDER,
-                createdAt = System.currentTimeMillis(),
+                createdAt = clock.nowMillis(),
             ),
         )
     }
@@ -133,19 +135,16 @@ class CategoryRepositoryImpl(private val db: AppDatabase) : CategoryRepository {
     override suspend fun usageCount(id: Long): Int = dao.usageCount(id)
 
     override suspend fun delete(id: Long, moveTransactionsTo: Long?) {
-        val category = dao.byId(id) ?: throw UserMessageException("Kategori tidak ditemukan")
-        if (category.systemKey != null) {
-            throw UserMessageException("Kategori bawaan tidak bisa dihapus, arsipkan saja")
-        }
+        val category = dao.byId(id)?.toDomain() ?: throw UserMessageException("Kategori tidak ditemukan")
+        CategoryRules.deleteError(category)?.let { throw UserMessageException(it) }
         db.withTransaction {
             val used = dao.usageCount(id)
             if (used > 0) {
                 val target = moveTransactionsTo
-                    ?: throw UserMessageException("Pilih kategori tujuan untuk $used transaksi")
-                val targetCategory = dao.byId(target) ?: throw UserMessageException("Kategori tujuan tidak ditemukan")
-                if (targetCategory.kind != category.kind) {
-                    throw UserMessageException("Kategori tujuan harus berjenis sama")
-                }
+                    ?: throw UserMessageException(CategoryRules.transferRequiredError(used))
+                val targetCategory = dao.byId(target)?.toDomain()
+                    ?: throw UserMessageException("Kategori tujuan tidak ditemukan")
+                CategoryRules.transferError(category, targetCategory)?.let { throw UserMessageException(it) }
                 dao.moveTransactions(fromId = id, toId = target)
             }
             dao.delete(id)
@@ -162,7 +161,7 @@ class CategoryRepositoryImpl(private val db: AppDatabase) : CategoryRepository {
                     colorHex = null,
                     systemKey = seed.systemKey,
                     sortOrder = seed.order,
-                    createdAt = System.currentTimeMillis(),
+                    createdAt = clock.nowMillis(),
                 ),
             )
         }
@@ -173,7 +172,7 @@ class CategoryRepositoryImpl(private val db: AppDatabase) : CategoryRepository {
     }
 }
 
-class TransactionRepositoryImpl(private val db: AppDatabase) : TransactionRepository {
+class TransactionRepositoryImpl(private val db: AppDatabase, private val clock: AppClock) : TransactionRepository {
     private val dao = db.transactionDao()
 
     override fun observeRecent(limit: Int): Flow<List<TransactionItem>> =
@@ -200,7 +199,7 @@ class TransactionRepositoryImpl(private val db: AppDatabase) : TransactionReposi
     override fun observeYears(): Flow<List<Int>> =
         dao.observeEarliest().map { earliest ->
             val zone = Periods.zone()
-            val current = Periods.currentYear(zone)
+            val current = clock.currentYear(zone)
             val first = earliest?.let { Periods.yearOf(it, zone) } ?: current
             (current downTo minOf(first, current)).toList()
         }
@@ -211,21 +210,11 @@ class TransactionRepositoryImpl(private val db: AppDatabase) : TransactionReposi
     override suspend fun get(id: Long): TransactionRecord? = dao.byId(id)?.toRecord()
 
     override suspend fun save(id: Long?, draft: TransactionDraft): Long {
-        val now = System.currentTimeMillis()
+        val now = clock.nowMillis()
         val clean = draft.copy(note = draft.note.trim())
         return db.withTransaction {
             val wallets = db.walletDao().all().associate { it.id to it.toWallet() }
-            val categories = db.categoryDao().all().associate { entity ->
-                entity.id to com.andreas.smartmoney.domain.model.Category(
-                    id = entity.id,
-                    name = entity.name,
-                    kind = CategoryKind.valueOf(entity.kind),
-                    iconKey = entity.iconKey,
-                    colorHex = entity.colorHex,
-                    systemKey = entity.systemKey,
-                    isArchived = entity.isArchived,
-                )
-            }
+            val categories = db.categoryDao().all().associate { it.id to it.toDomain() }
             TransactionRules.validate(clean, wallets, categories)?.let { throw UserMessageException(it) }
 
             val createdAt = if (id == null) now else (dao.byId(id)?.createdAt ?: now)

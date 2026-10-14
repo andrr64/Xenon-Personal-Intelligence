@@ -3,7 +3,9 @@ package com.andreas.smartmoney.domain.usecase
 import com.andreas.smartmoney.core.money.Money
 import com.andreas.smartmoney.core.time.Periods
 import com.andreas.smartmoney.domain.model.StatRow
+import com.andreas.smartmoney.domain.model.TransactionItem
 import com.andreas.smartmoney.domain.model.TxType
+import java.time.LocalDate
 import java.time.ZoneId
 
 data class Summary(
@@ -19,6 +21,15 @@ data class Summary(
 }
 
 data class MonthlyTotals(val income: List<Money>, val expense: List<Money>)
+
+/** Pemasukan dan pengeluaran saja. Transfer tidak ikut (dokumen 02 §5). */
+data class FlowTotals(val income: Money, val expense: Money)
+
+/**
+ * Deret periode untuk beranda: 12 bulan atau 4 kuartal.
+ * [defaultIndex] adalah periode yang disorot bila pengguna belum memilih.
+ */
+data class PeriodSeries(val income: List<Money>, val expense: List<Money>, val defaultIndex: Int)
 
 data class CategorySlice(
     val name: String,
@@ -54,6 +65,39 @@ object Stats {
         return Summary(income, expense, count, average, largest, largestCategory)
     }
 
+    /** Jumlah hari berjalan dalam [year] sampai [today]. Tahun lampau memakai seluruh hari. */
+    fun elapsedDays(year: Int, today: LocalDate): Int =
+        if (year == today.year) today.dayOfYear else LocalDate.of(year, 1, 1).lengthOfYear()
+
+    /** Total pemasukan dan pengeluaran dari baris statistik. */
+    fun totals(rows: List<StatRow>): FlowTotals {
+        var income = Money.ZERO
+        var expense = Money.ZERO
+        for (row in rows) {
+            when (row.type) {
+                TxType.INCOME -> income += row.amount
+                TxType.EXPENSE -> expense += row.amount
+                TxType.TRANSFER -> Unit
+            }
+        }
+        return FlowTotals(income, expense)
+    }
+
+    /** Total pemasukan dan pengeluaran satu wallet, dari daftar transaksi yang menyentuh wallet itu. */
+    fun walletTotals(items: List<TransactionItem>, walletId: Long): FlowTotals {
+        var income = Money.ZERO
+        var expense = Money.ZERO
+        for (item in items) {
+            if (item.walletId != walletId) continue
+            when (item.type) {
+                TxType.INCOME -> income += item.amount
+                TxType.EXPENSE -> expense += item.amount
+                TxType.TRANSFER -> Unit
+            }
+        }
+        return FlowTotals(income, expense)
+    }
+
     /** 12 bulan dalam satu tahun, indeks 0 = Januari. */
     fun monthly(rows: List<StatRow>, year: Int, zone: ZoneId): MonthlyTotals {
         val income = MutableList(12) { Money.ZERO }
@@ -65,6 +109,23 @@ object Stats {
             if (row.type == TxType.INCOME) income[month] += row.amount else expense[month] += row.amount
         }
         return MonthlyTotals(income, expense)
+    }
+
+    /**
+     * Deret periode untuk beranda. Kuartal dihitung dari jumlah tiga bulan berurutan,
+     * sehingga konsisten dengan tampilan bulan. Tanpa pilihan pengguna, periode bawaan
+     * adalah periode berjalan (tahun ini) atau periode terakhir (tahun lampau).
+     */
+    fun periods(rows: List<StatRow>, year: Int, quarterly: Boolean, zone: ZoneId, today: LocalDate): PeriodSeries {
+        val monthly = monthly(rows, year, zone)
+        val income = if (quarterly) monthly.income.chunked(3).map { Money.sum(it) } else monthly.income
+        val expense = if (quarterly) monthly.expense.chunked(3).map { Money.sum(it) } else monthly.expense
+        val defaultIndex = when {
+            year != today.year -> income.lastIndex
+            quarterly -> (today.monthValue - 1) / 3
+            else -> today.monthValue - 1
+        }
+        return PeriodSeries(income, expense, defaultIndex)
     }
 
     /** Pengeluaran per kategori, terbesar dulu. Sisanya digabung menjadi "Lainnya". */

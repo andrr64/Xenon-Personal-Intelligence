@@ -45,6 +45,12 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.andreas.smartmoney.domain.usecase.TransactionRules
+import com.andreas.smartmoney.domain.repository.WalletRepository
+import com.andreas.smartmoney.domain.repository.TransactionRepository
+import com.andreas.smartmoney.domain.repository.CategoryRepository
+import com.andreas.smartmoney.core.ui.labels.label
+import com.andreas.smartmoney.core.time.AppClock
 import com.andreas.smartmoney.core.money.Money
 import com.andreas.smartmoney.core.money.MoneyInput
 import com.andreas.smartmoney.core.money.formatRupiah
@@ -84,7 +90,6 @@ import com.andreas.smartmoney.core.ui.components.toComposeColor
 import com.andreas.smartmoney.core.ui.components.transactionGroups
 import com.andreas.smartmoney.core.ui.theme.LocalMoneyColors
 import com.andreas.smartmoney.core.ui.theme.Spacing
-import com.andreas.smartmoney.di.UnlockedScope
 import com.andreas.smartmoney.domain.model.Category
 import com.andreas.smartmoney.domain.model.CategoryKind
 import com.andreas.smartmoney.domain.model.TransactionDraft
@@ -115,7 +120,10 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-class TransactionsViewModel(private val scope: UnlockedScope) : ViewModel() {
+class TransactionsViewModel(
+    private val transactions: TransactionRepository,
+    private val clock: AppClock,
+) : ViewModel() {
     data class Ui(
         val years: List<Int> = emptyList(),
         val year: Int = Periods.currentYear(),
@@ -127,26 +135,25 @@ class TransactionsViewModel(private val scope: UnlockedScope) : ViewModel() {
     )
 
     private val zone = Periods.zone()
-    private val year = MutableStateFlow(Periods.currentYear(zone))
+    private val year = MutableStateFlow(clock.currentYear(zone))
     private val filterType = MutableStateFlow<TxType?>(null)
     private val range = year.map { Periods.yearRange(it, zone) }
 
     private val _events = MutableSharedFlow<UiEvent>(extraBufferCapacity = 4)
     val events: SharedFlow<UiEvent> = _events.asSharedFlow()
 
-    private val statRows = range.flatMapLatest { scope.transactions.observeStatRows(it) }
+    private val statRows = range.flatMapLatest { transactions.observeStatRows(it) }
     private val listItems = combine(range, filterType) { r, t -> TxFilter(type = t, range = r) }
-        .flatMapLatest { scope.transactions.observeList(it) }
+        .flatMapLatest { transactions.observeList(it) }
 
     val ui: StateFlow<Ui> = combine(
-        scope.transactions.observeYears(),
+        transactions.observeYears(),
         year,
         filterType,
         statRows,
         listItems,
     ) { years, selectedYear, type, rows, items ->
-        val today = LocalDate.now(zone)
-        val days = if (selectedYear == today.year) today.dayOfYear else LocalDate.of(selectedYear, 1, 1).lengthOfYear()
+        val days = Stats.elapsedDays(selectedYear, clock.today(zone))
         Ui(
             years = years,
             year = selectedYear,
@@ -165,7 +172,7 @@ class TransactionsViewModel(private val scope: UnlockedScope) : ViewModel() {
     fun delete(id: Long) {
         viewModelScope.launch {
             try {
-                val record = scope.transactions.delete(id)
+                val record = transactions.delete(id)
                 _events.emit(UiEvent("Transaksi dihapus", undo = record))
             } catch (e: UserMessageException) {
                 _events.emit(UiEvent(e.message.orEmpty()))
@@ -174,7 +181,7 @@ class TransactionsViewModel(private val scope: UnlockedScope) : ViewModel() {
     }
 
     fun undo(record: TransactionRecord) {
-        viewModelScope.launch { scope.transactions.restore(record) }
+        viewModelScope.launch { transactions.restore(record) }
     }
 }
 
@@ -299,7 +306,10 @@ private fun SummaryPanel(summary: Summary) {
 
 /** Form transaksi dengan kategori yang sesuai jenisnya (dokumen 02 §2.3). */
 class TransactionFormViewModel(
-    private val scope: UnlockedScope,
+    private val transactions: TransactionRepository,
+    private val wallets: WalletRepository,
+    private val categories: CategoryRepository,
+    private val clock: AppClock,
     private val txId: Long?,
     private val initialWalletId: Long?,
     private val initialType: TxType,
@@ -311,7 +321,7 @@ class TransactionFormViewModel(
         val toWalletId: Long? = null,
         val categoryId: Long? = null,
         val note: String = "",
-        val occurredAt: Long = System.currentTimeMillis(),
+        val occurredAt: Long = 0L,
         val wallets: List<Wallet> = emptyList(),
         val categories: List<Category> = emptyList(),
         val error: String? = null,
@@ -320,17 +330,19 @@ class TransactionFormViewModel(
     )
 
     private val zone = Periods.zone()
-    private val _ui = MutableStateFlow(Ui(type = initialType, walletId = initialWalletId, isEdit = txId != null))
+    private val _ui = MutableStateFlow(
+        Ui(type = initialType, walletId = initialWalletId, isEdit = txId != null, occurredAt = clock.nowMillis()),
+    )
     val ui: StateFlow<Ui> = _ui
 
     init {
         viewModelScope.launch {
-            val wallets = scope.wallets.wallets().filter { !it.isArchived }
-            _ui.update { it.copy(wallets = wallets, walletId = it.walletId ?: wallets.firstOrNull()?.id) }
+            val available = wallets.wallets().filter { !it.isArchived }
+            _ui.update { it.copy(wallets = available, walletId = it.walletId ?: available.firstOrNull()?.id) }
         }
         if (txId != null) {
             viewModelScope.launch {
-                scope.transactions.get(txId)?.let { record ->
+                transactions.get(txId)?.let { record ->
                     _ui.update {
                         it.copy(
                             type = record.type,
@@ -350,8 +362,8 @@ class TransactionFormViewModel(
                 .distinctUntilChanged()
                 .flatMapLatest { type ->
                     when (type) {
-                        TxType.INCOME -> scope.categories.observe(CategoryKind.INCOME)
-                        TxType.EXPENSE -> scope.categories.observe(CategoryKind.EXPENSE)
+                        TxType.INCOME -> categories.observe(CategoryKind.INCOME)
+                        TxType.EXPENSE -> categories.observe(CategoryKind.EXPENSE)
                         TxType.TRANSFER -> flowOf(emptyList<Category>())
                     }
                 }
@@ -373,7 +385,7 @@ class TransactionFormViewModel(
     fun onWallet(id: Long) = _ui.update { it.copy(walletId = id, error = null) }
     fun onToWallet(id: Long) = _ui.update { it.copy(toWalletId = id, error = null) }
     fun onCategory(id: Long) = _ui.update { it.copy(categoryId = id, error = null) }
-    fun onNote(text: String) = _ui.update { it.copy(note = text.take(200)) }
+    fun onNote(text: String) = _ui.update { it.copy(note = text.take(TransactionRules.MAX_NOTE_LENGTH)) }
 
     /** Pemilih tanggal memberi tengah malam UTC; tanggalnya diambil lalu jam aslinya dipertahankan. */
     fun onDatePicked(utcMillis: Long) {
@@ -390,7 +402,7 @@ class TransactionFormViewModel(
             _ui.update { it.copy(error = "Pilih wallet dulu") }
             return
         }
-        val amount = Money(state.amountDigits.toLongOrNull() ?: 0L)
+        val amount = MoneyInput.parse(state.amountDigits) ?: Money.ZERO
         val draft = TransactionDraft(
             type = state.type,
             amount = amount,
@@ -402,7 +414,7 @@ class TransactionFormViewModel(
         )
         viewModelScope.launch {
             try {
-                scope.transactions.save(txId, draft)
+                transactions.save(txId, draft)
                 _ui.update { it.copy(done = true) }
             } catch (e: UserMessageException) {
                 _ui.update { it.copy(error = e.message) }
@@ -414,7 +426,7 @@ class TransactionFormViewModel(
         val id = txId ?: return
         viewModelScope.launch {
             try {
-                scope.transactions.delete(id)
+                transactions.delete(id)
                 _ui.update { it.copy(done = true) }
             } catch (e: UserMessageException) {
                 _ui.update { it.copy(error = e.message) }

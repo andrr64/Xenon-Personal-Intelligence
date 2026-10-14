@@ -1,11 +1,9 @@
 package com.andreas.smartmoney.di
 
 import android.content.Context
-import android.os.SystemClock
-import androidx.lifecycle.DefaultLifecycleObserver
-import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import com.andreas.smartmoney.data.ai.AiRepositoryImpl
+import com.andreas.smartmoney.data.backup.BackupFileIo
 import com.andreas.smartmoney.data.backup.BackupRepositoryImpl
 import com.andreas.smartmoney.data.crypto.AppLockController
 import com.andreas.smartmoney.data.crypto.KeyVault
@@ -15,8 +13,12 @@ import com.andreas.smartmoney.data.prefs.appDataStore
 import com.andreas.smartmoney.data.repository.CategoryRepositoryImpl
 import com.andreas.smartmoney.data.repository.TransactionRepositoryImpl
 import com.andreas.smartmoney.data.repository.WalletRepositoryImpl
+import com.andreas.smartmoney.core.time.AppClock
+import com.andreas.smartmoney.core.time.SystemAppClock
 import com.andreas.smartmoney.domain.model.ThemeMode
 import com.andreas.smartmoney.domain.repository.AppLock
+import com.andreas.smartmoney.domain.repository.BackupFileStore
+import com.andreas.smartmoney.domain.usecase.InitializeApp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -31,7 +33,9 @@ import java.util.concurrent.TimeUnit
 /** Objek tingkat aplikasi. Selalu hidup selama proses (dokumen 01 §4). */
 class AppContainer(context: Context, private val appScope: CoroutineScope) {
     private val appContext = context.applicationContext
-    val prefs = AppPreferences(appContext.appDataStore)
+    val clock: AppClock = SystemAppClock
+    private val prefs = AppPreferences(appContext.appDataStore)
+    val backupFiles: BackupFileStore = BackupFileIo(appContext)
     private val keyVault = KeyVault()
     private val http: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(10, TimeUnit.SECONDS)
@@ -42,12 +46,14 @@ class AppContainer(context: Context, private val appScope: CoroutineScope) {
     private val scopeHolder = MutableStateFlow<UnlockedScope?>(null)
     val scope: StateFlow<UnlockedScope?> = scopeHolder.asStateFlow()
 
-    val lockController = AppLockController(
+    private val lockController = AppLockController(
         context = appContext,
         prefs = prefs,
         keyVault = keyVault,
         openScope = ::openScope,
         scopeHolder = scopeHolder,
+        clock = clock,
+        firstRun = { scope, first -> InitializeApp(scope.categories, scope.wallets).invoke(first) },
         appScope = appScope,
     )
 
@@ -74,31 +80,11 @@ class AppContainer(context: Context, private val appScope: CoroutineScope) {
         return UnlockedScope(
             dek = dek,
             database = database,
-            wallets = WalletRepositoryImpl(database),
-            categories = CategoryRepositoryImpl(database),
-            transactions = TransactionRepositoryImpl(database),
-            ai = AiRepositoryImpl(database, prefs, http),
-            backup = BackupRepositoryImpl(database, prefs),
+            wallets = WalletRepositoryImpl(database, clock),
+            categories = CategoryRepositoryImpl(database, clock),
+            transactions = TransactionRepositoryImpl(database, clock),
+            ai = AiRepositoryImpl(database, prefs, http, clock = clock::nowMillis),
+            backup = BackupRepositoryImpl(database, prefs, clock = clock::nowMillis),
         )
-    }
-}
-
-/**
- * Kunci otomatis saat aplikasi ke latar belakang lebih lama dari batas (dokumen 03 §9).
- * Hanya berlaku bila PIN aktif.
- */
-private class AutoLockObserver(private val controller: AppLockController) : DefaultLifecycleObserver {
-    private var stoppedAt: Long? = null
-
-    override fun onStop(owner: LifecycleOwner) {
-        stoppedAt = SystemClock.elapsedRealtime()
-    }
-
-    override fun onStart(owner: LifecycleOwner) {
-        val since = stoppedAt ?: return
-        stoppedAt = null
-        val minutes = controller.autoLockMinutes.value
-        val away = SystemClock.elapsedRealtime() - since
-        if (minutes == 0 || away >= minutes * 60_000L) controller.lockNow()
     }
 }

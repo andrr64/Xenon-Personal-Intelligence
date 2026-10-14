@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.andreas.smartmoney.core.ui.labels.label
 import com.andreas.smartmoney.core.money.Money
 import com.andreas.smartmoney.core.money.MoneyInput
 import com.andreas.smartmoney.core.result.UserMessageException

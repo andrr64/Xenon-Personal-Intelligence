@@ -25,6 +25,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.andreas.smartmoney.domain.repository.WalletRepository
+import com.andreas.smartmoney.domain.repository.TransactionRepository
+import com.andreas.smartmoney.core.time.AppClock
 import com.andreas.smartmoney.core.money.Money
 import com.andreas.smartmoney.core.time.DateFormat
 import com.andreas.smartmoney.core.time.Periods
@@ -45,7 +48,6 @@ import com.andreas.smartmoney.core.ui.components.YearPicker
 import com.andreas.smartmoney.core.ui.components.groupByDay
 import com.andreas.smartmoney.core.ui.components.transactionGroups
 import com.andreas.smartmoney.core.ui.theme.Spacing
-import com.andreas.smartmoney.di.UnlockedScope
 import com.andreas.smartmoney.domain.model.TransactionItem
 import com.andreas.smartmoney.domain.usecase.Stats
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -84,42 +86,43 @@ data class DashboardUi(
         get() = if (mode == PeriodMode.QUARTER) "${DateFormat.monthShort(selected * 3)} – ${DateFormat.monthShort(selected * 3 + 2)}" else null
 }
 
-class DashboardViewModel(scope: UnlockedScope) : ViewModel() {
+class DashboardViewModel(
+    private val wallets: WalletRepository,
+    private val transactions: TransactionRepository,
+    private val clock: AppClock,
+) : ViewModel() {
     private val zone = Periods.zone()
-    private val year = MutableStateFlow(Periods.currentYear(zone))
+    private val year = MutableStateFlow(clock.currentYear(zone))
     private val mode = MutableStateFlow(PeriodMode.MONTH)
 
-    /** Periode pilihan pengguna; null = periode berjalan (tahun ini) atau periode terakhir (tahun lampau). */
+    /** Periode pilihan pengguna; null = periode bawaan (lihat Stats.periods). */
     private val picked = MutableStateFlow<Int?>(null)
 
-    private val statRows = year.flatMapLatest { scope.transactions.observeStatRows(Periods.yearRange(it, zone)) }
+    private val statRows = year.flatMapLatest { transactions.observeStatRows(Periods.yearRange(it, zone)) }
     private val selection = combine(year, mode, picked) { y, m, p -> Triple(y, m, p) }
 
     val ui: StateFlow<DashboardUi> = combine(
-        scope.wallets.observeNetWorth(),
-        scope.transactions.observeYears(),
+        wallets.observeNetWorth(),
+        transactions.observeYears(),
         statRows,
-        scope.transactions.observeRecent(RECENT_LIMIT),
+        transactions.observeRecent(RECENT_LIMIT),
         selection,
     ) { netWorth, years, rows, recent, (selectedYear, selectedMode, pick) ->
-        val monthly = Stats.monthly(rows, selectedYear, zone)
-        // Kuartal = jumlah tiga bulan berurutan, sehingga konsisten dengan tampilan bulan.
-        val income = if (selectedMode == PeriodMode.MONTH) monthly.income else monthly.income.chunked(3).map { Money.sum(it) }
-        val expense = if (selectedMode == PeriodMode.MONTH) monthly.expense else monthly.expense.chunked(3).map { Money.sum(it) }
-        val today = LocalDate.now(zone)
-        val default = when {
-            selectedYear != today.year -> income.lastIndex
-            selectedMode == PeriodMode.MONTH -> today.monthValue - 1
-            else -> (today.monthValue - 1) / 3
-        }
+        val series = Stats.periods(
+            rows = rows,
+            year = selectedYear,
+            quarterly = selectedMode == PeriodMode.QUARTER,
+            zone = zone,
+            today = clock.today(zone),
+        )
         DashboardUi(
             netWorth = netWorth,
             year = selectedYear,
             years = years,
             mode = selectedMode,
-            income = income,
-            expense = expense,
-            selected = (pick ?: default).coerceIn(0, income.lastIndex),
+            income = series.income,
+            expense = series.expense,
+            selected = (pick ?: series.defaultIndex).coerceIn(0, series.income.lastIndex),
             recent = recent,
             loaded = true,
         )

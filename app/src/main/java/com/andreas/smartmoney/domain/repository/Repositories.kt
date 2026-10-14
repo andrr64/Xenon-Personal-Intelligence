@@ -1,6 +1,7 @@
 package com.andreas.smartmoney.domain.repository
 
 import com.andreas.smartmoney.core.money.Money
+import com.andreas.smartmoney.core.time.TimeRange
 import com.andreas.smartmoney.domain.model.AiConfig
 import com.andreas.smartmoney.domain.model.AiCredential
 import com.andreas.smartmoney.domain.model.AiProviderId
@@ -11,7 +12,6 @@ import com.andreas.smartmoney.domain.model.CategoryKind
 import com.andreas.smartmoney.domain.model.OpenedBackup
 import com.andreas.smartmoney.domain.model.QuarterTotals
 import com.andreas.smartmoney.domain.model.StatRow
-import com.andreas.smartmoney.domain.model.TimeRange
 import com.andreas.smartmoney.domain.model.TransactionDraft
 import com.andreas.smartmoney.domain.model.TransactionItem
 import com.andreas.smartmoney.domain.model.TransactionRecord
@@ -77,6 +77,12 @@ interface AiRepository {
 
     /** Uji pool: satu permintaan minimal lewat failover untuk penyedia aktif. */
     suspend fun poolCheck(): AiTestResult
+}
+
+/** Baca dan tulis berkas cadangan. [location] adalah alamat berkas dari pemilih berkas sistem. */
+interface BackupFileStore {
+    fun read(location: String): ByteArray?
+    fun write(location: String, bytes: ByteArray)
 }
 
 interface BackupRepository {

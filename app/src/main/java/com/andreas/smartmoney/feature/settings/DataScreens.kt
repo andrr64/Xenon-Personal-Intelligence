@@ -2,7 +2,6 @@
 
 package com.andreas.smartmoney.feature.settings
 
-import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -32,14 +31,16 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import java.io.IOException
+import com.andreas.smartmoney.domain.repository.BackupRepository
+import com.andreas.smartmoney.domain.repository.BackupFileStore
+import com.andreas.smartmoney.core.time.AppClock
 import com.andreas.smartmoney.core.money.formatRupiah
 import com.andreas.smartmoney.core.result.UserMessageException
 import com.andreas.smartmoney.core.time.DateFormat
@@ -60,7 +61,6 @@ import com.andreas.smartmoney.core.ui.components.SoftDialog
 import com.andreas.smartmoney.core.ui.components.StatusPill
 import com.andreas.smartmoney.core.ui.components.Tone
 import com.andreas.smartmoney.core.ui.theme.Spacing
-import com.andreas.smartmoney.di.UnlockedScope
 import com.andreas.smartmoney.domain.model.BackupPreview
 import com.andreas.smartmoney.domain.model.BackupSecretKind
 import com.andreas.smartmoney.domain.model.OpenedBackup
@@ -75,7 +75,12 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-class DataViewModel(private val scope: UnlockedScope, private val lock: AppLock) : ViewModel() {
+class DataViewModel(
+    private val backup: BackupRepository,
+    private val lock: AppLock,
+    private val files: BackupFileStore,
+    private val clock: AppClock,
+) : ViewModel() {
     data class Ui(
         val lastBackupAt: Long? = null,
         val preview: BackupPreview? = null,
@@ -90,7 +95,7 @@ class DataViewModel(private val scope: UnlockedScope, private val lock: AppLock)
     private val _message = MutableSharedFlow<SettingsMessage>(extraBufferCapacity = 8)
     val message: SharedFlow<SettingsMessage> = _message.asSharedFlow()
 
-    /** Bytes berkas yang sudah siap disimpan, diambil sekali oleh layar. */
+    /** Bytes berkas yang sudah siap disimpan atau dibuka. Hanya hidup di VM. */
     private var pendingBackup: ByteArray? = null
     private var pendingFile: ByteArray? = null
     private var pendingOpened: OpenedBackup? = null
@@ -99,21 +104,25 @@ class DataViewModel(private val scope: UnlockedScope, private val lock: AppLock)
         refreshLastBackup()
     }
 
+    /** Nama berkas yang disarankan, mis. smartmoney-2026-10-14.smbk. */
+    fun suggestedFileName(encrypted: Boolean): String =
+        "smartmoney-${clock.today()}." + if (encrypted) "smbk" else "json"
+
     private fun refreshLastBackup() {
         viewModelScope.launch {
-            _ui.update { it.copy(lastBackupAt = scope.backup.lastBackupAt()) }
+            _ui.update { it.copy(lastBackupAt = backup.lastBackupAt()) }
         }
     }
 
     fun newRecoveryCode(): String {
-        val code = scope.backup.newRecoveryCode()
+        val code = backup.newRecoveryCode()
         _ui.update { it.copy(recoveryCode = code) }
         return code
     }
 
-    fun normalizeCode(input: String): String? = scope.backup.normalizeRecoveryCode(input)
+    fun normalizeCode(input: String): String? = backup.normalizeRecoveryCode(input)
 
-    /** Membuat berkas di memori. Layar memanggil penyimpanan setelah onReady. */
+    /** Membuat berkas di memori. Layar memanggil penyimpanan setelah onReady. Rahasia dinolkan dalam semua kasus. */
     fun createBackup(
         encrypt: Boolean,
         kind: BackupSecretKind?,
@@ -124,30 +133,52 @@ class DataViewModel(private val scope: UnlockedScope, private val lock: AppLock)
         _ui.update { it.copy(busy = true) }
         viewModelScope.launch {
             try {
-                pendingBackup = scope.backup.createBackup(encrypt, secret, kind, includeCredentials)
-                secret?.fill('\u0000')
+                pendingBackup = backup.createBackup(encrypt, secret, kind, includeCredentials)
                 _ui.update { it.copy(busy = false, recoveryCode = null) }
                 refreshLastBackup()
                 onReady()
             } catch (e: UserMessageException) {
                 _ui.update { it.copy(busy = false) }
                 _message.emit(SettingsMessage(e.message.orEmpty()))
+            } finally {
+                secret?.fill('\u0000')
             }
         }
     }
 
-    fun takePendingBackup(): ByteArray? = pendingBackup.also { pendingBackup = null }
+    /** Menulis cadangan yang sudah siap ke lokasi yang dipilih pengguna. */
+    fun saveBackupTo(location: String) {
+        val bytes = pendingBackup ?: return
+        pendingBackup = null
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) { files.write(location, bytes) }
+                _message.emit(SettingsMessage("Cadangan tersimpan"))
+            } catch (e: IOException) {
+                _message.emit(SettingsMessage("Cadangan gagal disimpan"))
+            }
+        }
+    }
 
-    fun savedBackup() {
-        viewModelScope.launch { _message.emit(SettingsMessage("Cadangan tersimpan")) }
+    /** Pengguna membatalkan pemilihan lokasi: cadangan di memori dibuang. */
+    fun discardPendingBackup() {
+        pendingBackup = null
     }
 
     fun onFileChosen(bytes: ByteArray) {
         pendingFile = bytes
         pendingOpened = null
-        val encrypted = scope.backup.isEncrypted(bytes)
+        val encrypted = backup.isEncrypted(bytes)
         _ui.update { it.copy(needsSecret = encrypted, preview = null) }
         if (!encrypted) openFile(null)
+    }
+
+    /** Membaca berkas yang dipilih pengguna, lalu memprosesnya seperti berkas yang baru dipilih. */
+    fun loadFileFrom(location: String) {
+        viewModelScope.launch {
+            val bytes = withContext(Dispatchers.IO) { files.read(location) }
+            if (bytes != null) onFileChosen(bytes)
+        }
     }
 
     fun openFile(secret: CharArray?) {
@@ -155,7 +186,7 @@ class DataViewModel(private val scope: UnlockedScope, private val lock: AppLock)
         _ui.update { it.copy(busy = true) }
         viewModelScope.launch {
             try {
-                val opened = scope.backup.openBackup(bytes, secret)
+                val opened = backup.openBackup(bytes, secret)
                 pendingOpened = opened
                 _ui.update { it.copy(busy = false, needsSecret = false, preview = opened.preview) }
             } catch (e: UserMessageException) {
@@ -172,7 +203,7 @@ class DataViewModel(private val scope: UnlockedScope, private val lock: AppLock)
         _ui.update { it.copy(busy = true) }
         viewModelScope.launch {
             try {
-                scope.backup.restore(opened, includeCredentials)
+                backup.restore(opened, includeCredentials)
                 pendingFile = null
                 pendingOpened = null
                 _ui.update { it.copy(busy = false, preview = null) }
@@ -199,8 +230,6 @@ class DataViewModel(private val scope: UnlockedScope, private val lock: AppLock)
 fun DataScreen(vm: DataViewModel, onBack: () -> Unit) {
     val ui by vm.ui.collectAsState()
     val snackbar = remember { SnackbarHostState() }
-    val context = LocalContext.current
-    val uiScope = rememberCoroutineScope()
     var stage by remember { mutableStateOf(BackupStage.NONE) }
     var encryptChoice by remember { mutableStateOf(true) }
     var kindChoice by remember { mutableStateOf(BackupSecretKind.RECOVERY_CODE) }
@@ -212,21 +241,10 @@ fun DataScreen(vm: DataViewModel, onBack: () -> Unit) {
     LaunchedEffect(Unit) { vm.message.collect { snackbar.showSnackbar(it.text) } }
 
     val saveLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri: Uri? ->
-        val bytes = vm.takePendingBackup()
-        if (uri != null && bytes != null) {
-            uiScope.launch {
-                withContext(Dispatchers.IO) { writeBytes(context, uri, bytes) }
-                vm.savedBackup()
-            }
-        }
+        if (uri != null) vm.saveBackupTo(uri.toString()) else vm.discardPendingBackup()
     }
     val openLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
-        if (uri != null) {
-            uiScope.launch {
-                val bytes = withContext(Dispatchers.IO) { readBytes(context, uri) }
-                if (bytes != null) vm.onFileChosen(bytes)
-            }
-        }
+        if (uri != null) vm.loadFileFrom(uri.toString())
     }
 
     DetailScaffold(title = "Data", onBack = onBack, snackbar = snackbar) { padding ->
@@ -351,7 +369,7 @@ fun DataScreen(vm: DataViewModel, onBack: () -> Unit) {
                 val secret = (ui.recoveryCode.orEmpty()).toCharArray()
                 stage = BackupStage.NONE
                 vm.createBackup(true, BackupSecretKind.RECOVERY_CODE, secret, includeKeys) {
-                    saveLauncher.launch(backupFileName(encrypted = true))
+                    saveLauncher.launch(vm.suggestedFileName(encrypted = true))
                 }
             },
             onDismiss = { stage = BackupStage.NONE },
@@ -362,7 +380,7 @@ fun DataScreen(vm: DataViewModel, onBack: () -> Unit) {
             onConfirm = { password ->
                 stage = BackupStage.NONE
                 vm.createBackup(true, BackupSecretKind.PASSWORD, password, includeKeys) {
-                    saveLauncher.launch(backupFileName(encrypted = true))
+                    saveLauncher.launch(vm.suggestedFileName(encrypted = true))
                 }
             },
             onDismiss = { stage = BackupStage.NONE },
@@ -376,7 +394,7 @@ fun DataScreen(vm: DataViewModel, onBack: () -> Unit) {
             onConfirm = {
                 stage = BackupStage.NONE
                 vm.createBackup(false, null, null, false) {
-                    saveLauncher.launch(backupFileName(encrypted = false))
+                    saveLauncher.launch(vm.suggestedFileName(encrypted = false))
                 }
             },
         ) {
@@ -444,11 +462,6 @@ fun DataScreen(vm: DataViewModel, onBack: () -> Unit) {
 }
 
 private enum class BackupStage { NONE, ASK_ENCRYPT, CHOOSE_SECRET, RECOVERY, PASSWORD, PLAIN_WARNING }
-
-private fun backupFileName(encrypted: Boolean): String {
-    val stamp = java.time.LocalDate.now().toString()
-    return "smartmoney-$stamp." + if (encrypted) "smbk" else "json"
-}
 
 @Composable
 private fun RecoveryDialog(
@@ -539,11 +552,4 @@ private fun SecretDialog(onConfirm: (CharArray) -> Unit, onDismiss: () -> Unit) 
         DialogText("Cadangan ini terenkripsi. Masukkan kata sandi atau Kode Pemulihan yang dipakai saat membuatnya.", centered = true)
         SecretField(value = secret, onValueChange = { secret = it }, label = "Kata sandi atau Kode Pemulihan")
     }
-}
-
-private fun readBytes(context: Context, uri: Uri): ByteArray? =
-    runCatching { context.contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull()
-
-private fun writeBytes(context: Context, uri: Uri, bytes: ByteArray) {
-    context.contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
 }

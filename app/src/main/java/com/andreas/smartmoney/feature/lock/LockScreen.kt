@@ -27,6 +27,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.andreas.smartmoney.core.result.UserMessageException
 import com.andreas.smartmoney.core.ui.components.AppButton
 import com.andreas.smartmoney.core.ui.components.IconBadge
@@ -41,27 +45,30 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-data class LockUi(val input: String = "", val busy: Boolean = false, val error: String? = null)
+data class LockUi(val busy: Boolean = false, val error: String? = null, val attempt: Int = 0)
 
 class LockViewModel(private val lock: AppLock) : ViewModel() {
     private val _ui = MutableStateFlow(LockUi())
     val ui: StateFlow<LockUi> = _ui.asStateFlow()
 
-    fun onInputChange(text: String) {
-        _ui.update { it.copy(input = text, error = null) }
+    /** Pengguna mengetik ulang: pesan galat lama dihapus. Teks PIN tidak disimpan di sini. */
+    fun onTyped() {
+        _ui.update { if (it.error == null) it else it.copy(error = null) }
     }
 
-    fun submit() {
-        val text = _ui.value.input
-        if (text.isEmpty() || _ui.value.busy) return
+    /** PIN diterima sebagai CharArray dan diisi nol setelah dipakai (dokumen 03 §6). */
+    fun submit(pin: CharArray) {
+        if (pin.isEmpty() || _ui.value.busy) {
+            pin.fill('\u0000')
+            return
+        }
         _ui.update { it.copy(busy = true) }
         viewModelScope.launch {
-            val pin = text.toCharArray()
             try {
                 lock.unlock(pin)
                 _ui.update { LockUi() }
             } catch (e: UserMessageException) {
-                _ui.update { it.copy(busy = false, input = "", error = e.message) }
+                _ui.update { it.copy(busy = false, error = e.message, attempt = it.attempt + 1) }
             } finally {
                 pin.fill('\u0000')
             }
@@ -72,6 +79,10 @@ class LockViewModel(private val lock: AppLock) : ViewModel() {
 @Composable
 fun LockScreen(viewModel: LockViewModel) {
     val ui by viewModel.ui.collectAsState()
+    // Teks PIN hanya dipegang layar untuk ditampilkan. VM menerima salinan CharArray saat dikirim.
+    var pinText by remember { mutableStateOf("") }
+    LaunchedEffect(ui.attempt) { pinText = "" }
+    fun submit() = viewModel.submit(pinText.toCharArray())
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -92,18 +103,21 @@ fun LockScreen(viewModel: LockViewModel) {
             modifier = Modifier.padding(top = Spacing.xs, bottom = Spacing.xxl + Spacing.xs),
         )
         SecretField(
-            value = ui.input,
-            onValueChange = viewModel::onInputChange,
+            value = pinText,
+            onValueChange = {
+                pinText = it
+                viewModel.onTyped()
+            },
             label = "PIN",
             error = ui.error,
             imeDone = true,
-            keyboardActions = KeyboardActions(onDone = { viewModel.submit() }),
+            keyboardActions = KeyboardActions(onDone = { submit() }),
         )
         Spacer(Modifier.height(Spacing.lg))
         AppButton(
             text = "Buka",
-            onClick = viewModel::submit,
-            enabled = ui.input.isNotEmpty(),
+            onClick = { submit() },
+            enabled = pinText.isNotEmpty(),
             loading = ui.busy,
             icon = Icons.Rounded.LockOpen,
             modifier = Modifier.fillMaxWidth(),

@@ -44,6 +44,17 @@ interface AiAdapter {
 }
 
 /** Validasi base URL (dokumen 05 §5): hanya https, tanpa userinfo, query, atau fragment. */
+/** Alamat dasar resmi tiap penyedia. Detail jaringan, jadi milik lapisan data. */
+object ProviderEndpoints {
+    fun defaultBaseUrl(provider: AiProviderId): String? = when (provider) {
+        AiProviderId.OPENAI -> "https://api.openai.com/v1"
+        AiProviderId.GEMINI -> "https://generativelanguage.googleapis.com"
+        AiProviderId.CLAUDE -> "https://api.anthropic.com"
+        AiProviderId.OPENROUTER -> "https://openrouter.ai/api/v1"
+        AiProviderId.CUSTOM_OPENAI -> null
+    }
+}
+
 object UrlRules {
     private const val MAX_LENGTH = 200
 

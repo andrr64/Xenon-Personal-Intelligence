@@ -214,7 +214,7 @@ private fun MainScaffold(scope: UnlockedScope, container: AppContainer) {
             popExitTransition = { fadeOut(tween(80)) },
         ) {
             composable<DashboardRoute> {
-                val vm = viewModelFor(scope) { DashboardViewModel(scope) }
+                val vm = viewModelFor(scope) { DashboardViewModel(scope.wallets, scope.transactions, container.clock) }
                 DashboardScreen(
                     vm = vm,
                     onAddTransaction = { nav.navigate(TransactionFormRoute()) },
@@ -222,7 +222,7 @@ private fun MainScaffold(scope: UnlockedScope, container: AppContainer) {
                 )
             }
             composable<WalletsRoute> {
-                val vm = viewModelFor(scope) { WalletsViewModel(scope) }
+                val vm = viewModelFor(scope) { WalletsViewModel(scope.wallets, scope.transactions) }
                 WalletsScreen(
                     vm = vm,
                     onOpenWallet = { nav.navigate(WalletDetailRoute(it)) },
@@ -233,7 +233,7 @@ private fun MainScaffold(scope: UnlockedScope, container: AppContainer) {
             composable<WalletDetailRoute> { backStack ->
                 val route = backStack.toRoute<WalletDetailRoute>()
                 val vm = viewModelFor(scope, key = "wallet-${route.walletId}") {
-                    WalletDetailViewModel(scope, route.walletId)
+                    WalletDetailViewModel(scope.wallets, scope.transactions, route.walletId)
                 }
                 WalletDetailScreen(
                     vm = vm,
@@ -246,12 +246,12 @@ private fun MainScaffold(scope: UnlockedScope, container: AppContainer) {
             composable<WalletFormRoute> { backStack ->
                 val route = backStack.toRoute<WalletFormRoute>()
                 val vm = viewModelFor(scope, key = "wallet-form-${route.walletId}") {
-                    WalletFormViewModel(scope, route.walletId.takeIf { it > 0 })
+                    WalletFormViewModel(scope.wallets, route.walletId.takeIf { it > 0 })
                 }
                 WalletFormScreen(vm = vm, onBack = { nav.popBackStack() })
             }
             composable<TransactionsRoute> {
-                val vm = viewModelFor(scope) { TransactionsViewModel(scope) }
+                val vm = viewModelFor(scope) { TransactionsViewModel(scope.transactions, container.clock) }
                 TransactionsScreen(
                     vm = vm,
                     onAddTransaction = { nav.navigate(TransactionFormRoute()) },
@@ -262,7 +262,10 @@ private fun MainScaffold(scope: UnlockedScope, container: AppContainer) {
                 val route = backStack.toRoute<TransactionFormRoute>()
                 val vm = viewModelFor(scope, key = "tx-${route.txId}-${route.walletId}") {
                     TransactionFormViewModel(
-                        scope = scope,
+                        transactions = scope.transactions,
+                        wallets = scope.wallets,
+                        categories = scope.categories,
+                        clock = container.clock,
                         txId = route.txId.takeIf { it > 0 },
                         initialWalletId = route.walletId.takeIf { it > 0 },
                         initialType = TxType.valueOf(route.type),
@@ -298,11 +301,11 @@ private fun MainScaffold(scope: UnlockedScope, container: AppContainer) {
                 SecurityScreen(vm = vm, onBack = { nav.popBackStack() })
             }
             composable<CategoriesRoute> {
-                val vm = viewModelFor(scope) { CategoriesViewModel(scope) }
+                val vm = viewModelFor(scope) { CategoriesViewModel(scope.categories) }
                 CategoriesScreen(vm = vm, onBack = { nav.popBackStack() })
             }
             composable<AiRoute> {
-                val vm = viewModelFor(scope) { AiViewModel(scope) }
+                val vm = viewModelFor(scope) { AiViewModel(scope.ai) }
                 AiScreen(
                     vm = vm,
                     onBack = { nav.popBackStack() },
@@ -315,12 +318,14 @@ private fun MainScaffold(scope: UnlockedScope, container: AppContainer) {
             composable<CredentialFormRoute> { backStack ->
                 val route = backStack.toRoute<CredentialFormRoute>()
                 val vm = viewModelFor(scope, key = "cred-${route.credentialId}-${route.provider}") {
-                    CredentialFormViewModel(scope, route.credentialId.takeIf { it > 0 }, route.provider)
+                    CredentialFormViewModel(scope.ai, route.credentialId.takeIf { it > 0 }, route.provider)
                 }
                 CredentialFormScreen(vm = vm, onBack = { nav.popBackStack() })
             }
             composable<DataRoute> {
-                val vm = viewModelFor(scope) { DataViewModel(scope, container.lock) }
+                val vm = viewModelFor(scope) {
+                    DataViewModel(scope.backup, container.lock, container.backupFiles, container.clock)
+                }
                 DataScreen(vm = vm, onBack = { nav.popBackStack() })
             }
             composable<AboutRoute> {

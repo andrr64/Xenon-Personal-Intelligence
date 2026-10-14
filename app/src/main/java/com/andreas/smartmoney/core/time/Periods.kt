@@ -1,6 +1,5 @@
 package com.andreas.smartmoney.core.time
 
-import com.andreas.smartmoney.domain.model.TimeRange
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId

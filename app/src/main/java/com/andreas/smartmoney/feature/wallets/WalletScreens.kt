@@ -38,6 +38,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.andreas.smartmoney.domain.repository.WalletRepository
+import com.andreas.smartmoney.domain.repository.TransactionRepository
+import com.andreas.smartmoney.core.money.MoneyInput
+import com.andreas.smartmoney.core.ui.labels.label
 import com.andreas.smartmoney.core.money.Money
 import com.andreas.smartmoney.core.result.UserMessageException
 import com.andreas.smartmoney.core.ui.components.ActionIcon
@@ -75,8 +79,7 @@ import com.andreas.smartmoney.core.ui.components.transactionGroups
 import com.andreas.smartmoney.core.ui.theme.BadgeSize
 import com.andreas.smartmoney.core.ui.theme.LocalMoneyColors
 import com.andreas.smartmoney.core.ui.theme.Spacing
-import com.andreas.smartmoney.di.UnlockedScope
-import com.andreas.smartmoney.domain.model.TimeRange
+import com.andreas.smartmoney.core.time.TimeRange
 import com.andreas.smartmoney.domain.model.TransactionItem
 import com.andreas.smartmoney.domain.model.TransactionRecord
 import com.andreas.smartmoney.domain.model.TxFilter
@@ -100,7 +103,10 @@ import kotlinx.coroutines.launch
 /** Pesan singkat untuk snackbar, termasuk aksi undo bila ada. */
 data class UiEvent(val message: String, val undo: TransactionRecord? = null)
 
-class WalletsViewModel(scope: UnlockedScope) : ViewModel() {
+class WalletsViewModel(
+    private val wallets: WalletRepository,
+    private val transactions: TransactionRepository,
+) : ViewModel() {
     data class Ui(
         val wallets: List<WalletWithBalance> = emptyList(),
         val netWorth: Money = Money.ZERO,
@@ -110,16 +116,16 @@ class WalletsViewModel(scope: UnlockedScope) : ViewModel() {
     )
 
     val ui: StateFlow<Ui> = combine(
-        scope.wallets.observeWallets(),
-        scope.wallets.observeNetWorth(),
-        scope.transactions.observeStatRows(TimeRange.ALL),
-    ) { wallets, netWorth, rows ->
-        val summary = Stats.summary(rows, days = 1)
+        wallets.observeWallets(),
+        wallets.observeNetWorth(),
+        transactions.observeStatRows(TimeRange.ALL),
+    ) { list, netWorth, rows ->
+        val totals = Stats.totals(rows)
         Ui(
-            wallets = wallets,
+            wallets = list,
             netWorth = netWorth,
-            totalIncome = summary.income,
-            totalExpense = summary.expense,
+            totalIncome = totals.income,
+            totalExpense = totals.expense,
             loaded = true,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Ui())
@@ -212,7 +218,11 @@ private fun WalletRow(item: WalletWithBalance, onClick: () -> Unit) {
     )
 }
 
-class WalletDetailViewModel(private val scope: UnlockedScope, private val walletId: Long) : ViewModel() {
+class WalletDetailViewModel(
+    private val wallets: WalletRepository,
+    private val transactions: TransactionRepository,
+    private val walletId: Long,
+) : ViewModel() {
     data class Ui(
         val wallet: WalletWithBalance? = null,
         val income: Money = Money.ZERO,
@@ -225,14 +235,14 @@ class WalletDetailViewModel(private val scope: UnlockedScope, private val wallet
     val events: SharedFlow<UiEvent> = _events.asSharedFlow()
 
     val ui: StateFlow<Ui> = combine(
-        scope.wallets.observeWallet(walletId),
-        scope.transactions.observeList(TxFilter(walletId = walletId)),
+        wallets.observeWallet(walletId),
+        transactions.observeList(TxFilter(walletId = walletId)),
     ) { wallet, items ->
-        val mine = items.filter { it.walletId == walletId }
+        val totals = Stats.walletTotals(items, walletId)
         Ui(
             wallet = wallet,
-            income = Money.sum(mine.filter { it.type == TxType.INCOME }.map { it.amount }),
-            expense = Money.sum(mine.filter { it.type == TxType.EXPENSE }.map { it.amount }),
+            income = totals.income,
+            expense = totals.expense,
             transactions = items,
             loaded = true,
         )
@@ -241,7 +251,7 @@ class WalletDetailViewModel(private val scope: UnlockedScope, private val wallet
     fun archive() {
         viewModelScope.launch {
             try {
-                scope.wallets.archive(walletId)
+                wallets.archive(walletId)
                 _events.emit(UiEvent("Wallet diarsipkan"))
             } catch (e: UserMessageException) {
                 _events.emit(UiEvent(e.message.orEmpty()))
@@ -253,7 +263,7 @@ class WalletDetailViewModel(private val scope: UnlockedScope, private val wallet
     fun delete(id: Long) {
         viewModelScope.launch {
             try {
-                val record = scope.transactions.delete(id)
+                val record = transactions.delete(id)
                 _events.emit(UiEvent("Transaksi dihapus", undo = record))
             } catch (e: UserMessageException) {
                 _events.emit(UiEvent(e.message.orEmpty()))
@@ -263,7 +273,7 @@ class WalletDetailViewModel(private val scope: UnlockedScope, private val wallet
 
     fun undo(record: TransactionRecord) {
         viewModelScope.launch {
-            scope.transactions.restore(record)
+            transactions.restore(record)
         }
     }
 }
@@ -381,7 +391,10 @@ fun WalletDetailScreen(
     }
 }
 
-class WalletFormViewModel(private val scope: UnlockedScope, private val walletId: Long?) : ViewModel() {
+class WalletFormViewModel(
+    private val wallets: WalletRepository,
+    private val walletId: Long?,
+) : ViewModel() {
     data class Ui(
         val name: String = "",
         val type: WalletType = WalletType.CASH,
@@ -398,7 +411,7 @@ class WalletFormViewModel(private val scope: UnlockedScope, private val walletId
     init {
         if (walletId != null) {
             viewModelScope.launch {
-                val existing = scope.wallets.observeWallet(walletId).first()?.wallet
+                val existing = wallets.observeWallet(walletId).first()?.wallet
                 if (existing != null) {
                     _ui.update { it.copy(name = existing.name, type = existing.type, colorHex = existing.colorHex) }
                 }
@@ -413,11 +426,11 @@ class WalletFormViewModel(private val scope: UnlockedScope, private val walletId
 
     fun save() {
         val state = _ui.value
-        val balance = Money(state.balanceDigits.toLongOrNull() ?: 0L)
+        val balance = MoneyInput.parse(state.balanceDigits) ?: Money.ZERO
         viewModelScope.launch {
             try {
                 val draft = WalletDraft(state.name, state.type, balance, state.colorHex)
-                if (walletId == null) scope.wallets.create(draft) else scope.wallets.update(walletId, draft)
+                if (walletId == null) wallets.create(draft) else wallets.update(walletId, draft)
                 _ui.update { it.copy(saved = true) }
             } catch (e: UserMessageException) {
                 _ui.update { it.copy(error = e.message) }

@@ -52,6 +52,20 @@ fun AppearanceScreen(
     }
 }
 
+private val ThemeMode.label: String
+    get() = when (this) {
+        ThemeMode.SYSTEM -> "Ikuti sistem"
+        ThemeMode.LIGHT -> "Terang"
+        ThemeMode.DARK -> "Gelap"
+    }
+
+private val ThemeMode.hint: String
+    get() = when (this) {
+        ThemeMode.SYSTEM -> "Terang atau gelap mengikuti pengaturan ponsel"
+        ThemeMode.LIGHT -> "Latar kertas terang"
+        ThemeMode.DARK -> "Latar gelap, nyaman untuk malam hari"
+    }
+
 private fun ThemeMode.visual(): Pair<ImageVector, Tone> = when (this) {
     ThemeMode.SYSTEM -> Icons.Rounded.BrightnessAuto to Tone.Lavender
     ThemeMode.LIGHT -> Icons.Rounded.LightMode to Tone.Peach
