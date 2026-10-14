@@ -1,6 +1,5 @@
 package com.andreas.smartmoney.feature.dashboard
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -9,10 +8,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -29,18 +28,23 @@ import androidx.lifecycle.viewModelScope
 import com.andreas.smartmoney.core.money.Money
 import com.andreas.smartmoney.core.time.DateFormat
 import com.andreas.smartmoney.core.time.Periods
+import com.andreas.smartmoney.core.ui.components.ActionIcon
+import com.andreas.smartmoney.core.ui.components.AppCard
 import com.andreas.smartmoney.core.ui.components.BalanceHero
 import com.andreas.smartmoney.core.ui.components.BarChart
 import com.andreas.smartmoney.core.ui.components.CatatButton
+import com.andreas.smartmoney.core.ui.components.EmptyAction
+import com.andreas.smartmoney.core.ui.components.EmptyHint
 import com.andreas.smartmoney.core.ui.components.FlowTiles
-import com.andreas.smartmoney.core.ui.components.Panel
 import com.andreas.smartmoney.core.ui.components.QuarterColumns
 import com.andreas.smartmoney.core.ui.components.ScreenHeader
 import com.andreas.smartmoney.core.ui.components.SectionLabel
 import com.andreas.smartmoney.core.ui.components.SegmentedChoice
+import com.andreas.smartmoney.core.ui.components.Tone
 import com.andreas.smartmoney.core.ui.components.YearPicker
 import com.andreas.smartmoney.core.ui.components.groupByDay
 import com.andreas.smartmoney.core.ui.components.transactionGroups
+import com.andreas.smartmoney.core.ui.theme.Spacing
 import com.andreas.smartmoney.di.UnlockedScope
 import com.andreas.smartmoney.domain.model.TransactionItem
 import com.andreas.smartmoney.domain.usecase.Stats
@@ -158,16 +162,16 @@ fun DashboardScreen(
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
             // Ruang di bawah agar tombol Catat tidak menutupi baris terakhir.
-            contentPadding = PaddingValues(bottom = 96.dp),
+            contentPadding = PaddingValues(bottom = Spacing.fabClearance),
         ) {
             item {
-                ScreenHeader("Smart Money") {
+                ScreenHeader("Smart Money", subtitle = "Ringkasan keuangan") {
                     YearPicker(ui.years, ui.year, vm::selectYear)
                 }
             }
-            item { BalanceHero("Total kekayaan", ui.netWorth, Modifier.padding(horizontal = 16.dp)) }
+            item { BalanceHero("Total kekayaan", ui.netWorth, Modifier.padding(horizontal = Spacing.gutter)) }
             item {
-                Panel(Modifier.padding(top = 16.dp)) {
+                AppCard(Modifier.padding(horizontal = Spacing.gutter).padding(top = Spacing.lg)) {
                     SegmentedChoice(PeriodMode.entries, ui.mode, { it.label }, vm::selectMode)
                     PeriodStepper(ui, onPrevious = { vm.step(-1) }, onNext = { vm.step(1) })
                     if (ui.income.isNotEmpty()) {
@@ -193,16 +197,17 @@ fun DashboardScreen(
                     }
                 }
             }
-            item { SectionLabel("Transaksi terbaru", Modifier.padding(horizontal = 20.dp)) }
+            item { SectionLabel("Transaksi terbaru", Modifier.padding(horizontal = Spacing.textGutter)) }
             if (ui.recent.isEmpty() && ui.loaded) {
                 item {
-                    Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
-                        Text(
-                            "Belum ada transaksi. Tekan Catat untuk menambah yang pertama.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+                    EmptyHint(
+                        title = "Belum ada transaksi",
+                        message = "Catatan pemasukan, pengeluaran, dan transfer akan muncul di sini.",
+                        icon = Icons.AutoMirrored.Rounded.ReceiptLong,
+                        tone = Tone.Lavender,
+                        action = EmptyAction("Catat transaksi", onAddTransaction, Icons.Rounded.Add),
+                        modifier = Modifier.padding(horizontal = Spacing.gutter),
+                    )
                 }
             }
             transactionGroups(groups, onOpen = onOpenTransaction)
@@ -214,17 +219,13 @@ fun DashboardScreen(
 @Composable
 private fun PeriodStepper(ui: DashboardUi, onPrevious: () -> Unit, onNext: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onPrevious, enabled = ui.selected > 0) {
-            Icon(Icons.Rounded.ChevronLeft, contentDescription = "Periode sebelumnya")
-        }
+        ActionIcon(Icons.Rounded.ChevronLeft, "Periode sebelumnya", onPrevious, enabled = ui.selected > 0, tonal = true)
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(ui.periodLabel, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
             ui.periodHint?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        IconButton(onClick = onNext, enabled = ui.selected < ui.income.lastIndex) {
-            Icon(Icons.Rounded.ChevronRight, contentDescription = "Periode berikutnya")
-        }
+        ActionIcon(Icons.Rounded.ChevronRight, "Periode berikutnya", onNext, enabled = ui.selected < ui.income.lastIndex, tonal = true)
     }
 }

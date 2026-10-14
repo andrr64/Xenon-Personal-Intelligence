@@ -2,74 +2,91 @@
 
 package com.andreas.smartmoney.feature.transactions
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material3.Button
+import androidx.compose.material.icons.rounded.DonutLarge
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.andreas.smartmoney.core.money.Money
+import com.andreas.smartmoney.core.money.MoneyInput
 import com.andreas.smartmoney.core.money.formatRupiah
 import com.andreas.smartmoney.core.result.UserMessageException
 import com.andreas.smartmoney.core.time.DateFormat
 import com.andreas.smartmoney.core.time.Periods
+import com.andreas.smartmoney.core.ui.components.ActionIcon
+import com.andreas.smartmoney.core.ui.components.AmountEntry
 import com.andreas.smartmoney.core.ui.components.AmountText
+import com.andreas.smartmoney.core.ui.components.AppButton
+import com.andreas.smartmoney.core.ui.components.AppCard
+import com.andreas.smartmoney.core.ui.components.AppTextField
+import com.andreas.smartmoney.core.ui.components.BottomActionBar
+import com.andreas.smartmoney.core.ui.components.ButtonVariant
+import com.andreas.smartmoney.core.ui.components.CatatButton
+import com.andreas.smartmoney.core.ui.components.CategoryPicker
 import com.andreas.smartmoney.core.ui.components.ConfirmDialog
-import com.andreas.smartmoney.core.ui.components.Dropdown
+import com.andreas.smartmoney.core.ui.components.DetailScaffold
 import com.andreas.smartmoney.core.ui.components.DonutChart
-import com.andreas.smartmoney.core.ui.components.EmptyState
-import com.andreas.smartmoney.core.ui.components.MoneyField
-import com.andreas.smartmoney.core.ui.components.ChoiceChips
+import com.andreas.smartmoney.core.ui.components.EmptyAction
+import com.andreas.smartmoney.core.ui.components.EmptyHint
+import com.andreas.smartmoney.core.ui.components.ErrorBanner
+import com.andreas.smartmoney.core.ui.components.FlowTiles
+import com.andreas.smartmoney.core.ui.components.FormSection
+import com.andreas.smartmoney.core.ui.components.KeyValueRow
+import com.andreas.smartmoney.core.ui.components.PillChip
+import com.andreas.smartmoney.core.ui.components.ScreenHeader
+import com.andreas.smartmoney.core.ui.components.SectionCard
+import com.andreas.smartmoney.core.ui.components.SectionLabel
+import com.andreas.smartmoney.core.ui.components.SegmentedChoice
+import com.andreas.smartmoney.core.ui.components.SelectField
+import com.andreas.smartmoney.core.ui.components.Tone
+import com.andreas.smartmoney.core.ui.components.WalletPicker
+import com.andreas.smartmoney.core.ui.components.YearPicker
+import com.andreas.smartmoney.core.ui.components.groupByDay
 import com.andreas.smartmoney.core.ui.components.toComposeColor
-import com.andreas.smartmoney.core.money.MoneyInput
+import com.andreas.smartmoney.core.ui.components.transactionGroups
+import com.andreas.smartmoney.core.ui.theme.LocalMoneyColors
+import com.andreas.smartmoney.core.ui.theme.Spacing
 import com.andreas.smartmoney.di.UnlockedScope
 import com.andreas.smartmoney.domain.model.Category
 import com.andreas.smartmoney.domain.model.CategoryKind
-import com.andreas.smartmoney.domain.model.TimeRange
 import com.andreas.smartmoney.domain.model.TransactionDraft
 import com.andreas.smartmoney.domain.model.TransactionItem
 import com.andreas.smartmoney.domain.model.TransactionRecord
@@ -97,28 +114,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import androidx.compose.material.icons.rounded.Delete as DeleteIcon
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.material.icons.rounded.CalendarMonth
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import com.andreas.smartmoney.core.ui.components.AmountEntry
-import com.andreas.smartmoney.core.ui.components.CatatButton
-import com.andreas.smartmoney.core.ui.components.CategoryPicker
-import com.andreas.smartmoney.core.ui.components.KeyValueRow
-import com.andreas.smartmoney.core.ui.components.FlowTiles
-import com.andreas.smartmoney.core.ui.components.Panel
-import com.andreas.smartmoney.core.ui.components.SectionLabel
-import com.andreas.smartmoney.core.ui.components.ScreenHeader
-import com.andreas.smartmoney.core.ui.components.SegmentedChoice
-import com.andreas.smartmoney.core.ui.components.WalletPicker
-import com.andreas.smartmoney.core.ui.components.YearPicker
-import com.andreas.smartmoney.core.ui.components.groupByDay
-import com.andreas.smartmoney.core.ui.components.transactionGroups
-import com.andreas.smartmoney.core.ui.theme.LocalMoneyColors
 
 class TransactionsViewModel(private val scope: UnlockedScope) : ViewModel() {
     data class Ui(
@@ -215,22 +210,25 @@ fun TransactionsScreen(
         val summary = ui.summary
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(bottom = 96.dp),
+            contentPadding = PaddingValues(bottom = Spacing.fabClearance),
         ) {
             item {
-                ScreenHeader("Transaksi") {
+                ScreenHeader("Transaksi", subtitle = "Riwayat dan statistik") {
                     YearPicker(ui.years, ui.year, vm::selectYear)
                 }
             }
             if (summary != null && ui.loaded) {
                 item { SummaryPanel(summary) }
                 item {
-                    Panel(Modifier.padding(top = 12.dp), title = "Pengeluaran per kategori") {
+                    SectionCard(
+                        title = "Pengeluaran per kategori",
+                        modifier = Modifier.padding(horizontal = Spacing.gutter).padding(top = Spacing.md),
+                    ) {
                         if (ui.slices.isEmpty()) {
-                            Text(
-                                "Belum ada pengeluaran di tahun ini.",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            EmptyHint(
+                                title = "Belum ada pengeluaran",
+                                message = "Grafik muncul setelah ada pengeluaran di tahun ${ui.year}.",
+                                icon = Icons.Rounded.DonutLarge,
                             )
                         } else {
                             DonutChart(
@@ -244,30 +242,34 @@ fun TransactionsScreen(
                     }
                 }
             }
-            item { SectionLabel("Semua transaksi", Modifier.padding(horizontal = 20.dp)) }
+            item { SectionLabel("Semua transaksi", Modifier.padding(horizontal = Spacing.textGutter)) }
             item {
                 LazyRow(
-                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(horizontal = Spacing.gutter),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
                 ) {
                     item {
-                        FilterChip(selected = ui.filterType == null, onClick = { vm.selectType(null) }, label = { Text("Semua") })
+                        PillChip("Semua", selected = ui.filterType == null, onClick = { vm.selectType(null) })
                     }
                     items(TxType.entries) { type ->
-                        FilterChip(
-                            selected = ui.filterType == type,
-                            onClick = { vm.selectType(type) },
-                            label = { Text(type.label) },
-                        )
+                        PillChip(type.label, selected = ui.filterType == type, onClick = { vm.selectType(type) })
                     }
                 }
             }
             if (ui.loaded && ui.items.isEmpty()) {
                 item {
-                    EmptyState(
-                        title = "Belum ada transaksi",
-                        message = "Tekan Catat untuk menambah yang pertama.",
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
+                    val filter = ui.filterType
+                    EmptyHint(
+                        title = if (filter == null) "Belum ada transaksi" else "Tidak ada ${filter.label.lowercase()}",
+                        message = if (filter == null) {
+                            "Transaksi di tahun ${ui.year} akan muncul di sini."
+                        } else {
+                            "Tidak ada transaksi jenis ini di tahun ${ui.year}. Coba filter lain."
+                        },
+                        icon = Icons.AutoMirrored.Rounded.ReceiptLong,
+                        tone = Tone.Lavender,
+                        action = if (filter == null) EmptyAction("Catat transaksi", onAddTransaction, Icons.Rounded.Add) else null,
+                        modifier = Modifier.padding(horizontal = Spacing.gutter).padding(top = Spacing.lg),
                     )
                 }
             }
@@ -278,10 +280,10 @@ fun TransactionsScreen(
 
 @Composable
 private fun SummaryPanel(summary: Summary) {
-    Panel(Modifier.padding(top = 4.dp)) {
+    AppCard(Modifier.padding(horizontal = Spacing.gutter).padding(top = Spacing.xs)) {
         FlowTiles("Pemasukan", summary.income, "Pengeluaran", summary.expense)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("Arus kas bersih", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+            Text("Arus kas bersih", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
             AmountText(summary.net, style = MaterialTheme.typography.titleMedium)
         }
         Column {
@@ -422,40 +424,44 @@ class TransactionFormViewModel(
 }
 
 @Composable
-fun TransactionFormScreen(vm: TransactionFormViewModel, onBack: () -> Unit) {
+fun TransactionFormScreen(
+    vm: TransactionFormViewModel,
+    onBack: () -> Unit,
+    onAddWallet: () -> Unit,
+    onManageCategories: () -> Unit,
+) {
     val ui by vm.ui.collectAsState()
     var showDatePicker by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     val amountFocus = remember { FocusRequester() }
     val money = LocalMoneyColors.current
-    val accent = when (ui.type) {
-        TxType.INCOME -> money.income
-        TxType.EXPENSE -> money.expense
-        TxType.TRANSFER -> MaterialTheme.colorScheme.primary
+    val primary = MaterialTheme.colorScheme.primary
+    val accentOf: (TxType) -> Color = { type ->
+        when (type) {
+            TxType.INCOME -> money.income
+            TxType.EXPENSE -> money.expense
+            TxType.TRANSFER -> primary
+        }
     }
     LaunchedEffect(ui.done) { if (ui.done) onBack() }
     // Transaksi baru: langsung siap mengetik nominal.
     LaunchedEffect(Unit) { if (!ui.isEdit) runCatching { amountFocus.requestFocus() } }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            TopAppBar(
-                title = { Text(if (ui.isEdit) "Ubah transaksi" else "Catat transaksi") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Kembali") } },
-                actions = {
-                    if (ui.isEdit) {
-                        IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Rounded.Delete, contentDescription = "Hapus") }
-                    }
-                },
-            )
+    val isTransfer = ui.type == TxType.TRANSFER
+    val destinations = ui.wallets.filter { it.id != ui.walletId }
+
+    DetailScaffold(
+        title = if (ui.isEdit) "Ubah transaksi" else "Catat transaksi",
+        onBack = onBack,
+        actions = {
+            if (ui.isEdit) {
+                ActionIcon(Icons.Rounded.Delete, "Hapus transaksi", { confirmDelete = true }, tint = MaterialTheme.colorScheme.error)
+            }
         },
         bottomBar = {
-            Column(Modifier.fillMaxWidth().imePadding().padding(horizontal = 20.dp, vertical = 12.dp)) {
-                ui.error?.let {
-                    Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(bottom = 8.dp))
-                }
-                Button(onClick = vm::save, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Simpan") }
+            BottomActionBar {
+                ui.error?.let { ErrorBanner(it) }
+                AppButton("Simpan", vm::save, modifier = Modifier.fillMaxWidth())
             }
         },
     ) { padding ->
@@ -464,59 +470,75 @@ fun TransactionFormScreen(vm: TransactionFormViewModel, onBack: () -> Unit) {
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(22.dp),
+                .padding(horizontal = Spacing.gutter, vertical = Spacing.sm),
+            verticalArrangement = Arrangement.spacedBy(Spacing.lg),
         ) {
             SegmentedChoice(
                 items = listOf(TxType.EXPENSE, TxType.INCOME, TxType.TRANSFER),
                 selected = ui.type,
                 label = { it.label },
                 onSelect = vm::onType,
+                accent = { accentOf(it) },
             )
-            AmountEntry(
-                digits = ui.amountDigits,
-                onDigitsChange = vm::onAmount,
-                accent = accent,
-                focusRequester = amountFocus,
-            )
-            FormGroup(if (ui.type == TxType.TRANSFER) "Dari wallet" else "Wallet") {
-                WalletPicker(wallets = ui.wallets, selectedId = ui.walletId, onSelect = vm::onWallet)
+            AppCard {
+                AmountEntry(
+                    digits = ui.amountDigits,
+                    onDigitsChange = vm::onAmount,
+                    accent = accentOf(ui.type),
+                    focusRequester = amountFocus,
+                )
             }
-            if (ui.type == TxType.TRANSFER) {
-                FormGroup("Ke wallet") {
+            AppCard(spacing = Spacing.xl) {
+                FormSection(if (isTransfer) "Dari wallet" else "Wallet") {
                     WalletPicker(
-                        wallets = ui.wallets.filter { it.id != ui.walletId },
-                        selectedId = ui.toWalletId,
-                        onSelect = vm::onToWallet,
+                        wallets = ui.wallets,
+                        selectedId = ui.walletId,
+                        onSelect = vm::onWallet,
+                        emptyAction = EmptyAction("Tambah wallet", onAddWallet, Icons.Rounded.Add),
                     )
                 }
-            } else {
-                FormGroup("Kategori") {
-                    CategoryPicker(categories = ui.categories, selectedId = ui.categoryId, onSelect = vm::onCategory)
+                if (isTransfer) {
+                    FormSection("Ke wallet") {
+                        // Tanpa wallet lain, bagian ini menjelaskan kenapa kosong alih-alih hanya menampilkan label.
+                        WalletPicker(
+                            wallets = destinations,
+                            selectedId = ui.toWalletId,
+                            onSelect = vm::onToWallet,
+                            emptyTitle = "Tidak ada wallet tujuan",
+                            emptyMessage = when (val only = ui.wallets.singleOrNull()) {
+                                null -> "Transfer butuh minimal dua wallet aktif."
+                                else -> "Transfer butuh minimal dua wallet aktif, sedangkan saat ini hanya ada \"${only.name}\"."
+                            },
+                            emptyAction = EmptyAction("Tambah wallet", onAddWallet, Icons.Rounded.Add),
+                        )
+                    }
+                } else {
+                    FormSection("Kategori") {
+                        CategoryPicker(
+                            categories = ui.categories,
+                            selectedId = ui.categoryId,
+                            onSelect = vm::onCategory,
+                            emptyAction = EmptyAction("Kelola kategori", onManageCategories, Icons.Rounded.Category),
+                        )
+                    }
                 }
             }
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(MaterialTheme.shapes.medium)
-                    .clickable { showDatePicker = true }
-                    .padding(vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                Icon(Icons.Rounded.CalendarMonth, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                Column {
-                    Text("Tanggal", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(DateFormat.dayTime(ui.occurredAt), style = MaterialTheme.typography.bodyLarge)
-                }
+            AppCard {
+                SelectField(
+                    label = "Tanggal",
+                    value = DateFormat.dayTime(ui.occurredAt),
+                    icon = Icons.Rounded.CalendarMonth,
+                    onClick = { showDatePicker = true },
+                )
+                AppTextField(
+                    value = ui.note,
+                    onValueChange = vm::onNote,
+                    label = "Catatan (opsional)",
+                    placeholder = if (isTransfer) "Misalnya: isi saldo e-wallet" else "Misalnya: makan siang",
+                    supportingText = "${ui.note.length}/200",
+                    singleLine = false,
+                )
             }
-            OutlinedTextField(
-                value = ui.note,
-                onValueChange = vm::onNote,
-                label = { Text("Catatan (opsional)") },
-                supportingText = { Text("${ui.note.length}/200") },
-                modifier = Modifier.fillMaxWidth(),
-            )
         }
     }
 
@@ -528,12 +550,16 @@ fun TransactionFormScreen(vm: TransactionFormViewModel, onBack: () -> Unit) {
             shape = MaterialTheme.shapes.extraLarge,
             colors = pickerColors,
             confirmButton = {
-                TextButton(onClick = {
-                    pickerState.selectedDateMillis?.let(vm::onDatePicked)
-                    showDatePicker = false
-                }) { Text("OK") }
+                AppButton(
+                    "Pilih",
+                    onClick = {
+                        pickerState.selectedDateMillis?.let(vm::onDatePicked)
+                        showDatePicker = false
+                    },
+                    variant = ButtonVariant.Text,
+                )
             },
-            dismissButton = { TextButton(onClick = { showDatePicker = false }) { Text("Batal") } },
+            dismissButton = { AppButton("Batal", { showDatePicker = false }, variant = ButtonVariant.Text) },
         ) {
             DatePicker(state = pickerState, colors = pickerColors)
         }
@@ -551,13 +577,5 @@ fun TransactionFormScreen(vm: TransactionFormViewModel, onBack: () -> Unit) {
             onDismiss = { confirmDelete = false },
             destructive = true,
         )
-    }
-}
-
-@Composable
-private fun FormGroup(label: String, content: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        content()
     }
 }

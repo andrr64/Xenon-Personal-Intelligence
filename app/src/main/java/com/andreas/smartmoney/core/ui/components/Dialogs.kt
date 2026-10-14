@@ -1,0 +1,185 @@
+@file:OptIn(ExperimentalMaterial3Api::class)
+
+package com.andreas.smartmoney.core.ui.components
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CornerSize
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Warning
+import androidx.compose.material3.BasicAlertDialog
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.andreas.smartmoney.core.ui.theme.BadgeSize
+import com.andreas.smartmoney.core.ui.theme.Spacing
+
+/**
+ * Dialog standar: sudut besar, latar putih lembut, lencana ikon opsional di tengah atas, dan tombol bertumpuk
+ * selebar dialog (utama di atas, sekunder di bawah) supaya label panjang tetap muat.
+ * Tombol utama hanya tampil bila [confirmLabel] diisi; tombol kedua ([secondaryLabel], null = tanpa).
+ * [onSecondary] default menutup dialog, tapi boleh dipakai untuk pilihan lain (mis. "Tanpa enkripsi").
+ */
+@Composable
+fun SoftDialog(
+    title: String,
+    onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+    tone: Tone = Tone.Lavender,
+    confirmLabel: String? = null,
+    onConfirm: () -> Unit = {},
+    confirmEnabled: Boolean = true,
+    destructive: Boolean = false,
+    secondaryLabel: String? = "Batal",
+    onSecondary: () -> Unit = onDismissRequest,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    BasicAlertDialog(onDismissRequest = onDismissRequest, modifier = modifier) {
+        Surface(
+            shape = MaterialTheme.shapes.extraLarge,
+            color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        ) {
+            Column(Modifier.padding(Spacing.xxl)) {
+                if (icon != null) {
+                    IconBadge(icon, tone, Modifier.align(Alignment.CenterHorizontally), size = BadgeSize.Large)
+                    Spacer(Modifier.height(Spacing.lg))
+                }
+                Text(
+                    title,
+                    style = MaterialTheme.typography.headlineSmall,
+                    textAlign = if (icon != null) TextAlign.Center else TextAlign.Start,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Column(
+                    Modifier
+                        .padding(top = Spacing.md)
+                        .weight(1f, fill = false)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.md),
+                    content = content,
+                )
+                if (confirmLabel != null || secondaryLabel != null) {
+                    Column(Modifier.padding(top = Spacing.xxl), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                        if (confirmLabel != null) {
+                            AppButton(
+                                text = confirmLabel,
+                                onClick = onConfirm,
+                                enabled = confirmEnabled,
+                                variant = if (destructive) ButtonVariant.Danger else ButtonVariant.Primary,
+                                size = ButtonSize.Medium,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                        if (secondaryLabel != null) {
+                            AppButton(
+                                text = secondaryLabel,
+                                onClick = onSecondary,
+                                variant = if (confirmLabel == null) ButtonVariant.Tonal else ButtonVariant.Text,
+                                size = ButtonSize.Medium,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Dialog konfirmasi. Yang merusak (hapus, atur ulang) diberi lencana peringatan mawar dan tombol merah. */
+@Composable
+fun ConfirmDialog(
+    title: String,
+    text: String,
+    confirmLabel: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    destructive: Boolean = false,
+    icon: ImageVector? = null,
+) {
+    SoftDialog(
+        title = title,
+        onDismissRequest = onDismiss,
+        icon = icon ?: if (destructive) Icons.Rounded.Warning else null,
+        tone = if (destructive) Tone.Rose else Tone.Lavender,
+        confirmLabel = confirmLabel,
+        onConfirm = onConfirm,
+        destructive = destructive,
+    ) {
+        DialogText(text, centered = icon != null || destructive)
+    }
+}
+
+/** Teks isi dialog standar. */
+@Composable
+fun DialogText(text: String, centered: Boolean = false) {
+    Text(
+        text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = if (centered) TextAlign.Center else TextAlign.Start,
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+/**
+ * Bottom sheet standar untuk form singkat (mis. kategori): judul, isi yang bisa digulir, dan tombol utama
+ * di bawah. Sudut atas mengikuti kartu besar.
+ */
+@Composable
+fun AppBottomSheet(
+    title: String,
+    onDismissRequest: () -> Unit,
+    confirmLabel: String,
+    onConfirm: () -> Unit,
+    confirmEnabled: Boolean = true,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
+        onDismissRequest = onDismissRequest,
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+        shape = MaterialTheme.shapes.extraLarge.copy(bottomStart = CornerSize(0.dp), bottomEnd = CornerSize(0.dp)),
+        dragHandle = { BottomSheetDefaults.DragHandle(color = MaterialTheme.colorScheme.outlineVariant) },
+    ) {
+        Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
+            Text(
+                title,
+                style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.padding(horizontal = Spacing.xxl).padding(bottom = Spacing.lg),
+            )
+            Column(
+                Modifier
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = Spacing.xxl),
+                verticalArrangement = Arrangement.spacedBy(Spacing.xl),
+                content = content,
+            )
+            Row(Modifier.padding(Spacing.xxl)) {
+                AppButton(confirmLabel, onConfirm, enabled = confirmEnabled, modifier = Modifier.fillMaxWidth())
+            }
+        }
+    }
+}

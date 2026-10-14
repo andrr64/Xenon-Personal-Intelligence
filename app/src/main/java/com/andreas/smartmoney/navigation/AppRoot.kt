@@ -2,18 +2,20 @@
 
 package com.andreas.smartmoney.navigation
 
-import android.app.Activity
 import android.view.WindowManager
+import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
+import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Receipt
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
@@ -30,19 +32,13 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.Button
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.collectAsState
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.foundation.layout.Column as FoundationColumn
-import androidx.compose.ui.text.style.TextAlign
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
@@ -86,9 +82,11 @@ import com.andreas.smartmoney.feature.wallets.WalletFormScreen
 import com.andreas.smartmoney.feature.wallets.WalletFormViewModel
 import com.andreas.smartmoney.feature.wallets.WalletsScreen
 import com.andreas.smartmoney.feature.wallets.WalletsViewModel
+import com.andreas.smartmoney.core.ui.components.EmptyAction
+import com.andreas.smartmoney.core.ui.components.EmptyState
+import com.andreas.smartmoney.core.ui.components.Tone
 import com.andreas.smartmoney.core.ui.viewModelFor
 import kotlinx.coroutines.launch
-import androidx.compose.foundation.layout.fillMaxWidth
 
 /** Gerbang: memilih layar pertama berdasarkan status kunci (dokumen 01 §5). */
 @Composable
@@ -96,7 +94,7 @@ fun AppRoot(container: AppContainer) {
     val state by container.lock.state.collectAsStateWithLifecycle()
     val scope by container.scope.collectAsStateWithLifecycle()
     val pinEnabled by container.lock.pinEnabled.collectAsStateWithLifecycle()
-    val activity = LocalContext.current as? Activity
+    val activity = LocalActivity.current
 
     // FLAG_SECURE saat PIN aktif: tidak ada screenshot dan pratinjau Recent Apps (dokumen 03 §9).
     DisposableEffect(pinEnabled) {
@@ -129,15 +127,14 @@ fun AppRoot(container: AppContainer) {
 
 @Composable
 private fun FatalScreen(message: String, onReset: () -> Unit) {
-    Column(
-        Modifier.fillMaxSize().padding(24.dp),
-        verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text("Data tidak dapat dibuka", style = MaterialTheme.typography.titleLarge)
-        Text(message, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 16.dp))
-        Button(onClick = onReset) { Text("Atur ulang aplikasi") }
-    }
+    EmptyState(
+        title = "Data tidak dapat dibuka",
+        message = message,
+        icon = Icons.Rounded.ErrorOutline,
+        tone = Tone.Rose,
+        action = EmptyAction("Atur ulang aplikasi", onReset, Icons.Rounded.RestartAlt),
+        modifier = Modifier.safeDrawingPadding(),
+    )
 }
 
 @Composable
@@ -271,7 +268,12 @@ private fun MainScaffold(scope: UnlockedScope, container: AppContainer) {
                         initialType = TxType.valueOf(route.type),
                     )
                 }
-                TransactionFormScreen(vm = vm, onBack = { nav.popBackStack() })
+                TransactionFormScreen(
+                    vm = vm,
+                    onBack = { nav.popBackStack() },
+                    onAddWallet = { nav.navigate(WalletFormRoute()) },
+                    onManageCategories = { nav.navigate(CategoriesRoute) },
+                )
             }
             composable<SettingsRoute> {
                 SettingsScreen(

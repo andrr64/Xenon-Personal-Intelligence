@@ -2,89 +2,85 @@
 
 package com.andreas.smartmoney.feature.wallets
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Archive
-import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material3.Button
-import androidx.compose.material3.ElevatedCard
+import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.Icon as MIcon
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.TextButton
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.style.TextOverflow
-import com.andreas.smartmoney.core.ui.components.BalanceSummary
-import com.andreas.smartmoney.core.ui.components.CatatButton
-import com.andreas.smartmoney.core.ui.components.ScreenHeader
-import com.andreas.smartmoney.core.ui.components.groupByDay
-import com.andreas.smartmoney.core.ui.components.transactionGroups
-import com.andreas.smartmoney.core.ui.theme.LocalMoneyColors
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.andreas.smartmoney.core.money.Money
-import com.andreas.smartmoney.core.money.formatRupiah
 import com.andreas.smartmoney.core.result.UserMessageException
+import com.andreas.smartmoney.core.ui.components.ActionIcon
 import com.andreas.smartmoney.core.ui.components.AmountText
-import com.andreas.smartmoney.core.ui.components.CategoryAvatar
+import com.andreas.smartmoney.core.ui.components.AppButton
+import com.andreas.smartmoney.core.ui.components.AppCard
+import com.andreas.smartmoney.core.ui.components.AppTextField
+import com.andreas.smartmoney.core.ui.components.BalanceSummary
+import com.andreas.smartmoney.core.ui.components.BottomActionBar
+import com.andreas.smartmoney.core.ui.components.ButtonSize
+import com.andreas.smartmoney.core.ui.components.ButtonVariant
+import com.andreas.smartmoney.core.ui.components.CatatButton
 import com.andreas.smartmoney.core.ui.components.ColorChoices
 import com.andreas.smartmoney.core.ui.components.ConfirmDialog
+import com.andreas.smartmoney.core.ui.components.DetailScaffold
 import com.andreas.smartmoney.core.ui.components.Dropdown
+import com.andreas.smartmoney.core.ui.components.EmptyAction
+import com.andreas.smartmoney.core.ui.components.EmptyHint
 import com.andreas.smartmoney.core.ui.components.EmptyState
+import com.andreas.smartmoney.core.ui.components.ErrorBanner
+import com.andreas.smartmoney.core.ui.components.FormSection
+import com.andreas.smartmoney.core.ui.components.InfoNote
+import com.andreas.smartmoney.core.ui.components.ListCard
+import com.andreas.smartmoney.core.ui.components.ListDivider
+import com.andreas.smartmoney.core.ui.components.ListRow
 import com.andreas.smartmoney.core.ui.components.MoneyField
-import com.andreas.smartmoney.core.ui.components.FlatCard
+import com.andreas.smartmoney.core.ui.components.ScreenHeader
 import com.andreas.smartmoney.core.ui.components.SectionLabel
-import com.andreas.smartmoney.core.ui.components.toComposeColor
-import com.andreas.smartmoney.core.time.DateFormat
+import com.andreas.smartmoney.core.ui.components.StatusPill
+import com.andreas.smartmoney.core.ui.components.Tone
+import com.andreas.smartmoney.core.ui.components.WalletAvatar
+import com.andreas.smartmoney.core.ui.components.groupByDay
+import com.andreas.smartmoney.core.ui.components.icon
+import com.andreas.smartmoney.core.ui.components.transactionGroups
+import com.andreas.smartmoney.core.ui.theme.BadgeSize
+import com.andreas.smartmoney.core.ui.theme.LocalMoneyColors
+import com.andreas.smartmoney.core.ui.theme.Spacing
 import com.andreas.smartmoney.di.UnlockedScope
 import com.andreas.smartmoney.domain.model.TimeRange
 import com.andreas.smartmoney.domain.model.TransactionItem
 import com.andreas.smartmoney.domain.model.TransactionRecord
 import com.andreas.smartmoney.domain.model.TxFilter
 import com.andreas.smartmoney.domain.model.TxType
-import com.andreas.smartmoney.domain.model.Wallet
 import com.andreas.smartmoney.domain.model.WalletDraft
 import com.andreas.smartmoney.domain.model.WalletType
 import com.andreas.smartmoney.domain.model.WalletWithBalance
@@ -97,16 +93,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack as Back
-import androidx.compose.material.icons.rounded.Edit as EditIcon
-import androidx.compose.material.icons.rounded.Add as AddIcon
-import androidx.compose.material.icons.rounded.Delete as DeleteIcon
-import androidx.compose.material.icons.rounded.Archive as ArchiveIcon
 
 /** Pesan singkat untuk snackbar, termasuk aksi undo bila ada. */
 data class UiEvent(val message: String, val undo: TransactionRecord? = null)
@@ -144,17 +133,19 @@ fun WalletsScreen(
     onAddTransaction: () -> Unit,
 ) {
     val ui by vm.ui.collectAsState()
+    val active = ui.wallets.filter { !it.wallet.isArchived }
+    val archived = ui.wallets.filter { it.wallet.isArchived }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         floatingActionButton = { CatatButton(onAddTransaction) },
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(bottom = 96.dp),
+            contentPadding = PaddingValues(bottom = Spacing.fabClearance),
         ) {
             item {
-                ScreenHeader("Wallets") {
-                    IconButton(onClick = onAddWallet) { MIcon(Icons.Rounded.Add, contentDescription = "Wallet baru") }
+                ScreenHeader("Wallets", subtitle = "${active.size} wallet aktif") {
+                    ActionIcon(Icons.Rounded.Add, "Wallet baru", onAddWallet, tonal = true)
                 }
             }
             item {
@@ -165,28 +156,40 @@ fun WalletsScreen(
                     income = ui.totalIncome,
                     expenseLabel = "Total keluar",
                     expense = ui.totalExpense,
-                    modifier = Modifier.padding(horizontal = 16.dp),
+                    modifier = Modifier.padding(horizontal = Spacing.gutter),
                 )
             }
-            item { SectionLabel("Daftar wallet", Modifier.padding(horizontal = 20.dp)) }
-            if (ui.loaded && ui.wallets.none { !it.wallet.isArchived }) {
+            item { SectionLabel("Wallet aktif", Modifier.padding(horizontal = Spacing.textGutter)) }
+            if (ui.loaded && active.isEmpty()) {
                 item {
-                    Text(
-                        "Belum ada wallet aktif. Tekan + untuk menambah.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+                    EmptyHint(
+                        title = "Belum ada wallet aktif",
+                        message = "Tambahkan tunai, rekening, atau e-wallet untuk mulai mencatat.",
+                        icon = WalletType.OTHER.icon(),
+                        tone = Tone.Lavender,
+                        action = EmptyAction("Tambah wallet", onAddWallet, Icons.Rounded.Add),
+                        modifier = Modifier.padding(horizontal = Spacing.gutter),
                     )
                 }
             }
-            if (ui.wallets.isNotEmpty()) {
-                item {
-                    FlatCard(Modifier.padding(horizontal = 16.dp).fillMaxWidth()) {
-                        ui.wallets.forEach { item ->
-                            key(item.wallet.id) { WalletRow(item, onClick = { onOpenWallet(item.wallet.id) }) }
-                        }
-                    }
-                }
+            if (active.isNotEmpty()) {
+                item { WalletList(active, onOpenWallet) }
+            }
+            if (archived.isNotEmpty()) {
+                item { SectionLabel("Diarsipkan", Modifier.padding(horizontal = Spacing.textGutter)) }
+                item { WalletList(archived, onOpenWallet) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WalletList(wallets: List<WalletWithBalance>, onOpenWallet: (Long) -> Unit) {
+    ListCard(Modifier.padding(horizontal = Spacing.gutter)) {
+        wallets.forEachIndexed { index, item ->
+            key(item.wallet.id) {
+                if (index > 0) ListDivider()
+                WalletRow(item, onClick = { onOpenWallet(item.wallet.id) })
             }
         }
     }
@@ -195,25 +198,18 @@ fun WalletsScreen(
 @Composable
 private fun WalletRow(item: WalletWithBalance, onClick: () -> Unit) {
     val expense = LocalMoneyColors.current.expense
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        CategoryAvatar(iconKey = "wallet", colorHex = item.wallet.colorHex)
-        Column(Modifier.weight(1f)) {
-            Text(item.wallet.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(
-                item.wallet.type.label + if (item.wallet.isArchived) " · Diarsipkan" else "",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        AmountText(item.balance, color = if (item.balance.minor < 0) expense else Color.Unspecified)
-    }
+    ListRow(
+        title = item.wallet.name,
+        subtitle = item.wallet.type.label,
+        onClick = onClick,
+        leading = { WalletAvatar(item.wallet.type, item.wallet.colorHex) },
+        trailing = {
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                AmountText(item.balance, color = if (item.balance.minor < 0) expense else Color.Unspecified)
+                if (item.wallet.isArchived) StatusPill("Diarsipkan")
+            }
+        },
+    )
 }
 
 class WalletDetailViewModel(private val scope: UnlockedScope, private val walletId: Long) : ViewModel() {
@@ -296,26 +292,28 @@ fun WalletDetailScreen(
         }
     }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            TopAppBar(
-                title = { Text(ui.wallet?.wallet?.name ?: "Wallet", maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                navigationIcon = { IconButton(onClick = onBack) { MIcon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Kembali") } },
-                actions = { IconButton(onClick = onEdit) { MIcon(Icons.Rounded.Edit, contentDescription = "Ubah wallet") } },
-            )
-        },
-        snackbarHost = { SnackbarHost(snackbar) },
+    DetailScaffold(
+        title = ui.wallet?.wallet?.name ?: "Wallet",
+        onBack = onBack,
+        actions = { ActionIcon(Icons.Rounded.Edit, "Ubah wallet", onEdit) },
+        snackbar = snackbar,
         floatingActionButton = { CatatButton(onAddTransaction) },
     ) { padding ->
         val wallet = ui.wallet
         if (wallet == null) {
-            if (ui.loaded) EmptyState("Wallet tidak ditemukan", "Mungkin sudah dihapus.", Modifier.padding(padding))
-            return@Scaffold
+            if (ui.loaded) {
+                EmptyState(
+                    title = "Wallet tidak ditemukan",
+                    message = "Wallet ini mungkin sudah dihapus.",
+                    icon = Icons.Rounded.SearchOff,
+                    modifier = Modifier.padding(padding),
+                )
+            }
+            return@DetailScaffold
         }
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(top = 8.dp, bottom = 96.dp),
+            contentPadding = PaddingValues(top = Spacing.sm, bottom = Spacing.fabClearance),
         ) {
             item {
                 BalanceSummary(
@@ -325,30 +323,41 @@ fun WalletDetailScreen(
                     income = ui.income,
                     expenseLabel = "Total keluar",
                     expense = ui.expense,
-                    modifier = Modifier.padding(horizontal = 16.dp),
+                    icon = wallet.wallet.type.icon(),
+                    modifier = Modifier.padding(horizontal = Spacing.gutter),
                 )
             }
-            item {
-                Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-                    TextButton(onClick = { confirmArchive = true }, enabled = wallet.balance.minor == 0L) { Text("Arsipkan wallet") }
-                    if (wallet.balance.minor != 0L) {
-                        Text(
-                            "Wallet hanya bisa diarsipkan saat saldo Rp 0.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 12.dp),
+            if (!wallet.wallet.isArchived) {
+                item {
+                    Column(
+                        Modifier.padding(horizontal = Spacing.gutter).padding(top = Spacing.md),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+                    ) {
+                        AppButton(
+                            text = "Arsipkan wallet",
+                            onClick = { confirmArchive = true },
+                            enabled = wallet.balance.minor == 0L,
+                            variant = ButtonVariant.Outline,
+                            size = ButtonSize.Medium,
+                            icon = Icons.Rounded.Archive,
+                            modifier = Modifier.fillMaxWidth(),
                         )
+                        if (wallet.balance.minor != 0L) {
+                            InfoNote("Wallet hanya bisa diarsipkan saat saldonya Rp 0. Pindahkan sisa saldo lewat transfer dulu.")
+                        }
                     }
                 }
             }
-            item { SectionLabel("Transaksi", Modifier.padding(horizontal = 20.dp)) }
-            if (ui.transactions.isEmpty()) {
+            item { SectionLabel("Transaksi", Modifier.padding(horizontal = Spacing.textGutter)) }
+            if (ui.loaded && ui.transactions.isEmpty()) {
                 item {
-                    Text(
-                        "Belum ada transaksi di wallet ini.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+                    EmptyHint(
+                        title = "Belum ada transaksi",
+                        message = "Transaksi dan transfer yang memakai wallet ini akan muncul di sini.",
+                        icon = Icons.AutoMirrored.Rounded.ReceiptLong,
+                        tone = Tone.Lavender,
+                        action = EmptyAction("Catat transaksi", onAddTransaction, Icons.Rounded.Add),
+                        modifier = Modifier.padding(horizontal = Spacing.gutter),
                     )
                 }
             }
@@ -359,15 +368,15 @@ fun WalletDetailScreen(
     if (confirmArchive) {
         ConfirmDialog(
             title = "Arsipkan wallet?",
-            text = "Wallet tidak akan muncul di daftar, tetapi riwayat transaksinya tetap tersimpan.",
+            text = "Wallet tidak akan muncul di pilihan transaksi, tetapi riwayat transaksinya tetap tersimpan.",
             confirmLabel = "Arsipkan",
+            icon = Icons.Rounded.Archive,
             onConfirm = {
                 confirmArchive = false
                 vm.archive()
                 uiScope.launch { onBack() }
             },
             onDismiss = { confirmArchive = false },
-            destructive = true,
         )
     }
 }
@@ -421,47 +430,66 @@ class WalletFormViewModel(private val scope: UnlockedScope, private val walletId
 fun WalletFormScreen(vm: WalletFormViewModel, onBack: () -> Unit) {
     val ui by vm.ui.collectAsState()
     LaunchedEffect(ui.saved) { if (ui.saved) onBack() }
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(if (ui.isEdit) "Ubah wallet" else "Wallet baru") },
-                navigationIcon = { IconButton(onClick = onBack) { MIcon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Kembali") } },
-                colors = TopAppBarDefaults.topAppBarColors(),
-            )
+    DetailScaffold(
+        title = if (ui.isEdit) "Ubah wallet" else "Wallet baru",
+        onBack = onBack,
+        bottomBar = {
+            BottomActionBar {
+                ui.error?.let { ErrorBanner(it) }
+                AppButton("Simpan", vm::save, modifier = Modifier.fillMaxWidth())
+            }
         },
     ) { padding ->
         Column(
-            modifier = Modifier.fillMaxWidth().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(padding)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = Spacing.gutter, vertical = Spacing.sm),
+            verticalArrangement = Arrangement.spacedBy(Spacing.lg),
         ) {
-            OutlinedTextField(
-                value = ui.name,
-                onValueChange = vm::onName,
-                label = { Text("Nama") },
-                singleLine = true,
-                isError = ui.error != null,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Dropdown(
-                label = "Jenis",
-                items = WalletType.entries,
-                selected = ui.type,
-                itemLabel = { it.label },
-                onSelect = vm::onType,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            if (!ui.isEdit) {
-                MoneyField(
-                    label = "Saldo awal",
-                    digits = ui.balanceDigits,
-                    onDigitsChange = vm::onBalance,
-                    supportingText = "Saldo awal bisa diubah lewat transaksi penyesuaian.",
+            AppCard {
+                // Pratinjau langsung: nama, jenis, dan warna terlihat seperti di daftar wallet.
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.md + Spacing.xxs)) {
+                    WalletAvatar(ui.type, ui.colorHex, size = BadgeSize.Large)
+                    Column {
+                        Text(
+                            ui.name.ifBlank { "Nama wallet" },
+                            style = MaterialTheme.typography.titleMedium,
+                            color = if (ui.name.isBlank()) MaterialTheme.colorScheme.outline else Color.Unspecified,
+                        )
+                        Text(ui.type.label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                AppTextField(
+                    value = ui.name,
+                    onValueChange = vm::onName,
+                    label = "Nama",
+                    placeholder = "Misalnya: BCA, GoPay, Dompet",
+                    isError = ui.error != null,
                 )
+                Dropdown(
+                    label = "Jenis",
+                    items = WalletType.entries,
+                    selected = ui.type,
+                    itemLabel = { it.label },
+                    onSelect = vm::onType,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (!ui.isEdit) {
+                    MoneyField(
+                        label = "Saldo awal",
+                        digits = ui.balanceDigits,
+                        onDigitsChange = vm::onBalance,
+                        supportingText = "Saldo awal bisa diubah lewat transaksi penyesuaian.",
+                    )
+                }
             }
-            Text("Warna", style = MaterialTheme.typography.labelLarge)
-            ColorChoices(selected = ui.colorHex, onSelect = vm::onColor)
-            ui.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-            Button(onClick = vm::save, modifier = Modifier.fillMaxWidth()) { Text("Simpan") }
+            AppCard {
+                FormSection("Warna") {
+                    ColorChoices(selected = ui.colorHex, onSelect = vm::onColor)
+                }
+            }
         }
     }
 }
