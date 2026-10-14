@@ -1,0 +1,10 @@
+<resources>
+    <!-- Splash sistem (core-splashscreen), lalu berpindah ke tema utama. Tampilan sebenarnya diatur Compose. -->
+    <style name="Theme.SmartMoney" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/splash_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+        <item name="postSplashScreenTheme">@style/Theme.SmartMoney.Main</item>
+    </style>
+
+    <style name="Theme.SmartMoney.Main" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>

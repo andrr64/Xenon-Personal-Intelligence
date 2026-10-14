@@ -1,0 +1,292 @@
+@file:OptIn(ExperimentalMaterial3Api::class)
+
+package com.andreas.smartmoney.navigation
+
+import android.app.Activity
+import android.view.WindowManager
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Receipt
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.Button
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.foundation.layout.Column as FoundationColumn
+import androidx.compose.ui.text.style.TextAlign
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
+import com.andreas.smartmoney.di.AppContainer
+import com.andreas.smartmoney.di.UnlockedScope
+import com.andreas.smartmoney.domain.model.TxType
+import com.andreas.smartmoney.domain.repository.AppLockState
+import com.andreas.smartmoney.feature.about.AboutScreen
+import com.andreas.smartmoney.feature.dashboard.DashboardScreen
+import com.andreas.smartmoney.feature.dashboard.DashboardViewModel
+import com.andreas.smartmoney.feature.lock.LockScreen
+import com.andreas.smartmoney.feature.lock.LockViewModel
+import com.andreas.smartmoney.feature.onboarding.FeaturesScreen
+import com.andreas.smartmoney.feature.onboarding.IntroScreen
+import com.andreas.smartmoney.feature.onboarding.SetupScreen
+import com.andreas.smartmoney.feature.onboarding.SetupViewModel
+import com.andreas.smartmoney.feature.settings.AiScreen
+import com.andreas.smartmoney.feature.settings.AiViewModel
+import com.andreas.smartmoney.feature.settings.CategoriesScreen
+import com.andreas.smartmoney.feature.settings.CategoriesViewModel
+import com.andreas.smartmoney.feature.settings.CredentialFormScreen
+import com.andreas.smartmoney.feature.settings.CredentialFormViewModel
+import com.andreas.smartmoney.feature.settings.DataScreen
+import com.andreas.smartmoney.feature.settings.DataViewModel
+import com.andreas.smartmoney.feature.settings.SecurityScreen
+import com.andreas.smartmoney.feature.settings.SecurityViewModel
+import com.andreas.smartmoney.feature.settings.SettingsScreen
+import com.andreas.smartmoney.feature.transactions.TransactionFormScreen
+import com.andreas.smartmoney.feature.transactions.TransactionFormViewModel
+import com.andreas.smartmoney.feature.transactions.TransactionsScreen
+import com.andreas.smartmoney.feature.transactions.TransactionsViewModel
+import com.andreas.smartmoney.feature.wallets.WalletDetailScreen
+import com.andreas.smartmoney.feature.wallets.WalletDetailViewModel
+import com.andreas.smartmoney.feature.wallets.WalletFormScreen
+import com.andreas.smartmoney.feature.wallets.WalletFormViewModel
+import com.andreas.smartmoney.feature.wallets.WalletsScreen
+import com.andreas.smartmoney.feature.wallets.WalletsViewModel
+import com.andreas.smartmoney.core.ui.viewModelFor
+import kotlinx.coroutines.launch
+import androidx.compose.foundation.layout.fillMaxWidth
+
+/** Gerbang: memilih layar pertama berdasarkan status kunci (dokumen 01 §5). */
+@Composable
+fun AppRoot(container: AppContainer) {
+    val state by container.lock.state.collectAsStateWithLifecycle()
+    val scope by container.scope.collectAsStateWithLifecycle()
+    val pinEnabled by container.lock.pinEnabled.collectAsStateWithLifecycle()
+    val activity = LocalContext.current as? Activity
+
+    // FLAG_SECURE saat PIN aktif: tidak ada screenshot dan pratinjau Recent Apps (dokumen 03 §9).
+    DisposableEffect(pinEnabled) {
+        val window = activity?.window
+        if (pinEnabled) window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        else window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        onDispose { }
+    }
+
+    when (val current = state) {
+        AppLockState.Booting -> Box(Modifier.fillMaxSize())
+        AppLockState.NeedsOnboarding -> OnboardingNav(container)
+        is AppLockState.Locked -> {
+            val vm = viewModelFor { LockViewModel(container.lock) }
+            LockScreen(vm)
+        }
+        is AppLockState.Fatal -> {
+            val uiScope = rememberCoroutineScope()
+            FatalScreen(current.message) { uiScope.launch { container.lock.resetApp() } }
+        }
+        AppLockState.Unlocked -> {
+            val unlocked = scope
+            if (unlocked != null) MainScaffold(unlocked, container)
+            else Box(Modifier.fillMaxSize())
+        }
+    }
+}
+
+@Composable
+private fun FatalScreen(message: String, onReset: () -> Unit) {
+    Column(
+        Modifier.fillMaxSize().padding(24.dp),
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text("Data tidak dapat dibuka", style = MaterialTheme.typography.titleLarge)
+        Text(message, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 16.dp))
+        Button(onClick = onReset) { Text("Atur ulang aplikasi") }
+    }
+}
+
+@Composable
+private fun OnboardingNav(container: AppContainer) {
+    val nav = rememberNavController()
+    NavHost(navController = nav, startDestination = IntroRoute) {
+        composable<IntroRoute> {
+            IntroScreen(onNext = { nav.navigate(FeaturesRoute) })
+        }
+        composable<FeaturesRoute> {
+            FeaturesScreen(onNext = { nav.navigate(SetupRoute) })
+        }
+        composable<SetupRoute> {
+            val vm = viewModelFor { SetupViewModel(container.lock) }
+            SetupScreen(vm)
+        }
+    }
+}
+
+private data class Tab(val route: Any, val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
+
+private val tabs = listOf(
+    Tab(DashboardRoute, "Dashboard", Icons.Filled.Home),
+    Tab(WalletsRoute, "Wallets", Icons.Filled.AccountBalanceWallet),
+    Tab(TransactionsRoute, "Transaksi", Icons.Filled.Receipt),
+    Tab(SettingsRoute, "Setting", Icons.Filled.Settings),
+    Tab(AboutRoute, "About", Icons.Filled.Info),
+)
+
+@Composable
+private fun MainScaffold(scope: UnlockedScope, container: AppContainer) {
+    val nav = rememberNavController()
+    val entry by nav.currentBackStackEntryAsState()
+    val destination = entry?.destination
+    val showBottomBar = tabs.any { tab -> destination?.hasRoute(tab.route::class) == true }
+
+    Scaffold(
+        bottomBar = {
+            if (showBottomBar) {
+                NavigationBar {
+                    tabs.forEach { tab ->
+                        val selected = destination?.hasRoute(tab.route::class) == true
+                        NavigationBarItem(
+                            selected = selected,
+                            onClick = {
+                                nav.navigate(tab.route) {
+                                    popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            },
+                            icon = { Icon(tab.icon, contentDescription = tab.label) },
+                            label = { Text(tab.label) },
+                        )
+                    }
+                }
+            }
+        },
+    ) { padding ->
+        NavHost(
+            navController = nav,
+            startDestination = DashboardRoute,
+            modifier = Modifier.padding(padding),
+        ) {
+            composable<DashboardRoute> {
+                val vm = viewModelFor(scope) { DashboardViewModel(scope) }
+                DashboardScreen(
+                    vm = vm,
+                    onAddTransaction = { nav.navigate(TransactionFormRoute()) },
+                    onOpenTransaction = { nav.navigate(TransactionFormRoute(txId = it)) },
+                )
+            }
+            composable<WalletsRoute> {
+                val vm = viewModelFor(scope) { WalletsViewModel(scope) }
+                WalletsScreen(
+                    vm = vm,
+                    onOpenWallet = { nav.navigate(WalletDetailRoute(it)) },
+                    onAddWallet = { nav.navigate(WalletFormRoute()) },
+                    onAddTransaction = { nav.navigate(TransactionFormRoute()) },
+                )
+            }
+            composable<WalletDetailRoute> { backStack ->
+                val route = backStack.toRoute<WalletDetailRoute>()
+                val vm = viewModelFor(scope, key = "wallet-${route.walletId}") {
+                    WalletDetailViewModel(scope, route.walletId)
+                }
+                WalletDetailScreen(
+                    vm = vm,
+                    onBack = { nav.popBackStack() },
+                    onEdit = { nav.navigate(WalletFormRoute(route.walletId)) },
+                    onAddTransaction = { nav.navigate(TransactionFormRoute(walletId = route.walletId)) },
+                    onOpenTransaction = { nav.navigate(TransactionFormRoute(txId = it)) },
+                )
+            }
+            composable<WalletFormRoute> { backStack ->
+                val route = backStack.toRoute<WalletFormRoute>()
+                val vm = viewModelFor(scope, key = "wallet-form-${route.walletId}") {
+                    WalletFormViewModel(scope, route.walletId.takeIf { it > 0 })
+                }
+                WalletFormScreen(vm = vm, onBack = { nav.popBackStack() })
+            }
+            composable<TransactionsRoute> {
+                val vm = viewModelFor(scope) { TransactionsViewModel(scope) }
+                TransactionsScreen(
+                    vm = vm,
+                    onAddTransaction = { nav.navigate(TransactionFormRoute()) },
+                    onOpenTransaction = { nav.navigate(TransactionFormRoute(txId = it)) },
+                )
+            }
+            composable<TransactionFormRoute> { backStack ->
+                val route = backStack.toRoute<TransactionFormRoute>()
+                val vm = viewModelFor(scope, key = "tx-${route.txId}-${route.walletId}") {
+                    TransactionFormViewModel(
+                        scope = scope,
+                        txId = route.txId.takeIf { it > 0 },
+                        initialWalletId = route.walletId.takeIf { it > 0 },
+                        initialType = TxType.valueOf(route.type),
+                    )
+                }
+                TransactionFormScreen(vm = vm, onBack = { nav.popBackStack() })
+            }
+            composable<SettingsRoute> {
+                SettingsScreen(
+                    onSecurity = { nav.navigate(SecurityRoute) },
+                    onCategories = { nav.navigate(CategoriesRoute) },
+                    onAi = { nav.navigate(AiRoute) },
+                    onData = { nav.navigate(DataRoute) },
+                )
+            }
+            composable<SecurityRoute> {
+                val vm = viewModelFor { SecurityViewModel(container.lock) }
+                SecurityScreen(vm = vm, onBack = { nav.popBackStack() })
+            }
+            composable<CategoriesRoute> {
+                val vm = viewModelFor(scope) { CategoriesViewModel(scope) }
+                CategoriesScreen(vm = vm, onBack = { nav.popBackStack() })
+            }
+            composable<AiRoute> {
+                val vm = viewModelFor(scope) { AiViewModel(scope) }
+                AiScreen(
+                    vm = vm,
+                    onBack = { nav.popBackStack() },
+                    onAddCredential = { provider -> nav.navigate(CredentialFormRoute(provider = provider.name)) },
+                    onEditCredential = { id, provider ->
+                        nav.navigate(CredentialFormRoute(credentialId = id, provider = provider.name))
+                    },
+                )
+            }
+            composable<CredentialFormRoute> { backStack ->
+                val route = backStack.toRoute<CredentialFormRoute>()
+                val vm = viewModelFor(scope, key = "cred-${route.credentialId}-${route.provider}") {
+                    CredentialFormViewModel(scope, route.credentialId.takeIf { it > 0 }, route.provider)
+                }
+                CredentialFormScreen(vm = vm, onBack = { nav.popBackStack() })
+            }
+            composable<DataRoute> {
+                val vm = viewModelFor(scope) { DataViewModel(scope, container.lock) }
+                DataScreen(vm = vm, onBack = { nav.popBackStack() })
+            }
+            composable<AboutRoute> {
+                AboutScreen()
+            }
+        }
+    }
+}

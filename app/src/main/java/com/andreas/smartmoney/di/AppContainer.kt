@@ -1,0 +1,90 @@
+package com.andreas.smartmoney.di
+
+import android.content.Context
+import android.os.SystemClock
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.ProcessLifecycleOwner
+import com.andreas.smartmoney.data.ai.AiRepositoryImpl
+import com.andreas.smartmoney.data.backup.BackupRepositoryImpl
+import com.andreas.smartmoney.data.crypto.AppLockController
+import com.andreas.smartmoney.data.crypto.KeyVault
+import com.andreas.smartmoney.data.db.DatabaseFactory
+import com.andreas.smartmoney.data.prefs.AppPreferences
+import com.andreas.smartmoney.data.prefs.appDataStore
+import com.andreas.smartmoney.data.repository.CategoryRepositoryImpl
+import com.andreas.smartmoney.data.repository.TransactionRepositoryImpl
+import com.andreas.smartmoney.data.repository.WalletRepositoryImpl
+import com.andreas.smartmoney.domain.repository.AppLock
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import okhttp3.OkHttpClient
+import java.util.concurrent.TimeUnit
+
+/** Objek tingkat aplikasi. Selalu hidup selama proses (dokumen 01 §4). */
+class AppContainer(context: Context, appScope: CoroutineScope) {
+    private val appContext = context.applicationContext
+    val prefs = AppPreferences(appContext.appDataStore)
+    private val keyVault = KeyVault()
+    private val http: OkHttpClient = OkHttpClient.Builder()
+        .connectTimeout(10, TimeUnit.SECONDS)
+        .readTimeout(30, TimeUnit.SECONDS)
+        .callTimeout(45, TimeUnit.SECONDS)
+        .build()
+
+    private val scopeHolder = MutableStateFlow<UnlockedScope?>(null)
+    val scope: StateFlow<UnlockedScope?> = scopeHolder.asStateFlow()
+
+    val lockController = AppLockController(
+        context = appContext,
+        prefs = prefs,
+        keyVault = keyVault,
+        openScope = ::openScope,
+        scopeHolder = scopeHolder,
+        appScope = appScope,
+    )
+
+    /** Gerbang untuk UI. Tipe antarmuka, bukan implementasi. */
+    val lock: AppLock get() = lockController
+
+    init {
+        appScope.launch { lockController.start() }
+        ProcessLifecycleOwner.get().lifecycle.addObserver(AutoLockObserver(lockController))
+    }
+
+    private fun openScope(dek: ByteArray): UnlockedScope {
+        val database = DatabaseFactory.open(appContext, dek)
+        return UnlockedScope(
+            dek = dek,
+            database = database,
+            wallets = WalletRepositoryImpl(database),
+            categories = CategoryRepositoryImpl(database),
+            transactions = TransactionRepositoryImpl(database),
+            ai = AiRepositoryImpl(database, prefs, http),
+            backup = BackupRepositoryImpl(database, prefs),
+        )
+    }
+}
+
+/**
+ * Kunci otomatis saat aplikasi ke latar belakang lebih lama dari batas (dokumen 03 §9).
+ * Hanya berlaku bila PIN aktif.
+ */
+private class AutoLockObserver(private val controller: AppLockController) : DefaultLifecycleObserver {
+    private var stoppedAt: Long? = null
+
+    override fun onStop(owner: LifecycleOwner) {
+        stoppedAt = SystemClock.elapsedRealtime()
+    }
+
+    override fun onStart(owner: LifecycleOwner) {
+        val since = stoppedAt ?: return
+        stoppedAt = null
+        val minutes = controller.autoLockMinutes.value
+        val away = SystemClock.elapsedRealtime() - since
+        if (minutes == 0 || away >= minutes * 60_000L) controller.lockNow()
+    }
+}

@@ -1,0 +1,33 @@
+package com.andreas.smartmoney.di
+
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
+import com.andreas.smartmoney.data.db.AppDatabase
+import com.andreas.smartmoney.domain.repository.AiRepository
+import com.andreas.smartmoney.domain.repository.BackupRepository
+import com.andreas.smartmoney.domain.repository.CategoryRepository
+import com.andreas.smartmoney.domain.repository.TransactionRepository
+import com.andreas.smartmoney.domain.repository.WalletRepository
+
+/**
+ * Semua yang hanya ada selama aplikasi terbuka (dokumen 01 §4).
+ * Menjadi ViewModelStoreOwner sendiri agar semua ViewModel mati sebelum database ditutup.
+ */
+class UnlockedScope(
+    val dek: ByteArray,
+    val database: AppDatabase,
+    val wallets: WalletRepository,
+    val categories: com.andreas.smartmoney.domain.repository.CategoryRepository,
+    val transactions: TransactionRepository,
+    val ai: AiRepository,
+    val backup: BackupRepository,
+) : ViewModelStoreOwner {
+    override val viewModelStore: ViewModelStore = ViewModelStore()
+
+    /** Urutan wajib: ViewModel dimatikan dulu, baru database ditutup, lalu kunci dinolkan. */
+    fun close() {
+        viewModelStore.clear()
+        database.close()
+        dek.fill(0)
+    }
+}
