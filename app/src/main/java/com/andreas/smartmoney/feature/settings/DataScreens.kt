@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -65,7 +65,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import androidx.compose.material.icons.automirrored.filled.ArrowBack as Back
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack as Back
 
 class DataViewModel(private val scope: UnlockedScope, private val lock: AppLock) : ViewModel() {
     data class Ui(
@@ -225,7 +225,7 @@ fun DataScreen(vm: DataViewModel, onBack: () -> Unit) {
         topBar = {
             TopAppBar(
                 title = { Text("Data") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Kembali") } },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Kembali") } },
             )
         },
         snackbarHost = { SnackbarHost(snackbar) },

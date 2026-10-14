@@ -5,7 +5,6 @@ package com.andreas.smartmoney.feature.settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.material3.HorizontalDivider
 import com.andreas.smartmoney.core.ui.components.ScreenHeader
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -29,18 +28,19 @@ import com.andreas.smartmoney.core.ui.components.container
 import com.andreas.smartmoney.core.ui.components.onContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Archive
-import androidx.compose.material.icons.filled.Category
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.SmartToy
-import androidx.compose.material.icons.filled.Storage
-import androidx.compose.material.icons.filled.Unarchive
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Archive
+import androidx.compose.material.icons.rounded.Category
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.SmartToy
+import androidx.compose.material.icons.rounded.Storage
+import androidx.compose.material.icons.rounded.Unarchive
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -100,7 +100,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import androidx.compose.material.icons.automirrored.filled.ArrowBack as Back
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack as Back
 
 /** Pesan singkat untuk snackbar di layar pengaturan. */
 data class SettingsMessage(val text: String)
@@ -112,20 +112,18 @@ fun SettingsScreen(
     onCategories: () -> Unit,
     onAi: () -> Unit,
     onData: () -> Unit,
+    onAbout: () -> Unit,
 ) {
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { padding ->
         Column(Modifier.fillMaxWidth().padding(padding).verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
             ScreenHeader("Setting")
             FlatCard(Modifier.padding(horizontal = 16.dp).fillMaxWidth()) {
-                SettingRow(Icons.Filled.Lock, Tone.Lavender, "Keamanan", "PIN dan kunci otomatis", onSecurity)
-                SettingDivider()
-                SettingRow(Icons.Filled.Palette, Tone.Peach, "Tampilan", "Tema terang, gelap, atau ikuti sistem", onAppearance)
-                SettingDivider()
-                SettingRow(Icons.Filled.Category, Tone.Mint, "Kategori", "Kelola kategori pemasukan dan pengeluaran", onCategories)
-                SettingDivider()
-                SettingRow(Icons.Filled.SmartToy, Tone.Rose, "AI", "Penyedia AI dan API key", onAi)
-                SettingDivider()
-                SettingRow(Icons.Filled.Storage, Tone.Lavender, "Data", "Backup, restore, dan atur ulang", onData)
+                SettingRow(Icons.Rounded.Lock, Tone.Lavender, "Keamanan", "PIN dan kunci otomatis", onSecurity)
+                SettingRow(Icons.Rounded.Palette, Tone.Peach, "Tampilan", "Tema terang, gelap, atau ikuti sistem", onAppearance)
+                SettingRow(Icons.Rounded.Category, Tone.Mint, "Kategori", "Kelola kategori pemasukan dan pengeluaran", onCategories)
+                SettingRow(Icons.Rounded.SmartToy, Tone.Rose, "AI", "Penyedia AI dan API key", onAi)
+                SettingRow(Icons.Rounded.Storage, Tone.Lavender, "Data", "Backup, restore, dan atur ulang", onData)
+                SettingRow(Icons.Rounded.Info, Tone.Mint, "Tentang", "Versi dan pembuat aplikasi", onAbout)
             }
             Column(Modifier.padding(horizontal = 20.dp, vertical = 24.dp)) {
                 Text("Bahasa", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.outline)
@@ -133,11 +131,6 @@ fun SettingsScreen(
             }
         }
     }
-}
-
-@Composable
-private fun SettingDivider() {
-    HorizontalDivider(modifier = Modifier.padding(start = 74.dp, end = 16.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
 }
 
 @Composable
@@ -157,7 +150,7 @@ private fun SettingRow(icon: androidx.compose.ui.graphics.vector.ImageVector, to
             Text(title, style = MaterialTheme.typography.titleMedium)
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.outline)
+        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.outline)
     }
 }
 
@@ -217,7 +210,7 @@ fun SecurityScreen(vm: SecurityViewModel, onBack: () -> Unit) {
         topBar = {
             TopAppBar(
                 title = { Text("Keamanan") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Kembali") } },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Kembali") } },
             )
         },
         snackbarHost = { SnackbarHost(snackbar) },
@@ -392,12 +385,12 @@ fun CategoriesScreen(vm: CategoriesViewModel, onBack: () -> Unit) {
         topBar = {
             TopAppBar(
                 title = { Text("Kategori") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Kembali") } },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Kembali") } },
             )
         },
         snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
-            FloatingActionButton(onClick = { creating = true }) { Icon(Icons.Filled.Add, contentDescription = "Kategori baru") }
+            FloatingActionButton(onClick = { creating = true }) { Icon(Icons.Rounded.Add, contentDescription = "Kategori baru") }
         },
     ) { padding ->
         Column(Modifier.fillMaxWidth().padding(padding)) {
@@ -422,16 +415,16 @@ fun CategoriesScreen(vm: CategoriesViewModel, onBack: () -> Unit) {
                         leadingContent = { CategoryAvatar(category.iconKey, category.colorHex) },
                         trailingContent = {
                             Row {
-                                IconButton(onClick = { editing = category }) { Icon(Icons.Filled.Edit, contentDescription = "Ubah") }
+                                IconButton(onClick = { editing = category }) { Icon(Icons.Rounded.Edit, contentDescription = "Ubah") }
                                 IconButton(onClick = { vm.setArchived(category, !category.isArchived) }) {
                                     Icon(
-                                        if (category.isArchived) Icons.Filled.Unarchive else Icons.Filled.Archive,
+                                        if (category.isArchived) Icons.Rounded.Unarchive else Icons.Rounded.Archive,
                                         contentDescription = if (category.isArchived) "Aktifkan" else "Arsipkan",
                                     )
                                 }
                                 if (category.systemKey == null) {
                                     IconButton(onClick = { vm.requestDelete(category) }) {
-                                        Icon(Icons.Filled.Delete, contentDescription = "Hapus")
+                                        Icon(Icons.Rounded.Delete, contentDescription = "Hapus")
                                     }
                                 }
                             }

@@ -13,7 +13,7 @@ TINGKAT 1 — GERBANG (AppRoot, bukan NavHost; memilih berdasarkan AppLockState)
   Unlocked ....... MainScaffold  ──┐
                                     ▼
 TINGKAT 2 — UTAMA (NavHost di dalam MainScaffold)
-  Bottom bar: [Dashboard] [Wallets] [Transactions] [Setting] [About]
+  Bottom bar: [Beranda] [Wallets] [Transaksi] [Setting]   (About dibuka dari Setting › Tentang)
   Layar tumpukan: WalletDetail, TransactionForm, Security, Categories, AI, CredentialForm, Data
 ```
 
@@ -37,7 +37,7 @@ Mengapa dua tingkat? Supaya layar utama **tidak ada di layar sama sekali** saat 
 @Serializable data object AboutRoute
 ```
 
-Tab bawah dan ikonnya: Dashboard (`Home`), Wallets (`Wallet`), Transactions (`Receipt`/`SwapVert`), Setting (`Settings`), About (`Info`). Ikon M3 yang dipakai disimpan sebagai vektor drawable, bukan `material-icons-extended` penuh.
+Tab bawah dan ikonnya: Dashboard (`Home`), Wallets (`Wallet`), Transactions (`Receipt`/`SwapVert`), Setting (`Settings`). About bukan tab; barisnya ada di Setting (`Info`). Ikon M3 yang dipakai disimpan sebagai vektor drawable, bukan `material-icons-extended` penuh.
 
 Perilaku tab: `launchSingleTop = true`, `restoreState = true`, `popUpTo(start) { saveState = true }`.
 
@@ -90,7 +90,7 @@ data class DashboardUiState(
 sealed interface DashboardEvent { data class YearSelected(val year: Int) : DashboardEvent; data class OpenTransaction(val id: Long) : DashboardEvent; data object AddTransaction : DashboardEvent }
 ```
 
-Tampilan: kartu **Total Kekayaan** (angka besar), pemilih tahun, dua baris 4 kartu kecil (Q1–Q4 Pemasukan, Q1–Q4 Pengeluaran) atau satu `QuarterBarChart`, lalu daftar transaksi terbaru; FAB "Tambah".
+Tampilan: kartu **Total Kekayaan** (angka besar), pemilih tahun, lalu satu panel arus kas dengan dua mode **Bulan** (12 periode) dan **Kuartal** (4 periode). Panel berisi segmented toggle, panah periode sebelumnya/berikutnya, dua ubin Pemasukan/Pengeluaran untuk periode terpilih, dan grafik setahun dengan periode terpilih disorot. Kuartal dihitung dari jumlah tiga bulan, jadi konsisten dengan mode Bulan. Di bawahnya daftar transaksi terbaru; FAB "Catat".
 
 ### 3.4 Wallets
 

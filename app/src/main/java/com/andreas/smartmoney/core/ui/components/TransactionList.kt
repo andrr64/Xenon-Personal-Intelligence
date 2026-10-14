@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -51,7 +50,7 @@ fun groupByDay(
 @Composable
 fun DayHeader(group: DayGroup, modifier: Modifier = Modifier) {
     Row(
-        modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 4.dp),
+        modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -111,7 +110,7 @@ fun LazyListScope.transactionGroups(
 ) {
     groups.forEach { group ->
         item(key = "day-${group.date}") { DayHeader(group) }
-        group.items.forEachIndexed { index, tx ->
+        group.items.forEach { tx ->
             item(key = tx.id) {
                 Column {
                     if (onDelete != null) {
@@ -120,12 +119,6 @@ fun LazyListScope.transactionGroups(
                         }
                     } else {
                         TransactionRow(tx, onClick = { onOpen(tx.id) })
-                    }
-                    if (index < group.items.lastIndex) {
-                        HorizontalDivider(
-                            modifier = Modifier.padding(start = 78.dp, end = 20.dp),
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
-                        )
                     }
                 }
             }

@@ -15,10 +15,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Inbox
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.ArrowDropDown
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Inbox
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
@@ -132,7 +132,7 @@ fun EmptyState(
     title: String,
     message: String,
     modifier: Modifier = Modifier,
-    icon: ImageVector = Icons.Filled.Inbox,
+    icon: ImageVector = Icons.Rounded.Inbox,
     action: (@Composable () -> Unit)? = null,
 ) {
     Column(
@@ -192,14 +192,14 @@ fun ConfirmDialog(
     )
 }
 
-/** Judul bagian. Rata kiri dengan konten; pemanggil menambah padding horizontal bila perlu. */
+/** Judul bagian, kecil dan redup. Pemanggil menambah padding horizontal (20dp di layar penuh) bila perlu. */
 @Composable
 fun SectionLabel(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = modifier.padding(top = 20.dp, bottom = 6.dp),
+        modifier = modifier.padding(top = 24.dp, bottom = 8.dp),
     )
 }
 
@@ -265,7 +265,7 @@ fun SwipeToDeleteRow(
                 Modifier.fillMaxSize().background(MaterialTheme.colorScheme.errorContainer).padding(end = 24.dp),
                 contentAlignment = Alignment.CenterEnd,
             ) {
-                Icon(Icons.Filled.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.onErrorContainer)
+                Icon(Icons.Rounded.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.onErrorContainer)
             }
         },
         content = { Box(Modifier.background(MaterialTheme.colorScheme.background)) { content() } },
@@ -312,19 +312,13 @@ fun HeroCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() 
     )
 }
 
-/**
- * Isi standar kartu saldo: judul, saldo besar, lalu dua ubin pastel (pemasukan mint, pengeluaran mawar).
- * Dipakai di Dashboard, Wallets, dan detail wallet.
- */
+/** Kartu saldo: judul kecil dan satu angka besar. [footer] opsional untuk keterangan tambahan. */
 @Composable
-fun BalanceSummary(
+fun BalanceHero(
     title: String,
     amount: Money,
-    incomeLabel: String,
-    income: Money,
-    expenseLabel: String,
-    expense: Money,
     modifier: Modifier = Modifier,
+    footer: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     HeroCard(modifier) {
@@ -338,10 +332,39 @@ fun BalanceSummary(
             fontWeight = null,
             modifier = Modifier.padding(top = 6.dp),
         )
-        Row(Modifier.fillMaxWidth().padding(top = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            FlowTile(incomeLabel, "+ " + income.formatRupiah(), scheme.secondaryContainer, scheme.onSecondaryContainer, Modifier.weight(1f))
-            FlowTile(expenseLabel, "− " + expense.formatRupiah(), scheme.errorContainer, scheme.onErrorContainer, Modifier.weight(1f))
-        }
+        footer?.invoke(this)
+    }
+}
+
+/** Kartu saldo dengan dua ubin arus kas di bawahnya. Dipakai di Wallets dan detail wallet. */
+@Composable
+fun BalanceSummary(
+    title: String,
+    amount: Money,
+    incomeLabel: String,
+    income: Money,
+    expenseLabel: String,
+    expense: Money,
+    modifier: Modifier = Modifier,
+) {
+    BalanceHero(title, amount, modifier) {
+        FlowTiles(incomeLabel, income, expenseLabel, expense, Modifier.padding(top = 20.dp))
+    }
+}
+
+/** Dua ubin pastel berdampingan: pemasukan (mint) dan pengeluaran (mawar). */
+@Composable
+fun FlowTiles(
+    incomeLabel: String,
+    income: Money,
+    expenseLabel: String,
+    expense: Money,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        FlowTile(incomeLabel, "+ " + income.formatRupiah(), scheme.secondaryContainer, scheme.onSecondaryContainer, Modifier.weight(1f))
+        FlowTile(expenseLabel, "− " + expense.formatRupiah(), scheme.errorContainer, scheme.onErrorContainer, Modifier.weight(1f))
     }
 }
 
@@ -390,7 +413,7 @@ fun CatatButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
         containerColor = MaterialTheme.colorScheme.primary,
         contentColor = MaterialTheme.colorScheme.onPrimary,
         elevation = FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp),
-        icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+        icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
         text = { Text("Catat", style = MaterialTheme.typography.titleMedium) },
     )
 }
@@ -403,7 +426,7 @@ fun YearPicker(years: List<Int>, selected: Int, onSelect: (Int) -> Unit, modifie
         AssistChip(
             onClick = { expanded = true },
             label = { Text(selected.toString()) },
-            trailingIcon = { Icon(Icons.Filled.ArrowDropDown, contentDescription = null) },
+            trailingIcon = { Icon(Icons.Rounded.ArrowDropDown, contentDescription = null) },
             shape = CircleShape,
             colors = AssistChipDefaults.assistChipColors(
                 containerColor = MaterialTheme.colorScheme.primaryContainer,

@@ -48,6 +48,7 @@ fun BarChart(
     secondLabel: String,
     modifier: Modifier = Modifier,
     height: androidx.compose.ui.unit.Dp = 180.dp,
+    selected: Int? = null,
 ) {
     val colors = LocalMoneyColors.current
     val max = (first + second).maxOfOrNull { it.minor } ?: 0L
@@ -94,8 +95,10 @@ fun BarChart(
             val gap = 2.dp.toPx()
             labels.indices.forEach { i ->
                 val left = i * groupWidth + (groupWidth - barWidth * 2 - gap) / 2f
-                drawBar(first.getOrNull(i)?.minor ?: 0L, max, chartHeight, left, barWidth, colors.income)
-                drawBar(second.getOrNull(i)?.minor ?: 0L, max, chartHeight, left + barWidth + gap, barWidth, colors.expense)
+                // Periode terpilih tampil penuh; yang lain diredupkan agar pandangan tetap tertuju ke satu periode.
+                val fade = if (selected == null || selected == i) 1f else 0.35f
+                drawBar(first.getOrNull(i)?.minor ?: 0L, max, chartHeight, left, barWidth, colors.income.copy(alpha = fade))
+                drawBar(second.getOrNull(i)?.minor ?: 0L, max, chartHeight, left + barWidth + gap, barWidth, colors.expense.copy(alpha = fade))
             }
             drawLabels(measurer, labelStyle, labels, size.width, size.height)
         }
@@ -146,6 +149,7 @@ fun QuarterColumns(
     income: List<Money>,
     expense: List<Money>,
     modifier: Modifier = Modifier,
+    selected: Int? = null,
 ) {
     val colors = LocalMoneyColors.current
     val max = (income + expense).maxOfOrNull { it.minor } ?: 0L
@@ -168,8 +172,9 @@ fun QuarterColumns(
                         val barWidth = 14.dp.toPx()
                         val gap = 3.dp.toPx()
                         val left = (size.width - barWidth * 2 - gap) / 2f
-                        drawBar(inc.minor, max, base, left, barWidth, colors.income)
-                        drawBar(exp.minor, max, base, left + barWidth + gap, barWidth, colors.expense)
+                        val fade = if (selected == null || selected == i) 1f else 0.35f
+                        drawBar(inc.minor, max, base, left, barWidth, colors.income.copy(alpha = fade))
+                        drawBar(exp.minor, max, base, left + barWidth + gap, barWidth, colors.expense.copy(alpha = fade))
                     }
                 }
                 Text("Q${i + 1}", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 6.dp))

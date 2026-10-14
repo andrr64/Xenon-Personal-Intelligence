@@ -1,45 +1,45 @@
 package com.andreas.smartmoney.core.icons
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountBalance
-import androidx.compose.material.icons.filled.AccountBalanceWallet
-import androidx.compose.material.icons.filled.Build
-import androidx.compose.material.icons.filled.Bolt
-import androidx.compose.material.icons.filled.CardGiftcard
-import androidx.compose.material.icons.filled.Category
-import androidx.compose.material.icons.filled.Checkroom
-import androidx.compose.material.icons.filled.ChildCare
-import androidx.compose.material.icons.filled.Commute
-import androidx.compose.material.icons.filled.DirectionsBus
-import androidx.compose.material.icons.filled.DirectionsCar
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.Flight
-import androidx.compose.material.icons.filled.FitnessCenter
-import androidx.compose.material.icons.filled.Groups
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.LocalCafe
-import androidx.compose.material.icons.filled.LocalGasStation
-import androidx.compose.material.icons.filled.LocalHospital
-import androidx.compose.material.icons.filled.MenuBook
-import androidx.compose.material.icons.filled.Movie
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.Payments
-import androidx.compose.material.icons.filled.Pets
-import androidx.compose.material.icons.filled.Receipt
-import androidx.compose.material.icons.filled.Restaurant
-import androidx.compose.material.icons.filled.Savings
-import androidx.compose.material.icons.filled.School
-import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material.icons.filled.ShoppingCart
-import androidx.compose.material.icons.filled.Smartphone
-import androidx.compose.material.icons.filled.Spa
-import androidx.compose.material.icons.filled.Store
-import androidx.compose.material.icons.filled.Subscriptions
-import androidx.compose.material.icons.filled.TrendingUp
-import androidx.compose.material.icons.filled.VolunteerActivism
-import androidx.compose.material.icons.filled.WaterDrop
-import androidx.compose.material.icons.filled.Wifi
-import androidx.compose.material.icons.filled.Work
+import androidx.compose.material.icons.rounded.AccountBalance
+import androidx.compose.material.icons.rounded.AccountBalanceWallet
+import androidx.compose.material.icons.rounded.Build
+import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.CardGiftcard
+import androidx.compose.material.icons.rounded.Category
+import androidx.compose.material.icons.rounded.Checkroom
+import androidx.compose.material.icons.rounded.ChildCare
+import androidx.compose.material.icons.rounded.Commute
+import androidx.compose.material.icons.rounded.DirectionsBus
+import androidx.compose.material.icons.rounded.DirectionsCar
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Flight
+import androidx.compose.material.icons.rounded.FitnessCenter
+import androidx.compose.material.icons.rounded.Groups
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.LocalCafe
+import androidx.compose.material.icons.rounded.LocalGasStation
+import androidx.compose.material.icons.rounded.LocalHospital
+import androidx.compose.material.icons.rounded.MenuBook
+import androidx.compose.material.icons.rounded.Movie
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Payments
+import androidx.compose.material.icons.rounded.Pets
+import androidx.compose.material.icons.rounded.Receipt
+import androidx.compose.material.icons.rounded.Restaurant
+import androidx.compose.material.icons.rounded.Savings
+import androidx.compose.material.icons.rounded.School
+import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.ShoppingCart
+import androidx.compose.material.icons.rounded.Smartphone
+import androidx.compose.material.icons.rounded.Spa
+import androidx.compose.material.icons.rounded.Store
+import androidx.compose.material.icons.rounded.Subscriptions
+import androidx.compose.material.icons.rounded.TrendingUp
+import androidx.compose.material.icons.rounded.VolunteerActivism
+import androidx.compose.material.icons.rounded.WaterDrop
+import androidx.compose.material.icons.rounded.Wifi
+import androidx.compose.material.icons.rounded.Work
 import androidx.compose.ui.graphics.vector.ImageVector
 
 /**
@@ -48,52 +48,52 @@ import androidx.compose.ui.graphics.vector.ImageVector
  */
 object IconCatalog {
     private val icons: LinkedHashMap<String, ImageVector> = linkedMapOf(
-        "food" to Icons.Filled.Restaurant,
-        "coffee" to Icons.Filled.LocalCafe,
-        "groceries" to Icons.Filled.ShoppingCart,
-        "transport" to Icons.Filled.DirectionsBus,
-        "car" to Icons.Filled.DirectionsCar,
-        "fuel" to Icons.Filled.LocalGasStation,
-        "shopping" to Icons.Filled.Store,
-        "clothes" to Icons.Filled.Checkroom,
-        "bills" to Icons.Filled.Receipt,
-        "electricity" to Icons.Filled.Bolt,
-        "water" to Icons.Filled.WaterDrop,
-        "internet" to Icons.Filled.Wifi,
-        "phone" to Icons.Filled.Smartphone,
-        "home" to Icons.Filled.Home,
-        "entertainment" to Icons.Filled.Movie,
-        "game" to Icons.Filled.Subscriptions,
-        "music" to Icons.Filled.MusicNote,
-        "health" to Icons.Filled.LocalHospital,
-        "fitness" to Icons.Filled.FitnessCenter,
-        "education" to Icons.Filled.School,
-        "book" to Icons.Filled.MenuBook,
-        "work" to Icons.Filled.Work,
-        "salary" to Icons.Filled.Payments,
-        "bonus" to Icons.Filled.TrendingUp,
-        "gift" to Icons.Filled.CardGiftcard,
-        "savings" to Icons.Filled.Savings,
-        "investment" to Icons.Filled.TrendingUp,
-        "travel" to Icons.Filled.Flight,
-        "pet" to Icons.Filled.Pets,
-        "baby" to Icons.Filled.ChildCare,
-        "family" to Icons.Filled.Groups,
-        "charity" to Icons.Filled.VolunteerActivism,
-        "insurance" to Icons.Filled.Shield,
-        "tax" to Icons.Filled.AccountBalance,
-        "repair" to Icons.Filled.Build,
-        "beauty" to Icons.Filled.Spa,
-        "commute" to Icons.Filled.Commute,
-        "wallet" to Icons.Filled.AccountBalanceWallet,
-        "favorite" to Icons.Filled.Favorite,
-        "other" to Icons.Filled.Category,
+        "food" to Icons.Rounded.Restaurant,
+        "coffee" to Icons.Rounded.LocalCafe,
+        "groceries" to Icons.Rounded.ShoppingCart,
+        "transport" to Icons.Rounded.DirectionsBus,
+        "car" to Icons.Rounded.DirectionsCar,
+        "fuel" to Icons.Rounded.LocalGasStation,
+        "shopping" to Icons.Rounded.Store,
+        "clothes" to Icons.Rounded.Checkroom,
+        "bills" to Icons.Rounded.Receipt,
+        "electricity" to Icons.Rounded.Bolt,
+        "water" to Icons.Rounded.WaterDrop,
+        "internet" to Icons.Rounded.Wifi,
+        "phone" to Icons.Rounded.Smartphone,
+        "home" to Icons.Rounded.Home,
+        "entertainment" to Icons.Rounded.Movie,
+        "game" to Icons.Rounded.Subscriptions,
+        "music" to Icons.Rounded.MusicNote,
+        "health" to Icons.Rounded.LocalHospital,
+        "fitness" to Icons.Rounded.FitnessCenter,
+        "education" to Icons.Rounded.School,
+        "book" to Icons.Rounded.MenuBook,
+        "work" to Icons.Rounded.Work,
+        "salary" to Icons.Rounded.Payments,
+        "bonus" to Icons.Rounded.TrendingUp,
+        "gift" to Icons.Rounded.CardGiftcard,
+        "savings" to Icons.Rounded.Savings,
+        "investment" to Icons.Rounded.TrendingUp,
+        "travel" to Icons.Rounded.Flight,
+        "pet" to Icons.Rounded.Pets,
+        "baby" to Icons.Rounded.ChildCare,
+        "family" to Icons.Rounded.Groups,
+        "charity" to Icons.Rounded.VolunteerActivism,
+        "insurance" to Icons.Rounded.Shield,
+        "tax" to Icons.Rounded.AccountBalance,
+        "repair" to Icons.Rounded.Build,
+        "beauty" to Icons.Rounded.Spa,
+        "commute" to Icons.Rounded.Commute,
+        "wallet" to Icons.Rounded.AccountBalanceWallet,
+        "favorite" to Icons.Rounded.Favorite,
+        "other" to Icons.Rounded.Category,
     )
 
     val keys: List<String> = icons.keys.toList()
 
     /** Kunci tidak dikenal (mis. dari backup versi lebih baru) memakai ikon generik. */
-    fun iconFor(key: String?): ImageVector = icons[key] ?: Icons.Filled.Category
+    fun iconFor(key: String?): ImageVector = icons[key] ?: Icons.Rounded.Category
 }
 
 /** Palet warna kategori yang sudah lolos kontras (dokumen 06 §5). */

@@ -7,21 +7,19 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Archive
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Archive
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.Button
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -42,7 +40,6 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.Icon as MIcon
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
@@ -57,6 +54,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -76,6 +74,7 @@ import com.andreas.smartmoney.core.ui.components.ConfirmDialog
 import com.andreas.smartmoney.core.ui.components.Dropdown
 import com.andreas.smartmoney.core.ui.components.EmptyState
 import com.andreas.smartmoney.core.ui.components.MoneyField
+import com.andreas.smartmoney.core.ui.components.FlatCard
 import com.andreas.smartmoney.core.ui.components.SectionLabel
 import com.andreas.smartmoney.core.ui.components.toComposeColor
 import com.andreas.smartmoney.core.time.DateFormat
@@ -103,11 +102,11 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import androidx.compose.material.icons.automirrored.filled.ArrowBack as Back
-import androidx.compose.material.icons.filled.Edit as EditIcon
-import androidx.compose.material.icons.filled.Add as AddIcon
-import androidx.compose.material.icons.filled.Delete as DeleteIcon
-import androidx.compose.material.icons.filled.Archive as ArchiveIcon
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack as Back
+import androidx.compose.material.icons.rounded.Edit as EditIcon
+import androidx.compose.material.icons.rounded.Add as AddIcon
+import androidx.compose.material.icons.rounded.Delete as DeleteIcon
+import androidx.compose.material.icons.rounded.Archive as ArchiveIcon
 
 /** Pesan singkat untuk snackbar, termasuk aksi undo bila ada. */
 data class UiEvent(val message: String, val undo: TransactionRecord? = null)
@@ -155,11 +154,7 @@ fun WalletsScreen(
         ) {
             item {
                 ScreenHeader("Wallets") {
-                    TextButton(onClick = onAddWallet) {
-                        MIcon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("Wallet baru")
-                    }
+                    IconButton(onClick = onAddWallet) { MIcon(Icons.Rounded.Add, contentDescription = "Wallet baru") }
                 }
             }
             item {
@@ -173,25 +168,25 @@ fun WalletsScreen(
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )
             }
-            item {
-                Text(
-                    "Daftar wallet",
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 4.dp),
-                )
-            }
+            item { SectionLabel("Daftar wallet", Modifier.padding(horizontal = 20.dp)) }
             if (ui.loaded && ui.wallets.none { !it.wallet.isArchived }) {
                 item {
                     Text(
-                        "Belum ada wallet aktif. Tekan Wallet baru untuk menambah.",
+                        "Belum ada wallet aktif. Tekan + untuk menambah.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
                     )
                 }
             }
-            items(ui.wallets, key = { it.wallet.id }) { item ->
-                WalletRow(item, onClick = { onOpenWallet(item.wallet.id) })
+            if (ui.wallets.isNotEmpty()) {
+                item {
+                    FlatCard(Modifier.padding(horizontal = 16.dp).fillMaxWidth()) {
+                        ui.wallets.forEach { item ->
+                            key(item.wallet.id) { WalletRow(item, onClick = { onOpenWallet(item.wallet.id) }) }
+                        }
+                    }
+                }
             }
         }
     }
@@ -306,8 +301,8 @@ fun WalletDetailScreen(
         topBar = {
             TopAppBar(
                 title = { Text(ui.wallet?.wallet?.name ?: "Wallet", maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                navigationIcon = { IconButton(onClick = onBack) { MIcon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Kembali") } },
-                actions = { IconButton(onClick = onEdit) { MIcon(Icons.Filled.Edit, contentDescription = "Ubah wallet") } },
+                navigationIcon = { IconButton(onClick = onBack) { MIcon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Kembali") } },
+                actions = { IconButton(onClick = onEdit) { MIcon(Icons.Rounded.Edit, contentDescription = "Ubah wallet") } },
             )
         },
         snackbarHost = { SnackbarHost(snackbar) },
@@ -335,10 +330,7 @@ fun WalletDetailScreen(
             }
             item {
                 Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        TextButton(onClick = onEdit) { Text("Ubah") }
-                        TextButton(onClick = { confirmArchive = true }, enabled = wallet.balance.minor == 0L) { Text("Arsipkan") }
-                    }
+                    TextButton(onClick = { confirmArchive = true }, enabled = wallet.balance.minor == 0L) { Text("Arsipkan wallet") }
                     if (wallet.balance.minor != 0L) {
                         Text(
                             "Wallet hanya bisa diarsipkan saat saldo Rp 0.",
@@ -349,13 +341,7 @@ fun WalletDetailScreen(
                     }
                 }
             }
-            item {
-                Text(
-                    "Transaksi",
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp),
-                )
-            }
+            item { SectionLabel("Transaksi", Modifier.padding(horizontal = 20.dp)) }
             if (ui.transactions.isEmpty()) {
                 item {
                     Text(
@@ -439,7 +425,7 @@ fun WalletFormScreen(vm: WalletFormViewModel, onBack: () -> Unit) {
         topBar = {
             TopAppBar(
                 title = { Text(if (ui.isEdit) "Ubah wallet" else "Wallet baru") },
-                navigationIcon = { IconButton(onClick = onBack) { MIcon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Kembali") } },
+                navigationIcon = { IconButton(onClick = onBack) { MIcon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Kembali") } },
                 colors = TopAppBarDefaults.topAppBarColors(),
             )
         },

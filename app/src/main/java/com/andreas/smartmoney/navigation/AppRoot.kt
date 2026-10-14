@@ -12,14 +12,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountBalanceWallet
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Receipt
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.rounded.AccountBalanceWallet
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Receipt
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Receipt
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Surface
@@ -167,11 +165,10 @@ private data class Tab(
 )
 
 private val tabs = listOf(
-    Tab(DashboardRoute, "Dashboard", Icons.Outlined.Home, Icons.Filled.Home),
-    Tab(WalletsRoute, "Wallets", Icons.Outlined.AccountBalanceWallet, Icons.Filled.AccountBalanceWallet),
-    Tab(TransactionsRoute, "Transaksi", Icons.Outlined.Receipt, Icons.Filled.Receipt),
-    Tab(SettingsRoute, "Setting", Icons.Outlined.Settings, Icons.Filled.Settings),
-    Tab(AboutRoute, "About", Icons.Outlined.Info, Icons.Filled.Info),
+    Tab(DashboardRoute, "Beranda", Icons.Outlined.Home, Icons.Rounded.Home),
+    Tab(WalletsRoute, "Wallets", Icons.Outlined.AccountBalanceWallet, Icons.Rounded.AccountBalanceWallet),
+    Tab(TransactionsRoute, "Transaksi", Icons.Outlined.Receipt, Icons.Rounded.Receipt),
+    Tab(SettingsRoute, "Setting", Icons.Outlined.Settings, Icons.Rounded.Settings),
 )
 
 @Composable
@@ -283,6 +280,7 @@ private fun MainScaffold(scope: UnlockedScope, container: AppContainer) {
                     onCategories = { nav.navigate(CategoriesRoute) },
                     onAi = { nav.navigate(AiRoute) },
                     onData = { nav.navigate(DataRoute) },
+                    onAbout = { nav.navigate(AboutRoute) },
                 )
             }
             composable<AppearanceRoute> {
@@ -324,7 +322,7 @@ private fun MainScaffold(scope: UnlockedScope, container: AppContainer) {
                 DataScreen(vm = vm, onBack = { nav.popBackStack() })
             }
             composable<AboutRoute> {
-                AboutScreen()
+                AboutScreen(onBack = { nav.popBackStack() })
             }
         }
     }

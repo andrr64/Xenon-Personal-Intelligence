@@ -20,10 +20,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountBalanceWallet
-import androidx.compose.material.icons.filled.BarChart
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Receipt
+import androidx.compose.material.icons.rounded.AccountBalanceWallet
+import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Receipt
 import androidx.compose.material3.Button
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -82,7 +82,7 @@ fun IntroScreen(onNext: () -> Unit) {
                 Modifier.size(88.dp).background(scheme.surfaceContainerLowest, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Filled.AccountBalanceWallet, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(40.dp))
+                Icon(Icons.Rounded.AccountBalanceWallet, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(40.dp))
             }
             Text("Hola, amigo", style = MaterialTheme.typography.displayMedium, modifier = Modifier.padding(top = 28.dp))
             Text(
@@ -102,10 +102,10 @@ fun IntroScreen(onNext: () -> Unit) {
 private data class FeaturePage(val icon: ImageVector, val tone: Tone, val title: String, val body: String)
 
 private val featurePages = listOf(
-    FeaturePage(Icons.Filled.Receipt, Tone.Lavender, "Catat transaksi", "Pemasukan, pengeluaran, dan transfer antar wallet, lengkap dengan kategori dan ikon."),
-    FeaturePage(Icons.Filled.AccountBalanceWallet, Tone.Mint, "Banyak wallet", "Pisahkan uang tunai, rekening, e-wallet, dan tabungan. Saldo dihitung otomatis."),
-    FeaturePage(Icons.Filled.BarChart, Tone.Peach, "Statistik", "Lihat pemasukan dan pengeluaran per kuartal, per bulan, dan per kategori dalam grafik."),
-    FeaturePage(Icons.Filled.Lock, Tone.Rose, "Aman di ponselmu", "Data dienkripsi AES-256. Tambahkan PIN untuk mengunci aplikasi. Tanpa internet pun semua tetap berjalan."),
+    FeaturePage(Icons.Rounded.Receipt, Tone.Lavender, "Catat transaksi", "Pemasukan, pengeluaran, dan transfer antar wallet, lengkap dengan kategori dan ikon."),
+    FeaturePage(Icons.Rounded.AccountBalanceWallet, Tone.Mint, "Banyak wallet", "Pisahkan uang tunai, rekening, e-wallet, dan tabungan. Saldo dihitung otomatis."),
+    FeaturePage(Icons.Rounded.BarChart, Tone.Peach, "Statistik", "Lihat pemasukan dan pengeluaran per kuartal, per bulan, dan per kategori dalam grafik."),
+    FeaturePage(Icons.Rounded.Lock, Tone.Rose, "Aman di ponselmu", "Data dienkripsi AES-256. Tambahkan PIN untuk mengunci aplikasi. Tanpa internet pun semua tetap berjalan."),
 )
 
 @OptIn(ExperimentalMaterial3Api::class)

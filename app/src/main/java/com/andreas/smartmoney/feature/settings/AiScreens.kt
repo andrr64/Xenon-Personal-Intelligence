@@ -13,14 +13,14 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -77,7 +77,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import androidx.compose.material.icons.automirrored.filled.ArrowBack as Back
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack as Back
 
 class AiViewModel(private val scope: UnlockedScope) : ViewModel() {
     data class Ui(
@@ -224,13 +224,13 @@ fun AiScreen(
         topBar = {
             TopAppBar(
                 title = { Text("AI") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Kembali") } },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Kembali") } },
             )
         },
         snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
             FloatingActionButton(onClick = { onAddCredential(ui.provider) }) {
-                Icon(Icons.Filled.Add, contentDescription = "Tambah API key")
+                Icon(Icons.Rounded.Add, contentDescription = "Tambah API key")
             }
         },
     ) { padding ->
@@ -365,11 +365,11 @@ private fun CredentialCard(
             }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = onTest, enabled = !busy) { Text(if (busy) "Menguji..." else "Tes") }
-                IconButton(onClick = onEdit) { Icon(Icons.Filled.Edit, contentDescription = "Ubah") }
-                IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Filled.Delete, contentDescription = "Hapus") }
+                IconButton(onClick = onEdit) { Icon(Icons.Rounded.Edit, contentDescription = "Ubah") }
+                IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Rounded.Delete, contentDescription = "Hapus") }
                 Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End) {
-                    IconButton(onClick = onUp) { Icon(Icons.Filled.KeyboardArrowUp, contentDescription = "Naikkan prioritas") }
-                    IconButton(onClick = onDown) { Icon(Icons.Filled.KeyboardArrowDown, contentDescription = "Turunkan prioritas") }
+                    IconButton(onClick = onUp) { Icon(Icons.Rounded.KeyboardArrowUp, contentDescription = "Naikkan prioritas") }
+                    IconButton(onClick = onDown) { Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = "Turunkan prioritas") }
                 }
             }
         }
@@ -513,9 +513,9 @@ fun CredentialFormScreen(vm: CredentialFormViewModel, onBack: () -> Unit) {
         topBar = {
             TopAppBar(
                 title = { Text(if (ui.isEdit) "Ubah API key" else "API key baru") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Kembali") } },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Kembali") } },
                 actions = {
-                    if (ui.isEdit) IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Filled.Delete, contentDescription = "Hapus") }
+                    if (ui.isEdit) IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Rounded.Delete, contentDescription = "Hapus") }
                 },
             )
         },
@@ -543,7 +543,7 @@ fun CredentialFormScreen(vm: CredentialFormViewModel, onBack: () -> Unit) {
                 trailingIcon = {
                     IconButton(onClick = vm::toggleShowKey) {
                         Icon(
-                            if (ui.showKey) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                            if (ui.showKey) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
                             contentDescription = if (ui.showKey) "Sembunyikan" else "Tampilkan",
                         )
                     }

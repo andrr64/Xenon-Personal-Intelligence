@@ -14,9 +14,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -57,13 +57,11 @@ import com.andreas.smartmoney.core.result.UserMessageException
 import com.andreas.smartmoney.core.time.DateFormat
 import com.andreas.smartmoney.core.time.Periods
 import com.andreas.smartmoney.core.ui.components.AmountText
-import com.andreas.smartmoney.core.ui.components.BarChart
 import com.andreas.smartmoney.core.ui.components.ConfirmDialog
 import com.andreas.smartmoney.core.ui.components.Dropdown
 import com.andreas.smartmoney.core.ui.components.DonutChart
 import com.andreas.smartmoney.core.ui.components.EmptyState
 import com.andreas.smartmoney.core.ui.components.MoneyField
-import com.andreas.smartmoney.core.ui.components.SectionLabel
 import com.andreas.smartmoney.core.ui.components.ChoiceChips
 import com.andreas.smartmoney.core.ui.components.toComposeColor
 import com.andreas.smartmoney.core.money.MoneyInput
@@ -78,7 +76,6 @@ import com.andreas.smartmoney.domain.model.TxFilter
 import com.andreas.smartmoney.domain.model.TxType
 import com.andreas.smartmoney.domain.model.Wallet
 import com.andreas.smartmoney.domain.usecase.CategorySlice
-import com.andreas.smartmoney.domain.usecase.MonthlyTotals
 import com.andreas.smartmoney.domain.usecase.Stats
 import com.andreas.smartmoney.domain.usecase.Summary
 import com.andreas.smartmoney.feature.wallets.UiEvent
@@ -99,20 +96,21 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import androidx.compose.material.icons.filled.Delete as DeleteIcon
+import androidx.compose.material.icons.rounded.Delete as DeleteIcon
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import com.andreas.smartmoney.core.ui.components.AmountEntry
 import com.andreas.smartmoney.core.ui.components.CatatButton
 import com.andreas.smartmoney.core.ui.components.CategoryPicker
 import com.andreas.smartmoney.core.ui.components.KeyValueRow
+import com.andreas.smartmoney.core.ui.components.FlowTiles
 import com.andreas.smartmoney.core.ui.components.Panel
+import com.andreas.smartmoney.core.ui.components.SectionLabel
 import com.andreas.smartmoney.core.ui.components.ScreenHeader
 import com.andreas.smartmoney.core.ui.components.SegmentedChoice
 import com.andreas.smartmoney.core.ui.components.WalletPicker
@@ -127,7 +125,6 @@ class TransactionsViewModel(private val scope: UnlockedScope) : ViewModel() {
         val year: Int = Periods.currentYear(),
         val filterType: TxType? = null,
         val summary: Summary? = null,
-        val monthly: MonthlyTotals? = null,
         val slices: List<CategorySlice> = emptyList(),
         val items: List<TransactionItem> = emptyList(),
         val loaded: Boolean = false,
@@ -159,7 +156,6 @@ class TransactionsViewModel(private val scope: UnlockedScope) : ViewModel() {
             year = selectedYear,
             filterType = type,
             summary = Stats.summary(rows, days),
-            monthly = Stats.monthly(rows, selectedYear, zone),
             slices = Stats.expenseByCategory(rows),
             items = items,
             loaded = true,
@@ -228,18 +224,6 @@ fun TransactionsScreen(
             if (summary != null && ui.loaded) {
                 item { SummaryPanel(summary) }
                 item {
-                    Panel(Modifier.padding(top = 12.dp), title = "Per bulan ${ui.year}") {
-                        val monthly = ui.monthly
-                        BarChart(
-                            labels = (0 until 12).map { DateFormat.monthShort(it) },
-                            first = monthly?.income.orEmpty(),
-                            second = monthly?.expense.orEmpty(),
-                            firstLabel = "Pemasukan",
-                            secondLabel = "Pengeluaran",
-                        )
-                    }
-                }
-                item {
                     Panel(Modifier.padding(top = 12.dp), title = "Pengeluaran per kategori") {
                         if (ui.slices.isEmpty()) {
                             Text(
@@ -259,13 +243,7 @@ fun TransactionsScreen(
                     }
                 }
             }
-            item {
-                Text(
-                    "Semua transaksi",
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 24.dp),
-                )
-            }
+            item { SectionLabel("Semua transaksi", Modifier.padding(horizontal = 20.dp)) }
             item {
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
@@ -299,21 +277,11 @@ fun TransactionsScreen(
 
 @Composable
 private fun SummaryPanel(summary: Summary) {
-    Panel(Modifier.padding(top = 4.dp), title = "Ringkasan") {
-        Row(Modifier.fillMaxWidth()) {
-            Column(Modifier.weight(1f)) {
-                Text("Pemasukan", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                AmountText(summary.income, type = TxType.INCOME, style = MaterialTheme.typography.titleMedium)
-            }
-            Column(Modifier.weight(1f)) {
-                Text("Pengeluaran", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                AmountText(summary.expense, type = TxType.EXPENSE, style = MaterialTheme.typography.titleMedium)
-            }
-        }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    Panel(Modifier.padding(top = 4.dp)) {
+        FlowTiles("Pemasukan", summary.income, "Pengeluaran", summary.expense)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("Arus kas bersih", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-            AmountText(summary.net, style = MaterialTheme.typography.titleLarge, fontWeight = null)
+            AmountText(summary.net, style = MaterialTheme.typography.titleMedium)
         }
         Column {
             KeyValueRow("Jumlah transaksi", summary.count.toString())
@@ -473,10 +441,10 @@ fun TransactionFormScreen(vm: TransactionFormViewModel, onBack: () -> Unit) {
         topBar = {
             TopAppBar(
                 title = { Text(if (ui.isEdit) "Ubah transaksi" else "Catat transaksi") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Kembali") } },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Kembali") } },
                 actions = {
                     if (ui.isEdit) {
-                        IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Filled.Delete, contentDescription = "Hapus") }
+                        IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Rounded.Delete, contentDescription = "Hapus") }
                     }
                 },
             )
@@ -535,7 +503,7 @@ fun TransactionFormScreen(vm: TransactionFormViewModel, onBack: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                Icon(Icons.Filled.CalendarMonth, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Icon(Icons.Rounded.CalendarMonth, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 Column {
                     Text("Tanggal", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(DateFormat.dayTime(ui.occurredAt), style = MaterialTheme.typography.bodyLarge)
