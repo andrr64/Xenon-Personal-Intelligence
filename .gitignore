@@ -13,3 +13,8 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Kunci rilis: jangan pernah di-commit
+keystore.properties
+*.jks
+*.keystore
