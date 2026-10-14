@@ -14,6 +14,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import com.andreas.smartmoney.core.ui.components.ToneIcon
+import com.andreas.smartmoney.core.ui.components.Tone
+import androidx.compose.ui.Alignment
+import androidx.compose.material.icons.rounded.DeleteForever
+import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -235,15 +240,20 @@ fun DataScreen(vm: DataViewModel, onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             FlatCard(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Cadangan", style = MaterialTheme.typography.titleMedium)
+                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        ToneIcon(Icons.Rounded.Backup, Tone.Mint)
+                        Column {
+                            Text("Cadangan", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                ui.lastBackupAt?.let { "Terakhir: ${DateFormat.dayTime(it)}" } ?: "Belum pernah backup",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
                     Text(
-                        ui.lastBackupAt?.let { "Terakhir backup: ${DateFormat.dayTime(it)}" } ?: "Belum pernah backup.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Text(
-                        "Cadangan dibuat dari data yang sudah didekripsi, lalu dapat dienkripsi dengan kata sandi atau Kode Pemulihan. " +
+                        "Dibuat dari data yang sudah didekripsi, lalu dapat dienkripsi dengan kata sandi atau Kode Pemulihan. " +
                             "API key tidak disertakan kecuali kamu memilihnya.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -260,15 +270,18 @@ fun DataScreen(vm: DataViewModel, onBack: () -> Unit) {
             }
 
             FlatCard(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Atur ulang aplikasi", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.error)
+                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        ToneIcon(Icons.Rounded.DeleteForever, Tone.Rose)
+                        Text("Atur ulang aplikasi", style = MaterialTheme.typography.titleMedium)
+                    }
                     Text(
                         "Menghapus semua data dan PIN dari ponsel ini. Tidak bisa dibatalkan. Pastikan sudah punya cadangan.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     OutlinedButton(onClick = { confirmReset = true }, modifier = Modifier.fillMaxWidth()) {
-                        Text("Atur ulang aplikasi", color = MaterialTheme.colorScheme.error)
+                        Text("Atur ulang", color = MaterialTheme.colorScheme.error)
                     }
                 }
             }

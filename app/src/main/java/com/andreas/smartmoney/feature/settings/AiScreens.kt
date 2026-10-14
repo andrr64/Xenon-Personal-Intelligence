@@ -21,7 +21,6 @@ import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import com.andreas.smartmoney.core.ui.components.FlatCard
@@ -236,26 +235,31 @@ fun AiScreen(
     ) { padding ->
         LazyColumn(
             Modifier.fillMaxWidth().padding(padding),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
-                Dropdown(
-                    label = "Penyedia aktif",
-                    items = AiProviderId.entries,
-                    selected = ui.provider,
-                    itemLabel = { it.label },
-                    onSelect = vm::requestProvider,
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                FlatCard(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Dropdown(
+                            label = "Penyedia aktif",
+                            items = AiProviderId.entries,
+                            selected = ui.provider,
+                            itemLabel = { it.label },
+                            onSelect = vm::requestProvider,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        ModelSection(ui, vm)
+                    }
+                }
             }
-            item { ModelSection(ui, vm) }
             item {
                 Text(
                     "Key dicoba berurutan sesuai prioritas. Jika satu key kena limit, aplikasi memakai key berikutnya " +
                         "dari penyedia yang sama. Data tidak pernah dikirim ke penyedia lain.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 4.dp),
                 )
             }
             item {
@@ -268,7 +272,7 @@ fun AiScreen(
                     }
                 }
             }
-            item { SectionLabel("API key ${ui.provider.label}") }
+            item { SectionLabel("API key ${ui.provider.label}", Modifier.padding(horizontal = 4.dp)) }
             if (ui.credentials.isEmpty()) {
                 item {
                     Text("Belum ada API key untuk penyedia ini. Tekan + untuk menambah.", color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -344,7 +348,7 @@ private fun CredentialCard(
 ) {
     var confirmDelete by remember { mutableStateOf(false) }
     FlatCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.padding(start = 20.dp, end = 12.dp, top = 16.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(credential.label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
@@ -353,16 +357,11 @@ private fun CredentialCard(
                 }
                 Switch(checked = credential.enabled, onCheckedChange = onToggle)
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                AssistChip(onClick = {}, label = { Text(statusLabel(credential)) })
-                credential.lastError?.let {
-                    Text(
-                        "  Terakhir: ${it.lowercase()}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
+            Text(
+                statusLabel(credential) + (credential.lastError?.let { " · terakhir: ${it.lowercase()}" } ?: ""),
+                style = MaterialTheme.typography.bodySmall,
+                color = if (credential.lastError != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = onTest, enabled = !busy) { Text(if (busy) "Menguji..." else "Tes") }
                 IconButton(onClick = onEdit) { Icon(Icons.Rounded.Edit, contentDescription = "Ubah") }
@@ -522,50 +521,54 @@ fun CredentialFormScreen(vm: CredentialFormViewModel, onBack: () -> Unit) {
     ) { padding ->
         Column(
             Modifier.fillMaxWidth().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Text("Penyedia: ${ui.provider.label}", style = MaterialTheme.typography.labelLarge)
-            OutlinedTextField(
-                value = ui.label,
-                onValueChange = vm::onLabel,
-                label = { Text("Label") },
-                placeholder = { Text("Misalnya: Akun pribadi") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            OutlinedTextField(
-                value = ui.apiKey,
-                onValueChange = vm::onKey,
-                label = { Text("API key") },
-                singleLine = true,
-                visualTransformation = if (ui.showKey) VisualTransformation.None else PasswordVisualTransformation(),
-                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Password),
-                trailingIcon = {
-                    IconButton(onClick = vm::toggleShowKey) {
-                        Icon(
-                            if (ui.showKey) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
-                            contentDescription = if (ui.showKey) "Sembunyikan" else "Tampilkan",
-                        )
-                    }
-                },
-                modifier = Modifier.fillMaxWidth(),
-            )
-            OutlinedTextField(
-                value = ui.baseUrl,
-                onValueChange = vm::onBaseUrl,
-                label = { Text("Base URL (opsional)") },
-                placeholder = { Text("https://…") },
-                supportingText = {
-                    Text(
-                        if (ui.baseUrl.isBlank()) "Kosong = alamat resmi penyedia." else "Key ini akan dikirim ke ${hostOf(ui.baseUrl)}",
+            FlatCard(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Text("Penyedia: ${ui.provider.label}", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    OutlinedTextField(
+                        value = ui.label,
+                        onValueChange = vm::onLabel,
+                        label = { Text("Label") },
+                        placeholder = { Text("Misalnya: Akun pribadi") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
                     )
-                },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Aktif", modifier = Modifier.weight(1f))
-                Switch(checked = ui.enabled, onCheckedChange = vm::onEnabled)
+                    OutlinedTextField(
+                        value = ui.apiKey,
+                        onValueChange = vm::onKey,
+                        label = { Text("API key") },
+                        singleLine = true,
+                        visualTransformation = if (ui.showKey) VisualTransformation.None else PasswordVisualTransformation(),
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Password),
+                        trailingIcon = {
+                            IconButton(onClick = vm::toggleShowKey) {
+                                Icon(
+                                    if (ui.showKey) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                                    contentDescription = if (ui.showKey) "Sembunyikan" else "Tampilkan",
+                                )
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    OutlinedTextField(
+                        value = ui.baseUrl,
+                        onValueChange = vm::onBaseUrl,
+                        label = { Text("Base URL (opsional)") },
+                        placeholder = { Text("https://…") },
+                        supportingText = {
+                            Text(
+                                if (ui.baseUrl.isBlank()) "Kosong = alamat resmi penyedia." else "Key ini akan dikirim ke ${hostOf(ui.baseUrl)}",
+                            )
+                        },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Aktif", modifier = Modifier.weight(1f))
+                        Switch(checked = ui.enabled, onCheckedChange = vm::onEnabled)
+                    }
+                }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(

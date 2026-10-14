@@ -403,6 +403,14 @@ fun Tone.onContainer(): Color = with(MaterialTheme.colorScheme) {
     }
 }
 
+/** Ikon di dalam lingkaran pastel, untuk kepala kartu dan baris pengaturan. */
+@Composable
+fun ToneIcon(icon: ImageVector, tone: Tone, modifier: Modifier = Modifier, size: Dp = 44.dp) {
+    Box(modifier.size(size).background(tone.container(), CircleShape), contentAlignment = Alignment.Center) {
+        Icon(icon, contentDescription = null, tint = tone.onContainer(), modifier = Modifier.size(size * 0.5f))
+    }
+}
+
 /** Aksi utama di seluruh aplikasi: satu-satunya tombol berwarna penuh (lavender tua). */
 @Composable
 fun CatatButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
