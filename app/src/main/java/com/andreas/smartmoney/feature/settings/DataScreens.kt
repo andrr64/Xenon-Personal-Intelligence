@@ -14,8 +14,21 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.AlertDialog
+import com.andreas.smartmoney.core.ui.components.SoftDialog
+import com.andreas.smartmoney.core.ui.components.KeyValueRow
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.foundation.background
+import androidx.compose.material.icons.rounded.Warning
+import androidx.compose.material.icons.rounded.Restore
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Key
+import com.andreas.smartmoney.core.ui.components.ToneIcon
+import com.andreas.smartmoney.core.ui.components.Tone
+import androidx.compose.ui.Alignment
+import androidx.compose.material.icons.rounded.DeleteForever
+import androidx.compose.material.icons.rounded.Backup
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import com.andreas.smartmoney.core.ui.components.FlatCard
@@ -29,7 +42,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -65,7 +77,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import androidx.compose.material.icons.automirrored.filled.ArrowBack as Back
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack as Back
 
 class DataViewModel(private val scope: UnlockedScope, private val lock: AppLock) : ViewModel() {
     data class Ui(
@@ -225,7 +237,7 @@ fun DataScreen(vm: DataViewModel, onBack: () -> Unit) {
         topBar = {
             TopAppBar(
                 title = { Text("Data") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Kembali") } },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Kembali") } },
             )
         },
         snackbarHost = { SnackbarHost(snackbar) },
@@ -235,15 +247,20 @@ fun DataScreen(vm: DataViewModel, onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             FlatCard(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Cadangan", style = MaterialTheme.typography.titleMedium)
+                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        ToneIcon(Icons.Rounded.Backup, Tone.Mint)
+                        Column {
+                            Text("Cadangan", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                ui.lastBackupAt?.let { "Terakhir: ${DateFormat.dayTime(it)}" } ?: "Belum pernah backup",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
                     Text(
-                        ui.lastBackupAt?.let { "Terakhir backup: ${DateFormat.dayTime(it)}" } ?: "Belum pernah backup.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Text(
-                        "Cadangan dibuat dari data yang sudah didekripsi, lalu dapat dienkripsi dengan kata sandi atau Kode Pemulihan. " +
+                        "Dibuat dari data yang sudah didekripsi, lalu dapat dienkripsi dengan kata sandi atau Kode Pemulihan. " +
                             "API key tidak disertakan kecuali kamu memilihnya.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -260,15 +277,18 @@ fun DataScreen(vm: DataViewModel, onBack: () -> Unit) {
             }
 
             FlatCard(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Atur ulang aplikasi", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.error)
+                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        ToneIcon(Icons.Rounded.DeleteForever, Tone.Rose)
+                        Text("Atur ulang aplikasi", style = MaterialTheme.typography.titleMedium)
+                    }
                     Text(
                         "Menghapus semua data dan PIN dari ponsel ini. Tidak bisa dibatalkan. Pastikan sudah punya cadangan.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     OutlinedButton(onClick = { confirmReset = true }, modifier = Modifier.fillMaxWidth()) {
-                        Text("Atur ulang aplikasi", color = MaterialTheme.colorScheme.error)
+                        Text("Atur ulang", color = MaterialTheme.colorScheme.error)
                     }
                 }
             }
@@ -278,43 +298,41 @@ fun DataScreen(vm: DataViewModel, onBack: () -> Unit) {
     // Alur pembuatan cadangan: tanya enkripsi, pilih rahasia, konfirmasi, lalu pilih lokasi simpan.
     when (stage) {
         BackupStage.NONE -> Unit
-        BackupStage.ASK_ENCRYPT -> AlertDialog(
+        BackupStage.ASK_ENCRYPT -> SoftDialog(
+            title = "Enkripsi cadangan?",
             onDismissRequest = { stage = BackupStage.NONE },
-            title = { Text("Enkripsi cadangan?") },
-            text = { Text("Cadangan terenkripsi aman disimpan di luar ponsel. Cadangan polos bisa dibaca siapa pun yang memegangnya.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    encryptChoice = true
-                    stage = BackupStage.CHOOSE_SECRET
-                }) { Text("Ya, enkripsi (disarankan)") }
+            icon = Icons.Rounded.Lock,
+            tone = Tone.Mint,
+            confirmLabel = "Enkripsi (disarankan)",
+            onConfirm = {
+                encryptChoice = true
+                stage = BackupStage.CHOOSE_SECRET
             },
-            dismissButton = {
-                TextButton(onClick = {
-                    encryptChoice = false
-                    stage = BackupStage.PLAIN_WARNING
-                }) { Text("Tanpa enkripsi") }
+            secondaryLabel = "Tanpa enkripsi",
+            onSecondary = {
+                encryptChoice = false
+                stage = BackupStage.PLAIN_WARNING
             },
-        )
-        BackupStage.CHOOSE_SECRET -> AlertDialog(
+        ) {
+            DialogText("Cadangan terenkripsi aman disimpan di luar ponsel. Cadangan polos bisa dibaca siapa pun yang memegangnya.")
+        }
+        BackupStage.CHOOSE_SECRET -> SoftDialog(
+            title = "Pilih rahasia cadangan",
             onDismissRequest = { stage = BackupStage.NONE },
-            title = { Text("Pilih rahasia cadangan") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Rahasia ini tidak disimpan aplikasi. Tanpanya cadangan tidak bisa dibuka siapa pun, termasuk kami.")
-                    Button(onClick = {
-                        kindChoice = BackupSecretKind.RECOVERY_CODE
-                        vm.newRecoveryCode()
-                        stage = BackupStage.RECOVERY
-                    }, modifier = Modifier.fillMaxWidth()) { Text("Kode Pemulihan (disarankan)") }
-                    OutlinedButton(onClick = {
-                        kindChoice = BackupSecretKind.PASSWORD
-                        stage = BackupStage.PASSWORD
-                    }, modifier = Modifier.fillMaxWidth()) { Text("Kata sandi sendiri") }
-                }
-            },
-            confirmButton = {},
-            dismissButton = { TextButton(onClick = { stage = BackupStage.NONE }) { Text("Batal") } },
-        )
+            icon = Icons.Rounded.Key,
+            tone = Tone.Lavender,
+        ) {
+            DialogText("Rahasia ini tidak disimpan aplikasi. Tanpanya cadangan tidak bisa dibuka siapa pun, termasuk kami.")
+            Button(onClick = {
+                kindChoice = BackupSecretKind.RECOVERY_CODE
+                vm.newRecoveryCode()
+                stage = BackupStage.RECOVERY
+            }, modifier = Modifier.fillMaxWidth()) { Text("Kode Pemulihan (disarankan)") }
+            OutlinedButton(onClick = {
+                kindChoice = BackupSecretKind.PASSWORD
+                stage = BackupStage.PASSWORD
+            }, modifier = Modifier.fillMaxWidth()) { Text("Kata sandi sendiri") }
+        }
         BackupStage.RECOVERY -> RecoveryDialog(
             code = ui.recoveryCode.orEmpty(),
             includeKeys = includeKeys,
@@ -339,20 +357,21 @@ fun DataScreen(vm: DataViewModel, onBack: () -> Unit) {
             },
             onDismiss = { stage = BackupStage.NONE },
         )
-        BackupStage.PLAIN_WARNING -> AlertDialog(
+        BackupStage.PLAIN_WARNING -> SoftDialog(
+            title = "Cadangan tanpa enkripsi",
             onDismissRequest = { stage = BackupStage.NONE },
-            title = { Text("Cadangan tanpa enkripsi") },
-            text = { Text("Berkas ini berisi seluruh data keuangan dan dapat dibaca siapa pun. API key tidak disertakan.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    stage = BackupStage.NONE
-                    vm.createBackup(false, null, null, false) {
-                        saveLauncher.launch(backupFileName(encrypted = false))
-                    }
-                }) { Text("Tetap buat") }
+            icon = Icons.Rounded.Warning,
+            tone = Tone.Peach,
+            confirmLabel = "Tetap buat",
+            onConfirm = {
+                stage = BackupStage.NONE
+                vm.createBackup(false, null, null, false) {
+                    saveLauncher.launch(backupFileName(encrypted = false))
+                }
             },
-            dismissButton = { TextButton(onClick = { stage = BackupStage.NONE }) { Text("Batal") } },
-        )
+        ) {
+            DialogText("Berkas ini berisi seluruh data keuangan dan dapat dibaca siapa pun. API key tidak disertakan.")
+        }
     }
     if (ui.needsSecret) {
         SecretDialog(
@@ -365,40 +384,42 @@ fun DataScreen(vm: DataViewModel, onBack: () -> Unit) {
     }
 
     ui.preview?.let { preview ->
-        AlertDialog(
+        SoftDialog(
+            title = "Pratinjau cadangan",
             onDismissRequest = vm::cancelRestore,
-            title = { Text("Pratinjau cadangan") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Dibuat: ${DateFormat.dayTime(preview.createdAt)}")
-                    Text("Wallet: ${preview.walletCount} · Kategori: ${preview.categoryCount}")
-                    Text("Transaksi: ${preview.transactionCount}")
-                    preview.earliestMillis?.let { first ->
-                        preview.latestMillis?.let { last ->
-                            Text("Rentang: ${DateFormat.day(first)} – ${DateFormat.day(last)}")
-                        }
+            icon = Icons.Rounded.Restore,
+            tone = Tone.Lavender,
+            confirmLabel = "Ganti semua data",
+            onConfirm = { vm.confirmRestore(restoreKeys) },
+            destructive = true,
+            secondaryLabel = "Batal",
+            onSecondary = vm::cancelRestore,
+        ) {
+            Column {
+                KeyValueRow("Dibuat", DateFormat.dayTime(preview.createdAt))
+                KeyValueRow("Wallet", preview.walletCount.toString())
+                KeyValueRow("Kategori", preview.categoryCount.toString())
+                KeyValueRow("Transaksi", preview.transactionCount.toString())
+                preview.earliestMillis?.let { first ->
+                    preview.latestMillis?.let { last ->
+                        KeyValueRow("Rentang", "${DateFormat.day(first)} – ${DateFormat.day(last)}")
                     }
-                    Text("Total kekayaan: ${preview.netWorth.formatRupiah()}")
-                    if (preview.encrypted && preview.credentialCount > 0) {
-                        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                            Checkbox(checked = restoreKeys, onCheckedChange = { restoreKeys = it })
-                            Text("Pulihkan ${preview.credentialCount} API key (nonaktif sampai diuji)")
-                        }
-                    }
-                    Text(
-                        "Semua data saat ini akan diganti. Disarankan membuat cadangan dulu.",
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodySmall,
-                    )
                 }
-            },
-            confirmButton = {
-                TextButton(onClick = { vm.confirmRestore(restoreKeys) }) {
-                    Text("Ganti semua data", color = MaterialTheme.colorScheme.error)
-                }
-            },
-            dismissButton = { TextButton(onClick = vm::cancelRestore) { Text("Batal") } },
-        )
+                KeyValueRow("Total kekayaan", preview.netWorth.formatRupiah())
+            }
+            if (preview.encrypted && preview.credentialCount > 0) {
+                CheckRow(
+                    checked = restoreKeys,
+                    onCheckedChange = { restoreKeys = it },
+                    label = "Pulihkan ${preview.credentialCount} API key (nonaktif sampai diuji)",
+                )
+            }
+            Text(
+                "Semua data saat ini akan diganti. Disarankan membuat cadangan dulu.",
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
     }
 
     if (confirmReset) {
@@ -424,6 +445,19 @@ private fun backupFileName(encrypted: Boolean): String {
 }
 
 @Composable
+private fun DialogText(text: String) {
+    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+@Composable
+private fun CheckRow(checked: Boolean, onCheckedChange: (Boolean) -> Unit, label: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Checkbox(checked = checked, onCheckedChange = onCheckedChange)
+        Text(label, style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+@Composable
 private fun RecoveryDialog(
     code: String,
     includeKeys: Boolean,
@@ -435,32 +469,36 @@ private fun RecoveryDialog(
     // Dua kelompok pertama, tanpa tanda hubung. Input dinormalkan agar huruf kecil dan spasi tetap diterima.
     val expected = code.split('-').take(2).joinToString("")
     val ok = typed.uppercase().filter { it.isLetterOrDigit() } == expected
-    AlertDialog(
+    SoftDialog(
+        title = "Kode Pemulihan",
         onDismissRequest = onDismiss,
-        title = { Text("Kode Pemulihan") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(code, style = MaterialTheme.typography.titleMedium)
-                Text("Simpan kode ini di tempat aman (pengelola kata sandi atau kertas). Kode tidak akan ditampilkan lagi.")
-                Text("Untuk memastikan, ketik dua kelompok pertama:", style = MaterialTheme.typography.bodySmall)
-                OutlinedTextField(
-                    value = typed,
-                    onValueChange = { typed = it },
-                    label = { Text(expected) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    Checkbox(checked = includeKeys, onCheckedChange = onIncludeKeys)
-                    Text("Sertakan API key")
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onConfirm, enabled = ok) { Text("Lanjut") }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Batal") } },
-    )
+        icon = Icons.Rounded.Key,
+        tone = Tone.Lavender,
+        confirmLabel = "Lanjut",
+        onConfirm = onConfirm,
+        confirmEnabled = ok,
+    ) {
+        Text(
+            code,
+            style = MaterialTheme.typography.titleMedium,
+            fontFamily = FontFamily.Monospace,
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.shapes.medium)
+                .padding(16.dp),
+        )
+        DialogText("Simpan kode ini di tempat aman (pengelola kata sandi atau kertas). Kode tidak akan ditampilkan lagi.")
+        OutlinedTextField(
+            value = typed,
+            onValueChange = { typed = it },
+            label = { Text("Ketik dua kelompok pertama") },
+            placeholder = { Text(expected) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        CheckRow(includeKeys, onIncludeKeys, "Sertakan API key")
+    }
 }
 
 @Composable
@@ -473,63 +511,60 @@ private fun PasswordDialog(
     var password by remember { mutableStateOf("") }
     var repeat by remember { mutableStateOf("") }
     val valid = password.length >= 10 && !password.all { it.isDigit() } && password == repeat
-    AlertDialog(
+    SoftDialog(
+        title = "Kata sandi cadangan",
         onDismissRequest = onDismiss,
-        title = { Text("Kata sandi cadangan") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Minimal 10 karakter. Kata sandi angka saja tidak diterima.", style = MaterialTheme.typography.bodySmall)
-                OutlinedTextField(
-                    value = password,
-                    onValueChange = { password = it },
-                    label = { Text("Kata sandi") },
-                    singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Password),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedTextField(
-                    value = repeat,
-                    onValueChange = { repeat = it },
-                    label = { Text("Ulangi kata sandi") },
-                    singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Password),
-                    isError = repeat.isNotEmpty() && repeat != password,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    Checkbox(checked = includeKeys, onCheckedChange = onIncludeKeys)
-                    Text("Sertakan API key")
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { onConfirm(password.toCharArray()) }, enabled = valid) { Text("Lanjut") }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Batal") } },
-    )
+        icon = Icons.Rounded.Key,
+        tone = Tone.Lavender,
+        confirmLabel = "Lanjut",
+        onConfirm = { onConfirm(password.toCharArray()) },
+        confirmEnabled = valid,
+    ) {
+        DialogText("Minimal 10 karakter. Kata sandi angka saja tidak diterima.")
+        OutlinedTextField(
+            value = password,
+            onValueChange = { password = it },
+            label = { Text("Kata sandi") },
+            singleLine = true,
+            visualTransformation = PasswordVisualTransformation(),
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Password),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        OutlinedTextField(
+            value = repeat,
+            onValueChange = { repeat = it },
+            label = { Text("Ulangi kata sandi") },
+            singleLine = true,
+            visualTransformation = PasswordVisualTransformation(),
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Password),
+            isError = repeat.isNotEmpty() && repeat != password,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        CheckRow(includeKeys, onIncludeKeys, "Sertakan API key")
+    }
 }
 
 @Composable
 private fun SecretDialog(onConfirm: (CharArray) -> Unit, onDismiss: () -> Unit) {
     var secret by remember { mutableStateOf("") }
-    AlertDialog(
+    SoftDialog(
+        title = "Buka cadangan",
         onDismissRequest = onDismiss,
-        title = { Text("Buka cadangan") },
-        text = {
-            OutlinedTextField(
-                value = secret,
-                onValueChange = { secret = it },
-                label = { Text("Kata sandi atau Kode Pemulihan") },
-                singleLine = true,
-                visualTransformation = PasswordVisualTransformation(),
-                modifier = Modifier.fillMaxWidth(),
-            )
-        },
-        confirmButton = { TextButton(onClick = { onConfirm(secret.toCharArray()) }, enabled = secret.isNotBlank()) { Text("Buka") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Batal") } },
-    )
+        icon = Icons.Rounded.Key,
+        tone = Tone.Lavender,
+        confirmLabel = "Buka",
+        onConfirm = { onConfirm(secret.toCharArray()) },
+        confirmEnabled = secret.isNotBlank(),
+    ) {
+        OutlinedTextField(
+            value = secret,
+            onValueChange = { secret = it },
+            label = { Text("Kata sandi atau Kode Pemulihan") },
+            singleLine = true,
+            visualTransformation = PasswordVisualTransformation(),
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
 }
 
 private fun readBytes(context: Context, uri: Uri): ByteArray? =

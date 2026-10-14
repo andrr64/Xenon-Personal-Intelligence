@@ -52,7 +52,7 @@ import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.rounded.Check
 import com.andreas.smartmoney.core.icons.CategoryPalette
 import com.andreas.smartmoney.core.money.MoneyInput
 
@@ -151,12 +151,12 @@ private fun ColorDot(color: Color, selected: Boolean, onClick: () -> Unit) {
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        if (selected) Icon(Icons.Filled.Check, contentDescription = "Dipilih", tint = Color.White, modifier = Modifier.size(18.dp))
+        if (selected) Icon(Icons.Rounded.Check, contentDescription = "Dipilih", tint = Color.White, modifier = Modifier.size(18.dp))
     }
 }
 
 /**
- * Nominal besar untuk form transaksi: angka serif yang membesar sambil diketik, diberi warna sesuai jenis.
+ * Nominal besar untuk form transaksi: angka yang membesar sambil diketik, diberi warna sesuai jenis.
  * Digit disimpan mentah; tampilan dikelompokkan dengan titik.
  */
 @Composable
