@@ -185,7 +185,7 @@ Teks tepat seperti ini:
 |--------|-----|
 | Ikon aplikasi | `ic_launcher` |
 | Nama | **Smart Money** |
-| Versi | **1.0.0** (dibaca dari `BuildConfig.VERSION_NAME`) |
+| Versi | **0.1.0** (dibaca dari `BuildConfig.VERSION_NAME`) |
 | Pembuat | **Derza Andreas** |
 | Lisensi | Daftar singkat pustaka pihak ketiga (SQLCipher dll.) |
 
@@ -207,15 +207,19 @@ Komponen M3 yang dipakai: `Scaffold`, `CenterAlignedTopAppBar`/`LargeTopAppBar`,
 
 ## 5. Komponen bersama (`core/ui/components/`)
 
-| Komponen | Fungsi |
-|----------|--------|
-| `AmountText(money, type)` | Menampilkan nominal berformat dengan tanda dan warna sesuai jenis |
-| `EmptyState(icon, title, body, action)` | Tampilan kosong yang ramah |
-| `CategoryIcon(iconKey, colorHex, size)` | Ikon kategori dalam lingkaran berwarna; kunci tak dikenal → ikon generik |
-| `SecretTextField` | Field tersembunyi (API key, PIN) dengan tombol tampil/tempel; tanpa autofill |
-| `QuarterBarChart` | Grafik batang Q1–Q4 (bagian 6) |
-| `DonutChart` | Donat pengeluaran per kategori (bagian 6) |
-| `LoadingBox`, `ErrorBox` | Pola status |
+Aturan lengkap, contoh kode, dan daftar periksa ada di [`docs/design-system.md`](../design-system.md). Semua layar **wajib** memakai komponen di bawah ini; jangan membuat tombol, kartu, atau ikon berlatar sendiri di layar. Jarak dan ukuran diambil dari `core/ui/theme/Dimens.kt` (`Spacing`, `Sizes`, `BadgeSize`), bukan angka lepas.
+
+| Kelompok | Komponen | Aturan |
+|----------|----------|--------|
+| Ikon | `IconBadge`, `CategoryAvatar`, `WalletAvatar`, `TransferAvatar` | Satu bentuk: kotak membulat (32%). Ukuran hanya dari `BadgeSize` (XSmall 24, Small 32, Medium 44, Large 56, Hero 88). Warna dari `Tone` (Lavender, Mint, Peach, Rose, Neutral) atau warna kategori/wallet. Wallet memakai ikon sesuai jenisnya |
+| Tombol | `AppButton(variant, size)`, `ActionIcon`, `AddFab`/`CatatButton` | Selalu pil. `Primary` satu per layar; `Tonal`, `Outline`, `Text` untuk aksi lain; `DangerSoft` membuka aksi merusak, `Danger` hanya di dialog konfirmasi. Tinggi `Large` 52 dp / `Medium` 44 dp |
+| Kartu | `AppCard`, `SectionCard`, `ListCard` + `ListRow` + `ListDivider`, `HeroCard`/`BalanceHero` | Putih lembut, sudut `shapes.large`, tanpa bayangan. Kartu berkepala ikon memakai `SectionCard`; daftar memakai `ListCard` berisi `ListRow` |
+| Status | `StatusPill`, `InfoNote(kind)`, `ErrorBanner` | Pesan penjelas dan galat form selalu lewat `InfoNote`/`ErrorBanner`, bukan teks merah lepas |
+| Kosong | `EmptyState` (layar penuh), `EmptyHint` (di dalam bagian/form) | Bagian yang kosong **tidak boleh** hanya menampilkan label: jelaskan kenapa kosong dan beri aksi (mis. "Ke wallet" saat transfer tanpa wallet lain → "Tambah wallet") |
+| Form | `AppTextField`, `SecretField`, `MoneyField`, `Dropdown`, `SelectField`, `FormSection`, `SegmentedChoice`, `PillChip`, `WalletPicker`, `CategoryPicker`, `ColorChoices`, `CheckRow`, `AmountEntry` | Field berlatar putih, sudut `shapes.small`. Picker menampilkan `EmptyHint` sendiri bila daftarnya kosong |
+| Kerangka | `ScreenHeader` (tab utama), `DetailScaffold` + `AppTopBar` (layar turunan), `BottomActionBar` (tombol simpan form) | App bar menyatu dengan latar |
+| Modal | `SoftDialog`, `ConfirmDialog`, `DialogText`, `AppBottomSheet` | Lencana ikon di tengah atas, tombol bertumpuk selebar dialog |
+| Lainnya | `AmountText`, `QuarterColumns`/`BarChart`, `DonutChart`, `LoadingBox` | Nominal selalu bertanda `+`/`−` |
 
 ### Format uang
 

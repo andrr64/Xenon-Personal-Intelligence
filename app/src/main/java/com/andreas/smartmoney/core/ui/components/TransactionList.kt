@@ -1,23 +1,26 @@
 package com.andreas.smartmoney.core.ui.components
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.shape.CornerSize
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 import com.andreas.smartmoney.core.money.Money
 import com.andreas.smartmoney.core.money.formatRupiah
 import com.andreas.smartmoney.core.time.DateFormat
 import com.andreas.smartmoney.core.time.Periods
+import com.andreas.smartmoney.core.ui.theme.Spacing
 import com.andreas.smartmoney.domain.model.TransactionItem
 import com.andreas.smartmoney.domain.model.TxType
 import java.time.LocalDate
@@ -50,7 +53,7 @@ fun groupByDay(
 @Composable
 fun DayHeader(group: DayGroup, modifier: Modifier = Modifier) {
     Row(
-        modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 4.dp),
+        modifier.fillMaxWidth().padding(start = Spacing.textGutter, end = Spacing.textGutter, top = Spacing.xl, bottom = Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -72,36 +75,44 @@ fun DayHeader(group: DayGroup, modifier: Modifier = Modifier) {
 @Composable
 fun TransactionRow(item: TransactionItem, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val isTransfer = item.type == TxType.TRANSFER
-    val title = if (isTransfer) "Transfer" else item.categoryName ?: item.type.label
+    val title = if (isTransfer) "Transfer" else item.categoryName ?: "Tanpa kategori"
     val subtitle = buildString {
-        if (isTransfer) append("${item.walletName} → ${item.toWalletName.orEmpty()}") else append(item.walletName)
+        if (isTransfer) {
+            // Wallet tujuan bisa kosong (mis. data lama); tetap tampilkan keterangan, jangan panah menggantung.
+            append("${item.walletName} → ${item.toWalletName ?: "wallet tidak tersedia"}")
+        } else {
+            append(item.walletName)
+        }
         if (item.note.isNotBlank()) append(" · ${item.note}")
     }
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        CategoryAvatar(iconKey = if (isTransfer) "wallet" else item.iconKey, colorHex = item.colorHex)
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(
-                subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        AmountText(item.amount, type = item.type, style = MaterialTheme.typography.titleMedium)
-    }
+    ListRow(
+        title = title,
+        subtitle = subtitle,
+        onClick = onClick,
+        modifier = modifier,
+        leading = {
+            if (isTransfer) TransferAvatar() else CategoryAvatar(iconKey = item.iconKey, colorHex = item.colorHex)
+        },
+        trailing = { AmountText(item.amount, type = item.type, style = MaterialTheme.typography.titleMedium) },
+    )
+}
+
+/** Bentuk potongan kartu untuk baris ke-[index] dari [count] baris, agar satu hari tampil sebagai satu kartu. */
+@Composable
+private fun groupedShape(index: Int, count: Int): Shape {
+    val corner = MaterialTheme.shapes.large.topStart
+    val none = CornerSize(0.dp)
+    return RoundedCornerShape(
+        topStart = if (index == 0) corner else none,
+        topEnd = if (index == 0) corner else none,
+        bottomStart = if (index == count - 1) corner else none,
+        bottomEnd = if (index == count - 1) corner else none,
+    )
 }
 
 /**
- * Daftar transaksi per hari di dalam LazyColumn. Bila [onDelete] diisi, baris bisa digeser untuk menghapus.
+ * Daftar transaksi per hari di dalam LazyColumn; transaksi satu hari dibungkus satu kartu.
+ * Bila [onDelete] diisi, baris bisa digeser untuk menghapus.
  */
 fun LazyListScope.transactionGroups(
     groups: List<DayGroup>,
@@ -110,11 +121,18 @@ fun LazyListScope.transactionGroups(
 ) {
     groups.forEach { group ->
         item(key = "day-${group.date}") { DayHeader(group) }
-        group.items.forEach { tx ->
+        group.items.forEachIndexed { index, tx ->
             item(key = tx.id) {
-                Column {
+                val card = MaterialTheme.colorScheme.surfaceContainerLowest
+                Column(
+                    Modifier
+                        .padding(horizontal = Spacing.gutter)
+                        .clip(groupedShape(index, group.items.size))
+                        .background(card),
+                ) {
+                    if (index > 0) ListDivider()
                     if (onDelete != null) {
-                        SwipeToDeleteRow(onDelete = { onDelete(tx.id) }) {
+                        SwipeToDeleteRow(onDelete = { onDelete(tx.id) }, background = card) {
                             TransactionRow(tx, onClick = { onOpen(tx.id) })
                         }
                     } else {

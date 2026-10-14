@@ -1,0 +1,189 @@
+package com.andreas.smartmoney.core.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.andreas.smartmoney.core.ui.theme.BadgeSize
+import com.andreas.smartmoney.core.ui.theme.Sizes
+import com.andreas.smartmoney.core.ui.theme.Spacing
+
+/**
+ * Kartu dasar: latar putih lembut, sudut besar, tanpa bayangan. Isi diberi padding standar dan jarak antar
+ * elemen yang sama. Untuk kartu berisi baris daftar (tanpa padding), pakai [ListCard].
+ */
+@Composable
+fun AppCard(
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(Spacing.cardPadding),
+    spacing: Dp = Spacing.lg,
+    onClick: (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val shape = MaterialTheme.shapes.large
+    val color = MaterialTheme.colorScheme.surfaceContainerLowest
+    val inner: @Composable () -> Unit = {
+        Column(Modifier.padding(contentPadding), verticalArrangement = Arrangement.spacedBy(spacing), content = content)
+    }
+    if (onClick != null) {
+        Surface(onClick = onClick, modifier = modifier.fillMaxWidth(), shape = shape, color = color, content = inner)
+    } else {
+        Surface(modifier = modifier.fillMaxWidth(), shape = shape, color = color, content = inner)
+    }
+}
+
+/** Kartu pembungkus baris-baris [ListRow]. Baris sudah punya padding sendiri, jadi kartu ini tanpa padding. */
+@Composable
+fun ListCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+    ) {
+        Column(Modifier.padding(vertical = Spacing.sm), content = content)
+    }
+}
+
+/** Garis pemisah tipis di dalam [ListCard], menjorok sejajar teks (setelah lencana ikon). */
+@Composable
+fun ListDivider(modifier: Modifier = Modifier, inset: Boolean = true) {
+    HorizontalDivider(
+        modifier = modifier.padding(start = if (inset) Spacing.lg + BadgeSize.Medium.box + Spacing.md + Spacing.xxs else Spacing.lg, end = Spacing.lg),
+        thickness = 1.dp,
+        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+    )
+}
+
+/**
+ * Kartu dengan kepala standar: lencana ikon, judul, subjudul, dan elemen kanan opsional ([trailing], mis. [StatusPill]).
+ * Dipakai untuk semua kartu bertema di layar pengaturan dan ringkasan.
+ */
+@Composable
+fun SectionCard(
+    title: String,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    icon: ImageVector? = null,
+    tone: Tone = Tone.Lavender,
+    trailing: (@Composable RowScope.() -> Unit)? = null,
+    content: (@Composable ColumnScope.() -> Unit)? = null,
+) {
+    AppCard(modifier) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.md + Spacing.xxs)) {
+            if (icon != null) IconBadge(icon, tone)
+            Column(Modifier.weight(1f)) {
+                Text(
+                    title,
+                    style = if (icon != null) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall,
+                    color = if (icon != null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                subtitle?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            trailing?.invoke(this)
+        }
+        content?.invoke(this)
+    }
+}
+
+/**
+ * Baris daftar standar: [leading] (biasanya lencana ikon), judul + subjudul, dan [trailing].
+ * Tinggi minimum, padding, dan jarak sama di semua daftar (transaksi, wallet, kategori, pengaturan).
+ */
+@Composable
+fun ListRow(
+    title: String,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    leading: (@Composable () -> Unit)? = null,
+    trailing: (@Composable RowScope.() -> Unit)? = null,
+    onClick: (() -> Unit)? = null,
+    enabled: Boolean = true,
+    role: Role? = null,
+    titleColor: Color = Color.Unspecified,
+    subtitleContent: (@Composable () -> Unit)? = null,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .then(if (onClick != null) Modifier.clickable(enabled = enabled, role = role, onClick = onClick) else Modifier)
+            .heightIn(min = Sizes.listRowMin)
+            .padding(horizontal = Spacing.lg, vertical = Spacing.md)
+            .then(if (enabled) Modifier else Modifier.alpha(0.5f)),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.md + Spacing.xxs),
+    ) {
+        leading?.invoke()
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
+            Text(
+                title,
+                style = MaterialTheme.typography.titleMedium,
+                color = titleColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            when {
+                subtitleContent != null -> subtitleContent()
+                subtitle != null -> Text(
+                    subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        trailing?.invoke(this)
+    }
+}
+
+/** Panah kanan untuk baris yang membuka layar lain. */
+@Composable
+fun Chevron() {
+    Icon(
+        Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.outline,
+    )
+}
+
+/** Label status kecil berbentuk pil (Aktif, Diarsipkan, Bawaan, Segera). */
+@Composable
+fun StatusPill(text: String, modifier: Modifier = Modifier, tone: Tone = Tone.Neutral, dot: Boolean = false) {
+    Row(
+        modifier
+            .background(tone.container(), CircleShape)
+            .padding(horizontal = Spacing.sm + Spacing.xxs, vertical = Spacing.xxs + 1.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.xs + Spacing.xxs),
+    ) {
+        if (dot) Dot(tone.onContainer())
+        Text(text, style = MaterialTheme.typography.labelSmall, color = tone.onContainer(), maxLines = 1)
+    }
+}

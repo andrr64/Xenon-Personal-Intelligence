@@ -1,6 +1,7 @@
 package com.andreas.smartmoney.data.backup
 
 import android.util.Log
+import com.andreas.smartmoney.BuildConfig
 import androidx.room.withTransaction
 import com.andreas.smartmoney.core.money.Money
 import com.andreas.smartmoney.core.result.UserMessageException
@@ -37,7 +38,7 @@ import javax.crypto.spec.SecretKeySpec
 
 private const val FORMAT = "smartmoney-backup"
 private const val FORMAT_VERSION = 1
-private const val APP_VERSION = "1.0.0"
+private val APP_VERSION = BuildConfig.VERSION_NAME
 private const val MAX_FILE_BYTES = 64 * 1024 * 1024
 private const val MAX_PLAIN_BYTES = 256 * 1024 * 1024
 private const val MAX_ROWS = 1_000_000

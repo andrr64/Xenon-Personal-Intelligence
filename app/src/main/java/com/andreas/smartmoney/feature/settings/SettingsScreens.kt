@@ -2,74 +2,47 @@
 
 package com.andreas.smartmoney.feature.settings
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
-import com.andreas.smartmoney.core.ui.components.ScreenHeader
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import com.andreas.smartmoney.core.ui.components.SoftDialog
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.rounded.Warning
-import com.andreas.smartmoney.core.ui.components.SegmentedChoice
-import androidx.compose.ui.graphics.Color
-import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import com.andreas.smartmoney.core.ui.components.FlatCard
-import com.andreas.smartmoney.core.ui.components.Tone
-import com.andreas.smartmoney.core.ui.components.ToneIcon
-import com.andreas.smartmoney.core.ui.components.container
-import com.andreas.smartmoney.core.ui.components.onContainer
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Archive
 import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.LockOpen
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Password
 import androidx.compose.material.icons.rounded.SmartToy
 import androidx.compose.material.icons.rounded.Storage
+import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Unarchive
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
+import androidx.compose.material.icons.rounded.Warning
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -80,20 +53,49 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.andreas.smartmoney.core.icons.IconCatalog
 import com.andreas.smartmoney.core.result.UserMessageException
+import com.andreas.smartmoney.core.ui.components.ActionIcon
+import com.andreas.smartmoney.core.ui.components.AddFab
+import com.andreas.smartmoney.core.ui.components.AppBottomSheet
+import com.andreas.smartmoney.core.ui.components.AppButton
+import com.andreas.smartmoney.core.ui.components.AppTextField
+import com.andreas.smartmoney.core.ui.components.ButtonSize
+import com.andreas.smartmoney.core.ui.components.ButtonVariant
 import com.andreas.smartmoney.core.ui.components.CategoryAvatar
+import com.andreas.smartmoney.core.ui.components.Chevron
 import com.andreas.smartmoney.core.ui.components.ColorChoices
-import com.andreas.smartmoney.core.ui.components.ConfirmDialog
+import com.andreas.smartmoney.core.ui.components.DetailScaffold
+import com.andreas.smartmoney.core.ui.components.DialogText
 import com.andreas.smartmoney.core.ui.components.Dropdown
+import com.andreas.smartmoney.core.ui.components.EmptyAction
+import com.andreas.smartmoney.core.ui.components.EmptyHint
+import com.andreas.smartmoney.core.ui.components.FormSection
+import com.andreas.smartmoney.core.ui.components.IconBadge
+import com.andreas.smartmoney.core.ui.components.InfoNote
+import com.andreas.smartmoney.core.ui.components.ListCard
+import com.andreas.smartmoney.core.ui.components.ListDivider
+import com.andreas.smartmoney.core.ui.components.ListRow
+import com.andreas.smartmoney.core.ui.components.NoteKind
+import com.andreas.smartmoney.core.ui.components.ScreenHeader
+import com.andreas.smartmoney.core.ui.components.SecretField
+import com.andreas.smartmoney.core.ui.components.SectionCard
 import com.andreas.smartmoney.core.ui.components.SectionLabel
-import com.andreas.smartmoney.core.ui.components.toComposeColor
+import com.andreas.smartmoney.core.ui.components.SegmentedChoice
+import com.andreas.smartmoney.core.ui.components.SoftDialog
+import com.andreas.smartmoney.core.ui.components.StatusPill
+import com.andreas.smartmoney.core.ui.components.Tone
+import com.andreas.smartmoney.core.ui.theme.BadgeSize
+import com.andreas.smartmoney.core.ui.theme.Spacing
+import com.andreas.smartmoney.core.ui.theme.shape
 import com.andreas.smartmoney.di.UnlockedScope
 import com.andreas.smartmoney.domain.model.Category
 import com.andreas.smartmoney.domain.model.CategoryKind
@@ -104,11 +106,8 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack as Back
 
 /** Pesan singkat untuk snackbar di layar pengaturan. */
 data class SettingsMessage(val text: String)
@@ -123,38 +122,47 @@ fun SettingsScreen(
     onAbout: () -> Unit,
 ) {
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { padding ->
-        Column(Modifier.fillMaxWidth().padding(padding).verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
-            ScreenHeader("Setting")
-            FlatCard(Modifier.padding(horizontal = 16.dp).fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().padding(padding).verticalScroll(rememberScrollState()).padding(bottom = Spacing.xxl)) {
+            ScreenHeader("Setting", subtitle = "Atur aplikasi sesuai kebutuhanmu")
+            SectionLabel("Umum", Modifier.padding(horizontal = Spacing.textGutter).padding(top = 0.dp))
+            ListCard(Modifier.padding(horizontal = Spacing.gutter)) {
                 SettingRow(Icons.Rounded.Lock, Tone.Lavender, "Keamanan", "PIN dan kunci otomatis", onSecurity)
+                ListDivider()
                 SettingRow(Icons.Rounded.Palette, Tone.Peach, "Tampilan", "Tema terang, gelap, atau ikuti sistem", onAppearance)
+                ListDivider()
                 SettingRow(Icons.Rounded.Category, Tone.Mint, "Kategori", "Kelola kategori pemasukan dan pengeluaran", onCategories)
-                SettingRow(Icons.Rounded.SmartToy, Tone.Rose, "AI", "Penyedia AI dan API key", onAi)
-                SettingRow(Icons.Rounded.Storage, Tone.Lavender, "Data", "Backup, restore, dan atur ulang", onData)
-                SettingRow(Icons.Rounded.Info, Tone.Mint, "Tentang", "Versi dan pembuat aplikasi", onAbout)
+                ListDivider()
+                ListRow(
+                    title = "Bahasa",
+                    subtitle = "Bahasa Indonesia",
+                    enabled = false,
+                    leading = { IconBadge(Icons.Rounded.Language, Tone.Neutral) },
+                    trailing = { StatusPill("Segera") },
+                )
             }
-            Column(Modifier.padding(horizontal = 20.dp, vertical = 24.dp)) {
-                Text("Bahasa", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.outline)
-                Text("Still under development", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
+            SectionLabel("Lanjutan", Modifier.padding(horizontal = Spacing.textGutter))
+            ListCard(Modifier.padding(horizontal = Spacing.gutter)) {
+                SettingRow(Icons.Rounded.SmartToy, Tone.Rose, "AI", "Penyedia AI dan API key", onAi)
+                ListDivider()
+                SettingRow(Icons.Rounded.Storage, Tone.Lavender, "Data", "Cadangan, pemulihan, dan atur ulang", onData)
+            }
+            SectionLabel("Lainnya", Modifier.padding(horizontal = Spacing.textGutter))
+            ListCard(Modifier.padding(horizontal = Spacing.gutter)) {
+                SettingRow(Icons.Rounded.Info, Tone.Mint, "Tentang", "Versi dan pembuat aplikasi", onAbout)
             }
         }
     }
 }
 
 @Composable
-private fun SettingRow(icon: androidx.compose.ui.graphics.vector.ImageVector, tone: Tone, title: String, subtitle: String, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        ToneIcon(icon, tone)
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.outline)
-    }
+private fun SettingRow(icon: ImageVector, tone: Tone, title: String, subtitle: String, onClick: () -> Unit) {
+    ListRow(
+        title = title,
+        subtitle = subtitle,
+        onClick = onClick,
+        leading = { IconBadge(icon, tone) },
+        trailing = { Chevron() },
+    )
 }
 
 class SecurityViewModel(private val lock: AppLock) : ViewModel() {
@@ -209,62 +217,65 @@ fun SecurityScreen(vm: SecurityViewModel, onBack: () -> Unit) {
 
     LaunchedEffect(Unit) { vm.message.collect { snackbar.showSnackbar(it.text) } }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Keamanan") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Kembali") } },
-            )
-        },
-        snackbarHost = { SnackbarHost(snackbar) },
-    ) { padding ->
+    DetailScaffold(title = "Keamanan", onBack = onBack, snackbar = snackbar) { padding ->
         Column(
-            Modifier.fillMaxWidth().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            Modifier
+                .fillMaxWidth()
+                .padding(padding)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = Spacing.gutter, vertical = Spacing.sm),
+            verticalArrangement = Arrangement.spacedBy(Spacing.lg),
         ) {
-            FlatCard(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        ToneIcon(Icons.Rounded.Lock, if (pinEnabled) Tone.Mint else Tone.Lavender)
-                        Column {
-                            Text("Kunci PIN", style = MaterialTheme.typography.titleMedium)
-                            Text(
-                                if (pinEnabled) "Aktif" else "Belum aktif",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                    if (!pinEnabled) {
-                        Button(onClick = { dialog = PinDialogKind.ENABLE }, modifier = Modifier.fillMaxWidth()) { Text("Aktifkan PIN") }
-                    } else {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(onClick = { dialog = PinDialogKind.CHANGE }, modifier = Modifier.weight(1f)) { Text("Ubah PIN") }
-                            OutlinedButton(onClick = { dialog = PinDialogKind.DISABLE }, modifier = Modifier.weight(1f)) { Text("Matikan") }
-                        }
-                    }
-                }
-            }
-            if (pinEnabled) {
-                FlatCard(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(20.dp)) {
-                        Dropdown(
-                            label = "Kunci otomatis saat di latar belakang",
-                            items = AUTO_LOCK_OPTIONS,
-                            selected = AUTO_LOCK_OPTIONS.firstOrNull { it.first == autoLock },
-                            itemLabel = { it.second },
-                            onSelect = { vm.setAutoLock(it.first) },
-                            modifier = Modifier.fillMaxWidth(),
+            SectionCard(
+                title = "Kunci PIN",
+                subtitle = if (pinEnabled) "Aplikasi meminta PIN saat dibuka" else "Siapa pun yang memegang ponsel bisa membuka aplikasi",
+                icon = if (pinEnabled) Icons.Rounded.Lock else Icons.Rounded.LockOpen,
+                tone = if (pinEnabled) Tone.Mint else Tone.Peach,
+                trailing = { StatusPill(if (pinEnabled) "Aktif" else "Nonaktif", tone = if (pinEnabled) Tone.Mint else Tone.Neutral, dot = true) },
+            ) {
+                if (!pinEnabled) {
+                    AppButton("Aktifkan PIN", { dialog = PinDialogKind.ENABLE }, size = ButtonSize.Medium, icon = Icons.Rounded.Lock, modifier = Modifier.fillMaxWidth())
+                } else {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                        AppButton(
+                            "Ubah PIN",
+                            { dialog = PinDialogKind.CHANGE },
+                            variant = ButtonVariant.Tonal,
+                            size = ButtonSize.Medium,
+                            icon = Icons.Rounded.Password,
+                            modifier = Modifier.weight(1f),
+                        )
+                        AppButton(
+                            "Matikan",
+                            { dialog = PinDialogKind.DISABLE },
+                            variant = ButtonVariant.DangerSoft,
+                            size = ButtonSize.Medium,
+                            icon = Icons.Rounded.LockOpen,
+                            modifier = Modifier.weight(1f),
                         )
                     }
                 }
             }
-            Text(
+            if (pinEnabled) {
+                SectionCard(
+                    title = "Kunci otomatis",
+                    subtitle = "Kunci lagi setelah aplikasi ada di latar belakang",
+                    icon = Icons.Rounded.Timer,
+                    tone = Tone.Lavender,
+                ) {
+                    Dropdown(
+                        label = "Batas waktu",
+                        items = AUTO_LOCK_OPTIONS,
+                        selected = AUTO_LOCK_OPTIONS.firstOrNull { it.first == autoLock },
+                        itemLabel = { it.second },
+                        onSelect = { vm.setAutoLock(it.first) },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+            InfoNote(
                 "Data dienkripsi AES-256 di ponselmu. Dengan PIN aktif, aplikasi dikunci sesuai batas di atas. " +
                     "PIN yang hilang tidak bisa dipulihkan, jadi simpan cadangan.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 4.dp),
             )
         }
     }
@@ -290,6 +301,7 @@ fun SecurityScreen(vm: SecurityViewModel, onBack: () -> Unit) {
             hint = "Data tetap terenkripsi, tetapi aplikasi tidak lagi memakai PIN.",
             onSubmit = { values -> vm.disablePin(values[0]) { dialog = null } },
             onDismiss = { dialog = null },
+            destructive = true,
         )
         null -> Unit
     }
@@ -306,27 +318,22 @@ private fun PinDialog(
     hint: String?,
     onSubmit: (List<String>) -> Unit,
     onDismiss: () -> Unit,
+    destructive: Boolean = false,
 ) {
     val values = remember { mutableStateListOf(*Array(labels.size) { "" }) }
     SoftDialog(
         title = title,
         onDismissRequest = onDismiss,
-        icon = Icons.Rounded.Lock,
-        tone = Tone.Lavender,
-        confirmLabel = "Simpan",
+        icon = if (destructive) Icons.Rounded.LockOpen else Icons.Rounded.Lock,
+        tone = if (destructive) Tone.Rose else Tone.Lavender,
+        confirmLabel = if (destructive) "Matikan" else "Simpan",
         onConfirm = { onSubmit(values.toList()) },
+        confirmEnabled = values.all { it.isNotEmpty() },
+        destructive = destructive,
     ) {
-        hint?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        hint?.let { DialogText(it, centered = true) }
         labels.forEachIndexed { index, label ->
-            OutlinedTextField(
-                value = values[index],
-                onValueChange = { values[index] = it },
-                label = { Text(label) },
-                singleLine = true,
-                visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Password),
-                modifier = Modifier.fillMaxWidth(),
-            )
+            SecretField(value = values[index], onValueChange = { values[index] = it }, label = label)
         }
     }
 }
@@ -395,38 +402,50 @@ fun CategoriesScreen(vm: CategoriesViewModel, onBack: () -> Unit) {
     var tab by remember { mutableStateOf(CategoryKind.EXPENSE) }
     var editing by remember { mutableStateOf<Category?>(null) }
     var creating by remember { mutableStateOf(false) }
+    val visible = categories.filter { it.kind == tab }
 
     LaunchedEffect(Unit) { vm.message.collect { snackbar.showSnackbar(it.text) } }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Kategori") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Kembali") } },
-            )
-        },
-        snackbarHost = { SnackbarHost(snackbar) },
-        floatingActionButton = {
-            FloatingActionButton(onClick = { creating = true }) { Icon(Icons.Rounded.Add, contentDescription = "Kategori baru") }
-        },
+    DetailScaffold(
+        title = "Kategori",
+        onBack = onBack,
+        snackbar = snackbar,
+        floatingActionButton = { AddFab("Kategori", { creating = true }) },
     ) { padding ->
-        Column(Modifier.fillMaxWidth().padding(padding)) {
-            SegmentedChoice(
-                items = listOf(CategoryKind.EXPENSE, CategoryKind.INCOME),
-                selected = tab,
-                label = { if (it == CategoryKind.EXPENSE) "Pengeluaran" else "Pemasukan" },
-                onSelect = { tab = it },
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-            )
-            LazyColumn(contentPadding = PaddingValues(bottom = 96.dp)) {
-                items(categories.filter { it.kind == tab }, key = { it.id }) { category ->
-                    CategoryRow(
-                        category = category,
-                        onEdit = { editing = category },
-                        onToggleArchived = { vm.setArchived(category, !category.isArchived) },
-                        onDelete = { vm.requestDelete(category) },
+        LazyColumn(
+            Modifier.fillMaxWidth().padding(padding),
+            contentPadding = PaddingValues(start = Spacing.gutter, end = Spacing.gutter, top = Spacing.sm, bottom = Spacing.fabClearance),
+        ) {
+            item {
+                SegmentedChoice(
+                    items = listOf(CategoryKind.EXPENSE, CategoryKind.INCOME),
+                    selected = tab,
+                    label = { it.label() },
+                    onSelect = { tab = it },
+                )
+            }
+            item { SectionLabel("${visible.size} kategori ${tab.label().lowercase()}", Modifier.padding(horizontal = Spacing.xs)) }
+            if (visible.isEmpty()) {
+                item {
+                    EmptyHint(
+                        title = "Belum ada kategori",
+                        message = "Buat kategori ${tab.label().lowercase()} pertama untuk mengelompokkan transaksi.",
+                        icon = Icons.Rounded.Category,
+                        tone = Tone.Mint,
+                        action = EmptyAction("Buat kategori", { creating = true }),
                     )
                 }
+            }
+            itemsIndexed(visible, key = { _, it -> it.id }) { index, category ->
+                // Baris digabung menjadi satu kartu: sudut atas di baris pertama, sudut bawah di baris terakhir.
+                CategoryCardRow(
+                    category = category,
+                    first = index == 0,
+                    last = index == visible.lastIndex,
+                    onEdit = { editing = category },
+                    onToggleArchived = { vm.setArchived(category, !category.isArchived) },
+                    onDelete = { vm.requestDelete(category) },
+                )
             }
         }
     }
@@ -461,11 +480,11 @@ fun CategoriesScreen(vm: CategoriesViewModel, onBack: () -> Unit) {
             destructive = true,
         ) {
             if (request.used == 0) {
-                Text("Kategori ini belum dipakai transaksi.", style = MaterialTheme.typography.bodyMedium)
+                DialogText("Kategori ini belum dipakai transaksi.", centered = true)
             } else {
-                Text("${request.used} transaksi memakai kategori ini. Pindahkan ke kategori lain:", style = MaterialTheme.typography.bodyMedium)
+                DialogText("${request.used} transaksi memakai kategori ini. Pindahkan ke kategori lain:", centered = true)
                 if (request.targets.isEmpty()) {
-                    Text("Tidak ada kategori lain yang aktif. Buat dulu, atau arsipkan saja.", style = MaterialTheme.typography.bodyMedium)
+                    InfoNote("Tidak ada kategori lain yang aktif. Buat dulu, atau arsipkan saja.", kind = NoteKind.Warning)
                 } else {
                     Dropdown(
                         label = "Pindahkan ke",
@@ -481,26 +500,55 @@ fun CategoriesScreen(vm: CategoriesViewModel, onBack: () -> Unit) {
     }
 }
 
+private fun CategoryKind.label(): String = if (this == CategoryKind.EXPENSE) "Pengeluaran" else "Pemasukan"
+
+@Composable
+private fun CategoryCardRow(
+    category: Category,
+    first: Boolean,
+    last: Boolean,
+    onEdit: () -> Unit,
+    onToggleArchived: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    val corner = MaterialTheme.shapes.large.topStart
+    val none = androidx.compose.foundation.shape.CornerSize(0.dp)
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(
+        topStart = if (first) corner else none,
+        topEnd = if (first) corner else none,
+        bottomStart = if (last) corner else none,
+        bottomEnd = if (last) corner else none,
+    )
+    androidx.compose.material3.Surface(shape = shape, color = MaterialTheme.colorScheme.surfaceContainerLowest) {
+        Column {
+            if (!first) ListDivider()
+            CategoryRow(category, onEdit, onToggleArchived, onDelete)
+        }
+    }
+}
+
 @Composable
 private fun CategoryRow(category: Category, onEdit: () -> Unit, onToggleArchived: () -> Unit, onDelete: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
-    ListItem(
-        modifier = Modifier.clickable(onClick = onEdit),
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        headlineContent = { Text(category.name, fontWeight = FontWeight.Medium) },
-        supportingContent = {
-            Text(
-                listOfNotNull(
-                    if (category.systemKey != null) "Bawaan" else "Kustom",
-                    if (category.isArchived) "Diarsipkan" else null,
-                ).joinToString(" · "),
-            )
+    ListRow(
+        title = category.name,
+        onClick = onEdit,
+        leading = { CategoryAvatar(category.iconKey, category.colorHex) },
+        subtitleContent = {
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs + Spacing.xxs)) {
+                StatusPill(if (category.systemKey != null) "Bawaan" else "Kustom", tone = if (category.systemKey != null) Tone.Neutral else Tone.Lavender)
+                if (category.isArchived) StatusPill("Diarsipkan", tone = Tone.Peach)
+            }
         },
-        leadingContent = { CategoryAvatar(category.iconKey, category.colorHex) },
-        trailingContent = {
+        trailing = {
             Box {
-                IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, contentDescription = "Menu ${category.name}") }
-                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                ActionIcon(Icons.Rounded.MoreVert, "Menu ${category.name}", { menu = true })
+                DropdownMenu(
+                    expanded = menu,
+                    onDismissRequest = { menu = false },
+                    shape = MaterialTheme.shapes.medium,
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                ) {
                     DropdownMenuItem(
                         text = { Text(if (category.isArchived) "Aktifkan" else "Arsipkan") },
                         leadingIcon = { Icon(if (category.isArchived) Icons.Rounded.Unarchive else Icons.Rounded.Archive, contentDescription = null) },
@@ -532,72 +580,65 @@ private fun CategoryEditorSheet(
     onSave: (Long?, String, CategoryKind, String, String?) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var name by remember { mutableStateOf(initial?.name.orEmpty()) }
     var kind by remember { mutableStateOf(initial?.kind ?: defaultKind) }
     var iconKey by remember { mutableStateOf(initial?.iconKey ?: "other") }
     var colorHex by remember { mutableStateOf(initial?.colorHex) }
     val kindLocked = initial != null
 
-    ModalBottomSheet(
+    AppBottomSheet(
+        title = if (initial == null) "Kategori baru" else "Ubah kategori",
         onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-        shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
+        confirmLabel = "Simpan",
+        onConfirm = { onSave(initial?.id, name, kind, iconKey, colorHex) },
+        confirmEnabled = name.isNotBlank(),
     ) {
-        Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Text(if (initial == null) "Kategori baru" else "Ubah kategori", style = MaterialTheme.typography.headlineSmall)
-            OutlinedTextField(
-                value = name,
-                onValueChange = { name = it },
-                label = { Text("Nama") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Dropdown(
-                label = "Jenis",
-                items = CategoryKind.entries,
-                selected = kind,
-                itemLabel = { if (it == CategoryKind.EXPENSE) "Pengeluaran" else "Pemasukan" },
-                onSelect = { kind = it },
-                enabled = !kindLocked,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Text("Ikon", style = MaterialTheme.typography.labelLarge)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.md + Spacing.xxs)) {
+            CategoryAvatar(iconKey, colorHex, size = BadgeSize.Large)
+            Column {
+                Text(name.ifBlank { "Nama kategori" }, style = MaterialTheme.typography.titleMedium)
+                Text(kind.label(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        AppTextField(value = name, onValueChange = { name = it }, label = "Nama", placeholder = "Misalnya: Makan siang")
+        if (kindLocked) {
+            InfoNote("Jenis kategori tidak bisa diubah setelah dibuat.")
+        } else {
+            FormSection("Jenis") {
+                SegmentedChoice(
+                    items = listOf(CategoryKind.EXPENSE, CategoryKind.INCOME),
+                    selected = kind,
+                    label = { it.label() },
+                    onSelect = { kind = it },
+                )
+            }
+        }
+        FormSection("Ikon") {
             LazyVerticalGrid(
-                columns = GridCells.Fixed(6),
-                modifier = Modifier.height(220.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                columns = GridCells.Adaptive(BadgeSize.Medium.box + Spacing.sm),
+                modifier = Modifier.height(232.dp),
+                verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
             ) {
                 items(IconCatalog.keys) { key ->
                     val selected = key == iconKey
-                    Column(
-                        modifier = Modifier
-                            .size(52.dp)
-                            .clickable { iconKey = key },
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
+                    val ring = MaterialTheme.colorScheme.primary
+                    Box(
+                        Modifier
+                            .clip(BadgeSize.Medium.shape())
+                            .then(if (selected) Modifier.border(2.dp, ring, BadgeSize.Medium.shape()) else Modifier)
+                            .selectable(selected = selected, role = Role.RadioButton, onClick = { iconKey = key })
+                            .semantics { contentDescription = "Ikon $key" }
+                            .padding(Spacing.xs),
+                        contentAlignment = Alignment.Center,
                     ) {
-                        CategoryAvatar(
-                            iconKey = key,
-                            colorHex = if (selected) colorHex ?: "#00694C" else null,
-                            size = 40.dp,
-                        )
+                        CategoryAvatar(iconKey = key, colorHex = if (selected) colorHex else null, size = BadgeSize.Medium)
                     }
                 }
             }
-            Text("Warna", style = MaterialTheme.typography.labelLarge)
+        }
+        FormSection("Warna") {
             ColorChoices(selected = colorHex, onSelect = { colorHex = it })
-            Button(
-                onClick = { onSave(initial?.id, name, kind, iconKey, colorHex) },
-                enabled = name.isNotBlank(),
-                modifier = Modifier.fillMaxWidth(),
-            ) { Text("Simpan") }
-            Spacer(Modifier.height(24.dp))
         }
     }
 }
