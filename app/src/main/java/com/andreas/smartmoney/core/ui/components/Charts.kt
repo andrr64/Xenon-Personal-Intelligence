@@ -1,33 +1,40 @@
 package com.andreas.smartmoney.core.ui.components
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.text.TextStyle
 import com.andreas.smartmoney.core.money.Money
+import com.andreas.smartmoney.core.money.formatCompact
 import com.andreas.smartmoney.core.money.formatRupiah
 import com.andreas.smartmoney.core.ui.theme.LocalMoneyColors
 
@@ -40,6 +47,7 @@ fun BarChart(
     firstLabel: String,
     secondLabel: String,
     modifier: Modifier = Modifier,
+    height: androidx.compose.ui.unit.Dp = 180.dp,
 ) {
     val colors = LocalMoneyColors.current
     val max = (first + second).maxOfOrNull { it.minor } ?: 0L
@@ -52,28 +60,42 @@ fun BarChart(
     }
     val measurer = rememberTextMeasurer()
     val labelStyle = TextStyle(fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-    val gridColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
+    val gridColor = MaterialTheme.colorScheme.outlineVariant
 
     Column(modifier.fillMaxWidth().semantics { contentDescription = description }) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             LegendDot(colors.income, firstLabel)
             Spacer(Modifier.width(16.dp))
             LegendDot(colors.expense, secondLabel)
+            Spacer(Modifier.weight(1f))
+            if (max > 0L) {
+                Text(
+                    "maks. ${Money(max).formatCompact()}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
-        Canvas(Modifier.fillMaxWidth().height(180.dp).padding(top = 8.dp)) {
-            val labelHeight = 24.dp.toPx()
+        Canvas(Modifier.fillMaxWidth().height(height).padding(top = 12.dp)) {
+            val labelHeight = 22.dp.toPx()
             val chartHeight = size.height - labelHeight
+            // Garis dasar penuh dan garis puncak putus-putus sebagai skala.
             drawLine(gridColor, Offset(0f, chartHeight), Offset(size.width, chartHeight), strokeWidth = 1.dp.toPx())
+            if (max > 0L) {
+                val dash = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx()))
+                drawLine(gridColor.copy(alpha = 0.7f), Offset(0f, 0f), Offset(size.width, 0f), strokeWidth = 1.dp.toPx(), pathEffect = dash)
+            }
             if (max <= 0L) {
                 drawLabels(measurer, labelStyle, labels, size.width, size.height)
                 return@Canvas
             }
             val groupWidth = size.width / labels.size
-            val barWidth = groupWidth * 0.32f
+            val barWidth = minOf(groupWidth * 0.3f, 14.dp.toPx())
+            val gap = 2.dp.toPx()
             labels.indices.forEach { i ->
-                val left = i * groupWidth + groupWidth * 0.16f
+                val left = i * groupWidth + (groupWidth - barWidth * 2 - gap) / 2f
                 drawBar(first.getOrNull(i)?.minor ?: 0L, max, chartHeight, left, barWidth, colors.income)
-                drawBar(second.getOrNull(i)?.minor ?: 0L, max, chartHeight, left + barWidth + 4.dp.toPx(), barWidth, colors.expense)
+                drawBar(second.getOrNull(i)?.minor ?: 0L, max, chartHeight, left + barWidth + gap, barWidth, colors.expense)
             }
             drawLabels(measurer, labelStyle, labels, size.width, size.height)
         }
@@ -82,8 +104,13 @@ fun BarChart(
 
 private fun DrawScope.drawBar(value: Long, max: Long, chartHeight: Float, left: Float, width: Float, color: Color) {
     if (value <= 0L) return
-    val height = maxOf(2.dp.toPx(), chartHeight * (value.toFloat() / max.toFloat()))
-    drawRect(color, topLeft = Offset(left, chartHeight - height), size = Size(width, height))
+    val height = maxOf(3.dp.toPx(), chartHeight * (value.toFloat() / max.toFloat()))
+    drawRoundRect(
+        color = color,
+        topLeft = Offset(left, chartHeight - height),
+        size = Size(width, height),
+        cornerRadius = CornerRadius(3.dp.toPx()),
+    )
 }
 
 private fun DrawScope.drawLabels(
@@ -104,9 +131,64 @@ private fun DrawScope.drawLabels(
 @Composable
 private fun LegendDot(color: Color, label: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Canvas(Modifier.width(10.dp).height(10.dp)) { drawRect(color) }
+        Canvas(Modifier.size(8.dp)) { drawCircle(color) }
         Spacer(Modifier.width(6.dp))
-        Text(label, style = MaterialTheme.typography.labelMedium)
+        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/**
+ * Kolom kuartal: pasangan batang kecil dengan nominal ringkas di bawahnya.
+ * Semua kolom memakai skala yang sama sehingga tinggi batang bisa dibandingkan.
+ */
+@Composable
+fun QuarterColumns(
+    income: List<Money>,
+    expense: List<Money>,
+    modifier: Modifier = Modifier,
+) {
+    val colors = LocalMoneyColors.current
+    val max = (income + expense).maxOfOrNull { it.minor } ?: 0L
+    val gridColor = MaterialTheme.colorScheme.outlineVariant
+    val description = (0 until 4).joinToString(". ") { i ->
+        "Kuartal ${i + 1}: pemasukan ${income.getOrNull(i)?.formatRupiah() ?: "-"}, pengeluaran ${expense.getOrNull(i)?.formatRupiah() ?: "-"}"
+    }
+    Row(
+        modifier.fillMaxWidth().semantics { contentDescription = description },
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        (0 until 4).forEach { i ->
+            val inc = income.getOrNull(i) ?: Money.ZERO
+            val exp = expense.getOrNull(i) ?: Money.ZERO
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                Canvas(Modifier.fillMaxWidth().height(88.dp)) {
+                    val base = size.height
+                    drawLine(gridColor, Offset(0f, base), Offset(size.width, base), strokeWidth = 1.dp.toPx())
+                    if (max > 0L) {
+                        val barWidth = 14.dp.toPx()
+                        val gap = 3.dp.toPx()
+                        val left = (size.width - barWidth * 2 - gap) / 2f
+                        drawBar(inc.minor, max, base, left, barWidth, colors.income)
+                        drawBar(exp.minor, max, base, left + barWidth + gap, barWidth, colors.expense)
+                    }
+                }
+                Text("Q${i + 1}", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 6.dp))
+                Text(
+                    "+ ${inc.formatCompact()}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.income,
+                    maxLines = 1,
+                    overflow = TextOverflow.Clip,
+                )
+                Text(
+                    "− ${exp.formatCompact()}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.expense,
+                    maxLines = 1,
+                    overflow = TextOverflow.Clip,
+                )
+            }
+        }
     }
 }
 
@@ -126,39 +208,54 @@ fun DonutChart(
             "$name ${money.formatRupiah()} (${(money.minor * 100 / total)} persen)"
         }
     }
-    Row(modifier.fillMaxWidth().semantics { contentDescription = description }, verticalAlignment = Alignment.CenterVertically) {
-        Canvas(Modifier.width(140.dp).height(140.dp)) {
-            val stroke = 26.dp.toPx()
-            val inset = stroke / 2f
-            val arcSize = Size(size.width - stroke, size.height - stroke)
-            val track = Color.Gray.copy(alpha = 0.15f)
-            drawArc(track, startAngle = 0f, sweepAngle = 360f, useCenter = false, topLeft = Offset(inset, inset), size = arcSize, style = Stroke(stroke))
-            if (total > 0L) {
-                var start = -90f
-                slices.forEachIndexed { i, (_, money) ->
-                    val sweep = 360f * money.minor / total
-                    drawArc(
-                        color = colors[i % colors.size],
-                        startAngle = start,
-                        sweepAngle = sweep,
-                        useCenter = false,
-                        topLeft = Offset(inset, inset),
-                        size = arcSize,
-                        style = Stroke(stroke),
-                    )
-                    start += sweep
+    val track = MaterialTheme.colorScheme.surfaceContainerHigh
+    Row(
+        modifier.fillMaxWidth().semantics { contentDescription = description },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(132.dp), contentAlignment = Alignment.Center) {
+            Canvas(Modifier.size(132.dp)) {
+                val stroke = 16.dp.toPx()
+                val inset = stroke / 2f
+                val arcSize = Size(size.width - stroke, size.height - stroke)
+                drawArc(track, startAngle = 0f, sweepAngle = 360f, useCenter = false, topLeft = Offset(inset, inset), size = arcSize, style = Stroke(stroke))
+                if (total > 0L) {
+                    // Celah kecil antar irisan agar batas terbaca tanpa bergantung pada warna.
+                    val gapDegrees = if (slices.size > 1) 2.5f else 0f
+                    var start = -90f
+                    slices.forEachIndexed { i, (_, money) ->
+                        val sweep = 360f * money.minor / total
+                        drawArc(
+                            color = colors[i % colors.size],
+                            startAngle = start + gapDegrees / 2f,
+                            sweepAngle = maxOf(0.5f, sweep - gapDegrees),
+                            useCenter = false,
+                            topLeft = Offset(inset, inset),
+                            size = arcSize,
+                            style = Stroke(stroke, cap = StrokeCap.Butt),
+                        )
+                        start += sweep
+                    }
                 }
             }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(centerLabel, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(Money(total).formatCompact(), style = MaterialTheme.typography.titleLarge)
+            }
         }
-        Spacer(Modifier.width(16.dp))
-        Column(Modifier.weight(1f)) {
-            Text(centerLabel, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.width(20.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             slices.forEachIndexed { i, (name, money) ->
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 2.dp)) {
-                    Canvas(Modifier.width(10.dp).height(10.dp)) { drawRect(colors[i % colors.size]) }
-                    Spacer(Modifier.width(6.dp))
-                    Text(name, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, maxLines = 1)
-                    Text(money.formatRupiah(), style = MaterialTheme.typography.bodySmall)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Canvas(Modifier.size(10.dp)) { drawCircle(colors[i % colors.size]) }
+                    Spacer(Modifier.width(8.dp))
+                    Text(name, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    val percent = if (total > 0L) (money.minor * 100 / total).toInt() else 0
+                    Text(
+                        "${money.formatCompact()}  ·  $percent%",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
         }

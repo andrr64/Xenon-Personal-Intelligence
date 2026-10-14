@@ -2,7 +2,12 @@
 
 package com.andreas.smartmoney.feature.settings
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.draw.clip
+import com.andreas.smartmoney.core.ui.components.ScreenHeader
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -29,6 +34,7 @@ import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Unarchive
@@ -99,36 +105,63 @@ data class SettingsMessage(val text: String)
 @Composable
 fun SettingsScreen(
     onSecurity: () -> Unit,
+    onAppearance: () -> Unit,
     onCategories: () -> Unit,
     onAi: () -> Unit,
     onData: () -> Unit,
 ) {
-    Scaffold(topBar = { TopAppBar(title = { Text("Setting") }) }) { padding ->
-        LazyColumn(Modifier.fillMaxWidth().padding(padding)) {
-            item { SettingRow(Icons.Filled.Lock, "Keamanan", "PIN dan kunci otomatis", onSecurity) }
-            item { SettingRow(Icons.Filled.Category, "Kategori", "Kelola kategori pemasukan dan pengeluaran", onCategories) }
-            item { SettingRow(Icons.Filled.SmartToy, "AI", "Penyedia AI dan API key", onAi) }
-            item { SettingRow(Icons.Filled.Storage, "Data", "Backup, restore, dan atur ulang", onData) }
-            item { SectionLabel("Lainnya") }
-            item {
-                ListItem(
-                    headlineContent = { Text("Tampilan dan bahasa", color = MaterialTheme.colorScheme.outline) },
-                    supportingContent = { Text("Still under development", color = MaterialTheme.colorScheme.outline) },
-                )
+    Scaffold(containerColor = MaterialTheme.colorScheme.background) { padding ->
+        Column(Modifier.fillMaxWidth().padding(padding).verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
+            ScreenHeader("Setting")
+            Column(
+                Modifier
+                    .padding(horizontal = 16.dp)
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainerLowest),
+            ) {
+                SettingRow(Icons.Filled.Lock, "Keamanan", "PIN dan kunci otomatis", onSecurity)
+                SettingDivider()
+                SettingRow(Icons.Filled.Palette, "Tampilan", "Tema terang, gelap, atau ikuti sistem", onAppearance)
+                SettingDivider()
+                SettingRow(Icons.Filled.Category, "Kategori", "Kelola kategori pemasukan dan pengeluaran", onCategories)
+                SettingDivider()
+                SettingRow(Icons.Filled.SmartToy, "AI", "Penyedia AI dan API key", onAi)
+                SettingDivider()
+                SettingRow(Icons.Filled.Storage, "Data", "Backup, restore, dan atur ulang", onData)
+            }
+            Column(Modifier.padding(horizontal = 20.dp, vertical = 24.dp)) {
+                Text("Bahasa", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.outline)
+                Text("Still under development", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
             }
         }
     }
 }
 
 @Composable
+private fun SettingDivider() {
+    HorizontalDivider(modifier = Modifier.padding(start = 70.dp, end = 16.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+}
+
+@Composable
 private fun SettingRow(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, subtitle: String, onClick: () -> Unit) {
-    ListItem(
-        headlineContent = { Text(title) },
-        supportingContent = { Text(subtitle) },
-        leadingContent = { Icon(icon, contentDescription = null) },
-        trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
-        modifier = Modifier.clickable(onClick = onClick),
-    )
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Box(
+            Modifier.size(40.dp).background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(12.dp)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+        }
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.outline)
+    }
 }
 
 class SecurityViewModel(private val lock: AppLock) : ViewModel() {

@@ -15,9 +15,13 @@ import com.andreas.smartmoney.data.prefs.appDataStore
 import com.andreas.smartmoney.data.repository.CategoryRepositoryImpl
 import com.andreas.smartmoney.data.repository.TransactionRepositoryImpl
 import com.andreas.smartmoney.data.repository.WalletRepositoryImpl
+import com.andreas.smartmoney.domain.model.ThemeMode
 import com.andreas.smartmoney.domain.repository.AppLock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
@@ -25,7 +29,7 @@ import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
 
 /** Objek tingkat aplikasi. Selalu hidup selama proses (dokumen 01 §4). */
-class AppContainer(context: Context, appScope: CoroutineScope) {
+class AppContainer(context: Context, private val appScope: CoroutineScope) {
     private val appContext = context.applicationContext
     val prefs = AppPreferences(appContext.appDataStore)
     private val keyVault = KeyVault()
@@ -46,6 +50,16 @@ class AppContainer(context: Context, appScope: CoroutineScope) {
         scopeHolder = scopeHolder,
         appScope = appScope,
     )
+
+    /** Tema pilihan pengguna; null selama belum terbaca (splash menunggu agar tidak berkedip). */
+    val themeMode: StateFlow<ThemeMode?> = prefs.themeModeFlow
+        .map<ThemeMode, ThemeMode?> { it }
+        .stateIn(appScope, SharingStarted.Eagerly, null)
+
+    /** Disimpan di appScope agar tetap tersimpan walau layar pengaturan langsung ditutup. */
+    fun setThemeMode(mode: ThemeMode) {
+        appScope.launch { prefs.setThemeMode(mode) }
+    }
 
     /** Gerbang untuk UI. Tipe antarmuka, bukan implementasi. */
     val lock: AppLock get() = lockController

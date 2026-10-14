@@ -23,6 +23,7 @@ import kotlinx.serialization.Serializable
 )
 
 @Serializable data object SecurityRoute
+@Serializable data object AppearanceRoute
 @Serializable data object CategoriesRoute
 @Serializable data object AiRoute
 @Serializable data class CredentialFormRoute(

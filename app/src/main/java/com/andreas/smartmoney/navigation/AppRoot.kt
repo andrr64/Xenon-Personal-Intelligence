@@ -4,6 +4,9 @@ package com.andreas.smartmoney.navigation
 
 import android.app.Activity
 import android.view.WindowManager
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,6 +17,14 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Receipt
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.outlined.AccountBalanceWallet
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Receipt
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -54,7 +65,9 @@ import com.andreas.smartmoney.feature.onboarding.FeaturesScreen
 import com.andreas.smartmoney.feature.onboarding.IntroScreen
 import com.andreas.smartmoney.feature.onboarding.SetupScreen
 import com.andreas.smartmoney.feature.onboarding.SetupViewModel
+import com.andreas.smartmoney.domain.model.ThemeMode
 import com.andreas.smartmoney.feature.settings.AiScreen
+import com.andreas.smartmoney.feature.settings.AppearanceScreen
 import com.andreas.smartmoney.feature.settings.AiViewModel
 import com.andreas.smartmoney.feature.settings.CategoriesScreen
 import com.andreas.smartmoney.feature.settings.CategoriesViewModel
@@ -95,6 +108,7 @@ fun AppRoot(container: AppContainer) {
         onDispose { }
     }
 
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
     when (val current = state) {
         AppLockState.Booting -> Box(Modifier.fillMaxSize())
         AppLockState.NeedsOnboarding -> OnboardingNav(container)
@@ -111,6 +125,7 @@ fun AppRoot(container: AppContainer) {
             if (unlocked != null) MainScaffold(unlocked, container)
             else Box(Modifier.fillMaxSize())
         }
+    }
     }
 }
 
@@ -144,14 +159,19 @@ private fun OnboardingNav(container: AppContainer) {
     }
 }
 
-private data class Tab(val route: Any, val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
+private data class Tab(
+    val route: Any,
+    val label: String,
+    val icon: androidx.compose.ui.graphics.vector.ImageVector,
+    val selectedIcon: androidx.compose.ui.graphics.vector.ImageVector,
+)
 
 private val tabs = listOf(
-    Tab(DashboardRoute, "Dashboard", Icons.Filled.Home),
-    Tab(WalletsRoute, "Wallets", Icons.Filled.AccountBalanceWallet),
-    Tab(TransactionsRoute, "Transaksi", Icons.Filled.Receipt),
-    Tab(SettingsRoute, "Setting", Icons.Filled.Settings),
-    Tab(AboutRoute, "About", Icons.Filled.Info),
+    Tab(DashboardRoute, "Dashboard", Icons.Outlined.Home, Icons.Filled.Home),
+    Tab(WalletsRoute, "Wallets", Icons.Outlined.AccountBalanceWallet, Icons.Filled.AccountBalanceWallet),
+    Tab(TransactionsRoute, "Transaksi", Icons.Outlined.Receipt, Icons.Filled.Receipt),
+    Tab(SettingsRoute, "Setting", Icons.Outlined.Settings, Icons.Filled.Settings),
+    Tab(AboutRoute, "About", Icons.Outlined.Info, Icons.Filled.Info),
 )
 
 @Composable
@@ -164,7 +184,9 @@ private fun MainScaffold(scope: UnlockedScope, container: AppContainer) {
     Scaffold(
         bottomBar = {
             if (showBottomBar) {
-                NavigationBar {
+                Column {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest, tonalElevation = 0.dp) {
                     tabs.forEach { tab ->
                         val selected = destination?.hasRoute(tab.route::class) == true
                         NavigationBarItem(
@@ -176,10 +198,11 @@ private fun MainScaffold(scope: UnlockedScope, container: AppContainer) {
                                     restoreState = true
                                 }
                             },
-                            icon = { Icon(tab.icon, contentDescription = tab.label) },
+                            icon = { Icon(if (selected) tab.selectedIcon else tab.icon, contentDescription = null) },
                             label = { Text(tab.label) },
                         )
                     }
+                }
                 }
             }
         },
@@ -187,7 +210,12 @@ private fun MainScaffold(scope: UnlockedScope, container: AppContainer) {
         NavHost(
             navController = nav,
             startDestination = DashboardRoute,
-            modifier = Modifier.padding(padding),
+            modifier = Modifier.padding(padding).consumeWindowInsets(padding),
+            // Fade bawaan 700 ms terasa seperti memuat ulang; pindah halaman cukup sekilas.
+            enterTransition = { fadeIn(tween(120)) },
+            exitTransition = { fadeOut(tween(80)) },
+            popEnterTransition = { fadeIn(tween(120)) },
+            popExitTransition = { fadeOut(tween(80)) },
         ) {
             composable<DashboardRoute> {
                 val vm = viewModelFor(scope) { DashboardViewModel(scope) }
@@ -249,9 +277,18 @@ private fun MainScaffold(scope: UnlockedScope, container: AppContainer) {
             composable<SettingsRoute> {
                 SettingsScreen(
                     onSecurity = { nav.navigate(SecurityRoute) },
+                    onAppearance = { nav.navigate(AppearanceRoute) },
                     onCategories = { nav.navigate(CategoriesRoute) },
                     onAi = { nav.navigate(AiRoute) },
                     onData = { nav.navigate(DataRoute) },
+                )
+            }
+            composable<AppearanceRoute> {
+                val mode by container.themeMode.collectAsStateWithLifecycle()
+                AppearanceScreen(
+                    selected = mode ?: ThemeMode.SYSTEM,
+                    onSelect = container::setThemeMode,
+                    onBack = { nav.popBackStack() },
                 )
             }
             composable<SecurityRoute> {

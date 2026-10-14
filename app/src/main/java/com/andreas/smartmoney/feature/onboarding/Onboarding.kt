@@ -25,6 +25,14 @@ import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Receipt
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import com.andreas.smartmoney.core.ui.components.StatusBarIconsOnInk
+import com.andreas.smartmoney.core.ui.components.guilloche
+import com.andreas.smartmoney.core.ui.theme.LocalBanknote
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -59,21 +67,38 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun IntroScreen(onNext: () -> Unit) {
-    Column(
-        modifier = Modifier.fillMaxSize().padding(32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+    val note = LocalBanknote.current
+    StatusBarIconsOnInk()
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(note.surface)
+            .guilloche(note.line, rosetteCenter = Offset(0.5f, 0.3f), rosetteRadius = 0.4f, waves = true, frame = false),
     ) {
-        Text("Hola, amigo", style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold)
-        Text(
-            "Selamat datang di Smart Money. Catat uang masuk dan keluar, dan lihat total kekayaanmu " +
-                "dalam satu tempat. Semua data tersimpan terenkripsi di ponselmu.",
-            style = MaterialTheme.typography.bodyLarge,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 16.dp),
-        )
-        Button(onClick = onNext, modifier = Modifier.fillMaxWidth().padding(top = 40.dp)) {
-            Text("Lanjut")
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .padding(28.dp),
+        ) {
+            Text("Hola, amigo", style = MaterialTheme.typography.displayMedium, color = note.onSurface)
+            Text(
+                "Selamat datang di Smart Money. Catat uang masuk dan keluar, dan lihat total kekayaanmu " +
+                    "dalam satu tempat. Semua data tersimpan terenkripsi di ponselmu.",
+                style = MaterialTheme.typography.bodyLarge,
+                color = note.onSurface.copy(alpha = 0.85f),
+                modifier = Modifier.padding(top = 16.dp, bottom = 32.dp),
+            )
+            Button(
+                onClick = onNext,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.tertiary,
+                    contentColor = MaterialTheme.colorScheme.onTertiary,
+                ),
+                modifier = Modifier.fillMaxWidth().height(56.dp),
+            ) {
+                Text("Lanjut")
+            }
         }
     }
 }
@@ -91,45 +116,56 @@ private val featurePages = listOf(
 @Composable
 fun FeaturesScreen(onNext: () -> Unit) {
     val pagerState = rememberPagerState(pageCount = { featurePages.size })
-    Column(Modifier.fillMaxSize().padding(vertical = 48.dp)) {
+    val note = LocalBanknote.current
+    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
         HorizontalPager(state = pagerState, modifier = Modifier.weight(1f)) { page ->
             val item = featurePages[page]
             Column(
-                modifier = Modifier.fillMaxSize().padding(32.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.fillMaxSize().padding(horizontal = 28.dp),
                 verticalArrangement = Arrangement.Center,
             ) {
-                Icon(item.icon, contentDescription = null, modifier = Modifier.size(96.dp), tint = MaterialTheme.colorScheme.primary)
-                Text(item.title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(top = 24.dp), textAlign = TextAlign.Center)
+                // Ubin kecil bergaya uang kertas, motif yang sama dengan kartu Total Kekayaan.
+                Box(
+                    Modifier
+                        .size(152.dp)
+                        .clip(RoundedCornerShape(36.dp))
+                        .background(note.surface)
+                        .guilloche(note.line, rosetteCenter = Offset(0.5f, 0.5f), rosetteRadius = 0.5f, waves = false, frame = false),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(item.icon, contentDescription = null, modifier = Modifier.size(56.dp), tint = note.onSurface)
+                }
+                Text(item.title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(top = 28.dp))
                 Text(
                     item.body,
                     style = MaterialTheme.typography.bodyLarge,
-                    textAlign = TextAlign.Center,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 12.dp),
                 )
             }
         }
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 28.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             featurePages.indices.forEach { index ->
                 val active = index == pagerState.currentPage
                 Box(
                     Modifier
-                        .size(if (active) 10.dp else 8.dp)
+                        .height(8.dp)
+                        .width(if (active) 24.dp else 8.dp)
                         .background(
-                            if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.4f),
-                            CircleShape,
+                            if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                            RoundedCornerShape(4.dp),
                         ),
                 )
             }
         }
         Row(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             TextButton(onClick = onNext) { Text("Lewati") }
             Button(onClick = onNext) { Text(if (pagerState.currentPage == featurePages.lastIndex) "Mulai" else "Lanjut") }
@@ -173,7 +209,6 @@ class SetupViewModel(private val lock: AppLock) : ViewModel() {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SetupScreen(viewModel: SetupViewModel) {
     val ui by viewModel.ui.collectAsState()
@@ -182,15 +217,16 @@ fun SetupScreen(viewModel: SetupViewModel) {
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .verticalScroll(rememberScrollState())
-            .padding(24.dp),
+            .padding(horizontal = 24.dp, vertical = 32.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text("Wallet pertamamu", style = MaterialTheme.typography.headlineSmall)
+        Text("Wallet pertamamu", style = MaterialTheme.typography.headlineMedium)
         Text(
             "Mulai dari satu wallet. Kamu bisa menambah wallet lain nanti.",
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        Spacer(Modifier.height(4.dp))
         OutlinedTextField(
             value = ui.name,
             onValueChange = viewModel::onName,
@@ -214,12 +250,13 @@ fun SetupScreen(viewModel: SetupViewModel) {
             supportingText = "Boleh Rp 0",
         )
         ui.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-        Spacer(Modifier.height(8.dp))
-        Button(onClick = viewModel::save, enabled = !ui.busy, modifier = Modifier.fillMaxWidth()) {
+        Button(onClick = viewModel::save, enabled = !ui.busy, modifier = Modifier.fillMaxWidth().height(52.dp)) {
             Text("Selesai")
         }
-        OutlinedButton(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth()) {
-            Text("Pulihkan dari cadangan (tersedia di Setting › Data)")
-        }
+        Text(
+            "Punya cadangan? Pulihkan lewat Setting › Data setelah masuk.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }

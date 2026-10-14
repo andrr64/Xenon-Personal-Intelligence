@@ -176,3 +176,10 @@ data class BackupPreview(
     val netWorth: Money,
     val encrypted: Boolean,
 )
+
+/** Pilihan tema tampilan. SYSTEM mengikuti pengaturan terang/gelap ponsel. */
+enum class ThemeMode(val label: String, val hint: String) {
+    SYSTEM("Ikuti sistem", "Terang atau gelap mengikuti pengaturan ponsel"),
+    LIGHT("Terang", "Latar kertas terang"),
+    DARK("Gelap", "Latar gelap, nyaman untuk malam hari"),
+}

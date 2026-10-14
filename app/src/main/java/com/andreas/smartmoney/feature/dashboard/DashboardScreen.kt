@@ -1,50 +1,39 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
-
 package com.andreas.smartmoney.feature.dashboard
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.andreas.smartmoney.core.money.Money
-import com.andreas.smartmoney.core.money.formatRupiah
-import com.andreas.smartmoney.core.time.DateFormat
 import com.andreas.smartmoney.core.time.Periods
-import com.andreas.smartmoney.core.ui.components.AmountText
-import com.andreas.smartmoney.core.ui.components.BarChart
-import com.andreas.smartmoney.core.ui.components.CategoryAvatar
-import com.andreas.smartmoney.core.ui.components.Dropdown
-import com.andreas.smartmoney.core.ui.components.SectionLabel
+import com.andreas.smartmoney.core.ui.components.BanknoteSummary
+import com.andreas.smartmoney.core.ui.components.CatatButton
+import com.andreas.smartmoney.core.ui.components.Panel
+import com.andreas.smartmoney.core.ui.components.QuarterColumns
+import com.andreas.smartmoney.core.ui.components.ScreenHeader
+import com.andreas.smartmoney.core.ui.components.YearPicker
+import com.andreas.smartmoney.core.ui.components.groupByDay
+import com.andreas.smartmoney.core.ui.components.transactionGroups
 import com.andreas.smartmoney.di.UnlockedScope
 import com.andreas.smartmoney.domain.model.QuarterTotals
 import com.andreas.smartmoney.domain.model.TransactionItem
-import com.andreas.smartmoney.domain.model.TxType
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -91,118 +80,56 @@ fun DashboardScreen(
     onOpenTransaction: (Long) -> Unit,
 ) {
     val ui by vm.ui.collectAsState()
+    val groups = remember(ui.recent) { groupByDay(ui.recent) }
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Dashboard") }) },
-        floatingActionButton = {
-            FloatingActionButton(onClick = onAddTransaction) { Icon(Icons.Filled.Add, contentDescription = "Tambah transaksi") }
-        },
+        containerColor = MaterialTheme.colorScheme.background,
+        floatingActionButton = { CatatButton(onAddTransaction) },
     ) { padding ->
         LazyColumn(
-            modifier = Modifier.fillMaxWidth().padding(padding),
-            // Ruang di bawah agar FAB tidak menutupi baris terakhir.
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 96.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxSize().padding(padding),
+            // Ruang di bawah agar tombol Catat tidak menutupi baris terakhir.
+            contentPadding = PaddingValues(bottom = 96.dp),
         ) {
             item {
-                ElevatedCard(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(20.dp)) {
-                        Text("Total Kekayaan", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        AmountText(
-                            money = ui.netWorth,
-                            style = MaterialTheme.typography.displaySmall,
-                            modifier = Modifier.padding(top = 4.dp),
+                ScreenHeader("Smart Money") {
+                    YearPicker(ui.years, ui.year, vm::selectYear)
+                }
+            }
+            item {
+                BanknoteSummary(
+                    title = "Total kekayaan",
+                    amount = ui.netWorth,
+                    incomeLabel = "Masuk ${ui.year}",
+                    income = Money.sum(ui.quarters.income),
+                    expenseLabel = "Keluar ${ui.year}",
+                    expense = Money.sum(ui.quarters.expense),
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
+            }
+            item {
+                Panel(Modifier.padding(top = 16.dp), title = "Per kuartal ${ui.year}") {
+                    QuarterColumns(income = ui.quarters.income, expense = ui.quarters.expense)
+                }
+            }
+            item {
+                Text(
+                    "Transaksi terbaru",
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 24.dp),
+                )
+            }
+            if (ui.recent.isEmpty() && ui.loaded) {
+                item {
+                    Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)) {
+                        Text(
+                            "Belum ada transaksi. Tekan Catat untuk menambah yang pertama.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
             }
-            item {
-                Dropdown(
-                    label = "Tahun",
-                    items = ui.years.ifEmpty { listOf(ui.year) },
-                    selected = ui.year,
-                    itemLabel = { it.toString() },
-                    onSelect = vm::selectYear,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-            item { SectionLabel("Per kuartal ${ui.year}") }
-            item { QuarterCards(ui.quarters) }
-            item {
-                BarChart(
-                    labels = listOf("Q1", "Q2", "Q3", "Q4"),
-                    first = ui.quarters.income,
-                    second = ui.quarters.expense,
-                    firstLabel = "Pemasukan",
-                    secondLabel = "Pengeluaran",
-                )
-            }
-            item { SectionLabel("Transaksi terbaru") }
-            if (ui.recent.isEmpty() && ui.loaded) {
-                item {
-                    Text(
-                        "Belum ada transaksi. Tekan + untuk mencatat yang pertama.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(16.dp),
-                    )
-                }
-            }
-            items(ui.recent, key = { it.id }) { item ->
-                TransactionRow(item, onClick = { onOpenTransaction(item.id) })
-            }
+            transactionGroups(groups, onOpen = onOpenTransaction)
         }
     }
 }
-
-@Composable
-private fun QuarterCards(quarters: QuarterTotals) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        QuarterRow("Pemasukan", quarters.income, TxType.INCOME)
-        QuarterRow("Pengeluaran", quarters.expense, TxType.EXPENSE)
-    }
-}
-
-@Composable
-private fun QuarterRow(title: String, values: List<Money>, type: TxType) {
-    ElevatedCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp)) {
-            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-            Spacer(Modifier.height(8.dp))
-            values.forEachIndexed { index, money ->
-                Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("Q${index + 1}", style = MaterialTheme.typography.bodyMedium)
-                    AmountText(money, type = type, style = MaterialTheme.typography.bodyMedium)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun TransactionRow(item: TransactionItem, onClick: () -> Unit) {
-    val title = when (item.type) {
-        TxType.TRANSFER -> "Transfer ke ${item.toWalletName.orEmpty()}"
-        else -> item.categoryName ?: item.type.label
-    }
-    val subtitle = buildString {
-        append(item.walletName)
-        append(" · ")
-        append(DateFormat.day(item.occurredAt))
-        if (item.note.isNotBlank()) append(" · ${item.note}")
-    }
-    ListItem(
-        headlineContent = { Text(title, maxLines = 1) },
-        supportingContent = { Text(subtitle, maxLines = 1) },
-        leadingContent = {
-            CategoryAvatar(
-                iconKey = if (item.type == TxType.TRANSFER) "wallet" else item.iconKey,
-                colorHex = item.colorHex,
-            )
-        },
-        trailingContent = { AmountText(item.amount, type = item.type) },
-        modifier = Modifier.clickable(onClick = onClick),
-    )
-}
-
-/** Ringkas untuk dipakai layar lain: nominal rupiah tanpa tanda. */
-internal fun Money.plainRupiah(): String = formatRupiah()

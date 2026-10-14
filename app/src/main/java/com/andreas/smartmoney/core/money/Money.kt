@@ -29,6 +29,27 @@ fun Money.formatRupiah(): String {
     return (if (minor < 0) "-Rp " else "Rp ") + digits
 }
 
+/**
+ * Ringkas untuk label grafik, tanpa "Rp": 350 rb, 1,2 jt, 2,5 M (miliar), 1 T (triliun).
+ * Satu desimal untuk angka di bawah 10; selebihnya dibulatkan ke bawah.
+ */
+fun Money.formatCompact(): String {
+    val v = abs(minor)
+    val sign = if (minor < 0) "-" else ""
+    val (unit, suffix) = when {
+        v >= 1_000_000_000_000L -> 1_000_000_000_000L to "T"
+        v >= 1_000_000_000L -> 1_000_000_000L to "M"
+        v >= 1_000_000L -> 1_000_000L to "jt"
+        v >= 1_000L -> 1_000L to "rb"
+        else -> return sign + v.toString()
+    }
+    val tenths = v / (unit / 10)
+    val whole = tenths / 10
+    val fraction = tenths % 10
+    val number = if (whole >= 10 || fraction == 0L) "$whole" else "$whole,$fraction"
+    return "$sign$number $suffix"
+}
+
 /** Input uang: hanya digit, dikelompokkan dengan titik sambil mengetik. */
 object MoneyInput {
     private const val MAX_DIGITS = 15

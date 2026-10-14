@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.andreas.smartmoney.domain.model.AiProviderId
+import com.andreas.smartmoney.domain.model.ThemeMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -31,10 +32,14 @@ class AppPreferences(private val store: DataStore<Preferences>) {
         val autoLockMinutes = intPreferencesKey("auto_lock_minutes")
         val activeProvider = stringPreferencesKey("active_provider")
         val lastBackupAt = longPreferencesKey("last_backup_at")
+        val themeMode = stringPreferencesKey("theme_mode")
     }
 
     val pinEnabledFlow: Flow<Boolean> = store.data.map { it[Keys.pinEnabled] ?: false }
     val autoLockMinutesFlow: Flow<Int> = store.data.map { it[Keys.autoLockMinutes] ?: DEFAULT_AUTO_LOCK_MINUTES }
+    val themeModeFlow: Flow<ThemeMode> = store.data.map { prefs ->
+        prefs[Keys.themeMode]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.SYSTEM
+    }
     val lastBackupAtFlow: Flow<Long?> = store.data.map { it[Keys.lastBackupAt] }
     val activeProviderFlow: Flow<AiProviderId> = store.data.map { prefs ->
         prefs[Keys.activeProvider]?.let { runCatching { AiProviderId.valueOf(it) }.getOrNull() }
@@ -78,6 +83,10 @@ class AppPreferences(private val store: DataStore<Preferences>) {
 
     suspend fun setActiveProvider(provider: AiProviderId) {
         store.edit { it[Keys.activeProvider] = provider.name }
+    }
+
+    suspend fun setThemeMode(mode: ThemeMode) {
+        store.edit { it[Keys.themeMode] = mode.name }
     }
 
     suspend fun setLastBackupAt(millis: Long) {

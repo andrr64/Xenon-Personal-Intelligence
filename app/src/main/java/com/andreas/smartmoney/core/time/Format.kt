@@ -1,6 +1,7 @@
 package com.andreas.smartmoney.core.time
 
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -25,4 +26,15 @@ object DateFormat {
 
     fun monthYear(millis: Long, zone: ZoneId = Periods.zone()): String =
         monthYear.format(Instant.ofEpochMilli(millis).atZone(zone))
+
+    /** Judul kelompok harian: "Hari ini", "Kemarin", "Sel, 14 Okt", atau dengan tahun bila bukan tahun ini. */
+    fun dayLabel(date: LocalDate, today: LocalDate): String = when {
+        date == today -> "Hari ini"
+        date == today.minusDays(1) -> "Kemarin"
+        date.year == today.year -> dayShort.format(date)
+        else -> dayShortYear.format(date)
+    }
+
+    private val dayShort = DateTimeFormatter.ofPattern("EEE, d MMM", locale)
+    private val dayShortYear = DateTimeFormatter.ofPattern("EEE, d MMM yyyy", locale)
 }
