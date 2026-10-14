@@ -19,6 +19,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -521,8 +522,11 @@ fun TransactionFormScreen(vm: TransactionFormViewModel, onBack: () -> Unit) {
 
     if (showDatePicker) {
         val pickerState = rememberDatePickerState(initialSelectedDateMillis = ui.occurredAt)
+        val pickerColors = DatePickerDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest)
         DatePickerDialog(
             onDismissRequest = { showDatePicker = false },
+            shape = MaterialTheme.shapes.extraLarge,
+            colors = pickerColors,
             confirmButton = {
                 TextButton(onClick = {
                     pickerState.selectedDateMillis?.let(vm::onDatePicked)
@@ -531,7 +535,7 @@ fun TransactionFormScreen(vm: TransactionFormViewModel, onBack: () -> Unit) {
             },
             dismissButton = { TextButton(onClick = { showDatePicker = false }) { Text("Batal") } },
         ) {
-            DatePicker(state = pickerState)
+            DatePicker(state = pickerState, colors = pickerColors)
         }
     }
 

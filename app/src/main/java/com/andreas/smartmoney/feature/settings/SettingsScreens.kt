@@ -10,6 +10,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import com.andreas.smartmoney.core.ui.components.SoftDialog
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.rounded.Warning
 import com.andreas.smartmoney.core.ui.components.SegmentedChoice
 import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.ListItemDefaults
@@ -48,7 +51,6 @@ import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.SmartToy
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.Unarchive
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -306,30 +308,27 @@ private fun PinDialog(
     onDismiss: () -> Unit,
 ) {
     val values = remember { mutableStateListOf(*Array(labels.size) { "" }) }
-    AlertDialog(
+    SoftDialog(
+        title = title,
         onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                hint?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-                labels.forEachIndexed { index, label ->
-                    OutlinedTextField(
-                        value = values[index],
-                        onValueChange = { values[index] = it },
-                        label = { Text(label) },
-                        singleLine = true,
-                        visualTransformation = PasswordVisualTransformation(),
-                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Password),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { onSubmit(values.toList()) }) { Text("Simpan") }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Batal") } },
-    )
+        icon = Icons.Rounded.Lock,
+        tone = Tone.Lavender,
+        confirmLabel = "Simpan",
+        onConfirm = { onSubmit(values.toList()) },
+    ) {
+        hint?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        labels.forEachIndexed { index, label ->
+            OutlinedTextField(
+                value = values[index],
+                onValueChange = { values[index] = it },
+                label = { Text(label) },
+                singleLine = true,
+                visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Password),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
 }
 
 /* ---------- Kategori ---------- */
@@ -451,43 +450,37 @@ fun CategoriesScreen(vm: CategoriesViewModel, onBack: () -> Unit) {
 
     pending?.let { request ->
         var target by remember(request) { mutableStateOf(request.targets.firstOrNull()) }
-        AlertDialog(
+        SoftDialog(
+            title = "Hapus kategori \"${request.category.name}\"?",
             onDismissRequest = vm::cancelDelete,
-            title = { Text("Hapus kategori \"${request.category.name}\"?") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (request.used == 0) {
-                        Text("Kategori ini belum dipakai transaksi.")
-                    } else {
-                        Text("${request.used} transaksi memakai kategori ini. Pindahkan ke kategori lain:")
-                        if (request.targets.isEmpty()) {
-                            Text("Tidak ada kategori lain yang aktif. Buat dulu, atau arsipkan saja.")
-                        } else {
-                            Dropdown(
-                                label = "Pindahkan ke",
-                                items = request.targets,
-                                selected = target,
-                                itemLabel = { it.name },
-                                onSelect = { target = it },
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                        }
-                    }
+            icon = Icons.Rounded.Warning,
+            tone = Tone.Rose,
+            confirmLabel = "Hapus",
+            onConfirm = { vm.confirmDelete(target?.id) },
+            confirmEnabled = !(request.used > 0 && target == null),
+            destructive = true,
+        ) {
+            if (request.used == 0) {
+                Text("Kategori ini belum dipakai transaksi.", style = MaterialTheme.typography.bodyMedium)
+            } else {
+                Text("${request.used} transaksi memakai kategori ini. Pindahkan ke kategori lain:", style = MaterialTheme.typography.bodyMedium)
+                if (request.targets.isEmpty()) {
+                    Text("Tidak ada kategori lain yang aktif. Buat dulu, atau arsipkan saja.", style = MaterialTheme.typography.bodyMedium)
+                } else {
+                    Dropdown(
+                        label = "Pindahkan ke",
+                        items = request.targets,
+                        selected = target,
+                        itemLabel = { it.name },
+                        onSelect = { target = it },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
-            },
-            confirmButton = {
-                val blocked = request.used > 0 && target == null
-                TextButton(
-                    onClick = { vm.confirmDelete(target?.id) },
-                    enabled = !blocked,
-                ) { Text("Hapus", color = MaterialTheme.colorScheme.error) }
-            },
-            dismissButton = { TextButton(onClick = vm::cancelDelete) { Text("Batal") } },
-        )
+            }
+        }
     }
 }
 
-/** Satu baris kategori: ketuk untuk mengubah; arsip dan hapus ada di menu titik tiga. */
 @Composable
 private fun CategoryRow(category: Category, onEdit: () -> Unit, onToggleArchived: () -> Unit, onDelete: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
@@ -546,12 +539,17 @@ private fun CategoryEditorSheet(
     var colorHex by remember { mutableStateOf(initial?.colorHex) }
     val kindLocked = initial != null
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+        shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
+    ) {
         Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Text(if (initial == null) "Kategori baru" else "Ubah kategori", style = MaterialTheme.typography.titleLarge)
+            Text(if (initial == null) "Kategori baru" else "Ubah kategori", style = MaterialTheme.typography.headlineSmall)
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it },

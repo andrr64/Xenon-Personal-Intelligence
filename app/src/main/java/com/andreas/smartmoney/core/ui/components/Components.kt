@@ -19,9 +19,12 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Inbox
+import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -167,6 +170,54 @@ fun LoadingBox(modifier: Modifier = Modifier) {
     }
 }
 
+/**
+ * Dialog seragam: sudut besar, latar putih lembut, ikon pastel opsional, tombol utama berbentuk pil.
+ * Tombol utama hanya tampil bila [confirmLabel] diisi; tombol kedua teks biasa ([secondaryLabel], null = tanpa).
+ * [onSecondary] default menutup dialog, tapi boleh dipakai untuk pilihan lain (mis. "Tanpa enkripsi").
+ */
+@Composable
+fun SoftDialog(
+    title: String,
+    onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+    tone: Tone = Tone.Lavender,
+    confirmLabel: String? = null,
+    onConfirm: () -> Unit = {},
+    confirmEnabled: Boolean = true,
+    destructive: Boolean = false,
+    secondaryLabel: String? = "Batal",
+    onSecondary: () -> Unit = onDismissRequest,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    AlertDialog(
+        onDismissRequest = onDismissRequest,
+        modifier = modifier,
+        shape = MaterialTheme.shapes.extraLarge,
+        containerColor = scheme.surfaceContainerLowest,
+        tonalElevation = 0.dp,
+        icon = icon?.let { { ToneIcon(it, tone, size = 56.dp) } },
+        title = { Text(title, style = MaterialTheme.typography.headlineSmall) },
+        text = { Column(verticalArrangement = Arrangement.spacedBy(12.dp), content = content) },
+        confirmButton = {
+            if (confirmLabel != null) {
+                Button(
+                    onClick = onConfirm,
+                    enabled = confirmEnabled,
+                    colors = if (destructive) {
+                        ButtonDefaults.buttonColors(containerColor = scheme.error, contentColor = scheme.onError)
+                    } else {
+                        ButtonDefaults.buttonColors()
+                    },
+                ) { Text(confirmLabel) }
+            }
+        },
+        dismissButton = secondaryLabel?.let { label -> { TextButton(onClick = onSecondary) { Text(label) } } },
+    )
+}
+
+/** Dialog konfirmasi. Yang merusak (hapus, atur ulang) diberi ikon peringatan dan tombol merah. */
 @Composable
 fun ConfirmDialog(
     title: String,
@@ -176,20 +227,17 @@ fun ConfirmDialog(
     onDismiss: () -> Unit,
     destructive: Boolean = false,
 ) {
-    AlertDialog(
+    SoftDialog(
+        title = title,
         onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = { Text(text) },
-        confirmButton = {
-            TextButton(onClick = onConfirm) {
-                Text(
-                    confirmLabel,
-                    color = if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
-                )
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Batal") } },
-    )
+        icon = if (destructive) Icons.Rounded.Warning else null,
+        tone = Tone.Rose,
+        confirmLabel = confirmLabel,
+        onConfirm = onConfirm,
+        destructive = destructive,
+    ) {
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
 }
 
 /** Judul bagian, kecil dan redup. Pemanggil menambah padding horizontal (20dp di layar penuh) bila perlu. */
