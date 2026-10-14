@@ -156,7 +156,7 @@ private fun ColorDot(color: Color, selected: Boolean, onClick: () -> Unit) {
 }
 
 /**
- * Nominal besar untuk form transaksi: angka serif yang membesar sambil diketik, diberi warna sesuai jenis.
+ * Nominal besar untuk form transaksi: angka yang membesar sambil diketik, diberi warna sesuai jenis.
  * Digit disimpan mentah; tampilan dikelompokkan dengan titik.
  */
 @Composable

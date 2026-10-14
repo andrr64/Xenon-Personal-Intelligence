@@ -23,7 +23,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.andreas.smartmoney.core.money.Money
 import com.andreas.smartmoney.core.time.Periods
-import com.andreas.smartmoney.core.ui.components.BanknoteSummary
+import com.andreas.smartmoney.core.ui.components.BalanceSummary
 import com.andreas.smartmoney.core.ui.components.CatatButton
 import com.andreas.smartmoney.core.ui.components.Panel
 import com.andreas.smartmoney.core.ui.components.QuarterColumns
@@ -96,7 +96,7 @@ fun DashboardScreen(
                 }
             }
             item {
-                BanknoteSummary(
+                BalanceSummary(
                     title = "Total kekayaan",
                     amount = ui.netWorth,
                     incomeLabel = "Masuk ${ui.year}",

@@ -6,7 +6,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.ui.draw.clip
 import com.andreas.smartmoney.core.ui.components.ScreenHeader
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -23,7 +22,11 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
+import com.andreas.smartmoney.core.ui.components.FlatCard
+import com.andreas.smartmoney.core.ui.components.Tone
+import com.andreas.smartmoney.core.ui.components.container
+import com.andreas.smartmoney.core.ui.components.onContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -113,22 +116,16 @@ fun SettingsScreen(
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { padding ->
         Column(Modifier.fillMaxWidth().padding(padding).verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
             ScreenHeader("Setting")
-            Column(
-                Modifier
-                    .padding(horizontal = 16.dp)
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(MaterialTheme.colorScheme.surfaceContainerLowest),
-            ) {
-                SettingRow(Icons.Filled.Lock, "Keamanan", "PIN dan kunci otomatis", onSecurity)
+            FlatCard(Modifier.padding(horizontal = 16.dp).fillMaxWidth()) {
+                SettingRow(Icons.Filled.Lock, Tone.Lavender, "Keamanan", "PIN dan kunci otomatis", onSecurity)
                 SettingDivider()
-                SettingRow(Icons.Filled.Palette, "Tampilan", "Tema terang, gelap, atau ikuti sistem", onAppearance)
+                SettingRow(Icons.Filled.Palette, Tone.Peach, "Tampilan", "Tema terang, gelap, atau ikuti sistem", onAppearance)
                 SettingDivider()
-                SettingRow(Icons.Filled.Category, "Kategori", "Kelola kategori pemasukan dan pengeluaran", onCategories)
+                SettingRow(Icons.Filled.Category, Tone.Mint, "Kategori", "Kelola kategori pemasukan dan pengeluaran", onCategories)
                 SettingDivider()
-                SettingRow(Icons.Filled.SmartToy, "AI", "Penyedia AI dan API key", onAi)
+                SettingRow(Icons.Filled.SmartToy, Tone.Rose, "AI", "Penyedia AI dan API key", onAi)
                 SettingDivider()
-                SettingRow(Icons.Filled.Storage, "Data", "Backup, restore, dan atur ulang", onData)
+                SettingRow(Icons.Filled.Storage, Tone.Lavender, "Data", "Backup, restore, dan atur ulang", onData)
             }
             Column(Modifier.padding(horizontal = 20.dp, vertical = 24.dp)) {
                 Text("Bahasa", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.outline)
@@ -140,21 +137,21 @@ fun SettingsScreen(
 
 @Composable
 private fun SettingDivider() {
-    HorizontalDivider(modifier = Modifier.padding(start = 70.dp, end = 16.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+    HorizontalDivider(modifier = Modifier.padding(start = 74.dp, end = 16.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
 }
 
 @Composable
-private fun SettingRow(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, subtitle: String, onClick: () -> Unit) {
+private fun SettingRow(icon: androidx.compose.ui.graphics.vector.ImageVector, tone: Tone, title: String, subtitle: String, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Box(
-            Modifier.size(40.dp).background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(12.dp)),
+            Modifier.size(44.dp).background(tone.container(), CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+            Icon(icon, contentDescription = null, tint = tone.onContainer())
         }
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleMedium)

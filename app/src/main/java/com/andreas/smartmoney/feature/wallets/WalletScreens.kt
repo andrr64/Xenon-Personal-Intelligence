@@ -46,7 +46,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
-import com.andreas.smartmoney.core.ui.components.BanknoteSummary
+import com.andreas.smartmoney.core.ui.components.BalanceSummary
 import com.andreas.smartmoney.core.ui.components.CatatButton
 import com.andreas.smartmoney.core.ui.components.ScreenHeader
 import com.andreas.smartmoney.core.ui.components.groupByDay
@@ -163,7 +163,7 @@ fun WalletsScreen(
                 }
             }
             item {
-                BanknoteSummary(
+                BalanceSummary(
                     title = "Total kekayaan",
                     amount = ui.netWorth,
                     incomeLabel = "Total masuk",
@@ -323,7 +323,7 @@ fun WalletDetailScreen(
             contentPadding = PaddingValues(top = 8.dp, bottom = 96.dp),
         ) {
             item {
-                BanknoteSummary(
+                BalanceSummary(
                     title = wallet.wallet.type.label,
                     amount = wallet.balance,
                     incomeLabel = "Total masuk",

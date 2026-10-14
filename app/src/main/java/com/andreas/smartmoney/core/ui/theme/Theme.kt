@@ -16,99 +16,81 @@ import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import com.andreas.smartmoney.domain.model.ThemeMode
 
-/** Warna uang: pemasukan hijau, pengeluaran merah bata. Selalu disertai tanda (+/−) agar tidak bergantung pada warna. */
+/** Warna uang: pemasukan hijau mint, pengeluaran merah muda tua. Selalu disertai tanda (+/−) agar tidak bergantung pada warna. */
 @Immutable
 data class MoneyColors(val income: Color, val expense: Color)
 
-/** Warna "uang kertas": kartu bertinta tua dengan cetakan guilloche. Sama di mode terang dan gelap. */
-@Immutable
-data class BanknoteColors(
-    val surface: Color,
-    val onSurface: Color,
-    val line: Color,
-    val income: Color,
-    val expense: Color,
-)
+val LocalMoneyColors = staticCompositionLocalOf { MoneyColors(income = Color(0xFF26805F), expense = Color(0xFFC2475F)) }
 
-val LocalMoneyColors = staticCompositionLocalOf { MoneyColors(income = Color(0xFF1F7A4D), expense = Color(0xFFB5402F)) }
-
-val LocalBanknote = staticCompositionLocalOf {
-    BanknoteColors(
-        surface = Color(0xFF173A66),
-        onSurface = Color(0xFFF2F6FC),
-        line = Color.White,
-        income = Color(0xFF8FE0AE),
-        expense = Color(0xFFFFAB9B),
-    )
-}
-
-// Tinta biru (utama), kertas dingin (latar), cap emas (satu-satunya aksen, hanya untuk aksi utama).
+// Palet pastel: lavender (utama), mint, peach, dan mawar. Latar hampir putih dengan semburat lavender;
+// kartu putih bersih tanpa bayangan. Kontainer pastel dipakai untuk penekanan, bukan warna jenuh.
 private val LightScheme: ColorScheme = lightColorScheme(
-    primary = Color(0xFF173A66),
+    primary = Color(0xFF5B5BBE),
     onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFD8E4F7),
-    onPrimaryContainer = Color(0xFF0A2142),
-    secondary = Color(0xFF4A5D78),
+    primaryContainer = Color(0xFFE4E2FF),
+    onPrimaryContainer = Color(0xFF2A2A6B),
+    secondary = Color(0xFF3F7F6B),
     onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFFDCE4F0),
-    onSecondaryContainer = Color(0xFF16233A),
-    tertiary = Color(0xFFC58A1E),
-    onTertiary = Color(0xFF2A1B00),
-    tertiaryContainer = Color(0xFFFFDEA8),
-    onTertiaryContainer = Color(0xFF3A2600),
-    error = Color(0xFFB5402F),
+    secondaryContainer = Color(0xFFD6F3E6),
+    onSecondaryContainer = Color(0xFF17443A),
+    tertiary = Color(0xFFA8613F),
+    onTertiary = Color(0xFFFFFFFF),
+    tertiaryContainer = Color(0xFFFFE2D2),
+    onTertiaryContainer = Color(0xFF5A2A14),
+    error = Color(0xFFC0485E),
     onError = Color(0xFFFFFFFF),
-    errorContainer = Color(0xFFFFDAD3),
-    onErrorContainer = Color(0xFF410A02),
-    background = Color(0xFFF0F3F5),
-    onBackground = Color(0xFF162033),
-    surface = Color(0xFFF0F3F5),
-    onSurface = Color(0xFF162033),
-    surfaceVariant = Color(0xFFDDE3EA),
-    onSurfaceVariant = Color(0xFF424B59),
-    outline = Color(0xFF737C8A),
-    outlineVariant = Color(0xFFC4CCD6),
+    errorContainer = Color(0xFFFFDDE3),
+    onErrorContainer = Color(0xFF5B1424),
+    background = Color(0xFFFAF8FF),
+    onBackground = Color(0xFF2B2A3A),
+    surface = Color(0xFFFAF8FF),
+    onSurface = Color(0xFF2B2A3A),
+    surfaceVariant = Color(0xFFEBE7F5),
+    onSurfaceVariant = Color(0xFF625F73),
+    outline = Color(0xFF8D8A9E),
+    outlineVariant = Color(0xFFE3DFEE),
     surfaceContainerLowest = Color(0xFFFFFFFF),
-    surfaceContainerLow = Color(0xFFF6F8FA),
-    surfaceContainer = Color(0xFFEAEEF2),
-    surfaceContainerHigh = Color(0xFFE4E9EE),
-    surfaceContainerHighest = Color(0xFFDEE4EA),
+    surfaceContainerLow = Color(0xFFF5F2FC),
+    surfaceContainer = Color(0xFFF0ECF9),
+    surfaceContainerHigh = Color(0xFFEBE7F5),
+    surfaceContainerHighest = Color(0xFFE5E1F0),
 )
 
+// Mode gelap: pastel yang diredam di atas ungu-arang. Kartu sedikit lebih terang dari latar.
 private val DarkScheme: ColorScheme = darkColorScheme(
-    primary = Color(0xFF9DB9E8),
-    onPrimary = Color(0xFF0B2347),
-    primaryContainer = Color(0xFF244A7E),
-    onPrimaryContainer = Color(0xFFD8E4F7),
-    secondary = Color(0xFFB4C4DC),
-    onSecondary = Color(0xFF1E2E45),
-    secondaryContainer = Color(0xFF34455E),
-    onSecondaryContainer = Color(0xFFDCE4F0),
-    tertiary = Color(0xFFE0B25A),
-    onTertiary = Color(0xFF3A2600),
-    tertiaryContainer = Color(0xFF5A3E00),
-    onTertiaryContainer = Color(0xFFFFDEA8),
-    error = Color(0xFFFFB4A6),
-    onError = Color(0xFF601104),
-    errorContainer = Color(0xFF8B2415),
-    onErrorContainer = Color(0xFFFFDAD3),
-    background = Color(0xFF0D141F),
-    onBackground = Color(0xFFE1E6EE),
-    surface = Color(0xFF0D141F),
-    onSurface = Color(0xFFE1E6EE),
-    surfaceVariant = Color(0xFF3B4452),
-    onSurfaceVariant = Color(0xFFC0C8D4),
-    outline = Color(0xFF8B94A2),
-    outlineVariant = Color(0xFF3B4452),
-    surfaceContainerLowest = Color(0xFF080E17),
-    surfaceContainerLow = Color(0xFF121A26),
-    surfaceContainer = Color(0xFF16202D),
-    surfaceContainerHigh = Color(0xFF1C2736),
-    surfaceContainerHighest = Color(0xFF243042),
+    primary = Color(0xFFB8B6FF),
+    onPrimary = Color(0xFF25235E),
+    primaryContainer = Color(0xFF3A3977),
+    onPrimaryContainer = Color(0xFFE4E2FF),
+    secondary = Color(0xFFA5DCC6),
+    onSecondary = Color(0xFF10382D),
+    secondaryContainer = Color(0xFF2A5143),
+    onSecondaryContainer = Color(0xFFD6F3E6),
+    tertiary = Color(0xFFFFB895),
+    onTertiary = Color(0xFF4A200C),
+    tertiaryContainer = Color(0xFF6B3A22),
+    onTertiaryContainer = Color(0xFFFFE2D2),
+    error = Color(0xFFFFB1BF),
+    onError = Color(0xFF561325),
+    errorContainer = Color(0xFF7A2A3D),
+    onErrorContainer = Color(0xFFFFDDE3),
+    background = Color(0xFF16151D),
+    onBackground = Color(0xFFE6E3F1),
+    surface = Color(0xFF16151D),
+    onSurface = Color(0xFFE6E3F1),
+    surfaceVariant = Color(0xFF3B3A48),
+    onSurfaceVariant = Color(0xFFC6C2D6),
+    outline = Color(0xFF928FA3),
+    outlineVariant = Color(0xFF3B3A48),
+    surfaceContainerLowest = Color(0xFF1F1E28),
+    surfaceContainerLow = Color(0xFF232230),
+    surfaceContainer = Color(0xFF272634),
+    surfaceContainerHigh = Color(0xFF2E2D3B),
+    surfaceContainerHighest = Color(0xFF363544),
 )
 
 /**
- * Identitas visual tetap (tanpa dynamic color) supaya tampilan sama di semua ponsel.
+ * Identitas visual tetap pastel (tanpa dynamic color) supaya tampilan sama di semua ponsel.
  * Mode gelap mengikuti sistem.
  */
 @Composable
@@ -129,18 +111,11 @@ fun SmartMoneyTheme(themeMode: ThemeMode = ThemeMode.SYSTEM, content: @Composabl
         }
     }
     val money = if (dark) {
-        MoneyColors(income = Color(0xFF6FD29B), expense = Color(0xFFFF9C8A))
+        MoneyColors(income = Color(0xFF86E0BC), expense = Color(0xFFFFA3B4))
     } else {
-        MoneyColors(income = Color(0xFF1F7A4D), expense = Color(0xFFB5402F))
+        MoneyColors(income = Color(0xFF26805F), expense = Color(0xFFC2475F))
     }
-    val banknote = BanknoteColors(
-        surface = if (dark) Color(0xFF1D467D) else Color(0xFF173A66),
-        onSurface = Color(0xFFF2F6FC),
-        line = Color.White,
-        income = Color(0xFF8FE0AE),
-        expense = Color(0xFFFFAB9B),
-    )
-    CompositionLocalProvider(LocalMoneyColors provides money, LocalBanknote provides banknote) {
+    CompositionLocalProvider(LocalMoneyColors provides money) {
         MaterialTheme(
             colorScheme = if (dark) DarkScheme else LightScheme,
             typography = SmartMoneyTypography,

@@ -109,7 +109,7 @@ private fun DrawScope.drawBar(value: Long, max: Long, chartHeight: Float, left: 
         color = color,
         topLeft = Offset(left, chartHeight - height),
         size = Size(width, height),
-        cornerRadius = CornerRadius(3.dp.toPx()),
+        cornerRadius = CornerRadius(5.dp.toPx()),
     )
 }
 

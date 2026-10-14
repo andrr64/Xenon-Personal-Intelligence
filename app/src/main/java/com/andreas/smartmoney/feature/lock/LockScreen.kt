@@ -1,24 +1,17 @@
 package com.andreas.smartmoney.feature.lock
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import com.andreas.smartmoney.core.ui.components.StatusBarIconsOnInk
-import com.andreas.smartmoney.core.ui.components.guilloche
-import com.andreas.smartmoney.core.ui.theme.LocalBanknote
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -82,68 +75,54 @@ class LockViewModel(private val lock: AppLock) : ViewModel() {
 @Composable
 fun LockScreen(viewModel: LockViewModel) {
     val ui by viewModel.ui.collectAsState()
-    val note = LocalBanknote.current
-    StatusBarIconsOnInk()
-    Column(Modifier.fillMaxSize().imePadding()) {
-        // Kepala bertinta dengan rosette: nada yang sama dengan kartu Total Kekayaan.
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .windowInsetsPadding(WindowInsets.safeDrawing)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 28.dp, vertical = 32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
         Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(bottomStart = 36.dp, bottomEnd = 36.dp))
-                .background(note.surface)
-                .guilloche(note.line, rosetteCenter = Offset(0.5f, 0.55f), rosetteRadius = 0.52f, waves = false, frame = false)
-                .windowInsetsPadding(WindowInsets.statusBars)
-                .padding(horizontal = 32.dp, vertical = 40.dp),
+            Modifier.size(88.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+            contentAlignment = Alignment.Center,
         ) {
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(
-                    Modifier.size(72.dp).background(note.line.copy(alpha = 0.14f), CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(Icons.Filled.Lock, contentDescription = null, tint = note.onSurface, modifier = Modifier.size(32.dp))
-                }
-                Text(
-                    "Smart Money",
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = note.onSurface,
-                    modifier = Modifier.padding(top = 20.dp),
-                )
-                Text(
-                    "Terkunci",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = note.onSurface.copy(alpha = 0.8f),
-                )
-            }
-        }
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .windowInsetsPadding(WindowInsets.navigationBars)
-                .padding(horizontal = 24.dp, vertical = 28.dp),
-        ) {
-            Text("Masukkan PIN untuk membuka data Anda.", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.height(16.dp))
-            OutlinedTextField(
-                value = ui.input,
-                onValueChange = viewModel::onInputChange,
-                label = { Text("PIN") },
-                singleLine = true,
-                visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { viewModel.submit() }),
-                isError = ui.error != null,
-                supportingText = { Text(ui.error.orEmpty()) },
-                modifier = Modifier.fillMaxWidth(),
+            Icon(
+                Icons.Filled.Lock,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.size(36.dp),
             )
-            Spacer(Modifier.height(8.dp))
-            Button(
-                onClick = viewModel::submit,
-                enabled = ui.input.isNotEmpty() && !ui.busy,
-                modifier = Modifier.fillMaxWidth().height(52.dp),
-            ) {
-                Text("Buka")
-            }
+        }
+        Text("Smart Money", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(top = 24.dp))
+        Text(
+            "Masukkan PIN untuk membuka data Anda.",
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 4.dp, bottom = 28.dp),
+        )
+        OutlinedTextField(
+            value = ui.input,
+            onValueChange = viewModel::onInputChange,
+            label = { Text("PIN") },
+            singleLine = true,
+            visualTransformation = PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { viewModel.submit() }),
+            isError = ui.error != null,
+            supportingText = { Text(ui.error.orEmpty()) },
+            shape = MaterialTheme.shapes.medium,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(Modifier.height(8.dp))
+        Button(
+            onClick = viewModel::submit,
+            enabled = ui.input.isNotEmpty() && !ui.busy,
+            shape = CircleShape,
+            modifier = Modifier.fillMaxWidth().height(52.dp),
+        ) {
+            Text("Buka")
         }
     }
 }

@@ -11,13 +11,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.andreas.smartmoney.core.ui.components.BanknoteCard
+import com.andreas.smartmoney.core.ui.components.HeroCard
 import com.andreas.smartmoney.core.ui.components.ScreenHeader
-import com.andreas.smartmoney.core.ui.theme.LocalBanknote
 
 @Composable
 fun AboutScreen() {
-    val note = LocalBanknote.current
+    val onHero = MaterialTheme.colorScheme.onPrimaryContainer
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { padding ->
         Column(
             modifier = Modifier
@@ -27,16 +26,16 @@ fun AboutScreen() {
                 .padding(bottom = 24.dp),
         ) {
             ScreenHeader("About")
-            BanknoteCard(Modifier.padding(horizontal = 16.dp)) {
-                Text("Smart Money", style = MaterialTheme.typography.headlineMedium, color = note.onSurface)
+            HeroCard(Modifier.padding(horizontal = 16.dp)) {
+                Text("Smart Money", style = MaterialTheme.typography.headlineMedium, color = onHero)
                 Text(
                     "Versi 1.0.0",
                     style = MaterialTheme.typography.bodyLarge,
-                    color = note.onSurface.copy(alpha = 0.8f),
+                    color = onHero.copy(alpha = 0.8f),
                     modifier = Modifier.padding(top = 4.dp, bottom = 24.dp),
                 )
-                Text("Pembuat", style = MaterialTheme.typography.labelMedium, color = note.onSurface.copy(alpha = 0.75f))
-                Text("Derza Andreas", style = MaterialTheme.typography.titleMedium, color = note.onSurface)
+                Text("Pembuat", style = MaterialTheme.typography.labelMedium, color = onHero.copy(alpha = 0.75f))
+                Text("Derza Andreas", style = MaterialTheme.typography.titleMedium, color = onHero)
             }
             Column(Modifier.padding(horizontal = 20.dp, vertical = 24.dp)) {
                 Text(

@@ -25,14 +25,8 @@ import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Receipt
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import com.andreas.smartmoney.core.ui.components.StatusBarIconsOnInk
-import com.andreas.smartmoney.core.ui.components.guilloche
-import com.andreas.smartmoney.core.ui.theme.LocalBanknote
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -45,6 +39,10 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import com.andreas.smartmoney.core.ui.components.Tone
+import com.andreas.smartmoney.core.ui.components.container
+import com.andreas.smartmoney.core.ui.components.onContainer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -67,56 +65,53 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun IntroScreen(onNext: () -> Unit) {
-    val note = LocalBanknote.current
-    StatusBarIconsOnInk()
+    val scheme = MaterialTheme.colorScheme
     Box(
         Modifier
             .fillMaxSize()
-            .background(note.surface)
-            .guilloche(note.line, rosetteCenter = Offset(0.5f, 0.3f), rosetteRadius = 0.4f, waves = true, frame = false),
+            .background(Brush.verticalGradient(listOf(scheme.primaryContainer, scheme.background), endY = 1600f)),
     ) {
         Column(
             modifier = Modifier
-                .align(Alignment.BottomStart)
+                .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing)
                 .padding(28.dp),
+            verticalArrangement = Arrangement.Bottom,
         ) {
-            Text("Hola, amigo", style = MaterialTheme.typography.displayMedium, color = note.onSurface)
+            Box(
+                Modifier.size(88.dp).background(scheme.surfaceContainerLowest, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Filled.AccountBalanceWallet, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(40.dp))
+            }
+            Text("Hola, amigo", style = MaterialTheme.typography.displayMedium, modifier = Modifier.padding(top = 28.dp))
             Text(
                 "Selamat datang di Smart Money. Catat uang masuk dan keluar, dan lihat total kekayaanmu " +
                     "dalam satu tempat. Semua data tersimpan terenkripsi di ponselmu.",
                 style = MaterialTheme.typography.bodyLarge,
-                color = note.onSurface.copy(alpha = 0.85f),
-                modifier = Modifier.padding(top = 16.dp, bottom = 32.dp),
+                color = scheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 12.dp, bottom = 32.dp),
             )
-            Button(
-                onClick = onNext,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.tertiary,
-                    contentColor = MaterialTheme.colorScheme.onTertiary,
-                ),
-                modifier = Modifier.fillMaxWidth().height(56.dp),
-            ) {
+            Button(onClick = onNext, shape = CircleShape, modifier = Modifier.fillMaxWidth().height(56.dp)) {
                 Text("Lanjut")
             }
         }
     }
 }
 
-private data class FeaturePage(val icon: ImageVector, val title: String, val body: String)
+private data class FeaturePage(val icon: ImageVector, val tone: Tone, val title: String, val body: String)
 
 private val featurePages = listOf(
-    FeaturePage(Icons.Filled.Receipt, "Catat transaksi", "Pemasukan, pengeluaran, dan transfer antar wallet, lengkap dengan kategori dan ikon."),
-    FeaturePage(Icons.Filled.AccountBalanceWallet, "Banyak wallet", "Pisahkan uang tunai, rekening, e-wallet, dan tabungan. Saldo dihitung otomatis."),
-    FeaturePage(Icons.Filled.BarChart, "Statistik", "Lihat pemasukan dan pengeluaran per kuartal, per bulan, dan per kategori dalam grafik."),
-    FeaturePage(Icons.Filled.Lock, "Aman di ponselmu", "Data dienkripsi AES-256. Tambahkan PIN untuk mengunci aplikasi. Tanpa internet pun semua tetap berjalan."),
+    FeaturePage(Icons.Filled.Receipt, Tone.Lavender, "Catat transaksi", "Pemasukan, pengeluaran, dan transfer antar wallet, lengkap dengan kategori dan ikon."),
+    FeaturePage(Icons.Filled.AccountBalanceWallet, Tone.Mint, "Banyak wallet", "Pisahkan uang tunai, rekening, e-wallet, dan tabungan. Saldo dihitung otomatis."),
+    FeaturePage(Icons.Filled.BarChart, Tone.Peach, "Statistik", "Lihat pemasukan dan pengeluaran per kuartal, per bulan, dan per kategori dalam grafik."),
+    FeaturePage(Icons.Filled.Lock, Tone.Rose, "Aman di ponselmu", "Data dienkripsi AES-256. Tambahkan PIN untuk mengunci aplikasi. Tanpa internet pun semua tetap berjalan."),
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FeaturesScreen(onNext: () -> Unit) {
     val pagerState = rememberPagerState(pageCount = { featurePages.size })
-    val note = LocalBanknote.current
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
         HorizontalPager(state = pagerState, modifier = Modifier.weight(1f)) { page ->
             val item = featurePages[page]
@@ -124,16 +119,11 @@ fun FeaturesScreen(onNext: () -> Unit) {
                 modifier = Modifier.fillMaxSize().padding(horizontal = 28.dp),
                 verticalArrangement = Arrangement.Center,
             ) {
-                // Ubin kecil bergaya uang kertas, motif yang sama dengan kartu Total Kekayaan.
                 Box(
-                    Modifier
-                        .size(152.dp)
-                        .clip(RoundedCornerShape(36.dp))
-                        .background(note.surface)
-                        .guilloche(note.line, rosetteCenter = Offset(0.5f, 0.5f), rosetteRadius = 0.5f, waves = false, frame = false),
+                    Modifier.size(144.dp).background(item.tone.container(), MaterialTheme.shapes.extraLarge),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(item.icon, contentDescription = null, modifier = Modifier.size(56.dp), tint = note.onSurface)
+                    Icon(item.icon, contentDescription = null, modifier = Modifier.size(56.dp), tint = item.tone.onContainer())
                 }
                 Text(item.title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(top = 28.dp))
                 Text(
@@ -168,7 +158,7 @@ fun FeaturesScreen(onNext: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             TextButton(onClick = onNext) { Text("Lewati") }
-            Button(onClick = onNext) { Text(if (pagerState.currentPage == featurePages.lastIndex) "Mulai" else "Lanjut") }
+            Button(onClick = onNext, shape = CircleShape) { Text(if (pagerState.currentPage == featurePages.lastIndex) "Mulai" else "Lanjut") }
         }
     }
 }
@@ -250,7 +240,7 @@ fun SetupScreen(viewModel: SetupViewModel) {
             supportingText = "Boleh Rp 0",
         )
         ui.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-        Button(onClick = viewModel::save, enabled = !ui.busy, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+        Button(onClick = viewModel::save, enabled = !ui.busy, shape = CircleShape, modifier = Modifier.fillMaxWidth().height(52.dp)) {
             Text("Selesai")
         }
         Text(
