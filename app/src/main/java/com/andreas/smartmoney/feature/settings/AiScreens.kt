@@ -40,10 +40,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.andreas.smartmoney.core.ui.text.resolve
+import com.andreas.smartmoney.R
 import com.andreas.smartmoney.domain.repository.AiRepository
-import com.andreas.smartmoney.core.ui.labels.label
+import com.andreas.smartmoney.core.ui.labels.labelRes
 import com.andreas.smartmoney.core.result.UserMessageException
 import com.andreas.smartmoney.core.ui.components.ActionIcon
 import com.andreas.smartmoney.core.ui.components.AddFab
@@ -68,6 +72,10 @@ import com.andreas.smartmoney.core.ui.components.SectionCard
 import com.andreas.smartmoney.core.ui.components.SectionLabel
 import com.andreas.smartmoney.core.ui.components.StatusPill
 import com.andreas.smartmoney.core.ui.components.Tone
+import com.andreas.smartmoney.core.ui.text.UiText
+import com.andreas.smartmoney.core.ui.text.asString
+import com.andreas.smartmoney.core.ui.text.toUiText
+import com.andreas.smartmoney.core.ui.text.uiText
 import com.andreas.smartmoney.core.ui.theme.Spacing
 import com.andreas.smartmoney.domain.model.AiConfig
 import com.andreas.smartmoney.domain.model.AiCredential
@@ -133,14 +141,14 @@ class AiViewModel(private val ai: AiRepository) : ViewModel() {
     fun saveModel(model: String) {
         viewModelScope.launch {
             ai.setModel(_ui.value.provider, model)
-            _message.emit(SettingsMessage("Model disimpan"))
+            _message.emit(SettingsMessage(uiText(R.string.ai_msg_model_saved)))
         }
     }
 
     fun loadModels() {
         val first = _ui.value.credentials.firstOrNull { it.enabled }
         if (first == null) {
-            emit("Tambahkan API key dulu untuk mengambil daftar model")
+            emit(uiText(R.string.ai_msg_add_key_first))
             return
         }
         _ui.update { it.copy(loadingModels = true) }
@@ -150,7 +158,7 @@ class AiViewModel(private val ai: AiRepository) : ViewModel() {
                 _ui.update { it.copy(modelOptions = models, loadingModels = false) }
             } catch (e: UserMessageException) {
                 _ui.update { it.copy(loadingModels = false) }
-                _message.emit(SettingsMessage(e.message.orEmpty()))
+                _message.emit(SettingsMessage(e.toUiText()))
             }
         }
     }
@@ -172,9 +180,9 @@ class AiViewModel(private val ai: AiRepository) : ViewModel() {
         viewModelScope.launch {
             try {
                 val result = ai.testCredential(id)
-                _message.emit(SettingsMessage(result.message))
+                _message.emit(SettingsMessage(result.message.toUiText()))
             } catch (e: UserMessageException) {
-                _message.emit(SettingsMessage(e.message.orEmpty()))
+                _message.emit(SettingsMessage(e.toUiText()))
             } finally {
                 _ui.update { it.copy(busyIds = it.busyIds - id) }
             }
@@ -186,10 +194,10 @@ class AiViewModel(private val ai: AiRepository) : ViewModel() {
         viewModelScope.launch {
             for (id in ids) {
                 _ui.update { it.copy(busyIds = it.busyIds + id) }
-                val text = try {
-                    ai.testCredential(id).message
+                val text: UiText = try {
+                    ai.testCredential(id).message.toUiText()
                 } catch (e: UserMessageException) {
-                    e.message.orEmpty()
+                    e.toUiText()
                 }
                 _ui.update { it.copy(busyIds = it.busyIds - id) }
                 _message.emit(SettingsMessage(text))
@@ -202,18 +210,19 @@ class AiViewModel(private val ai: AiRepository) : ViewModel() {
         _ui.update { it.copy(poolBusy = true) }
         viewModelScope.launch {
             try {
-                _message.emit(SettingsMessage(ai.poolCheck().message))
+                _message.emit(SettingsMessage(ai.poolCheck().message.toUiText()))
             } finally {
                 _ui.update { it.copy(poolBusy = false) }
             }
         }
     }
 
-    private fun emit(text: String) {
+    private fun emit(text: UiText) {
         viewModelScope.launch { _message.emit(SettingsMessage(text)) }
     }
 }
 
+/** Versi non-Composable dari asString(), dipakai untuk snackbar yang dikirim dari coroutine. */
 @Composable
 fun AiScreen(
     vm: AiViewModel,
@@ -223,13 +232,16 @@ fun AiScreen(
 ) {
     val ui by vm.ui.collectAsState()
     val snackbar = remember { SnackbarHostState() }
-    LaunchedEffect(Unit) { vm.message.collect { snackbar.showSnackbar(it.text) } }
+    val context = LocalContext.current
+    LaunchedEffect(Unit) { vm.message.collect { snackbar.showSnackbar(it.text.resolve(context)) } }
+    val providerLabels = AiProviderId.entries.associateWith { stringResource(it.labelRes()) }
+    val providerLabel = providerLabels.getValue(ui.provider)
 
     DetailScaffold(
-        title = "AI",
+        title = stringResource(R.string.ai_title),
         onBack = onBack,
         snackbar = snackbar,
-        floatingActionButton = { AddFab("API key", { onAddCredential(ui.provider) }) },
+        floatingActionButton = { AddFab(stringResource(R.string.common_api_key), { onAddCredential(ui.provider) }) },
     ) { padding ->
         LazyColumn(
             Modifier.fillMaxWidth().padding(padding),
@@ -238,16 +250,16 @@ fun AiScreen(
         ) {
             item {
                 SectionCard(
-                    title = "Penyedia dan model",
-                    subtitle = "Data AI hanya dikirim ke penyedia aktif",
+                    title = stringResource(R.string.ai_provider_section_title),
+                    subtitle = stringResource(R.string.ai_provider_section_subtitle),
                     icon = Icons.Rounded.SmartToy,
                     tone = Tone.Rose,
                 ) {
                     Dropdown(
-                        label = "Penyedia aktif",
+                        label = stringResource(R.string.ai_provider_label),
                         items = AiProviderId.entries,
                         selected = ui.provider,
-                        itemLabel = { it.label },
+                        itemLabel = { providerLabels.getValue(it) },
                         onSelect = vm::requestProvider,
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -255,31 +267,30 @@ fun AiScreen(
                 }
             }
             item {
-                InfoNote(
-                    "Key dicoba berurutan sesuai prioritas. Jika satu key kena limit, aplikasi memakai key berikutnya " +
-                        "dari penyedia yang sama. Data tidak pernah dikirim ke penyedia lain.",
-                )
+                InfoNote(stringResource(R.string.ai_info_key_order))
             }
             item {
-                SectionLabel("API key ${ui.provider.label}", Modifier.padding(horizontal = Spacing.xs)) {
-                    if (ui.credentials.isNotEmpty()) StatusPill("${ui.credentials.count { it.enabled }} aktif", tone = Tone.Mint)
+                SectionLabel(stringResource(R.string.ai_credentials_section, providerLabel), Modifier.padding(horizontal = Spacing.xs)) {
+                    if (ui.credentials.isNotEmpty()) {
+                        StatusPill(stringResource(R.string.ai_status_active_count, ui.credentials.count { it.enabled }), tone = Tone.Mint)
+                    }
                 }
             }
             if (ui.credentials.isEmpty()) {
                 item {
                     EmptyHint(
-                        title = "Belum ada API key",
-                        message = "Tambahkan API key ${ui.provider.label} milikmu untuk memakai fitur AI.",
+                        title = stringResource(R.string.ai_empty_title),
+                        message = stringResource(R.string.ai_empty_message, providerLabel),
                         icon = Icons.Rounded.Key,
                         tone = Tone.Rose,
-                        action = EmptyAction("Tambah API key", { onAddCredential(ui.provider) }, Icons.Rounded.Add),
+                        action = EmptyAction(stringResource(R.string.ai_empty_action), { onAddCredential(ui.provider) }, Icons.Rounded.Add),
                     )
                 }
             } else {
                 item {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                         AppButton(
-                            "Tes semua",
+                            stringResource(R.string.ai_test_all),
                             vm::testAll,
                             variant = ButtonVariant.Outline,
                             size = ButtonSize.Medium,
@@ -287,7 +298,7 @@ fun AiScreen(
                             modifier = Modifier.weight(1f),
                         )
                         AppButton(
-                            "Uji pool",
+                            stringResource(R.string.ai_pool_check),
                             vm::poolCheck,
                             loading = ui.poolBusy,
                             variant = ButtonVariant.Tonal,
@@ -315,9 +326,9 @@ fun AiScreen(
 
     ui.pendingProvider?.let { next ->
         ConfirmDialog(
-            title = "Ganti penyedia AI?",
-            text = "Mulai sekarang data AI dikirim ke ${next.label}. Key milik penyedia lain tidak dihapus.",
-            confirmLabel = "Ganti",
+            title = stringResource(R.string.ai_provider_change_title),
+            text = stringResource(R.string.ai_provider_change_message, stringResource(next.labelRes())),
+            confirmLabel = stringResource(R.string.ai_provider_change_confirm),
             icon = Icons.Rounded.SwapHoriz,
             onConfirm = vm::confirmProvider,
             onDismiss = vm::cancelProvider,
@@ -331,7 +342,7 @@ private fun ModelSection(ui: AiViewModel.Ui, vm: AiViewModel) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
         if (ui.modelOptions.isNotEmpty()) {
             Dropdown(
-                label = "Pilih model",
+                label = stringResource(R.string.ai_model_pick),
                 items = ui.modelOptions,
                 selected = ui.modelOptions.firstOrNull { it == ui.model },
                 itemLabel = { it },
@@ -342,12 +353,12 @@ private fun ModelSection(ui: AiViewModel.Ui, vm: AiViewModel) {
         AppTextField(
             value = text,
             onValueChange = { text = it },
-            label = "Model",
-            supportingText = "Model yang dipakai untuk uji koneksi dan permintaan.",
+            label = stringResource(R.string.ai_model_label),
+            supportingText = stringResource(R.string.ai_model_supporting),
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             AppButton(
-                "Simpan model",
+                stringResource(R.string.ai_model_save),
                 { vm.saveModel(text) },
                 enabled = text.isNotBlank() && text != ui.model,
                 variant = ButtonVariant.Tonal,
@@ -356,7 +367,7 @@ private fun ModelSection(ui: AiViewModel.Ui, vm: AiViewModel) {
                 modifier = Modifier.weight(1f),
             )
             AppButton(
-                "Ambil daftar",
+                stringResource(R.string.ai_model_fetch),
                 vm::loadModels,
                 loading = ui.loadingModels,
                 variant = ButtonVariant.Outline,
@@ -380,7 +391,7 @@ private fun CredentialCard(
     onDown: () -> Unit,
 ) {
     var confirmDelete by remember { mutableStateOf(false) }
-    val (statusText, statusTone) = status(credential)
+    val (statusRes, statusTone) = status(credential)
     AppCard(contentPadding = PaddingValues(top = Spacing.sm, bottom = Spacing.md), spacing = Spacing.xs) {
         ListRow(
             title = credential.label,
@@ -390,12 +401,12 @@ private fun CredentialCard(
         )
         Column(Modifier.padding(horizontal = Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                StatusPill(statusText, tone = statusTone, dot = true)
+                StatusPill(stringResource(statusRes), tone = statusTone, dot = true)
             }
-            credential.lastError?.let { InfoNote("Galat terakhir: ${it.lowercase()}", kind = NoteKind.Error) }
+            credential.lastError?.let { InfoNote(stringResource(R.string.ai_last_error, it.lowercase()), kind = NoteKind.Error) }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 AppButton(
-                    "Tes",
+                    stringResource(R.string.ai_test),
                     onTest,
                     loading = busy,
                     variant = ButtonVariant.Tonal,
@@ -403,19 +414,24 @@ private fun CredentialCard(
                     icon = Icons.Rounded.NetworkCheck,
                 )
                 Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End) {
-                    ActionIcon(Icons.Rounded.KeyboardArrowUp, "Naikkan prioritas", onUp)
-                    ActionIcon(Icons.Rounded.KeyboardArrowDown, "Turunkan prioritas", onDown)
-                    ActionIcon(Icons.Rounded.Edit, "Ubah", onEdit)
-                    ActionIcon(Icons.Rounded.Delete, "Hapus", { confirmDelete = true }, tint = MaterialTheme.colorScheme.error)
+                    ActionIcon(Icons.Rounded.KeyboardArrowUp, stringResource(R.string.ai_priority_up), onUp)
+                    ActionIcon(Icons.Rounded.KeyboardArrowDown, stringResource(R.string.ai_priority_down), onDown)
+                    ActionIcon(Icons.Rounded.Edit, stringResource(R.string.common_edit), onEdit)
+                    ActionIcon(
+                        Icons.Rounded.Delete,
+                        stringResource(R.string.common_delete),
+                        { confirmDelete = true },
+                        tint = MaterialTheme.colorScheme.error,
+                    )
                 }
             }
         }
     }
     if (confirmDelete) {
         ConfirmDialog(
-            title = "Hapus API key?",
-            text = "Key \"${credential.label}\" akan dihapus dari aplikasi.",
-            confirmLabel = "Hapus",
+            title = stringResource(R.string.ai_delete_title),
+            text = stringResource(R.string.ai_delete_named_message, credential.label),
+            confirmLabel = stringResource(R.string.common_delete),
             onConfirm = {
                 confirmDelete = false
                 onDelete()
@@ -427,12 +443,12 @@ private fun CredentialCard(
 }
 
 /** Label dan warna status key; nonaktif selalu netral. */
-private fun status(credential: AiCredential): Pair<String, Tone> = when {
-    !credential.enabled -> "Nonaktif" to Tone.Neutral
-    credential.status == CredentialStatus.COOLING_DOWN && credential.cooldownUntil != null -> "Cooldown" to Tone.Peach
-    credential.status == CredentialStatus.ACTIVE -> credential.status.label to Tone.Mint
-    credential.status == CredentialStatus.COOLING_DOWN -> credential.status.label to Tone.Peach
-    else -> credential.status.label to Tone.Rose
+private fun status(credential: AiCredential): Pair<Int, Tone> = when {
+    !credential.enabled -> R.string.ai_status_disabled to Tone.Neutral
+    credential.status == CredentialStatus.COOLING_DOWN && credential.cooldownUntil != null -> R.string.ai_status_cooldown to Tone.Peach
+    credential.status == CredentialStatus.ACTIVE -> credential.status.labelRes() to Tone.Mint
+    credential.status == CredentialStatus.COOLING_DOWN -> credential.status.labelRes() to Tone.Peach
+    else -> credential.status.labelRes() to Tone.Rose
 }
 
 /** Tampilan key tersamar: beberapa karakter awal dan empat karakter akhir (dokumen 05 §10). */
@@ -452,8 +468,8 @@ class CredentialFormViewModel(
         val enabled: Boolean = true,
         val isEdit: Boolean = false,
         val showKey: Boolean = false,
-        val error: String? = null,
-        val testMessage: String? = null,
+        val error: UiText? = null,
+        val testMessage: UiText? = null,
         /** Hasil tes terakhir: true berhasil, false gagal, null belum dites. */
         val testOk: Boolean? = null,
         val testing: Boolean = false,
@@ -496,9 +512,9 @@ class CredentialFormViewModel(
         viewModelScope.launch {
             val (ok, message) = try {
                 val models = ai.listModels(state.provider, state.apiKey, state.baseUrl.ifBlank { null })
-                true to "Terhubung · ${models.size} model tersedia"
+                true to uiText(R.string.ai_test_models_ok, models.size)
             } catch (e: UserMessageException) {
-                false to e.message.orEmpty()
+                false to e.toUiText()
             }
             _ui.update { it.copy(testing = false, testMessage = message, testOk = ok) }
         }
@@ -510,9 +526,9 @@ class CredentialFormViewModel(
         viewModelScope.launch {
             val (ok, message) = try {
                 val result = ai.testCredential(id)
-                result.ok to result.message
+                result.ok to result.message.toUiText()
             } catch (e: UserMessageException) {
-                false to e.message.orEmpty()
+                false to e.toUiText()
             }
             _ui.update { it.copy(testing = false, testMessage = message, testOk = ok) }
         }
@@ -532,7 +548,7 @@ class CredentialFormViewModel(
                 )
                 _ui.update { it.copy(done = true) }
             } catch (e: UserMessageException) {
-                _ui.update { it.copy(error = e.message) }
+                _ui.update { it.copy(error = e.toUiText()) }
             }
         }
     }
@@ -551,17 +567,25 @@ fun CredentialFormScreen(vm: CredentialFormViewModel, onBack: () -> Unit) {
     val ui by vm.ui.collectAsState()
     var confirmDelete by remember { mutableStateOf(false) }
     LaunchedEffect(ui.done) { if (ui.done) onBack() }
+    val providerLabel = stringResource(ui.provider.labelRes())
 
     DetailScaffold(
-        title = if (ui.isEdit) "Ubah API key" else "API key baru",
+        title = stringResource(if (ui.isEdit) R.string.ai_form_title_edit else R.string.ai_form_title_add),
         onBack = onBack,
         actions = {
-            if (ui.isEdit) ActionIcon(Icons.Rounded.Delete, "Hapus API key", { confirmDelete = true }, tint = MaterialTheme.colorScheme.error)
+            if (ui.isEdit) {
+                ActionIcon(
+                    Icons.Rounded.Delete,
+                    stringResource(R.string.ai_delete_title),
+                    { confirmDelete = true },
+                    tint = MaterialTheme.colorScheme.error,
+                )
+            }
         },
         bottomBar = {
             BottomActionBar {
-                ui.error?.let { ErrorBanner(it) }
-                AppButton("Simpan", vm::save, modifier = Modifier.fillMaxWidth())
+                ui.error?.let { ErrorBanner(it.asString()) }
+                AppButton(stringResource(R.string.common_save), vm::save, modifier = Modifier.fillMaxWidth())
             }
         },
     ) { padding ->
@@ -574,31 +598,35 @@ fun CredentialFormScreen(vm: CredentialFormViewModel, onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(Spacing.lg),
         ) {
             SectionCard(
-                title = ui.provider.label,
-                subtitle = "Penyedia untuk key ini",
+                title = providerLabel,
+                subtitle = stringResource(R.string.ai_form_provider_subtitle),
                 icon = Icons.Rounded.SmartToy,
                 tone = Tone.Rose,
             ) {
                 AppTextField(
                     value = ui.label,
                     onValueChange = vm::onLabel,
-                    label = "Label",
-                    placeholder = "Misalnya: Akun pribadi",
+                    label = stringResource(R.string.ai_form_label),
+                    placeholder = stringResource(R.string.ai_form_label_placeholder),
                 )
-                SecretField(value = ui.apiKey, onValueChange = vm::onKey, label = "API key")
+                SecretField(value = ui.apiKey, onValueChange = vm::onKey, label = stringResource(R.string.common_api_key))
                 AppTextField(
                     value = ui.baseUrl,
                     onValueChange = vm::onBaseUrl,
-                    label = "Base URL (opsional)",
-                    placeholder = "https://…",
+                    label = stringResource(R.string.ai_form_base_url),
+                    placeholder = stringResource(R.string.ai_form_base_url_placeholder),
                     leadingIcon = Icons.Rounded.Link,
-                    supportingText = if (ui.baseUrl.isBlank()) "Kosong = alamat resmi penyedia." else "Key ini akan dikirim ke ${hostOf(ui.baseUrl)}",
+                    supportingText = if (ui.baseUrl.isBlank()) {
+                        stringResource(R.string.ai_form_base_url_default)
+                    } else {
+                        stringResource(R.string.ai_form_base_url_host, hostOf(ui.baseUrl))
+                    },
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("Aktif", style = MaterialTheme.typography.titleSmall)
+                        Text(stringResource(R.string.ai_form_enabled_title), style = MaterialTheme.typography.titleSmall)
                         Text(
-                            "Key nonaktif dilewati saat failover.",
+                            stringResource(R.string.ai_form_enabled_subtitle),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -607,7 +635,7 @@ fun CredentialFormScreen(vm: CredentialFormViewModel, onBack: () -> Unit) {
                 }
             }
             AppButton(
-                "Tes koneksi",
+                stringResource(R.string.ai_test_connection),
                 if (ui.isEdit) vm::testSaved else vm::testUnsaved,
                 enabled = ui.apiKey.isNotBlank(),
                 loading = ui.testing,
@@ -617,16 +645,16 @@ fun CredentialFormScreen(vm: CredentialFormViewModel, onBack: () -> Unit) {
                 modifier = Modifier.fillMaxWidth(),
             )
             ui.testMessage?.let { message ->
-                InfoNote(message, kind = if (ui.testOk == true) NoteKind.Success else NoteKind.Error)
+                InfoNote(message.asString(), kind = if (ui.testOk == true) NoteKind.Success else NoteKind.Error)
             }
         }
     }
 
     if (confirmDelete) {
         ConfirmDialog(
-            title = "Hapus API key?",
-            text = "Key ini akan dihapus dari aplikasi.",
-            confirmLabel = "Hapus",
+            title = stringResource(R.string.ai_delete_title),
+            text = stringResource(R.string.ai_delete_message),
+            confirmLabel = stringResource(R.string.common_delete),
             onConfirm = {
                 confirmDelete = false
                 vm.delete()

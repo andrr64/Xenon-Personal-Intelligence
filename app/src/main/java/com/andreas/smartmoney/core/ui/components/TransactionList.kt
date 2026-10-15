@@ -15,10 +15,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.andreas.smartmoney.R
 import com.andreas.smartmoney.core.money.Money
 import com.andreas.smartmoney.core.money.formatRupiah
 import com.andreas.smartmoney.core.time.DateFormat
+import com.andreas.smartmoney.core.time.DayLabel
 import com.andreas.smartmoney.core.time.Periods
 import com.andreas.smartmoney.core.ui.theme.Spacing
 import com.andreas.smartmoney.domain.model.TransactionItem
@@ -28,7 +31,7 @@ import java.time.ZoneId
 import kotlin.math.abs
 
 /** Transaksi dalam satu hari, dengan arus bersih hari itu (transfer tidak dihitung). */
-data class DayGroup(val date: LocalDate, val label: String, val net: Money, val items: List<TransactionItem>)
+data class DayGroup(val date: LocalDate, val label: DayLabel, val net: Money, val items: List<TransactionItem>)
 
 /** Mengelompokkan transaksi berurutan per hari. Daftar masukan sudah terurut dari yang terbaru. */
 fun groupByDay(
@@ -52,12 +55,17 @@ fun groupByDay(
 
 @Composable
 fun DayHeader(group: DayGroup, modifier: Modifier = Modifier) {
+    val dayTitle = when (val label = group.label) {
+        DayLabel.Today -> stringResource(R.string.common_today)
+        DayLabel.Yesterday -> stringResource(R.string.common_yesterday)
+        is DayLabel.Date -> label.text
+    }
     Row(
         modifier.fillMaxWidth().padding(start = Spacing.textGutter, end = Spacing.textGutter, top = Spacing.xl, bottom = Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            group.label,
+            dayTitle,
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f),
@@ -75,11 +83,12 @@ fun DayHeader(group: DayGroup, modifier: Modifier = Modifier) {
 @Composable
 fun TransactionRow(item: TransactionItem, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val isTransfer = item.type == TxType.TRANSFER
-    val title = if (isTransfer) "Transfer" else item.categoryName ?: "Tanpa kategori"
+    val title = if (isTransfer) stringResource(R.string.common_transfer) else item.categoryName ?: stringResource(R.string.ui_tx_no_category)
+    val unavailableWallet = stringResource(R.string.ui_tx_wallet_unavailable)
     val subtitle = buildString {
         if (isTransfer) {
             // Wallet tujuan bisa kosong (mis. data lama); tetap tampilkan keterangan, jangan panah menggantung.
-            append("${item.walletName} → ${item.toWalletName ?: "wallet tidak tersedia"}")
+            append("${item.walletName} → ${item.toWalletName ?: unavailableWallet}")
         } else {
             append(item.walletName)
         }

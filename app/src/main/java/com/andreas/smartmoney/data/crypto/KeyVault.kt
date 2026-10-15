@@ -14,10 +14,11 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
 
-class WrongPinException : Exception("PIN salah")
+/** PIN tidak cocok. Tidak membawa teks: pesan untuk pengguna dibuat di AppLockController. */
+class WrongPinException : Exception()
 
 /** Pepper di Keystore hilang atau berubah (mis. reset pabrik). Data hanya bisa dipulihkan dari cadangan. */
-class DeviceKeyLostException : Exception("Kunci perangkat hilang")
+class DeviceKeyLostException : Exception()
 
 data class KdfParams(val memoryKib: Int, val iterations: Int, val parallelism: Int) {
     companion object {

@@ -66,7 +66,7 @@ class RepositoryFlowTest {
 
     @Test
     fun saldoDihitungDariTransaksi_transferTidakMengubahTotal() = runBlocking {
-        categories.seedDefaults()
+        categories.seedDefaults { it }
         val tunai = wallets.create(WalletDraft("Tunai", WalletType.CASH, Money(1_000_000), null))
         val bca = wallets.create(WalletDraft("BCA", WalletType.BANK, Money.ZERO, null))
         val now = System.currentTimeMillis()
@@ -83,7 +83,7 @@ class RepositoryFlowTest {
 
     @Test
     fun validasiTransaksi_menolakKeadaanTidakSah() = runBlocking {
-        categories.seedDefaults()
+        categories.seedDefaults { it }
         val tunai = wallets.create(WalletDraft("Tunai", WalletType.CASH, Money(100_000), null))
         val now = System.currentTimeMillis()
         val salary = categoryId("income_salary")
@@ -103,7 +103,7 @@ class RepositoryFlowTest {
 
     @Test
     fun wallet_hanyaBisaDiarsipkanSaatSaldoNol() = runBlocking {
-        categories.seedDefaults()
+        categories.seedDefaults { it }
         val tunai = wallets.create(WalletDraft("Tunai", WalletType.CASH, Money(50_000), null))
         assertThrows(UserMessageException::class.java) { runBlocking { wallets.archive(tunai) } }
 
@@ -114,7 +114,7 @@ class RepositoryFlowTest {
 
     @Test
     fun kuartal_dihitungSesuaiBatasKalender() = runBlocking {
-        categories.seedDefaults()
+        categories.seedDefaults { it }
         val tunai = wallets.create(WalletDraft("Tunai", WalletType.CASH, Money.ZERO, null))
         val zone = ZoneId.systemDefault()
         val year = 2025
@@ -133,7 +133,7 @@ class RepositoryFlowTest {
 
     @Test
     fun statistik_tidakMenghitungTransfer() = runBlocking {
-        categories.seedDefaults()
+        categories.seedDefaults { it }
         val tunai = wallets.create(WalletDraft("Tunai", WalletType.CASH, Money(1_000), null))
         val bca = wallets.create(WalletDraft("BCA", WalletType.BANK, Money.ZERO, null))
         val now = System.currentTimeMillis()
@@ -150,7 +150,7 @@ class RepositoryFlowTest {
 
     @Test
     fun hapusKategoriTerpakai_harusDipindahkan() = runBlocking {
-        categories.seedDefaults()
+        categories.seedDefaults { it }
         val tunai = wallets.create(WalletDraft("Tunai", WalletType.CASH, Money(1_000), null))
         val custom = categories.create("Kopi", CategoryKind.EXPENSE, "coffee", null)
         transactions.save(null, TransactionDraft(TxType.EXPENSE, Money(100), tunai, null, custom, "", System.currentTimeMillis()))
@@ -166,7 +166,7 @@ class RepositoryFlowTest {
 
     @Test
     fun backupTerenkripsi_pulihKembali_danTolakKesalahan() = runBlocking {
-        categories.seedDefaults()
+        categories.seedDefaults { it }
         val tunai = wallets.create(WalletDraft("Tunai", WalletType.CASH, Money(1_000_000), null))
         val bca = wallets.create(WalletDraft("BCA", WalletType.BANK, Money.ZERO, null))
         transactions.save(null, TransactionDraft(TxType.INCOME, Money(250_000), tunai, null, categoryId("income_salary"), "", System.currentTimeMillis()))

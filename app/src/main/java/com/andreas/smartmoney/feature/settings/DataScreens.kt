@@ -33,11 +33,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import java.io.IOException
+import com.andreas.smartmoney.core.ui.text.resolve
+import com.andreas.smartmoney.R
 import com.andreas.smartmoney.domain.repository.BackupRepository
 import com.andreas.smartmoney.domain.repository.BackupFileStore
 import com.andreas.smartmoney.core.time.AppClock
@@ -60,6 +64,9 @@ import com.andreas.smartmoney.core.ui.components.SectionCard
 import com.andreas.smartmoney.core.ui.components.SoftDialog
 import com.andreas.smartmoney.core.ui.components.StatusPill
 import com.andreas.smartmoney.core.ui.components.Tone
+import com.andreas.smartmoney.core.ui.text.UiText
+import com.andreas.smartmoney.core.ui.text.toUiText
+import com.andreas.smartmoney.core.ui.text.uiText
 import com.andreas.smartmoney.core.ui.theme.Spacing
 import com.andreas.smartmoney.domain.model.BackupPreview
 import com.andreas.smartmoney.domain.model.BackupSecretKind
@@ -139,7 +146,7 @@ class DataViewModel(
                 onReady()
             } catch (e: UserMessageException) {
                 _ui.update { it.copy(busy = false) }
-                _message.emit(SettingsMessage(e.message.orEmpty()))
+                _message.emit(SettingsMessage(e.toUiText()))
             } finally {
                 secret?.fill('\u0000')
             }
@@ -153,9 +160,9 @@ class DataViewModel(
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.IO) { files.write(location, bytes) }
-                _message.emit(SettingsMessage("Cadangan tersimpan"))
+                _message.emit(SettingsMessage(uiText(R.string.backup_saved)))
             } catch (e: IOException) {
-                _message.emit(SettingsMessage("Cadangan gagal disimpan"))
+                _message.emit(SettingsMessage(uiText(R.string.backup_save_failed)))
             }
         }
     }
@@ -191,7 +198,7 @@ class DataViewModel(
                 _ui.update { it.copy(busy = false, needsSecret = false, preview = opened.preview) }
             } catch (e: UserMessageException) {
                 _ui.update { it.copy(busy = false) }
-                _message.emit(SettingsMessage(e.message.orEmpty()))
+                _message.emit(SettingsMessage(e.toUiText()))
             } finally {
                 secret?.fill('\u0000')
             }
@@ -207,10 +214,10 @@ class DataViewModel(
                 pendingFile = null
                 pendingOpened = null
                 _ui.update { it.copy(busy = false, preview = null) }
-                _message.emit(SettingsMessage("Data berhasil dipulihkan"))
+                _message.emit(SettingsMessage(uiText(R.string.backup_restored)))
             } catch (e: UserMessageException) {
                 _ui.update { it.copy(busy = false) }
-                _message.emit(SettingsMessage(e.message.orEmpty()))
+                _message.emit(SettingsMessage(e.toUiText()))
             }
         }
     }
@@ -229,6 +236,7 @@ class DataViewModel(
 @Composable
 fun DataScreen(vm: DataViewModel, onBack: () -> Unit) {
     val ui by vm.ui.collectAsState()
+    val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
     var stage by remember { mutableStateOf(BackupStage.NONE) }
     var encryptChoice by remember { mutableStateOf(true) }
@@ -238,7 +246,7 @@ fun DataScreen(vm: DataViewModel, onBack: () -> Unit) {
     var secretDialog by remember { mutableStateOf(false) }
     var restoreKeys by remember { mutableStateOf(false) }
 
-    LaunchedEffect(Unit) { vm.message.collect { snackbar.showSnackbar(it.text) } }
+    LaunchedEffect(Unit) { vm.message.collect { snackbar.showSnackbar(it.text.resolve(context)) } }
 
     val saveLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri: Uri? ->
         if (uri != null) vm.saveBackupTo(uri.toString()) else vm.discardPendingBackup()
@@ -247,7 +255,7 @@ fun DataScreen(vm: DataViewModel, onBack: () -> Unit) {
         if (uri != null) vm.loadFileFrom(uri.toString())
     }
 
-    DetailScaffold(title = "Data", onBack = onBack, snackbar = snackbar) { padding ->
+    DetailScaffold(title = stringResource(R.string.data_title), onBack = onBack, snackbar = snackbar) { padding ->
         Column(
             Modifier
                 .fillMaxWidth()
@@ -257,22 +265,19 @@ fun DataScreen(vm: DataViewModel, onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(Spacing.lg),
         ) {
             SectionCard(
-                title = "Cadangan",
-                subtitle = ui.lastBackupAt?.let { "Terakhir: ${DateFormat.dayTime(it)}" } ?: "Belum pernah membuat cadangan",
+                title = stringResource(R.string.backup_title),
+                subtitle = ui.lastBackupAt?.let { stringResource(R.string.backup_last_at, DateFormat.dayTime(it)) } ?: stringResource(R.string.backup_never),
                 icon = Icons.Rounded.Backup,
                 tone = Tone.Mint,
                 trailing = if (ui.lastBackupAt == null) {
-                    { StatusPill("Disarankan", tone = Tone.Peach) }
+                    { StatusPill(stringResource(R.string.backup_recommended), tone = Tone.Peach) }
                 } else {
                     null
                 },
             ) {
-                DialogText(
-                    "Dibuat dari data yang sudah didekripsi, lalu dapat dienkripsi dengan kata sandi atau Kode Pemulihan. " +
-                        "API key tidak disertakan kecuali kamu memilihnya.",
-                )
+                DialogText(stringResource(R.string.backup_description))
                 AppButton(
-                    "Buat cadangan",
+                    stringResource(R.string.backup_create),
                     { stage = BackupStage.ASK_ENCRYPT },
                     enabled = !ui.busy,
                     loading = ui.busy,
@@ -281,7 +286,7 @@ fun DataScreen(vm: DataViewModel, onBack: () -> Unit) {
                     modifier = Modifier.fillMaxWidth(),
                 )
                 AppButton(
-                    "Pulihkan dari cadangan",
+                    stringResource(R.string.backup_restore),
                     { openLauncher.launch(arrayOf("*/*")) },
                     enabled = !ui.busy,
                     variant = ButtonVariant.Outline,
@@ -292,14 +297,14 @@ fun DataScreen(vm: DataViewModel, onBack: () -> Unit) {
             }
 
             SectionCard(
-                title = "Atur ulang aplikasi",
-                subtitle = "Menghapus semua data dan PIN dari ponsel ini",
+                title = stringResource(R.string.data_reset_title),
+                subtitle = stringResource(R.string.data_reset_subtitle),
                 icon = Icons.Rounded.DeleteForever,
                 tone = Tone.Rose,
             ) {
-                InfoNote("Tidak bisa dibatalkan. Pastikan sudah punya cadangan sebelum mengatur ulang.", kind = NoteKind.Warning)
+                InfoNote(stringResource(R.string.data_reset_warning), kind = NoteKind.Warning)
                 AppButton(
-                    "Atur ulang",
+                    stringResource(R.string.data_reset_action),
                     { confirmReset = true },
                     variant = ButtonVariant.DangerSoft,
                     size = ButtonSize.Medium,
@@ -314,32 +319,32 @@ fun DataScreen(vm: DataViewModel, onBack: () -> Unit) {
     when (stage) {
         BackupStage.NONE -> Unit
         BackupStage.ASK_ENCRYPT -> SoftDialog(
-            title = "Enkripsi cadangan?",
+            title = stringResource(R.string.backup_encrypt_question),
             onDismissRequest = { stage = BackupStage.NONE },
             icon = Icons.Rounded.Lock,
             tone = Tone.Mint,
-            confirmLabel = "Enkripsi (disarankan)",
+            confirmLabel = stringResource(R.string.backup_encrypt_recommended),
             onConfirm = {
                 encryptChoice = true
                 stage = BackupStage.CHOOSE_SECRET
             },
-            secondaryLabel = "Tanpa enkripsi",
+            secondaryLabel = stringResource(R.string.backup_no_encryption),
             onSecondary = {
                 encryptChoice = false
                 stage = BackupStage.PLAIN_WARNING
             },
         ) {
-            DialogText("Cadangan terenkripsi aman disimpan di luar ponsel. Cadangan polos bisa dibaca siapa pun yang memegangnya.")
+            DialogText(stringResource(R.string.backup_encrypt_explanation))
         }
         BackupStage.CHOOSE_SECRET -> SoftDialog(
-            title = "Pilih rahasia cadangan",
+            title = stringResource(R.string.backup_secret_choose_title),
             onDismissRequest = { stage = BackupStage.NONE },
             icon = Icons.Rounded.Key,
             tone = Tone.Lavender,
         ) {
-            DialogText("Rahasia ini tidak disimpan aplikasi. Tanpanya cadangan tidak bisa dibuka siapa pun, termasuk kami.")
+            DialogText(stringResource(R.string.backup_secret_explanation))
             AppButton(
-                "Kode Pemulihan (disarankan)",
+                stringResource(R.string.backup_secret_recovery_code),
                 {
                     kindChoice = BackupSecretKind.RECOVERY_CODE
                     vm.newRecoveryCode()
@@ -350,7 +355,7 @@ fun DataScreen(vm: DataViewModel, onBack: () -> Unit) {
                 modifier = Modifier.fillMaxWidth(),
             )
             AppButton(
-                "Kata sandi sendiri",
+                stringResource(R.string.backup_secret_password),
                 {
                     kindChoice = BackupSecretKind.PASSWORD
                     stage = BackupStage.PASSWORD
@@ -386,11 +391,11 @@ fun DataScreen(vm: DataViewModel, onBack: () -> Unit) {
             onDismiss = { stage = BackupStage.NONE },
         )
         BackupStage.PLAIN_WARNING -> SoftDialog(
-            title = "Cadangan tanpa enkripsi",
+            title = stringResource(R.string.backup_plain_title),
             onDismissRequest = { stage = BackupStage.NONE },
             icon = Icons.Rounded.Warning,
             tone = Tone.Peach,
-            confirmLabel = "Tetap buat",
+            confirmLabel = stringResource(R.string.backup_plain_confirm),
             onConfirm = {
                 stage = BackupStage.NONE
                 vm.createBackup(false, null, null, false) {
@@ -398,7 +403,7 @@ fun DataScreen(vm: DataViewModel, onBack: () -> Unit) {
                 }
             },
         ) {
-            DialogText("Berkas ini berisi seluruh data keuangan dan dapat dibaca siapa pun. API key tidak disertakan.")
+            DialogText(stringResource(R.string.backup_plain_warning))
         }
     }
     if (ui.needsSecret) {
@@ -413,44 +418,47 @@ fun DataScreen(vm: DataViewModel, onBack: () -> Unit) {
 
     ui.preview?.let { preview ->
         SoftDialog(
-            title = "Pratinjau cadangan",
+            title = stringResource(R.string.backup_preview_title),
             onDismissRequest = vm::cancelRestore,
             icon = Icons.Rounded.Restore,
             tone = Tone.Lavender,
-            confirmLabel = "Ganti semua data",
+            confirmLabel = stringResource(R.string.backup_restore_confirm),
             onConfirm = { vm.confirmRestore(restoreKeys) },
             destructive = true,
-            secondaryLabel = "Batal",
+            secondaryLabel = stringResource(R.string.common_cancel),
             onSecondary = vm::cancelRestore,
         ) {
             Column {
-                KeyValueRow("Dibuat", DateFormat.dayTime(preview.createdAt))
-                KeyValueRow("Wallet", preview.walletCount.toString())
-                KeyValueRow("Kategori", preview.categoryCount.toString())
-                KeyValueRow("Transaksi", preview.transactionCount.toString())
+                KeyValueRow(stringResource(R.string.backup_preview_created), DateFormat.dayTime(preview.createdAt))
+                KeyValueRow(stringResource(R.string.common_wallet), preview.walletCount.toString())
+                KeyValueRow(stringResource(R.string.common_category), preview.categoryCount.toString())
+                KeyValueRow(stringResource(R.string.common_transactions), preview.transactionCount.toString())
                 preview.earliestMillis?.let { first ->
                     preview.latestMillis?.let { last ->
-                        KeyValueRow("Rentang", "${DateFormat.day(first)} – ${DateFormat.day(last)}")
+                        KeyValueRow(
+                            stringResource(R.string.backup_preview_range),
+                            stringResource(R.string.data_preview_range_value, DateFormat.day(first), DateFormat.day(last)),
+                        )
                     }
                 }
-                KeyValueRow("Total kekayaan", preview.netWorth.formatRupiah())
+                KeyValueRow(stringResource(R.string.backup_preview_total_balance), preview.netWorth.formatRupiah())
             }
             if (preview.encrypted && preview.credentialCount > 0) {
                 CheckRow(
                     checked = restoreKeys,
                     onCheckedChange = { restoreKeys = it },
-                    label = "Pulihkan ${preview.credentialCount} API key (nonaktif sampai diuji)",
+                    label = stringResource(R.string.backup_restore_keys, preview.credentialCount),
                 )
             }
-            InfoNote("Semua data saat ini akan diganti. Disarankan membuat cadangan dulu.", kind = NoteKind.Warning)
+            InfoNote(stringResource(R.string.backup_restore_warning), kind = NoteKind.Warning)
         }
     }
 
     if (confirmReset) {
         ConfirmDialog(
-            title = "Atur ulang aplikasi?",
-            text = "Semua data, wallet, transaksi, dan PIN di ponsel ini akan dihapus.",
-            confirmLabel = "Atur ulang",
+            title = stringResource(R.string.data_reset_confirm_title),
+            text = stringResource(R.string.data_reset_confirm_text),
+            confirmLabel = stringResource(R.string.data_reset_action),
             onConfirm = {
                 confirmReset = false
                 vm.resetApp()
@@ -461,6 +469,7 @@ fun DataScreen(vm: DataViewModel, onBack: () -> Unit) {
     }
 }
 
+/** Menerjemahkan UiText di luar Composable, misalnya saat menampilkan snackbar dari coroutine. */
 private enum class BackupStage { NONE, ASK_ENCRYPT, CHOOSE_SECRET, RECOVERY, PASSWORD, PLAIN_WARNING }
 
 @Composable
@@ -476,11 +485,11 @@ private fun RecoveryDialog(
     val expected = code.split('-').take(2).joinToString("")
     val ok = typed.uppercase().filter { it.isLetterOrDigit() } == expected
     SoftDialog(
-        title = "Kode Pemulihan",
+        title = stringResource(R.string.backup_recovery_title),
         onDismissRequest = onDismiss,
         icon = Icons.Rounded.Key,
         tone = Tone.Lavender,
-        confirmLabel = "Lanjut",
+        confirmLabel = stringResource(R.string.common_next),
         onConfirm = onConfirm,
         confirmEnabled = ok,
     ) {
@@ -495,14 +504,14 @@ private fun RecoveryDialog(
                 .background(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.shapes.medium)
                 .padding(Spacing.lg),
         )
-        InfoNote("Simpan kode ini di tempat aman (pengelola kata sandi atau kertas). Kode tidak akan ditampilkan lagi.", kind = NoteKind.Warning)
+        InfoNote(stringResource(R.string.backup_recovery_save_hint), kind = NoteKind.Warning)
         AppTextField(
             value = typed,
             onValueChange = { typed = it },
-            label = "Ketik dua kelompok pertama",
+            label = stringResource(R.string.backup_recovery_type_label),
             placeholder = expected,
         )
-        CheckRow(includeKeys, onIncludeKeys, "Sertakan API key")
+        CheckRow(includeKeys, onIncludeKeys, stringResource(R.string.backup_include_keys))
     }
 }
 
@@ -517,23 +526,23 @@ private fun PasswordDialog(
     var repeat by remember { mutableStateOf("") }
     val valid = password.length >= 10 && !password.all { it.isDigit() } && password == repeat
     SoftDialog(
-        title = "Kata sandi cadangan",
+        title = stringResource(R.string.backup_password_title),
         onDismissRequest = onDismiss,
         icon = Icons.Rounded.Password,
         tone = Tone.Lavender,
-        confirmLabel = "Lanjut",
+        confirmLabel = stringResource(R.string.common_next),
         onConfirm = { onConfirm(password.toCharArray()) },
         confirmEnabled = valid,
     ) {
-        DialogText("Minimal 10 karakter. Kata sandi angka saja tidak diterima.", centered = true)
-        SecretField(value = password, onValueChange = { password = it }, label = "Kata sandi")
+        DialogText(stringResource(R.string.backup_password_rule), centered = true)
+        SecretField(value = password, onValueChange = { password = it }, label = stringResource(R.string.backup_password_label))
         SecretField(
             value = repeat,
             onValueChange = { repeat = it },
-            label = "Ulangi kata sandi",
-            error = if (repeat.isNotEmpty() && repeat != password) "Kata sandi tidak sama" else null,
+            label = stringResource(R.string.backup_password_repeat_label),
+            error = if (repeat.isNotEmpty() && repeat != password) stringResource(R.string.backup_password_mismatch) else null,
         )
-        CheckRow(includeKeys, onIncludeKeys, "Sertakan API key")
+        CheckRow(includeKeys, onIncludeKeys, stringResource(R.string.backup_include_keys))
     }
 }
 
@@ -541,15 +550,15 @@ private fun PasswordDialog(
 private fun SecretDialog(onConfirm: (CharArray) -> Unit, onDismiss: () -> Unit) {
     var secret by remember { mutableStateOf("") }
     SoftDialog(
-        title = "Buka cadangan",
+        title = stringResource(R.string.backup_open_title),
         onDismissRequest = onDismiss,
         icon = Icons.Rounded.Lock,
         tone = Tone.Lavender,
-        confirmLabel = "Buka",
+        confirmLabel = stringResource(R.string.backup_open_action),
         onConfirm = { onConfirm(secret.toCharArray()) },
         confirmEnabled = secret.isNotBlank(),
     ) {
-        DialogText("Cadangan ini terenkripsi. Masukkan kata sandi atau Kode Pemulihan yang dipakai saat membuatnya.", centered = true)
-        SecretField(value = secret, onValueChange = { secret = it }, label = "Kata sandi atau Kode Pemulihan")
+        DialogText(stringResource(R.string.backup_open_explanation), centered = true)
+        SecretField(value = secret, onValueChange = { secret = it }, label = stringResource(R.string.backup_secret_label))
     }
 }

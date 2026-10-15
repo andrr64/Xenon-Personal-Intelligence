@@ -16,8 +16,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import com.andreas.smartmoney.BuildConfig
+import com.andreas.smartmoney.R
 import com.andreas.smartmoney.core.ui.components.DetailScaffold
 import com.andreas.smartmoney.core.ui.components.IconBadge
 import com.andreas.smartmoney.core.ui.components.KeyValueRow
@@ -29,7 +31,7 @@ import com.andreas.smartmoney.core.ui.theme.Spacing
 
 @Composable
 fun AboutScreen(onBack: () -> Unit) {
-    DetailScaffold(title = "Tentang", onBack = onBack) { padding ->
+    DetailScaffold(title = stringResource(R.string.about_title), onBack = onBack) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -40,23 +42,22 @@ fun AboutScreen(onBack: () -> Unit) {
         ) {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 IconBadge(Icons.Rounded.AccountBalanceWallet, Tone.Lavender, size = BadgeSize.Hero)
-                Text("Smart Money", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(top = Spacing.xl))
-                StatusPill("Versi ${BuildConfig.VERSION_NAME}", tone = Tone.Lavender, modifier = Modifier.padding(top = Spacing.sm))
+                Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(top = Spacing.xl))
+                StatusPill(stringResource(R.string.about_version, BuildConfig.VERSION_NAME), tone = Tone.Lavender, modifier = Modifier.padding(top = Spacing.sm))
                 Text(
-                    "Aplikasi manajemen keuangan pribadi yang offline-first. Data disimpan terenkripsi di ponselmu. " +
-                        "Fitur AI memakai API key milikmu sendiri.",
+                    stringResource(R.string.about_description),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(top = Spacing.lg, start = Spacing.sm, end = Spacing.sm),
                 )
             }
-            SectionCard(title = "Pembuat", icon = Icons.Rounded.Person, tone = Tone.Mint) {
-                KeyValueRow("Nama", "Derza Andreas")
+            SectionCard(title = stringResource(R.string.about_section_author), icon = Icons.Rounded.Person, tone = Tone.Mint) {
+                KeyValueRow(stringResource(R.string.common_name), stringResource(R.string.about_author_name))
             }
-            SectionCard(title = "Pustaka pihak ketiga", icon = Icons.Rounded.Code, tone = Tone.Peach) {
+            SectionCard(title = stringResource(R.string.about_section_libraries), icon = Icons.Rounded.Code, tone = Tone.Peach) {
                 Text(
-                    "SQLCipher (BSD-style), argon2kt (Argon2id), Room, Jetpack Compose, OkHttp.",
+                    stringResource(R.string.about_libraries),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

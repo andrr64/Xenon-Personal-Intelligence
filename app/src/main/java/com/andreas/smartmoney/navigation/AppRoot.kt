@@ -3,6 +3,7 @@
 package com.andreas.smartmoney.navigation
 
 import android.view.WindowManager
+import androidx.annotation.StringRes
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -37,6 +38,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -86,6 +88,10 @@ import com.andreas.smartmoney.core.ui.components.EmptyAction
 import com.andreas.smartmoney.core.ui.components.EmptyState
 import com.andreas.smartmoney.core.ui.components.Tone
 import com.andreas.smartmoney.core.ui.viewModelFor
+import com.andreas.smartmoney.R
+import com.andreas.smartmoney.core.result.UserMsg
+import com.andreas.smartmoney.core.ui.text.asString
+import com.andreas.smartmoney.core.ui.text.toUiText
 import kotlinx.coroutines.launch
 
 /** Gerbang: memilih layar pertama berdasarkan status kunci (dokumen 01 §5). */
@@ -114,7 +120,7 @@ fun AppRoot(container: AppContainer) {
         }
         is AppLockState.Fatal -> {
             val uiScope = rememberCoroutineScope()
-            FatalScreen(current.message) { uiScope.launch { container.lock.resetApp() } }
+            FatalScreen(current.msg) { uiScope.launch { container.lock.resetApp() } }
         }
         AppLockState.Unlocked -> {
             val unlocked = scope
@@ -126,13 +132,13 @@ fun AppRoot(container: AppContainer) {
 }
 
 @Composable
-private fun FatalScreen(message: String, onReset: () -> Unit) {
+private fun FatalScreen(msg: UserMsg, onReset: () -> Unit) {
     EmptyState(
-        title = "Data tidak dapat dibuka",
-        message = message,
+        title = stringResource(R.string.nav_fatal_title),
+        message = msg.toUiText().asString(),
         icon = Icons.Rounded.ErrorOutline,
         tone = Tone.Rose,
-        action = EmptyAction("Atur ulang aplikasi", onReset, Icons.Rounded.RestartAlt),
+        action = EmptyAction(stringResource(R.string.nav_fatal_reset), onReset, Icons.Rounded.RestartAlt),
         modifier = Modifier.safeDrawingPadding(),
     )
 }
@@ -148,7 +154,8 @@ private fun OnboardingNav(container: AppContainer) {
             FeaturesScreen(onNext = { nav.navigate(SetupRoute) })
         }
         composable<SetupRoute> {
-            val vm = viewModelFor { SetupViewModel(container.lock) }
+            val defaultName = stringResource(R.string.onboarding_default_wallet_name)
+            val vm = viewModelFor { SetupViewModel(container.lock, defaultName) }
             SetupScreen(vm)
         }
     }
@@ -156,16 +163,16 @@ private fun OnboardingNav(container: AppContainer) {
 
 private data class Tab(
     val route: Any,
-    val label: String,
+    @StringRes val labelRes: Int,
     val icon: androidx.compose.ui.graphics.vector.ImageVector,
     val selectedIcon: androidx.compose.ui.graphics.vector.ImageVector,
 )
 
 private val tabs = listOf(
-    Tab(DashboardRoute, "Beranda", Icons.Outlined.Home, Icons.Rounded.Home),
-    Tab(WalletsRoute, "Wallets", Icons.Outlined.AccountBalanceWallet, Icons.Rounded.AccountBalanceWallet),
-    Tab(TransactionsRoute, "Transaksi", Icons.Outlined.Receipt, Icons.Rounded.Receipt),
-    Tab(SettingsRoute, "Setting", Icons.Outlined.Settings, Icons.Rounded.Settings),
+    Tab(DashboardRoute, R.string.common_home, Icons.Outlined.Home, Icons.Rounded.Home),
+    Tab(WalletsRoute, R.string.common_wallet, Icons.Outlined.AccountBalanceWallet, Icons.Rounded.AccountBalanceWallet),
+    Tab(TransactionsRoute, R.string.common_transactions, Icons.Outlined.Receipt, Icons.Rounded.Receipt),
+    Tab(SettingsRoute, R.string.common_settings, Icons.Outlined.Settings, Icons.Rounded.Settings),
 )
 
 @Composable
@@ -191,7 +198,7 @@ private fun MainScaffold(scope: UnlockedScope, container: AppContainer) {
                                 }
                             },
                             icon = { Icon(if (selected) tab.selectedIcon else tab.icon, contentDescription = null) },
-                            label = { Text(tab.label) },
+                            label = { Text(stringResource(tab.labelRes)) },
                             colors = NavigationBarItemDefaults.colors(
                                 indicatorColor = MaterialTheme.colorScheme.primaryContainer,
                                 selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,

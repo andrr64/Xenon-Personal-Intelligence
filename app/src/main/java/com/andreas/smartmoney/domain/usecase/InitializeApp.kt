@@ -11,9 +11,11 @@ import com.andreas.smartmoney.domain.repository.WalletRepository
 class InitializeApp(
     private val categories: CategoryRepository,
     private val wallets: WalletRepository,
+    /** Nama kategori bawaan dari kunci sistemnya, diterjemahkan lewat resource di lapisan aplikasi. */
+    private val categoryName: (String) -> String,
 ) {
     suspend operator fun invoke(firstWallet: WalletDraft) {
-        categories.seedDefaults()
+        categories.seedDefaults(categoryName)
         wallets.create(firstWallet)
     }
 }

@@ -24,9 +24,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.andreas.smartmoney.R
 import com.andreas.smartmoney.core.ui.theme.Sizes
 import com.andreas.smartmoney.core.ui.theme.Spacing
 
@@ -162,5 +164,5 @@ fun AddFab(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, ic
 /** Aksi utama di seluruh aplikasi: mencatat transaksi. */
 @Composable
 fun CatatButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    AddFab("Catat", onClick, modifier)
+    AddFab(stringResource(R.string.ui_fab_record), onClick, modifier)
 }

@@ -36,15 +36,22 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.annotation.StringRes
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.andreas.smartmoney.core.ui.labels.label
+import com.andreas.smartmoney.core.ui.labels.labelRes
 import com.andreas.smartmoney.core.money.Money
 import com.andreas.smartmoney.core.money.MoneyInput
+import com.andreas.smartmoney.R
 import com.andreas.smartmoney.core.result.UserMessageException
+import com.andreas.smartmoney.core.ui.text.UiText
+import com.andreas.smartmoney.core.ui.text.asString
+import com.andreas.smartmoney.core.ui.text.toUiText
+import com.andreas.smartmoney.core.ui.text.uiText
 import com.andreas.smartmoney.core.ui.components.AppButton
 import com.andreas.smartmoney.core.ui.components.AppCard
 import com.andreas.smartmoney.core.ui.components.AppTextField
@@ -83,26 +90,30 @@ fun IntroScreen(onNext: () -> Unit) {
             verticalArrangement = Arrangement.Bottom,
         ) {
             IconBadge(Icons.Rounded.AccountBalanceWallet, scheme.surfaceContainerLowest, scheme.primary, size = BadgeSize.Hero)
-            Text("Hola, amigo", style = MaterialTheme.typography.displayMedium, modifier = Modifier.padding(top = Spacing.xxl + Spacing.xs))
+            Text(stringResource(R.string.onboarding_intro_title), style = MaterialTheme.typography.displayMedium, modifier = Modifier.padding(top = Spacing.xxl + Spacing.xs))
             Text(
-                "Selamat datang di Smart Money. Catat uang masuk dan keluar, dan lihat total kekayaanmu " +
-                    "dalam satu tempat. Semua data tersimpan terenkripsi di ponselmu.",
+                stringResource(R.string.onboarding_intro_body),
                 style = MaterialTheme.typography.bodyLarge,
                 color = scheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = Spacing.md, bottom = Spacing.xxxl),
             )
-            AppButton("Lanjut", onNext, icon = Icons.AutoMirrored.Rounded.ArrowForward, modifier = Modifier.fillMaxWidth())
+            AppButton(stringResource(R.string.common_next), onNext, icon = Icons.AutoMirrored.Rounded.ArrowForward, modifier = Modifier.fillMaxWidth())
         }
     }
 }
 
-private data class FeaturePage(val icon: ImageVector, val tone: Tone, val title: String, val body: String)
+private data class FeaturePage(
+    val icon: ImageVector,
+    val tone: Tone,
+    @StringRes val titleRes: Int,
+    @StringRes val bodyRes: Int,
+)
 
 private val featurePages = listOf(
-    FeaturePage(Icons.Rounded.Receipt, Tone.Lavender, "Catat transaksi", "Pemasukan, pengeluaran, dan transfer antar wallet, lengkap dengan kategori dan ikon."),
-    FeaturePage(Icons.Rounded.AccountBalanceWallet, Tone.Mint, "Banyak wallet", "Pisahkan uang tunai, rekening, e-wallet, dan tabungan. Saldo dihitung otomatis."),
-    FeaturePage(Icons.Rounded.BarChart, Tone.Peach, "Statistik", "Lihat pemasukan dan pengeluaran per kuartal, per bulan, dan per kategori dalam grafik."),
-    FeaturePage(Icons.Rounded.Lock, Tone.Rose, "Aman di ponselmu", "Data dienkripsi AES-256. Tambahkan PIN untuk mengunci aplikasi. Tanpa internet pun semua tetap berjalan."),
+    FeaturePage(Icons.Rounded.Receipt, Tone.Lavender, R.string.onboarding_feature_tx_title, R.string.onboarding_feature_tx_body),
+    FeaturePage(Icons.Rounded.AccountBalanceWallet, Tone.Mint, R.string.onboarding_feature_wallet_title, R.string.onboarding_feature_wallet_body),
+    FeaturePage(Icons.Rounded.BarChart, Tone.Peach, R.string.onboarding_feature_stats_title, R.string.onboarding_feature_stats_body),
+    FeaturePage(Icons.Rounded.Lock, Tone.Rose, R.string.onboarding_feature_secure_title, R.string.onboarding_feature_secure_body),
 )
 
 @Composable
@@ -118,9 +129,9 @@ fun FeaturesScreen(onNext: () -> Unit) {
                 verticalArrangement = Arrangement.Center,
             ) {
                 IconBadge(item.icon, item.tone, size = BadgeSize.Hero)
-                Text(item.title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(top = Spacing.xxl + Spacing.xs))
+                Text(stringResource(item.titleRes), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(top = Spacing.xxl + Spacing.xs))
                 Text(
-                    item.body,
+                    stringResource(item.bodyRes),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = Spacing.md),
@@ -147,9 +158,9 @@ fun FeaturesScreen(onNext: () -> Unit) {
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            AppButton("Lewati", onNext, variant = ButtonVariant.Text)
+            AppButton(stringResource(R.string.onboarding_skip), onNext, variant = ButtonVariant.Text)
             AppButton(
-                text = if (last) "Mulai" else "Lanjut",
+                text = stringResource(if (last) R.string.onboarding_start else R.string.common_next),
                 onClick = {
                     if (last) onNext() else scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) }
                 },
@@ -160,15 +171,15 @@ fun FeaturesScreen(onNext: () -> Unit) {
 }
 
 data class SetupUi(
-    val name: String = "Tunai",
+    val name: String = "",
     val type: WalletType = WalletType.CASH,
     val balanceDigits: String = "",
-    val error: String? = null,
+    val error: UiText? = null,
     val busy: Boolean = false,
 )
 
-class SetupViewModel(private val lock: AppLock) : ViewModel() {
-    private val _ui = MutableStateFlow(SetupUi())
+class SetupViewModel(private val lock: AppLock, defaultName: String) : ViewModel() {
+    private val _ui = MutableStateFlow(SetupUi(name = defaultName))
     val ui: StateFlow<SetupUi> = _ui.asStateFlow()
 
     fun onName(value: String) = _ui.update { it.copy(name = value, error = null) }
@@ -180,7 +191,7 @@ class SetupViewModel(private val lock: AppLock) : ViewModel() {
         if (state.busy) return
         val name = state.name.trim()
         if (name.isEmpty()) {
-            _ui.update { it.copy(error = "Nama wallet tidak boleh kosong") }
+            _ui.update { it.copy(error = uiText(R.string.onboarding_error_name_empty)) }
             return
         }
         val balance = Money(MoneyInput.digitsOnly(state.balanceDigits).toLongOrNull() ?: 0L)
@@ -189,7 +200,7 @@ class SetupViewModel(private val lock: AppLock) : ViewModel() {
             try {
                 lock.initialize(WalletDraft(name, state.type, balance, colorHex = null))
             } catch (e: UserMessageException) {
-                _ui.update { it.copy(busy = false, error = e.message) }
+                _ui.update { it.copy(busy = false, error = e.toUiText()) }
             }
         }
     }
@@ -198,6 +209,7 @@ class SetupViewModel(private val lock: AppLock) : ViewModel() {
 @Composable
 fun SetupScreen(viewModel: SetupViewModel) {
     val ui by viewModel.ui.collectAsState()
+    val typeLabels = WalletType.entries.associateWith { stringResource(it.labelRes()) }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -208,9 +220,9 @@ fun SetupScreen(viewModel: SetupViewModel) {
         verticalArrangement = Arrangement.spacedBy(Spacing.lg),
     ) {
         Column(Modifier.padding(horizontal = Spacing.xs), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-            Text("Wallet pertamamu", style = MaterialTheme.typography.headlineMedium)
+            Text(stringResource(R.string.onboarding_setup_title), style = MaterialTheme.typography.headlineMedium)
             Text(
-                "Mulai dari satu wallet. Kamu bisa menambah wallet lain nanti.",
+                stringResource(R.string.onboarding_setup_body),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -219,33 +231,33 @@ fun SetupScreen(viewModel: SetupViewModel) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.md + Spacing.xxs)) {
                 WalletAvatar(ui.type, null, size = BadgeSize.Large)
                 Column {
-                    Text(ui.name.ifBlank { "Nama wallet" }, style = MaterialTheme.typography.titleMedium)
-                    Text(ui.type.label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(ui.name.ifBlank { stringResource(R.string.onboarding_name_label) }, style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(ui.type.labelRes()), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             AppTextField(
                 value = ui.name,
                 onValueChange = viewModel::onName,
-                label = "Nama wallet",
+                label = stringResource(R.string.onboarding_name_label),
                 isError = ui.error != null,
             )
             Dropdown(
-                label = "Jenis",
+                label = stringResource(R.string.onboarding_type_label),
                 items = WalletType.entries,
                 selected = ui.type,
-                itemLabel = { it.label },
+                itemLabel = { typeLabels.getValue(it) },
                 onSelect = viewModel::onType,
                 modifier = Modifier.fillMaxWidth(),
             )
             MoneyField(
-                label = "Saldo awal",
+                label = stringResource(R.string.onboarding_balance_label),
                 digits = ui.balanceDigits,
                 onDigitsChange = viewModel::onBalance,
-                supportingText = "Boleh Rp 0",
+                supportingText = stringResource(R.string.onboarding_balance_support),
             )
         }
-        ui.error?.let { ErrorBanner(it) }
-        AppButton("Selesai", viewModel::save, loading = ui.busy, icon = Icons.Rounded.Check, modifier = Modifier.fillMaxWidth())
-        InfoNote("Punya cadangan? Pulihkan lewat Setting › Data setelah masuk.")
+        ui.error?.let { ErrorBanner(it.asString()) }
+        AppButton(stringResource(R.string.onboarding_finish), viewModel::save, loading = ui.busy, icon = Icons.Rounded.Check, modifier = Modifier.fillMaxWidth())
+        InfoNote(stringResource(R.string.onboarding_backup_note))
     }
 }

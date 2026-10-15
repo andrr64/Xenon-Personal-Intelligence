@@ -24,7 +24,9 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import com.andreas.smartmoney.R
 import com.andreas.smartmoney.core.ui.theme.Spacing
 
 /** App bar standar untuk layar turunan: tombol kembali, judul, aksi. Warna menyatu dengan latar. */
@@ -38,7 +40,7 @@ fun AppTopBar(
     TopAppBar(
         title = { Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         navigationIcon = {
-            if (onBack != null) ActionIcon(Icons.AutoMirrored.Rounded.ArrowBack, "Kembali", onBack)
+            if (onBack != null) ActionIcon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.common_back), onBack)
         },
         actions = actions,
         colors = TopAppBarDefaults.topAppBarColors(containerColor = background, scrolledContainerColor = background),

@@ -1,7 +1,9 @@
 package com.andreas.smartmoney.data.crypto
 
 import android.content.Context
+import com.andreas.smartmoney.core.result.MsgKey
 import com.andreas.smartmoney.core.result.UserMessageException
+import com.andreas.smartmoney.core.result.userMsg
 import com.andreas.smartmoney.core.time.AppClock
 import com.andreas.smartmoney.data.db.DatabaseFactory
 import com.andreas.smartmoney.data.prefs.AppPreferences
@@ -48,7 +50,7 @@ class AppLockController(
         val blob = prefs.wrappedKey()
         when {
             !prefs.isOnboardingDone() || blob == null -> state.value = AppLockState.NeedsOnboarding
-            !keyVault.hasPepperKey() -> state.value = AppLockState.Fatal(KEY_LOST_MESSAGE)
+            !keyVault.hasPepperKey() -> state.value = AppLockState.Fatal(userMsg(MsgKey.KEY_LOST))
             prefs.isPinEnabled() -> state.value = lockedState()
             else -> openWithoutPin(blob)
         }
@@ -73,9 +75,9 @@ class AppLockController(
         val now = clock.nowMillis()
         val until = prefs.lockUntil()
         if (now < until) {
-            throw UserMessageException("Tunggu ${(until - now + 999) / 1000} detik lagi")
+            throw UserMessageException(userMsg(MsgKey.LOCK_WAIT, (until - now + 999) / 1000))
         }
-        val blob = prefs.wrappedKey() ?: throw UserMessageException(KEY_LOST_MESSAGE)
+        val blob = prefs.wrappedKey() ?: throw UserMessageException(userMsg(MsgKey.KEY_LOST))
         try {
             val dek = withContext(Dispatchers.Default) { keyVault.unwrap(blob, pin) }
             prefs.clearFailures()
@@ -87,10 +89,10 @@ class AppLockController(
             val newUntil = if (wait > 0) now + wait else 0L
             prefs.saveFailures(failures, newUntil)
             state.value = AppLockState.Locked(newUntil.takeIf { it > 0L }, failures)
-            throw UserMessageException("PIN salah")
+            throw UserMessageException(userMsg(MsgKey.PIN_WRONG))
         } catch (e: DeviceKeyLostException) {
-            state.value = AppLockState.Fatal(KEY_LOST_MESSAGE)
-            throw UserMessageException(KEY_LOST_MESSAGE)
+            state.value = AppLockState.Fatal(userMsg(MsgKey.KEY_LOST))
+            throw UserMessageException(userMsg(MsgKey.KEY_LOST))
         }
     }
 
@@ -147,7 +149,7 @@ class AppLockController(
             scopeHolder.value = openScope(dek)
             state.value = AppLockState.Unlocked
         } catch (e: DeviceKeyLostException) {
-            state.value = AppLockState.Fatal(KEY_LOST_MESSAGE)
+            state.value = AppLockState.Fatal(userMsg(MsgKey.KEY_LOST))
         }
     }
 
@@ -158,18 +160,14 @@ class AppLockController(
     }
 
     private suspend fun verifyPin(pin: CharArray) {
-        val blob = prefs.wrappedKey() ?: throw UserMessageException(KEY_LOST_MESSAGE)
+        val blob = prefs.wrappedKey() ?: throw UserMessageException(userMsg(MsgKey.KEY_LOST))
         try {
             withContext(Dispatchers.Default) { keyVault.unwrap(blob, pin).fill(0) }
         } catch (e: WrongPinException) {
-            throw UserMessageException("PIN salah")
+            throw UserMessageException(userMsg(MsgKey.PIN_WRONG))
         }
     }
 
     private fun currentScope(): UnlockedScope =
-        scopeHolder.value ?: throw UserMessageException("Aplikasi harus dalam keadaan terbuka")
-
-    companion object {
-        const val KEY_LOST_MESSAGE = "Kunci perangkat hilang. Pulihkan dari cadangan atau atur ulang aplikasi."
-    }
+        scopeHolder.value ?: throw UserMessageException(userMsg(MsgKey.LOCK_NOT_OPEN))
 }
