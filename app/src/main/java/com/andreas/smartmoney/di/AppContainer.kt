@@ -67,6 +67,14 @@ class AppContainer(context: Context, private val appScope: CoroutineScope) {
         appScope.launch { prefs.setThemeMode(mode) }
     }
 
+    /** Izin pengguna agar AI ikut memahami perintah asisten. Mati sampai pengguna menyalakannya (ADR-014). */
+    val assistantRemoteAllowed: StateFlow<Boolean> = prefs.assistantRemoteAllowedFlow
+        .stateIn(appScope, SharingStarted.Eagerly, false)
+
+    fun setAssistantRemoteAllowed(allowed: Boolean) {
+        appScope.launch { prefs.setAssistantRemoteAllowed(allowed) }
+    }
+
     /** Gerbang untuk UI. Tipe antarmuka, bukan implementasi. */
     val lock: AppLock get() = lockController
 

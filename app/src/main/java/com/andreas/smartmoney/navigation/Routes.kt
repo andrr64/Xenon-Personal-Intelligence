@@ -13,6 +13,7 @@ import kotlinx.serialization.Serializable
 @Serializable data object TransactionsRoute
 @Serializable data object SettingsRoute
 @Serializable data object AboutRoute
+@Serializable data object ChatRoute
 
 @Serializable data class WalletDetailRoute(val walletId: Long)
 @Serializable data class WalletFormRoute(val walletId: Long = -1L)

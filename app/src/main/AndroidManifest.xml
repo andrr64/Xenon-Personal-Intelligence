@@ -2,6 +2,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Mikrofon hanya diminta saat pengguna menekan tombol bicara (ADR-012). -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+
     <!-- allowBackup dimatikan: database terikat Keystore perangkat (dokumen 04 §1, 03 §10). -->
     <application
         android:name=".SmartMoneyApp"

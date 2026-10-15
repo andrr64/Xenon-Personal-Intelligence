@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Status proyek
 
-Aplikasi **Smart Money** (`com.andreas.smartmoney`, versi **0.1.1**, `versionCode` 2; skema database Room **versi 1**). Sedang di **M0 (fondasi dan spike)**; rencana lengkap ada di `docs/`. Mulai dari `docs/architecture/00-baca-ini-dulu.md`, dan keputusan dicatat di `docs/adr/`.
+Aplikasi **Smart Money** (`com.andreas.smartmoney`, versi **0.1.2**, `versionCode` 3; skema database Room **versi 1**). Sedang di **M0 (fondasi dan spike)**; rencana lengkap ada di `docs/`. Mulai dari `docs/architecture/00-baca-ini-dulu.md`, dan keputusan dicatat di `docs/adr/`.
 
 Yang sudah ada: nama proyek sudah konsisten (`rootProject.name = "SmartMoney"`, namespace/applicationId `com.andreas.smartmoney`, tema `Theme.SmartMoney`, folder paket `com/andreas/smartmoney`). Plugin KSP dan dependensi Room + SQLCipher + argon2kt sudah ditambahkan dan build debug berhasil. Bouncy Castle hanya dipakai sebagai referensi di tes. Repository git sudah di-init tanpa commit. Kode aplikasinya masih `MainActivity.kt` placeholder; spike kripto ada di folder test (`spike/`) dan belum masuk kode produksi.
 

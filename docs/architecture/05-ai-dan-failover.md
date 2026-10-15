@@ -1,7 +1,7 @@
 # 05 — API Key AI, Tombol Tes, dan Pindah Key Otomatis
 
 > **Intinya:** pengguna memilih **satu provider aktif** (Gemini, OpenAI, Claude, atau OpenRouter), lalu mengisi satu atau lebih **API key** untuk provider itu. Setiap key punya tombol **Tes**. Kalau sebuah key kena limit, aplikasi otomatis memakai key berikutnya milik provider yang sama.
-> Pada 1.0.0 tidak ada fitur AI untuk pengguna; yang dibuat adalah **koneksi yang terbukti berfungsi**.
+> Pada 0.1.0 yang dibuat adalah **koneksi yang terbukti berfungsi**. Sejak 0.1.2, pool key yang sama juga dipakai asisten Chat sebagai cadangan pemahaman perintah, hanya bila pengguna mengizinkan (lihat [08](08-asisten-ai.md) dan ADR-014).
 
 ## 1. Analogi: beberapa kartu pulsa, satu operator
 

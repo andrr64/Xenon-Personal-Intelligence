@@ -13,6 +13,7 @@ import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -165,6 +166,7 @@ fun DashboardScreen(
     vm: DashboardViewModel,
     onAddTransaction: () -> Unit,
     onOpenTransaction: (Long) -> Unit,
+    onChat: () -> Unit,
 ) {
     val ui by vm.ui.collectAsState()
     val groups = remember(ui.recent) { groupByDay(ui.recent) }
@@ -181,6 +183,7 @@ fun DashboardScreen(
         ) {
             item {
                 ScreenHeader(stringResource(R.string.app_name), subtitle = stringResource(R.string.dashboard_subtitle)) {
+                    ActionIcon(Icons.Rounded.Mic, stringResource(R.string.chat_open_description), onChat, tonal = true)
                     YearPicker(ui.years, ui.year, vm::selectYear)
                 }
             }

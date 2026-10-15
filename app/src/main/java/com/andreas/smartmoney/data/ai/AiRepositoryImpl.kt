@@ -191,6 +191,22 @@ class AiRepositoryImpl(
         }
     }
 
+    override suspend fun completeText(system: String, user: String, maxTokens: Int): String {
+        val provider = prefs.activeProviderFlow.first()
+        val model = dao.config(provider.name)?.model ?: throw UserMessageException(userMsg(MsgKey.AI_MODEL_NOT_SELECTED))
+        val adapter = AdapterFactory.forProvider(provider, http, clock)
+        return when (val outcome = execute(provider) { cred, base ->
+            adapter.complete(cred.apiKey, base, model, system, user, maxTokens)
+        }) {
+            is Outcome.Success -> outcome.value
+            is Outcome.NoKey -> throw UserMessageException(
+                outcome.retryAt?.let { userMsg(MsgKey.AI_POOL_COOLDOWN, formatTime(it)) } ?: userMsg(MsgKey.AI_POOL_NO_KEY),
+            )
+            is Outcome.Stopped -> throw UserMessageException(outcome.failure.message)
+            is Outcome.AllFailed -> throw UserMessageException(userMsg(MsgKey.AI_POOL_ALL_FAILED, outcome.tried))
+        }
+    }
+
     /**
      * Failover (dokumen 05 §8): maksimal MAX_ATTEMPTS key dan MAX_TOTAL_MS per permintaan.
      * Error milik permintaan (jaringan, 400, model) tidak memindahkan key.

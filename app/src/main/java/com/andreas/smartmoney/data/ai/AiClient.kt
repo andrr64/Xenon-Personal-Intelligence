@@ -44,6 +44,9 @@ sealed interface AiCallResult<out T> {
 interface AiAdapter {
     suspend fun listModels(apiKey: String, baseUrl: String): AiCallResult<List<String>>
     suspend fun ping(apiKey: String, baseUrl: String, model: String): AiCallResult<Unit>
+
+    /** Satu giliran tanya-jawab. Mengembalikan teks jawaban model. Tanpa retry (kebijakan ada di failover). */
+    suspend fun complete(apiKey: String, baseUrl: String, model: String, system: String, user: String, maxTokens: Int): AiCallResult<String>
 }
 
 /** Validasi base URL (dokumen 05 §5): hanya https, tanpa userinfo, query, atau fragment. */
@@ -158,6 +161,29 @@ class OpenAiCompatibleAdapter(
                 .build()
         }, http, clock).parse { }
     }
+
+    override suspend fun complete(
+        apiKey: String, baseUrl: String, model: String, system: String, user: String, maxTokens: Int,
+    ): AiCallResult<String> {
+        val body = buildJsonObject {
+            put("model", model)
+            putJsonArray("messages") {
+                addJsonObject { put("role", "system"); put("content", system) }
+                addJsonObject { put("role", "user"); put("content", user) }
+            }
+            if (useMaxCompletionTokens) put("max_completion_tokens", maxTokens) else put("max_tokens", maxTokens)
+        }.toString()
+        return RawCall({
+            Request.Builder()
+                .url("$baseUrl/chat/completions")
+                .header("Authorization", "Bearer $apiKey")
+                .post(body.toRequestBody(jsonMedia))
+                .build()
+        }, http, clock).parse { raw ->
+            json.parseToJsonElement(raw).jsonObject["choices"]?.jsonArray?.firstOrNull()
+                ?.jsonObject?.get("message")?.jsonObject?.get("content")?.jsonPrimitive?.content.orEmpty()
+        }
+    }
 }
 
 /** Format Anthropic Messages API. */
@@ -184,6 +210,28 @@ class AnthropicAdapter(private val http: OkHttpClient, private val clock: () -> 
                 .header("x-api-key", apiKey).header("anthropic-version", ANTHROPIC_VERSION)
                 .post(body.toRequestBody(jsonMedia)).build()
         }, http, clock).parse { }
+    }
+
+    override suspend fun complete(
+        apiKey: String, baseUrl: String, model: String, system: String, user: String, maxTokens: Int,
+    ): AiCallResult<String> {
+        val body = buildJsonObject {
+            put("model", model)
+            put("max_tokens", maxTokens)
+            put("system", system)
+            putJsonArray("messages") {
+                addJsonObject { put("role", "user"); put("content", user) }
+            }
+        }.toString()
+        return RawCall({
+            Request.Builder().url("$baseUrl/v1/messages")
+                .header("x-api-key", apiKey).header("anthropic-version", ANTHROPIC_VERSION)
+                .post(body.toRequestBody(jsonMedia)).build()
+        }, http, clock).parse { raw ->
+            json.parseToJsonElement(raw).jsonObject["content"]?.jsonArray.orEmpty()
+                .mapNotNull { it.jsonObject["text"]?.jsonPrimitive?.content }
+                .joinToString("")
+        }
     }
 
     private companion object {
@@ -215,6 +263,36 @@ class GeminiAdapter(private val http: OkHttpClient, private val clock: () -> Lon
                 .header("x-goog-api-key", apiKey)
                 .post(body.toRequestBody(jsonMedia)).build()
         }, http, clock).parse { }
+    }
+
+    override suspend fun complete(
+        apiKey: String, baseUrl: String, model: String, system: String, user: String, maxTokens: Int,
+    ): AiCallResult<String> {
+        val body = buildJsonObject {
+            putJsonObject("systemInstruction") {
+                putJsonArray("parts") { addJsonObject { put("text", system) } }
+            }
+            putJsonArray("contents") {
+                addJsonObject {
+                    put("role", "user")
+                    putJsonArray("parts") { addJsonObject { put("text", user) } }
+                }
+            }
+            putJsonObject("generationConfig") {
+                put("maxOutputTokens", maxTokens)
+                put("responseMimeType", "application/json")
+            }
+        }.toString()
+        return RawCall({
+            Request.Builder().url("$baseUrl/v1beta/models/$model:generateContent")
+                .header("x-goog-api-key", apiKey)
+                .post(body.toRequestBody(jsonMedia)).build()
+        }, http, clock).parse { raw ->
+            json.parseToJsonElement(raw).jsonObject["candidates"]?.jsonArray?.firstOrNull()
+                ?.jsonObject?.get("content")?.jsonObject?.get("parts")?.jsonArray.orEmpty()
+                .mapNotNull { it.jsonObject["text"]?.jsonPrimitive?.content }
+                .joinToString("")
+        }
     }
 }
 

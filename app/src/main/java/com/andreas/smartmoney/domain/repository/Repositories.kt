@@ -79,6 +79,13 @@ interface AiRepository {
 
     /** Uji pool: satu permintaan minimal lewat failover untuk penyedia aktif. */
     suspend fun poolCheck(): AiTestResult
+
+    /**
+     * Satu giliran tanya-jawab lewat failover untuk penyedia aktif. Isi [system] dan [user] dikirim ke
+     * penyedia itu, jadi pemanggil bertanggung jawab atas izin pengguna dan minimisasi data (ADR-014).
+     * Melempar UserMessageException bila gagal.
+     */
+    suspend fun completeText(system: String, user: String, maxTokens: Int): String
 }
 
 /** Baca dan tulis berkas cadangan. [location] adalah alamat berkas dari pemilih berkas sistem. */

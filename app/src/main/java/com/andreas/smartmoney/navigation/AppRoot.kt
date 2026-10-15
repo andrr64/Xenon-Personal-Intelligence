@@ -14,12 +14,14 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
+import androidx.compose.material.icons.rounded.ChatBubble
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Receipt
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Receipt
 import androidx.compose.material.icons.outlined.Settings
@@ -38,6 +40,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -48,7 +51,9 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import com.andreas.smartmoney.data.speech.AndroidSpeechToText
 import com.andreas.smartmoney.di.AppContainer
+import com.andreas.smartmoney.di.AssistantFactory
 import com.andreas.smartmoney.di.UnlockedScope
 import com.andreas.smartmoney.domain.model.TxType
 import com.andreas.smartmoney.domain.repository.AppLockState
@@ -78,6 +83,8 @@ import com.andreas.smartmoney.feature.transactions.TransactionFormScreen
 import com.andreas.smartmoney.feature.transactions.TransactionFormViewModel
 import com.andreas.smartmoney.feature.transactions.TransactionsScreen
 import com.andreas.smartmoney.feature.transactions.TransactionsViewModel
+import com.andreas.smartmoney.feature.chat.ChatScreen
+import com.andreas.smartmoney.feature.chat.ChatViewModel
 import com.andreas.smartmoney.feature.wallets.WalletDetailScreen
 import com.andreas.smartmoney.feature.wallets.WalletDetailViewModel
 import com.andreas.smartmoney.feature.wallets.WalletFormScreen
@@ -92,6 +99,7 @@ import com.andreas.smartmoney.R
 import com.andreas.smartmoney.core.result.UserMsg
 import com.andreas.smartmoney.core.ui.text.asString
 import com.andreas.smartmoney.core.ui.text.toUiText
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /** Gerbang: memilih layar pertama berdasarkan status kunci (dokumen 01 §5). */
@@ -171,6 +179,7 @@ private data class Tab(
 private val tabs = listOf(
     Tab(DashboardRoute, R.string.common_home, Icons.Outlined.Home, Icons.Rounded.Home),
     Tab(WalletsRoute, R.string.common_wallet, Icons.Outlined.AccountBalanceWallet, Icons.Rounded.AccountBalanceWallet),
+    Tab(ChatRoute, R.string.common_chat, Icons.Outlined.ChatBubbleOutline, Icons.Rounded.ChatBubble),
     Tab(TransactionsRoute, R.string.common_transactions, Icons.Outlined.Receipt, Icons.Rounded.Receipt),
     Tab(SettingsRoute, R.string.common_settings, Icons.Outlined.Settings, Icons.Rounded.Settings),
 )
@@ -181,6 +190,13 @@ private fun MainScaffold(scope: UnlockedScope, container: AppContainer) {
     val entry by nav.currentBackStackEntryAsState()
     val destination = entry?.destination
     val showBottomBar = tabs.any { tab -> destination?.hasRoute(tab.route::class) == true }
+    val goTab: (Any) -> Unit = { route ->
+        nav.navigate(route) {
+            popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
 
     Scaffold(
         bottomBar = {
@@ -190,13 +206,7 @@ private fun MainScaffold(scope: UnlockedScope, container: AppContainer) {
                         val selected = destination?.hasRoute(tab.route::class) == true
                         NavigationBarItem(
                             selected = selected,
-                            onClick = {
-                                nav.navigate(tab.route) {
-                                    popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
+                            onClick = { goTab(tab.route) },
                             icon = { Icon(if (selected) tab.selectedIcon else tab.icon, contentDescription = null) },
                             label = { Text(stringResource(tab.labelRes)) },
                             colors = NavigationBarItemDefaults.colors(
@@ -226,6 +236,7 @@ private fun MainScaffold(scope: UnlockedScope, container: AppContainer) {
                     vm = vm,
                     onAddTransaction = { nav.navigate(TransactionFormRoute()) },
                     onOpenTransaction = { nav.navigate(TransactionFormRoute(txId = it)) },
+                    onChat = { goTab(ChatRoute) },
                 )
             }
             composable<WalletsRoute> {
@@ -267,7 +278,9 @@ private fun MainScaffold(scope: UnlockedScope, container: AppContainer) {
             }
             composable<TransactionFormRoute> { backStack ->
                 val route = backStack.toRoute<TransactionFormRoute>()
-                val vm = viewModelFor(scope, key = "tx-${route.txId}-${route.walletId}") {
+                // Kunci per pembukaan (id entri back stack), bukan per argumen: form baru tidak boleh berbagi
+                // ViewModel dengan form sebelumnya, karena `done` dan isian lama ikut terbawa.
+                val vm = viewModelFor(scope, key = "tx-${backStack.id}") {
                     TransactionFormViewModel(
                         transactions = scope.transactions,
                         wallets = scope.wallets,
@@ -324,7 +337,9 @@ private fun MainScaffold(scope: UnlockedScope, container: AppContainer) {
             }
             composable<CredentialFormRoute> { backStack ->
                 val route = backStack.toRoute<CredentialFormRoute>()
-                val vm = viewModelFor(scope, key = "cred-${route.credentialId}-${route.provider}") {
+                // Kunci per pembukaan (id entri back stack), sama seperti form transaksi: form baru tidak
+                // boleh memakai ulang `done` dari simpan sebelumnya.
+                val vm = viewModelFor(scope, key = "cred-${backStack.id}") {
                     CredentialFormViewModel(scope.ai, route.credentialId.takeIf { it > 0 }, route.provider)
                 }
                 CredentialFormScreen(vm = vm, onBack = { nav.popBackStack() })
@@ -334,6 +349,20 @@ private fun MainScaffold(scope: UnlockedScope, container: AppContainer) {
                     DataViewModel(scope.backup, container.lock, container.backupFiles, container.clock)
                 }
                 DataScreen(vm = vm, onBack = { nav.popBackStack() })
+            }
+            composable<ChatRoute> {
+                val appContext = LocalContext.current.applicationContext
+                // Tab: satu ViewModel selama aplikasi terbuka, jadi riwayat chat bertahan antar tab dan hilang saat terkunci.
+                val vm = viewModelFor(scope) {
+                    ChatViewModel(
+                        assistant = AssistantFactory.create(scope, container),
+                        speech = AndroidSpeechToText(appContext),
+                        remoteAllowed = container.assistantRemoteAllowed,
+                        setRemoteAllowed = container::setAssistantRemoteAllowed,
+                        aiModelSelected = scope.ai.observeConfig().map { it.model != null },
+                    )
+                }
+                ChatScreen(vm = vm)
             }
             composable<AboutRoute> {
                 AboutScreen(onBack = { nav.popBackStack() })

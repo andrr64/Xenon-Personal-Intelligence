@@ -7,7 +7,7 @@
 
 Smart Money adalah aplikasi Android untuk mencatat uang masuk dan uang keluar, dan melihat berapa total kekayaan kita.
 Semua data disimpan **di ponsel sendiri** dalam brankas terenkripsi, tidak ada server.
-Pengguna juga bisa menyimpan API key AI (Gemini, OpenAI, Claude, OpenRouter) dan menguji apakah koneksinya berhasil.
+Pengguna juga bisa menyimpan API key AI (Gemini, OpenAI, Claude, OpenRouter), menguji koneksinya, dan memakai tab Chat untuk mencatat transaksi atau melihat ringkasan dengan bahasa sehari-hari ([08](08-asisten-ai.md)).
 
 ## 2. Peta dokumen
 
@@ -19,6 +19,7 @@ Pengguna juga bisa menyimpan API key AI (Gemini, OpenAI, Claude, OpenRouter) dan
 | Backup dan restore | [04-backup-restore.md](04-backup-restore.md) | 15 menit |
 | API key AI, tombol Tes, pindah key otomatis | [05-ai-dan-failover.md](05-ai-dan-failover.md) | 20 menit |
 | Layar, navigasi, state, grafik, tema | [06-ui-navigasi-state.md](06-ui-navigasi-state.md) | 20 menit |
+| Asisten AI: perintah suara, registry fungsi, konfirmasi, privasi | [08-asisten-ai.md](08-asisten-ai.md) | 15 menit |
 | Urutan mengerjakan, checklist, jebakan | [07-panduan-implementasi.md](07-panduan-implementasi.md) | 15 menit |
 | **Kenapa** sebuah keputusan diambil | [../adr/](../adr/) (ADR-001 s.d. ADR-011) | 3 menit per ADR |
 | Rencana awal dan daftar pertanyaan | [../smart-money-system-design.md](../smart-money-system-design.md) | 30 menit |
@@ -42,7 +43,7 @@ Pengguna juga bisa menyimpan API key AI (Gemini, OpenAI, Claude, OpenRouter) dan
 │                                                                              │
 │   AI (opsional) ──► kartu API key ──► internet ──► Gemini/OpenAI/Claude/OR   │
 └──────────────────────────────────────────────────────────────────────────────┘
-          Tidak ada server milik kita. Data tidak keluar kecuali kamu menekan Backup atau Tes AI.
+          Tidak ada server milik kita. Data tidak keluar kecuali kamu menekan Backup atau Tes AI, atau menyalakan izin AI di Chat (ADR-014).
 ```
 
 Analogi rumah:
@@ -109,7 +110,7 @@ Analogi rumah:
 
 | Item | Nilai |
 |------|-------|
-| Versi aplikasi saat ini | 0.1.1 (skema database versi 1) |
+| Versi aplikasi saat ini | 0.1.2 (skema database versi 1) |
 | Tanggal | 2026-10-14 |
 | Pemilik | Derza Andreas |
 | Status | **Diusulkan**. Beberapa keputusan menunggu hasil *spike* M0 (lihat ADR-002, ADR-003) |

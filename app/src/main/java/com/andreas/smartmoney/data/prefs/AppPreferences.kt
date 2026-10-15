@@ -33,6 +33,7 @@ class AppPreferences(private val store: DataStore<Preferences>) {
         val activeProvider = stringPreferencesKey("active_provider")
         val lastBackupAt = longPreferencesKey("last_backup_at")
         val themeMode = stringPreferencesKey("theme_mode")
+        val assistantRemoteAllowed = booleanPreferencesKey("assistant_remote_allowed")
     }
 
     val pinEnabledFlow: Flow<Boolean> = store.data.map { it[Keys.pinEnabled] ?: false }
@@ -40,6 +41,8 @@ class AppPreferences(private val store: DataStore<Preferences>) {
     val themeModeFlow: Flow<ThemeMode> = store.data.map { prefs ->
         prefs[Keys.themeMode]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.SYSTEM
     }
+    /** Izin eksplisit agar AI penyedia aktif ikut memahami perintah (ADR-014). Bawaan: mati. */
+    val assistantRemoteAllowedFlow: Flow<Boolean> = store.data.map { it[Keys.assistantRemoteAllowed] ?: false }
     val lastBackupAtFlow: Flow<Long?> = store.data.map { it[Keys.lastBackupAt] }
     val activeProviderFlow: Flow<AiProviderId> = store.data.map { prefs ->
         prefs[Keys.activeProvider]?.let { runCatching { AiProviderId.valueOf(it) }.getOrNull() }
@@ -87,6 +90,10 @@ class AppPreferences(private val store: DataStore<Preferences>) {
 
     suspend fun setThemeMode(mode: ThemeMode) {
         store.edit { it[Keys.themeMode] = mode.name }
+    }
+
+    suspend fun setAssistantRemoteAllowed(allowed: Boolean) {
+        store.edit { it[Keys.assistantRemoteAllowed] = allowed }
     }
 
     suspend fun setLastBackupAt(millis: Long) {

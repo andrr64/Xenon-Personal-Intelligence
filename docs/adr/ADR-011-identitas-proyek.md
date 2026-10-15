@@ -15,7 +15,7 @@ Proyek hasil template memiliki nama tidak konsisten: folder `my-money`, `rootPro
 | `namespace` dan `applicationId` | `com.andreas.smartmoney` |
 | Direktori paket | `app/src/main/java/com/andreas/smartmoney/` |
 | Tema XML | `Theme.SmartMoney` (hanya tema window tanpa action bar) |
-| Versi | `versionName = "0.1.1"`, `versionCode = 2` (dibaca lewat `BuildConfig.VERSION_NAME`) |
+| Versi | `versionName = "0.1.2"`, `versionCode = 3` (dibaca lewat `BuildConfig.VERSION_NAME`) |
 | Skema database | Room `version = 1` (`app/schemas/.../1.json`) |
 | Pembuat (About) | Derza Andreas |
 

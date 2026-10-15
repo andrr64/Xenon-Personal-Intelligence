@@ -14,7 +14,7 @@ Pengguna ingin menyimpan API key untuk Gemini, OpenAI, Claude, dan OpenRouter, d
 4. **Model** dipilih di tingkat provider (`ai_provider_configs`), diambil dari `listModels` atau diketik manual; tidak ada daftar model yang ditulis tetap di kode.
 5. **Base URL kustom** per key: hanya `https`, host ditampilkan saat menyimpan, tidak pernah terisi otomatis dari sumber lain.
 6. Gemini memakai header `x-goog-api-key`, bukan parameter query.
-7. Pada 1.0.0, tombol **Tes** per key adalah satu-satunya pemakai AI.
+7. Pada 0.1.0, tombol **Tes** per key adalah satu-satunya pemakai AI. *(Diperbarui oleh ADR-014: asisten Chat memakai pool yang sama atas izin eksplisit pengguna.)*
 
 ## Options Considered
 

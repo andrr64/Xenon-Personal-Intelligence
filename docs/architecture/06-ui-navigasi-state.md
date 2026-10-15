@@ -185,7 +185,7 @@ Teks tepat seperti ini:
 |--------|-----|
 | Ikon aplikasi | `ic_launcher` |
 | Nama | **Smart Money** |
-| Versi | **0.1.1** (dibaca dari `BuildConfig.VERSION_NAME`) |
+| Versi | **0.1.2** (dibaca dari `BuildConfig.VERSION_NAME`) |
 | Pembuat | **Derza Andreas** |
 | Lisensi | Daftar singkat pustaka pihak ketiga (SQLCipher dll.) |
 

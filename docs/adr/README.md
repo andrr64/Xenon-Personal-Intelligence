@@ -17,6 +17,10 @@ ADR = *Architecture Decision Record*: satu berkas, satu keputusan penting. Tujua
 | [ADR-009](ADR-009-pool-key-failover.md) | Pool API key dan failover | Accepted |
 | [ADR-010](ADR-010-kategori-dinamis.md) | Kategori dinamis dengan `IconCatalog` | Accepted |
 | [ADR-011](ADR-011-identitas-proyek.md) | Identitas proyek: Smart Money, `com.andreas.smartmoney` | Accepted |
+| [ADR-012](ADR-012-perintah-suara.md) | Perintah suara on-device, registry fungsi ala tool calling | Proposed |
+| [ADR-013](ADR-013-arsitektur-asisten-modular.md) | Arsitektur asisten modular: kemampuan, pemahaman, pengaman dipisah | Proposed |
+| [ADR-014](ADR-014-llm-sebagai-pengusul-perintah.md) | LLM sebagai pengusul perintah; kode yang memutuskan | Proposed |
+| [ADR-015](ADR-015-chat-dan-widget-hasil.md) | Tab Chat dengan widget hasil per tool | Proposed |
 
 **Status:** *Proposed* = usulan; *Accepted* = disetujui pemilik (Derza Andreas) atau terbukti lewat spike; *Superseded* = digantikan ADR lain.
 
