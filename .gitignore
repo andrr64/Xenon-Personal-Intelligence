@@ -18,3 +18,7 @@ local.properties
 keystore.properties
 *.jks
 *.keystore
+
+# APK rilis: disimpan sebagai asset GitHub Release, bukan di repo
+release/*.apk
+*.apk
