@@ -109,7 +109,7 @@ Analogi rumah:
 
 | Item | Nilai |
 |------|-------|
-| Versi aplikasi saat ini | 0.1.0 (skema database versi 1) |
+| Versi aplikasi saat ini | 0.1.1 (skema database versi 1) |
 | Tanggal | 2026-10-14 |
 | Pemilik | Derza Andreas |
 | Status | **Diusulkan**. Beberapa keputusan menunggu hasil *spike* M0 (lihat ADR-002, ADR-003) |
