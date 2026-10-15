@@ -6,6 +6,16 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
+/**
+ * Judul kelompok harian. Penanda untuk hari ini dan kemarin diterjemahkan di UI lewat strings.xml,
+ * sedangkan [Date] sudah berupa teks tanggal.
+ */
+sealed interface DayLabel {
+    data object Today : DayLabel
+    data object Yesterday : DayLabel
+    data class Date(val text: String) : DayLabel
+}
+
 /** Format tanggal Bahasa Indonesia untuk tampilan (zona waktu perangkat). */
 object DateFormat {
     private val locale = Locale.forLanguageTag("id-ID")
@@ -32,12 +42,12 @@ object DateFormat {
     fun monthYear(millis: Long, zone: ZoneId = Periods.zone()): String =
         monthYear.format(Instant.ofEpochMilli(millis).atZone(zone))
 
-    /** Judul kelompok harian: "Hari ini", "Kemarin", "Sel, 14 Okt", atau dengan tahun bila bukan tahun ini. */
-    fun dayLabel(date: LocalDate, today: LocalDate): String = when {
-        date == today -> "Hari ini"
-        date == today.minusDays(1) -> "Kemarin"
-        date.year == today.year -> dayShort.format(date)
-        else -> dayShortYear.format(date)
+    /** Judul kelompok harian: [DayLabel.Today], [DayLabel.Yesterday], atau tanggal pendek (dengan tahun bila bukan tahun ini). */
+    fun dayLabel(date: LocalDate, today: LocalDate): DayLabel = when {
+        date == today -> DayLabel.Today
+        date == today.minusDays(1) -> DayLabel.Yesterday
+        date.year == today.year -> DayLabel.Date(dayShort.format(date))
+        else -> DayLabel.Date(dayShortYear.format(date))
     }
 
     private val dayShort = DateTimeFormatter.ofPattern("EEE, d MMM", locale)

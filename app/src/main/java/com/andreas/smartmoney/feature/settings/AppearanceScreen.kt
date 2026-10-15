@@ -1,5 +1,6 @@
 package com.andreas.smartmoney.feature.settings
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -12,8 +13,10 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import com.andreas.smartmoney.R
 import com.andreas.smartmoney.core.ui.components.DetailScaffold
 import com.andreas.smartmoney.core.ui.components.IconBadge
 import com.andreas.smartmoney.core.ui.components.ListCard
@@ -31,16 +34,16 @@ fun AppearanceScreen(
     onSelect: (ThemeMode) -> Unit,
     onBack: () -> Unit,
 ) {
-    DetailScaffold(title = "Tampilan", onBack = onBack) { padding ->
+    DetailScaffold(title = stringResource(R.string.appearance_title), onBack = onBack) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            SectionLabel("Tema", Modifier.padding(horizontal = Spacing.textGutter).padding(top = 0.dp))
+            SectionLabel(stringResource(R.string.appearance_section_theme), Modifier.padding(horizontal = Spacing.textGutter).padding(top = 0.dp))
             ListCard(Modifier.padding(horizontal = Spacing.gutter).selectableGroup()) {
                 ThemeMode.entries.forEachIndexed { index, mode ->
                     if (index > 0) ListDivider()
                     val (icon, tone) = mode.visual()
                     ListRow(
-                        title = mode.label,
-                        subtitle = mode.hint,
+                        title = stringResource(mode.labelRes),
+                        subtitle = stringResource(mode.hintRes),
                         onClick = { onSelect(mode) },
                         role = Role.RadioButton,
                         leading = { IconBadge(icon, tone) },
@@ -52,18 +55,20 @@ fun AppearanceScreen(
     }
 }
 
-private val ThemeMode.label: String
+@get:StringRes
+private val ThemeMode.labelRes: Int
     get() = when (this) {
-        ThemeMode.SYSTEM -> "Ikuti sistem"
-        ThemeMode.LIGHT -> "Terang"
-        ThemeMode.DARK -> "Gelap"
+        ThemeMode.SYSTEM -> R.string.appearance_theme_system
+        ThemeMode.LIGHT -> R.string.appearance_theme_light
+        ThemeMode.DARK -> R.string.appearance_theme_dark
     }
 
-private val ThemeMode.hint: String
+@get:StringRes
+private val ThemeMode.hintRes: Int
     get() = when (this) {
-        ThemeMode.SYSTEM -> "Terang atau gelap mengikuti pengaturan ponsel"
-        ThemeMode.LIGHT -> "Latar kertas terang"
-        ThemeMode.DARK -> "Latar gelap, nyaman untuk malam hari"
+        ThemeMode.SYSTEM -> R.string.appearance_theme_system_hint
+        ThemeMode.LIGHT -> R.string.appearance_theme_light_hint
+        ThemeMode.DARK -> R.string.appearance_theme_dark_hint
     }
 
 private fun ThemeMode.visual(): Pair<ImageVector, Tone> = when (this) {

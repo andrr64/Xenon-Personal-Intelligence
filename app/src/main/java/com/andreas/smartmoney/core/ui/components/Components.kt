@@ -42,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
@@ -52,10 +53,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.toColorInt
-import com.andreas.smartmoney.core.ui.labels.label
+import com.andreas.smartmoney.R
 import com.andreas.smartmoney.core.icons.IconCatalog
 import com.andreas.smartmoney.core.money.Money
 import com.andreas.smartmoney.core.money.formatRupiah
+import com.andreas.smartmoney.core.ui.labels.labelRes
 import com.andreas.smartmoney.core.ui.theme.BadgeSize
 import com.andreas.smartmoney.core.ui.theme.BalanceAmountStyle
 import com.andreas.smartmoney.core.ui.theme.LocalMoneyColors
@@ -86,10 +88,12 @@ fun AmountText(
     }
     // Dengan jenis, tanda +/− ditampilkan sebagai awalan; tanpa jenis (saldo), tanda minus asli dipertahankan.
     val text = if (type != null) prefix + money.formatRupiah().removePrefix("-") else money.formatRupiah().replaceFirst("-", "−")
+    val typeLabel = type?.let { stringResource(it.labelRes()) } ?: stringResource(R.string.ui_money_fallback)
+    val description = typeLabel + " " + money.formatRupiah()
     Text(
         text = text,
         modifier = modifier.semantics {
-            contentDescription = (type?.label ?: "Nominal") + " " + money.formatRupiah()
+            contentDescription = description
         },
         style = style,
         color = if (color == Color.Unspecified) typeColor else color,
@@ -368,6 +372,7 @@ fun SwipeToDeleteRow(
     background: Color = MaterialTheme.colorScheme.background,
     content: @Composable () -> Unit,
 ) {
+    val deleteLabel = stringResource(R.string.ui_swipe_delete_action)
     val state = rememberSwipeToDismissBoxState(
         confirmValueChange = { value ->
             if (value == SwipeToDismissBoxValue.EndToStart) {
@@ -381,7 +386,7 @@ fun SwipeToDeleteRow(
     SwipeToDismissBox(
         state = state,
         modifier = modifier.semantics {
-            customActions = listOf(CustomAccessibilityAction("Hapus transaksi") { onDelete(); true })
+            customActions = listOf(CustomAccessibilityAction(deleteLabel) { onDelete(); true })
         },
         enableDismissFromStartToEnd = false,
         backgroundContent = {
@@ -406,7 +411,7 @@ fun YearPicker(years: List<Int>, selected: Int, onSelect: (Int) -> Unit, modifie
             selected = true,
             onClick = { expanded = true },
             trailingIcon = Icons.Rounded.ExpandMore,
-            contentDescription = "Tahun $selected, ganti tahun",
+            contentDescription = stringResource(R.string.ui_year_picker_desc, selected),
         )
         DropdownMenu(
             expanded = expanded,

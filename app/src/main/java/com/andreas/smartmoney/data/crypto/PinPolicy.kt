@@ -1,5 +1,9 @@
 package com.andreas.smartmoney.data.crypto
 
+import com.andreas.smartmoney.core.result.MsgKey
+import com.andreas.smartmoney.core.result.UserMsg
+import com.andreas.smartmoney.core.result.userMsg
+
 /** Kebijakan PIN aplikasi (dokumen 03 §7): 6–12 digit angka atau kata sandi ≥ 8 karakter. */
 object PinPolicy {
     private val commonPins = setOf(
@@ -9,17 +13,17 @@ object PinPolicy {
     )
 
     /** Mengembalikan pesan untuk pengguna, atau null bila PIN boleh dipakai. */
-    fun validate(pin: CharArray): String? {
+    fun validate(pin: CharArray): UserMsg? {
         val text = String(pin)
-        if (text.isEmpty()) return "PIN belum diisi"
+        if (text.isEmpty()) return userMsg(MsgKey.PIN_EMPTY)
         if (text.all { it.isDigit() }) {
-            if (text.length !in 6..12) return "PIN harus 6–12 digit"
-            if (text.toSet().size <= 2) return "PIN terlalu mudah ditebak (pola berulang)"
-            if (isSequence(text)) return "PIN tidak boleh berupa urutan angka"
+            if (text.length !in 6..12) return userMsg(MsgKey.PIN_LENGTH)
+            if (text.toSet().size <= 2) return userMsg(MsgKey.PIN_REPEATED)
+            if (isSequence(text)) return userMsg(MsgKey.PIN_SEQUENCE)
         } else if (text.length < 8) {
-            return "Kata sandi minimal 8 karakter"
+            return userMsg(MsgKey.PIN_PASSWORD_TOO_SHORT)
         }
-        if (text.lowercase() in commonPins) return "PIN terlalu umum, pilih yang lain"
+        if (text.lowercase() in commonPins) return userMsg(MsgKey.PIN_COMMON)
         return null
     }
 

@@ -4,7 +4,9 @@ import android.util.Log
 import com.andreas.smartmoney.BuildConfig
 import androidx.room.withTransaction
 import com.andreas.smartmoney.core.money.Money
+import com.andreas.smartmoney.core.result.MsgKey
 import com.andreas.smartmoney.core.result.UserMessageException
+import com.andreas.smartmoney.core.result.userMsg
 import com.andreas.smartmoney.data.ai.UrlRules
 import com.andreas.smartmoney.data.db.AiCredentialEntity
 import com.andreas.smartmoney.data.db.AppDatabase
@@ -43,6 +45,8 @@ private const val MAX_FILE_BYTES = 64 * 1024 * 1024
 private const val MAX_PLAIN_BYTES = 256 * 1024 * 1024
 private const val MAX_ROWS = 1_000_000
 private const val MAX_NOTE = 200
+private const val MAX_WALLET_NAME = 40
+private const val MAX_CATEGORY_NAME = 30
 private const val MIN_PASSWORD = 10
 
 /** Format JSON berversi (dokumen 04 §5.1). Field tak dikenal diabaikan agar versi lama tahan terhadap field baru. */
@@ -201,16 +205,16 @@ object BackupCrypto {
 
     fun decrypt(file: ByteArray, secret: CharArray): Decrypted {
         if (file[4] != FORMAT_VERSION.toByte() || file[5] != KDF_ARGON2ID) {
-            throw UserMessageException("Versi berkas tidak didukung")
+            throw UserMessageException(userMsg(MsgKey.BACKUP_VERSION_UNSUPPORTED))
         }
         val m = ByteBuffer.wrap(file, 6, 4).int
         val t = file[10].toInt() and 0xff
         val p = file[11].toInt() and 0xff
         if (m !in 8_192..262_144 || t !in 1..10 || p !in 1..4) {
-            throw UserMessageException("Berkas tidak valid")
+            throw UserMessageException(userMsg(MsgKey.BACKUP_FILE_INVALID))
         }
         val kind = BackupSecretKind.entries.firstOrNull { it.code == file[28].toInt() }
-            ?: throw UserMessageException("Berkas tidak valid")
+            ?: throw UserMessageException(userMsg(MsgKey.BACKUP_FILE_INVALID))
         val header = file.copyOfRange(0, HEADER_LEN)
         val salt = file.copyOfRange(12, 12 + SALT_LEN)
         val iv = file.copyOfRange(HEADER_LEN, HEADER_LEN + IV_LEN)
@@ -220,7 +224,7 @@ object BackupCrypto {
         val compressed = try {
             aesGcm(Cipher.DECRYPT_MODE, key, iv, header, ciphertext)
         } catch (e: AEADBadTagException) {
-            throw UserMessageException("Rahasia salah atau berkas rusak")
+            throw UserMessageException(userMsg(MsgKey.BACKUP_DECRYPT_FAILED))
         } finally {
             key.fill(0)
         }
@@ -265,7 +269,7 @@ object BackupCrypto {
                 val read = input.read(chunk)
                 if (read < 0) break
                 out.write(chunk, 0, read)
-                if (out.size() > MAX_PLAIN_BYTES) throw UserMessageException("Berkas terlalu besar")
+                if (out.size() > MAX_PLAIN_BYTES) throw UserMessageException(userMsg(MsgKey.BACKUP_FILE_TOO_LARGE))
             }
             return out.toByteArray()
         }
@@ -305,8 +309,8 @@ class BackupRepositoryImpl(
         )
         val plain = json.encodeToString(BackupFile.serializer(), file).toByteArray(Charsets.UTF_8)
         val bytes = if (encrypt) {
-            val rahasia = secret ?: throw UserMessageException("Masukkan kata sandi atau Kode Pemulihan")
-            val kind = secretKind ?: throw UserMessageException("Jenis rahasia belum dipilih")
+            val rahasia = secret ?: throw UserMessageException(userMsg(MsgKey.BACKUP_SECRET_REQUIRED))
+            val kind = secretKind ?: throw UserMessageException(userMsg(MsgKey.BACKUP_SECRET_KIND_MISSING))
             if (kind == BackupSecretKind.PASSWORD) validatePassword(rahasia)
             BackupCrypto.encrypt(plain, rahasia, kind)
         } else {
@@ -320,26 +324,26 @@ class BackupRepositoryImpl(
 
     override suspend fun openBackup(bytes: ByteArray, secret: CharArray?): OpenedBackup =
         withContext(Dispatchers.Default) {
-            if (bytes.size > MAX_FILE_BYTES) throw UserMessageException("Berkas terlalu besar")
+            if (bytes.size > MAX_FILE_BYTES) throw UserMessageException(userMsg(MsgKey.BACKUP_FILE_TOO_LARGE))
             val encrypted = BackupCrypto.isEncrypted(bytes)
             val plain = if (encrypted) {
-                val rahasia = secret ?: throw UserMessageException("Masukkan kata sandi atau Kode Pemulihan")
+                val rahasia = secret ?: throw UserMessageException(userMsg(MsgKey.BACKUP_SECRET_REQUIRED))
                 BackupCrypto.decrypt(bytes, rahasia).plain
             } else {
                 val firstChar = bytes.firstOrNull { it > ' '.code.toByte() }
-                if (firstChar != '{'.code.toByte()) throw UserMessageException("Bukan berkas cadangan Smart Money")
+                if (firstChar != '{'.code.toByte()) throw UserMessageException(userMsg(MsgKey.BACKUP_NOT_BACKUP_FILE))
                 bytes
             }
             val file = try {
                 json.decodeFromString(BackupFile.serializer(), String(plain, Charsets.UTF_8))
             } catch (e: SerializationException) {
-                throw UserMessageException("Berkas cadangan rusak")
+                throw UserMessageException(userMsg(MsgKey.BACKUP_FILE_CORRUPT))
             }
             BackupValidator.validate(file, encrypted)
         }
 
     override suspend fun restore(opened: OpenedBackup, includeCredentials: Boolean) {
-        val payload = opened as? BackupPayload ?: throw UserMessageException("Berkas tidak valid")
+        val payload = opened as? BackupPayload ?: throw UserMessageException(userMsg(MsgKey.BACKUP_FILE_INVALID))
         withContext(Dispatchers.IO) {
             db.withTransaction {
                 db.transactionDao().deleteAll()
@@ -354,7 +358,7 @@ class BackupRepositoryImpl(
                     db.walletDao().balances().filter { !it.isArchived }.map { Money(it.balance) },
                 )
                 if (actual != payload.preview.netWorth) {
-                    throw UserMessageException("Verifikasi saldo gagal. Data Anda tidak diubah.")
+                    throw UserMessageException(userMsg(MsgKey.BACKUP_BALANCE_MISMATCH))
                 }
 
                 if (includeCredentials) {
@@ -377,8 +381,8 @@ class BackupRepositoryImpl(
     override fun isEncrypted(bytes: ByteArray): Boolean = BackupCrypto.isEncrypted(bytes)
 
     private fun validatePassword(password: CharArray) {
-        if (password.size < MIN_PASSWORD) throw UserMessageException("Kata sandi cadangan minimal $MIN_PASSWORD karakter")
-        if (password.all { it.isDigit() }) throw UserMessageException("Kata sandi angka saja tidak diterima")
+        if (password.size < MIN_PASSWORD) throw UserMessageException(userMsg(MsgKey.BACKUP_PASSWORD_TOO_SHORT, MIN_PASSWORD))
+        if (password.all { it.isDigit() }) throw UserMessageException(userMsg(MsgKey.BACKUP_PASSWORD_DIGITS_ONLY))
     }
 
     private companion object {
@@ -389,55 +393,65 @@ class BackupRepositoryImpl(
 /** Validasi berkas sebagai input tak tepercaya (dokumen 04 §7). */
 object BackupValidator {
     fun validate(file: BackupFile, encrypted: Boolean): BackupPayload {
-        if (file.format != FORMAT) throw UserMessageException("Bukan berkas cadangan Smart Money")
-        if (file.version < 1) throw UserMessageException("Berkas tidak valid")
+        if (file.format != FORMAT) throw UserMessageException(userMsg(MsgKey.BACKUP_NOT_BACKUP_FILE))
+        if (file.version < 1) throw UserMessageException(userMsg(MsgKey.BACKUP_FILE_INVALID))
         if (file.version > FORMAT_VERSION) {
-            throw UserMessageException("Berkas dari versi aplikasi yang lebih baru. Perbarui aplikasi.")
+            throw UserMessageException(userMsg(MsgKey.BACKUP_VERSION_NEWER))
         }
         val data = file.data
         if (data.wallets.size > MAX_ROWS || data.categories.size > MAX_ROWS || data.transactions.size > MAX_ROWS) {
-            throw UserMessageException("Berkas terlalu besar")
+            throw UserMessageException(userMsg(MsgKey.BACKUP_FILE_TOO_LARGE))
         }
 
         val walletIds = data.wallets.map { it.id }
         val categoryIds = data.categories.map { it.id }
         if (walletIds.size != walletIds.toSet().size || categoryIds.size != categoryIds.toSet().size) {
-            throw UserMessageException("Data bentrok: ID ganda")
+            throw UserMessageException(userMsg(MsgKey.BACKUP_ID_DUPLICATE))
         }
         data.wallets.forEach {
-            if (it.name.isBlank() || it.name.length > 40) throw UserMessageException("Nama wallet tidak valid")
+            if (it.name.isBlank() || it.name.length > MAX_WALLET_NAME) {
+                throw UserMessageException(userMsg(MsgKey.BACKUP_WALLET_NAME_INVALID, MAX_WALLET_NAME))
+            }
             if (runCatching { com.andreas.smartmoney.domain.model.WalletType.valueOf(it.type) }.isFailure) {
-                throw UserMessageException("Jenis wallet tidak valid")
+                throw UserMessageException(userMsg(MsgKey.BACKUP_WALLET_TYPE_INVALID))
             }
         }
         val categoryById = data.categories.associateBy { it.id }
         val seenNames = HashSet<String>()
         data.categories.forEach {
-            if (it.kind != "INCOME" && it.kind != "EXPENSE") throw UserMessageException("Jenis kategori tidak valid")
-            if (it.name.isBlank() || it.name.length > 30) throw UserMessageException("Nama kategori tidak valid")
-            if (!seenNames.add(it.kind + "|" + it.name.lowercase())) throw UserMessageException("Nama kategori kembar")
+            if (it.kind != "INCOME" && it.kind != "EXPENSE") {
+                throw UserMessageException(userMsg(MsgKey.BACKUP_CATEGORY_KIND_INVALID))
+            }
+            if (it.name.isBlank() || it.name.length > MAX_CATEGORY_NAME) {
+                throw UserMessageException(userMsg(MsgKey.BACKUP_CATEGORY_NAME_INVALID, MAX_CATEGORY_NAME))
+            }
+            if (!seenNames.add(it.kind + "|" + it.name.lowercase())) {
+                throw UserMessageException(userMsg(MsgKey.BACKUP_CATEGORY_NAME_DUPLICATE))
+            }
         }
 
         var netWorth = Money.ZERO
         data.wallets.forEach { netWorth += Money(it.initialBalance) }
         data.transactions.forEach { tx ->
-            if (tx.amount <= 0L || tx.amount > Money.MAX_PER_TRANSACTION) throw UserMessageException("Jumlah transaksi tidak valid")
-            if (tx.note.length > MAX_NOTE) throw UserMessageException("Catatan terlalu panjang")
-            if (tx.walletId !in walletIds) throw UserMessageException("Data tidak lengkap: wallet tidak ditemukan")
+            if (tx.amount <= 0L || tx.amount > Money.MAX_PER_TRANSACTION) {
+                throw UserMessageException(userMsg(MsgKey.BACKUP_TX_AMOUNT_INVALID))
+            }
+            if (tx.note.length > MAX_NOTE) throw UserMessageException(userMsg(MsgKey.BACKUP_NOTE_TOO_LONG, MAX_NOTE))
+            if (tx.walletId !in walletIds) throw UserMessageException(userMsg(MsgKey.BACKUP_TX_WALLET_MISSING))
             when (tx.type) {
                 "TRANSFER" -> {
-                    val to = tx.toWalletId ?: throw UserMessageException("Data transfer tidak lengkap")
-                    if (to == tx.walletId || to !in walletIds) throw UserMessageException("Wallet tujuan tidak valid")
-                    if (tx.categoryId != null) throw UserMessageException("Transfer tidak memakai kategori")
+                    val to = tx.toWalletId ?: throw UserMessageException(userMsg(MsgKey.BACKUP_TRANSFER_INCOMPLETE))
+                    if (to == tx.walletId || to !in walletIds) throw UserMessageException(userMsg(MsgKey.BACKUP_TRANSFER_TARGET_INVALID))
+                    if (tx.categoryId != null) throw UserMessageException(userMsg(MsgKey.BACKUP_TRANSFER_HAS_CATEGORY))
                     netWorth = netWorth
                 }
                 "INCOME", "EXPENSE" -> {
-                    if (tx.toWalletId != null) throw UserMessageException("Data transaksi tidak valid")
-                    val category = categoryById[tx.categoryId ?: throw UserMessageException("Kategori wajib diisi")]
-                        ?: throw UserMessageException("Data tidak lengkap: kategori tidak ditemukan")
-                    if (category.kind != tx.type) throw UserMessageException("Kategori tidak sesuai jenis transaksi")
+                    if (tx.toWalletId != null) throw UserMessageException(userMsg(MsgKey.BACKUP_TX_DATA_INVALID))
+                    val category = categoryById[tx.categoryId ?: throw UserMessageException(userMsg(MsgKey.BACKUP_CATEGORY_REQUIRED))]
+                        ?: throw UserMessageException(userMsg(MsgKey.BACKUP_CATEGORY_MISSING))
+                    if (category.kind != tx.type) throw UserMessageException(userMsg(MsgKey.BACKUP_CATEGORY_KIND_MISMATCH))
                 }
-                else -> throw UserMessageException("Jenis transaksi tidak valid")
+                else -> throw UserMessageException(userMsg(MsgKey.BACKUP_TX_TYPE_INVALID))
             }
             // Total kekayaan: transfer netral, hanya pemasukan dan pengeluaran yang mengubah total (dokumen 02 §4).
             netWorth = when (tx.type) {
@@ -448,9 +462,9 @@ object BackupValidator {
         }
         data.credentials.orEmpty().forEach { dto ->
             if (runCatching { AiProviderId.valueOf(dto.provider) }.isFailure) {
-                throw UserMessageException("Penyedia AI tidak valid")
+                throw UserMessageException(userMsg(MsgKey.BACKUP_PROVIDER_INVALID))
             }
-            if (dto.apiKey.length < 8) throw UserMessageException("API key tidak valid")
+            if (dto.apiKey.length < 8) throw UserMessageException(userMsg(MsgKey.BACKUP_API_KEY_INVALID))
             UrlRules.normalize(dto.baseUrl)
         }
 

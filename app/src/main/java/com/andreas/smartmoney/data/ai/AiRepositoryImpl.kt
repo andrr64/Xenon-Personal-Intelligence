@@ -1,6 +1,8 @@
 package com.andreas.smartmoney.data.ai
 
+import com.andreas.smartmoney.core.result.MsgKey
 import com.andreas.smartmoney.core.result.UserMessageException
+import com.andreas.smartmoney.core.result.userMsg
 import com.andreas.smartmoney.data.db.AiCredentialEntity
 import com.andreas.smartmoney.data.db.AiProviderConfigEntity
 import com.andreas.smartmoney.data.db.AppDatabase
@@ -82,7 +84,7 @@ class AiRepositoryImpl(
                     ),
                 )
             } else {
-                val existing = dao.byId(id) ?: throw UserMessageException("Key tidak ditemukan")
+                val existing = dao.byId(id) ?: throw UserMessageException(userMsg(MsgKey.AI_KEY_NOT_FOUND))
                 // Mengganti key atau alamat mengulang status dari awal (dokumen 05 §7).
                 val resetStatus = existing.apiKey != key || existing.baseUrl != url
                 dao.update(
@@ -108,14 +110,14 @@ class AiRepositoryImpl(
 
     override suspend fun setEnabled(id: Long, enabled: Boolean) {
         mutex.withLock {
-            val existing = dao.byId(id) ?: throw UserMessageException("Key tidak ditemukan")
+            val existing = dao.byId(id) ?: throw UserMessageException(userMsg(MsgKey.AI_KEY_NOT_FOUND))
             dao.update(existing.copy(enabled = enabled))
         }
     }
 
     override suspend fun move(id: Long, up: Boolean) {
         mutex.withLock {
-            val current = dao.byId(id) ?: throw UserMessageException("Key tidak ditemukan")
+            val current = dao.byId(id) ?: throw UserMessageException(userMsg(MsgKey.AI_KEY_NOT_FOUND))
             val list = dao.byProvider(current.provider).toMutableList()
             val index = list.indexOfFirst { it.id == id }
             val target = if (up) index - 1 else index + 1
@@ -138,7 +140,7 @@ class AiRepositoryImpl(
     }
 
     override suspend fun testCredential(id: Long): AiTestResult {
-        val cred = dao.byId(id) ?: throw UserMessageException("Key tidak ditemukan")
+        val cred = dao.byId(id) ?: throw UserMessageException(userMsg(MsgKey.AI_KEY_NOT_FOUND))
         val provider = AiProviderId.valueOf(cred.provider)
         val base = resolveBaseUrl(provider, cred.baseUrl)
         val adapter = AdapterFactory.forProvider(provider, http, clock)
@@ -151,13 +153,13 @@ class AiRepositoryImpl(
         }
         val available = (listed as AiCallResult.Ok).value
         val model = configuredModel ?: available.firstOrNull()
-            ?: return AiTestResult(false, "Penyedia tidak mengembalikan daftar model", null, null)
+            ?: return AiTestResult(false, userMsg(MsgKey.AI_MODELS_EMPTY), null, null)
         if (configuredModel == null) dao.upsertConfig(AiProviderConfigEntity(provider.name, model))
 
         return when (val ping = adapter.ping(cred.apiKey, base, model)) {
             is AiCallResult.Ok -> {
                 markSuccess(cred.id)
-                AiTestResult(true, "Terhubung · ${ping.latencyMs} ms", model, ping.latencyMs)
+                AiTestResult(true, userMsg(MsgKey.AI_TEST_OK, ping.latencyMs), model, ping.latencyMs)
             }
             is AiCallResult.Failed -> {
                 applyFailure(cred.id, ping.failure)
@@ -169,22 +171,22 @@ class AiRepositoryImpl(
     override suspend fun poolCheck(): AiTestResult {
         val provider = prefs.activeProviderFlow.first()
         val model = dao.config(provider.name)?.model
-            ?: return AiTestResult(false, "Pilih model untuk penyedia aktif dulu", null, null)
+            ?: return AiTestResult(false, userMsg(MsgKey.AI_MODEL_NOT_SELECTED), null, null)
         val adapter = AdapterFactory.forProvider(provider, http, clock)
         return when (val outcome = execute(provider) { cred, base -> adapter.ping(cred.apiKey, base, model) }) {
             is Outcome.Success -> AiTestResult(
-                true, "Berhasil via ${outcome.label} · ${outcome.latencyMs} ms", model, outcome.latencyMs,
+                true, userMsg(MsgKey.AI_POOL_OK, outcome.label, outcome.latencyMs), model, outcome.latencyMs,
             )
             is Outcome.NoKey -> AiTestResult(
                 false,
-                outcome.retryAt?.let { "Semua key sedang cooldown, coba lagi pukul ${formatTime(it)}" }
-                    ?: "Tidak ada key yang aktif untuk penyedia ini",
+                outcome.retryAt?.let { userMsg(MsgKey.AI_POOL_COOLDOWN, formatTime(it)) }
+                    ?: userMsg(MsgKey.AI_POOL_NO_KEY),
                 model,
                 null,
             )
             is Outcome.Stopped -> AiTestResult(false, outcome.failure.message, model, null)
             is Outcome.AllFailed -> AiTestResult(
-                false, "Semua key gagal (${outcome.tried} dicoba). Periksa Setting › AI.", model, null,
+                false, userMsg(MsgKey.AI_POOL_ALL_FAILED, outcome.tried), model, null,
             )
         }
     }
@@ -292,7 +294,7 @@ class AiRepositoryImpl(
     }
 
     private fun resolveBaseUrl(provider: AiProviderId, url: String?): String =
-        url ?: ProviderEndpoints.defaultBaseUrl(provider) ?: throw UserMessageException("Base URL wajib diisi")
+        url ?: ProviderEndpoints.defaultBaseUrl(provider) ?: throw UserMessageException(userMsg(MsgKey.AI_BASE_URL_REQUIRED))
 
     private fun formatTime(millis: Long): String =
         DateTimeFormatter.ofPattern("HH:mm").format(Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()))

@@ -1,6 +1,7 @@
 package com.andreas.smartmoney.domain.model
 
 import com.andreas.smartmoney.core.money.Money
+import com.andreas.smartmoney.core.result.UserMsg
 import com.andreas.smartmoney.core.time.TimeRange
 
 enum class WalletType { CASH, BANK, EWALLET, SAVINGS, OTHER }
@@ -125,7 +126,7 @@ data class AiConfig(val activeProvider: AiProviderId, val model: String?)
 
 data class AiTestResult(
     val ok: Boolean,
-    val message: String,
+    val message: UserMsg,
     val model: String?,
     val latencyMs: Long?,
 )

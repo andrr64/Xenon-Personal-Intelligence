@@ -58,6 +58,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -68,6 +69,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.andreas.smartmoney.R
 import com.andreas.smartmoney.core.icons.CategoryPalette
 import com.andreas.smartmoney.core.icons.IconCatalog
 import com.andreas.smartmoney.core.money.MoneyInput
@@ -172,7 +174,7 @@ fun SecretField(
         trailingIcon = {
             ActionIcon(
                 icon = if (visible) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
-                contentDescription = if (visible) "Sembunyikan" else "Tampilkan",
+                contentDescription = if (visible) stringResource(R.string.ui_secret_hide) else stringResource(R.string.ui_secret_show),
                 onClick = { visible = !visible },
             )
         },
@@ -189,7 +191,7 @@ fun <T> Dropdown(
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    placeholder: String? = "Pilih…",
+    placeholder: String? = stringResource(R.string.ui_dropdown_placeholder),
 ) {
     var expanded by remember { mutableStateOf(false) }
     ExposedDropdownMenuBox(
@@ -433,8 +435,8 @@ fun CategoryPicker(
 ) {
     if (categories.isEmpty()) {
         EmptyHint(
-            title = "Belum ada kategori",
-            message = "Kategori aktif untuk jenis ini belum ada. Buat atau aktifkan kategori di Setting › Kategori.",
+            title = stringResource(R.string.ui_category_picker_empty_title),
+            message = stringResource(R.string.ui_category_picker_empty_message),
             icon = IconCatalog.iconFor("other"),
             modifier = modifier,
             action = emptyAction,
@@ -468,8 +470,8 @@ fun WalletPicker(
     selectedId: Long?,
     onSelect: (Long) -> Unit,
     modifier: Modifier = Modifier,
-    emptyTitle: String = "Belum ada wallet",
-    emptyMessage: String = "Tambah wallet dulu untuk mencatat transaksi.",
+    emptyTitle: String = stringResource(R.string.ui_wallet_picker_empty_title),
+    emptyMessage: String = stringResource(R.string.ui_wallet_picker_empty_message),
     emptyAction: EmptyAction? = null,
 ) {
     if (wallets.isEmpty()) {
@@ -507,12 +509,12 @@ fun ColorChoices(selected: String?, onSelect: (String?) -> Unit, modifier: Modif
         horizontalArrangement = Arrangement.spacedBy(Spacing.sm + Spacing.xxs),
     ) {
         item {
-            ColorDot(color = MaterialTheme.colorScheme.secondaryContainer, selected = selected == null, label = "Warna bawaan") {
+            ColorDot(color = MaterialTheme.colorScheme.secondaryContainer, selected = selected == null, label = stringResource(R.string.ui_color_default)) {
                 onSelect(null)
             }
         }
         items(CategoryPalette.hexes) { hex ->
-            ColorDot(color = hex.toComposeColor() ?: Color.Gray, selected = selected == hex, label = "Warna $hex") { onSelect(hex) }
+            ColorDot(color = hex.toComposeColor() ?: Color.Gray, selected = selected == hex, label = stringResource(R.string.ui_color_hex, hex)) { onSelect(hex) }
         }
     }
 }
@@ -550,8 +552,9 @@ fun AmountEntry(
     focusRequester: FocusRequester? = null,
 ) {
     val style = MaterialTheme.typography.displaySmall.copy(color = accent)
+    val amountDesc = stringResource(R.string.ui_amount_desc)
     Column(modifier.fillMaxWidth()) {
-        Text("Jumlah", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(stringResource(R.string.common_amount), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = Spacing.xs)) {
             Text(
                 "Rp",
@@ -569,7 +572,7 @@ fun AmountEntry(
                 modifier = Modifier
                     .weight(1f)
                     .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
-                    .semantics { contentDescription = "Jumlah dalam rupiah" },
+                    .semantics { contentDescription = amountDesc },
                 decorationBox = { inner ->
                     Box {
                         if (digits.isEmpty()) Text("0", style = style.copy(color = MaterialTheme.colorScheme.outlineVariant))

@@ -1,6 +1,8 @@
 package com.andreas.smartmoney.domain.usecase
 
 import com.andreas.smartmoney.core.money.Money
+import com.andreas.smartmoney.core.result.MsgKey
+import com.andreas.smartmoney.core.result.UserMsg
 import com.andreas.smartmoney.domain.model.AiProviderId
 import com.andreas.smartmoney.domain.model.Category
 import com.andreas.smartmoney.domain.model.CategoryKind
@@ -27,18 +29,24 @@ class RulesTest {
         isArchived = archived,
     )
 
+    /** Pesan galat dibandingkan lewat kunci dan argumennya, bukan lewat teks (teks ada di strings.xml). */
+    private fun UserMsg?.assertIs(key: MsgKey, vararg args: Any) {
+        assertEquals(key, this?.key)
+        assertEquals(args.toList(), this?.args.orEmpty())
+    }
+
     @Test
     fun nameError_rejects_empty_and_too_long_names() {
-        assertEquals("Nama tidak boleh kosong", NameRules.error(""))
-        assertEquals("Nama maksimal 40 karakter", NameRules.error("a".repeat(41)))
+        NameRules.error("").assertIs(MsgKey.NAME_EMPTY)
+        NameRules.error("a".repeat(41)).assertIs(MsgKey.NAME_TOO_LONG, 40)
         assertNull(NameRules.error("a".repeat(40)))
     }
 
     @Test
     fun archiveError_requires_zero_balance() {
         assertNull(WalletRules.archiveError(Money.ZERO))
-        assertEquals("Saldo wallet harus Rp 0 sebelum diarsipkan", WalletRules.archiveError(Money(1)))
-        assertEquals("Saldo wallet harus Rp 0 sebelum diarsipkan", WalletRules.archiveError(Money(-1)))
+        WalletRules.archiveError(Money(1)).assertIs(MsgKey.WALLET_ARCHIVE_NOT_ZERO)
+        WalletRules.archiveError(Money(-1)).assertIs(MsgKey.WALLET_ARCHIVE_NOT_ZERO)
     }
 
     @Test
@@ -50,10 +58,7 @@ class RulesTest {
 
     @Test
     fun deleteError_blocks_system_categories() {
-        assertEquals(
-            "Kategori bawaan tidak bisa dihapus, arsipkan saja",
-            CategoryRules.deleteError(category(1, systemKey = "expense_food")),
-        )
+        CategoryRules.deleteError(category(1, systemKey = "expense_food")).assertIs(MsgKey.CATEGORY_DELETE_SYSTEM)
         assertNull(CategoryRules.deleteError(category(2)))
     }
 
@@ -71,18 +76,16 @@ class RulesTest {
 
     @Test
     fun transferError_requires_same_kind() {
-        assertEquals("Kategori tujuan harus berjenis sama", CategoryRules.transferError(category(1), category(2, CategoryKind.INCOME)))
+        CategoryRules.transferError(category(1), category(2, CategoryKind.INCOME)).assertIs(MsgKey.CATEGORY_TRANSFER_KIND)
         assertNull(CategoryRules.transferError(category(1), category(2)))
     }
 
     @Test
     fun aiCredential_reports_first_failing_rule_in_order() {
-        assertEquals("Label tidak boleh kosong", AiCredentialRules.firstError(AiProviderId.OPENAI, "", "sk-12345678", null))
-        assertEquals("API key terlalu pendek", AiCredentialRules.firstError(AiProviderId.OPENAI, "Utama", "short", null))
-        assertEquals(
-            "Base URL wajib diisi untuk penyedia kustom",
-            AiCredentialRules.firstError(AiProviderId.CUSTOM_OPENAI, "Utama", "sk-12345678", null),
-        )
+        AiCredentialRules.firstError(AiProviderId.OPENAI, "", "sk-12345678", null).assertIs(MsgKey.CRED_LABEL_EMPTY)
+        AiCredentialRules.firstError(AiProviderId.OPENAI, "Utama", "short", null).assertIs(MsgKey.CRED_KEY_TOO_SHORT)
+        AiCredentialRules.firstError(AiProviderId.CUSTOM_OPENAI, "Utama", "sk-12345678", null)
+            .assertIs(MsgKey.CRED_BASE_URL_REQUIRED)
         assertNull(AiCredentialRules.firstError(AiProviderId.OPENAI, "Utama", "sk-12345678", null))
     }
 }

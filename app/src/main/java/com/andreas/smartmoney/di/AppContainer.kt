@@ -53,7 +53,7 @@ class AppContainer(context: Context, private val appScope: CoroutineScope) {
         openScope = ::openScope,
         scopeHolder = scopeHolder,
         clock = clock,
-        firstRun = { scope, first -> InitializeApp(scope.categories, scope.wallets).invoke(first) },
+        firstRun = { scope, first -> InitializeApp(scope.categories, scope.wallets, ::categorySeedName).invoke(first) },
         appScope = appScope,
     )
 
@@ -87,4 +87,8 @@ class AppContainer(context: Context, private val appScope: CoroutineScope) {
             backup = BackupRepositoryImpl(database, prefs, clock = clock::nowMillis),
         )
     }
+
+    /** Nama kategori bawaan dalam bahasa aplikasi, dari kunci sistemnya. */
+    private fun categorySeedName(systemKey: String): String =
+        appContext.getString(categorySeedNameRes(systemKey))
 }

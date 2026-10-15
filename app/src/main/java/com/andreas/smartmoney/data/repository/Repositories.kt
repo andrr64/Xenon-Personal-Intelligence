@@ -2,7 +2,9 @@ package com.andreas.smartmoney.data.repository
 
 import androidx.room.withTransaction
 import com.andreas.smartmoney.core.money.Money
+import com.andreas.smartmoney.core.result.MsgKey
 import com.andreas.smartmoney.core.result.UserMessageException
+import com.andreas.smartmoney.core.result.userMsg
 import com.andreas.smartmoney.core.time.AppClock
 import com.andreas.smartmoney.core.time.Periods
 import com.andreas.smartmoney.core.time.TimeRange
@@ -72,7 +74,7 @@ class WalletRepositoryImpl(private val db: AppDatabase, private val clock: AppCl
         )
 
     override suspend fun update(id: Long, draft: WalletDraft) {
-        val existing = dao.byId(id) ?: throw UserMessageException("Wallet tidak ditemukan")
+        val existing = dao.byId(id) ?: throw UserMessageException(userMsg(MsgKey.WALLET_NOT_FOUND))
         dao.update(
             existing.copy(
                 name = validName(draft.name),
@@ -84,7 +86,7 @@ class WalletRepositoryImpl(private val db: AppDatabase, private val clock: AppCl
     }
 
     override suspend fun archive(id: Long) {
-        val existing = dao.byId(id) ?: throw UserMessageException("Wallet tidak ditemukan")
+        val existing = dao.byId(id) ?: throw UserMessageException(userMsg(MsgKey.WALLET_NOT_FOUND))
         val balance = Money(dao.balanceOf(id)?.balance ?: 0L)
         WalletRules.archiveError(balance)?.let { throw UserMessageException(it) }
         dao.update(existing.copy(isArchived = true))
@@ -104,7 +106,7 @@ class CategoryRepositoryImpl(private val db: AppDatabase, private val clock: App
     override suspend fun create(name: String, kind: CategoryKind, iconKey: String, colorHex: String?): Long {
         val clean = validName(name)
         if (dao.nameTakenCount(kind.name, clean, excludeId = 0L) > 0) {
-            throw UserMessageException("Nama kategori sudah dipakai")
+            throw UserMessageException(userMsg(MsgKey.CATEGORY_NAME_TAKEN))
         }
         return dao.insert(
             CategoryEntity(
@@ -120,10 +122,10 @@ class CategoryRepositoryImpl(private val db: AppDatabase, private val clock: App
     }
 
     override suspend fun update(id: Long, name: String, iconKey: String, colorHex: String?) {
-        val existing = dao.byId(id) ?: throw UserMessageException("Kategori tidak ditemukan")
+        val existing = dao.byId(id) ?: throw UserMessageException(userMsg(MsgKey.CATEGORY_NOT_FOUND))
         val clean = validName(name)
         if (dao.nameTakenCount(existing.kind, clean, excludeId = id) > 0) {
-            throw UserMessageException("Nama kategori sudah dipakai")
+            throw UserMessageException(userMsg(MsgKey.CATEGORY_NAME_TAKEN))
         }
         dao.update(existing.copy(name = clean, iconKey = iconKey, colorHex = colorHex))
     }
@@ -135,7 +137,7 @@ class CategoryRepositoryImpl(private val db: AppDatabase, private val clock: App
     override suspend fun usageCount(id: Long): Int = dao.usageCount(id)
 
     override suspend fun delete(id: Long, moveTransactionsTo: Long?) {
-        val category = dao.byId(id)?.toDomain() ?: throw UserMessageException("Kategori tidak ditemukan")
+        val category = dao.byId(id)?.toDomain() ?: throw UserMessageException(userMsg(MsgKey.CATEGORY_NOT_FOUND))
         CategoryRules.deleteError(category)?.let { throw UserMessageException(it) }
         db.withTransaction {
             val used = dao.usageCount(id)
@@ -143,7 +145,7 @@ class CategoryRepositoryImpl(private val db: AppDatabase, private val clock: App
                 val target = moveTransactionsTo
                     ?: throw UserMessageException(CategoryRules.transferRequiredError(used))
                 val targetCategory = dao.byId(target)?.toDomain()
-                    ?: throw UserMessageException("Kategori tujuan tidak ditemukan")
+                    ?: throw UserMessageException(userMsg(MsgKey.CATEGORY_TARGET_NOT_FOUND))
                 CategoryRules.transferError(category, targetCategory)?.let { throw UserMessageException(it) }
                 dao.moveTransactions(fromId = id, toId = target)
             }
@@ -151,11 +153,11 @@ class CategoryRepositoryImpl(private val db: AppDatabase, private val clock: App
         }
     }
 
-    override suspend fun seedDefaults() {
+    override suspend fun seedDefaults(nameOf: (systemKey: String) -> String) {
         CategorySeeds.all.forEach { seed ->
             dao.insertIgnore(
                 CategoryEntity(
-                    name = seed.name,
+                    name = nameOf(seed.systemKey),
                     kind = seed.kind,
                     iconKey = seed.iconKey,
                     colorHex = null,
@@ -240,7 +242,7 @@ class TransactionRepositoryImpl(private val db: AppDatabase, private val clock: 
     }
 
     override suspend fun delete(id: Long): TransactionRecord = db.withTransaction {
-        val entity = dao.byId(id) ?: throw UserMessageException("Transaksi tidak ditemukan")
+        val entity = dao.byId(id) ?: throw UserMessageException(userMsg(MsgKey.TX_NOT_FOUND))
         dao.delete(id)
         entity.toRecord()
     }

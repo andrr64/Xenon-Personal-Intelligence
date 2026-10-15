@@ -28,8 +28,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.andreas.smartmoney.R
 import com.andreas.smartmoney.core.ui.theme.BadgeSize
 import com.andreas.smartmoney.core.ui.theme.Spacing
 
@@ -50,7 +52,7 @@ fun SoftDialog(
     onConfirm: () -> Unit = {},
     confirmEnabled: Boolean = true,
     destructive: Boolean = false,
-    secondaryLabel: String? = "Batal",
+    secondaryLabel: String? = stringResource(R.string.common_cancel),
     onSecondary: () -> Unit = onDismissRequest,
     content: @Composable ColumnScope.() -> Unit,
 ) {

@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextMeasurer
@@ -33,6 +34,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.andreas.smartmoney.R
 import com.andreas.smartmoney.core.money.Money
 import com.andreas.smartmoney.core.money.formatCompact
 import com.andreas.smartmoney.core.money.formatRupiah
@@ -53,10 +55,19 @@ fun BarChart(
     val colors = LocalMoneyColors.current
     val max = (first + second).maxOfOrNull { it.minor } ?: 0L
     val description = buildString {
-        append("Grafik batang. ")
+        append(stringResource(R.string.ui_chart_bar_desc)).append(' ')
         labels.forEachIndexed { i, label ->
-            append("$label: $firstLabel ${first.getOrNull(i)?.formatRupiah() ?: "-"}, ")
-            append("$secondLabel ${second.getOrNull(i)?.formatRupiah() ?: "-"}. ")
+            append(
+                stringResource(
+                    R.string.ui_chart_bar_item,
+                    label,
+                    firstLabel,
+                    first.getOrNull(i)?.formatRupiah() ?: "-",
+                    secondLabel,
+                    second.getOrNull(i)?.formatRupiah() ?: "-",
+                ),
+            )
+            append(' ')
         }
     }
     val measurer = rememberTextMeasurer()
@@ -71,7 +82,7 @@ fun BarChart(
             Spacer(Modifier.weight(1f))
             if (max > 0L) {
                 Text(
-                    "maks. ${Money(max).formatCompact()}",
+                    stringResource(R.string.ui_chart_max, Money(max).formatCompact()),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -154,9 +165,14 @@ fun QuarterColumns(
     val colors = LocalMoneyColors.current
     val max = (income + expense).maxOfOrNull { it.minor } ?: 0L
     val gridColor = MaterialTheme.colorScheme.outlineVariant
-    val description = (0 until 4).joinToString(". ") { i ->
-        "Kuartal ${i + 1}: pemasukan ${income.getOrNull(i)?.formatRupiah() ?: "-"}, pengeluaran ${expense.getOrNull(i)?.formatRupiah() ?: "-"}"
-    }
+    val description = (0 until 4).map { i ->
+        stringResource(
+            R.string.ui_quarter_desc,
+            i + 1,
+            income.getOrNull(i)?.formatRupiah() ?: "-",
+            expense.getOrNull(i)?.formatRupiah() ?: "-",
+        )
+    }.joinToString(". ")
     Row(
         modifier.fillMaxWidth().semantics { contentDescription = description },
         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -177,7 +193,7 @@ fun QuarterColumns(
                         drawBar(exp.minor, max, base, left + barWidth + gap, barWidth, colors.expense.copy(alpha = fade))
                     }
                 }
-                Text("Q${i + 1}", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 6.dp))
+                Text(stringResource(R.string.ui_quarter_short, i + 1), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 6.dp))
                 Text(
                     "+ ${inc.formatCompact()}",
                     style = MaterialTheme.typography.labelSmall,
@@ -207,11 +223,11 @@ fun DonutChart(
 ) {
     val total = slices.sumOf { it.second.minor }
     val description = if (total <= 0L) {
-        "Belum ada pengeluaran."
+        stringResource(R.string.ui_donut_empty_desc)
     } else {
-        "Pengeluaran per kategori. " + slices.joinToString(". ") { (name, money) ->
-            "$name ${money.formatRupiah()} (${(money.minor * 100 / total)} persen)"
-        }
+        stringResource(R.string.ui_donut_desc) + " " + slices.map { (name, money) ->
+            stringResource(R.string.ui_donut_slice_desc, name, money.formatRupiah(), money.minor * 100 / total)
+        }.joinToString(". ")
     }
     val track = MaterialTheme.colorScheme.surfaceContainerHigh
     Row(

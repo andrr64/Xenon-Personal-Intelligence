@@ -39,8 +39,8 @@ Status: **Diperbaiki** = selesai dan diverifikasi sejauh yang bisa di sandbox (l
 | U6 | `di/AppContainer.kt` | Observer siklus hidup (kunci otomatis) berada di berkas DI. | Diperbaiki: pindah ke `di/AutoLockObserver.kt`. |
 | U7 | `ViewModel` (VM) | Waktu sistem langsung (`System.currentTimeMillis`, `LocalDate.now`) di repository, ViewModel, dan pengendali kunci. | Diperbaiki: `AppClock` disuntik. Sisa di §5. |
 | U8 | `MoneyInput`, `TransactionFormViewModel` | Parsing uang dan batas catatan (`200`) ditulis ulang di ViewModel. | Diperbaiki: `MoneyInput.parse`, `TransactionRules.MAX_NOTE_LENGTH`. |
-| E1 | `core/result/UserMessageException`, data, domain | Exception lintas lapisan dengan teks UI, bertentangan dengan ADR-005 butir 6 (`AppResult`). | **Belum**: keputusan, lihat §5. |
-| E2 | `feature/`, `data/` | Teks UI ditulis langsung di Kotlin (±290 literal), `strings.xml` hanya berisi `app_name` (`01 §11`). | **Belum**: lihat §5. |
+| E1 | `core/result/UserMessageException`, data, domain | Exception lintas lapisan dengan teks UI, bertentangan dengan ADR-005 butir 6 (`AppResult`). | **Diperbaiki (2026-10-15)**: galat membawa `UserMsg` (kunci `MsgKey` + argumen), diterjemahkan di UI. Lihat `docs/strings-migration.md`. |
+| E2 | `feature/`, `data/` | Teks UI ditulis langsung di Kotlin (±290 literal), `strings.xml` hanya berisi `app_name` (`01 §11`). | **Diperbaiki (2026-10-15)**: lebih dari 440 resource di `strings.xml`, dan copy dirapikan. Lihat `docs/strings-migration.md`. |
 | V1 | Semua layar | Tidak ada pemisahan `XScreen` (stateful) dan `XContent` (stateless), dan tidak ada `@Preview` (`01 §6`, `06 §8`). | **Belum**: lihat §5. |
 | V2 | `TransactionScreens.kt`, `WalletScreens.kt`, dll. | ViewModel dan Composable berada dalam satu berkas. | **Belum**: berisiko tanpa kompilasi Compose; nilai rendah. |
 | V3 | `navigation/AppRoot.kt` | Gerbang, `NavHost`, dan daftar tab dalam satu berkas (`01 §3` memetakan `MainScaffold.kt` dan `AppNavHost.kt`). | **Belum**: nilai rendah. |
@@ -73,6 +73,8 @@ Status: **Diperbaiki** = selesai dan diverifikasi sejauh yang bisa di sandbox (l
 - **Perlu dijalankan di mesin Anda:** `.\gradlew.bat :app:assembleDebug :app:testDebugUnitTest :app:lintDebug`. Perubahan di lapisan Compose dan Room belum pernah dikompilasi oleh kompilator Android.
 
 ## 5. Yang belum diperbaiki dan alasannya
+
+_Catatan 2026-10-15: butir 1 dan 2 di bawah sudah dikerjakan. Lihat `docs/strings-migration.md`._
 
 1. **E1 — Model galat.** Kode memakai `UserMessageException` dengan pesan pengguna lintas lapisan, sedangkan ADR-005 butir 6 meminta `AppResult`. Model exception sudah konsisten di seluruh kode, jadi saya **tidak mengubahnya** di pass ini. Migrasi menyentuh hampir setiap repository dan ViewModel, dan tidak bisa diverifikasi tanpa kompilasi Android. **Keputusan Anda:** (a) migrasi ke `AppResult` sebagai pekerjaan tersendiri, atau (b) perbarui ADR-005 agar mencerminkan model exception. Saya sarankan (b) dulu, lalu (a) bila dibutuhkan.
 2. **E2 — Teks UI di kode.** Sekitar 290 literal dalam bahasa Indonesia tersebar di `feature/`, sedangkan `01 §11` meminta `strings.xml`. Pemindahan ini mekanis tetapi besar, dan lebih aman dikerjakan bersama build yang bisa dijalankan.

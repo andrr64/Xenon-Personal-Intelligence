@@ -62,22 +62,25 @@ object DatabaseFactory {
     }
 }
 
-/** Kategori bawaan (dokumen 02 §6.1). systemKey tetap; kunci ikon hanya boleh ditambah. */
+/**
+ * Kategori bawaan (dokumen 02 §6.1). systemKey tetap; kunci ikon hanya boleh ditambah.
+ * Nama tidak disimpan di sini: nama diterjemahkan lewat resource di lapisan aplikasi (lihat di/SeedNames.kt).
+ */
 object CategorySeeds {
-    data class Seed(val systemKey: String, val name: String, val kind: String, val iconKey: String, val order: Int)
+    data class Seed(val systemKey: String, val kind: String, val iconKey: String, val order: Int)
 
     val all: List<Seed> = listOf(
-        Seed("expense_food", "Makan", "EXPENSE", "food", 1),
-        Seed("expense_transport", "Transport", "EXPENSE", "transport", 2),
-        Seed("expense_shopping", "Belanja", "EXPENSE", "shopping", 3),
-        Seed("expense_bills", "Tagihan", "EXPENSE", "bills", 4),
-        Seed("expense_entertainment", "Hiburan", "EXPENSE", "entertainment", 5),
-        Seed("expense_health", "Kesehatan", "EXPENSE", "health", 6),
-        Seed("expense_education", "Pendidikan", "EXPENSE", "education", 7),
-        Seed("expense_other", "Lainnya", "EXPENSE", "other", 8),
-        Seed("income_salary", "Gaji", "INCOME", "salary", 1),
-        Seed("income_bonus", "Bonus", "INCOME", "bonus", 2),
-        Seed("income_gift", "Hadiah", "INCOME", "gift", 3),
-        Seed("income_other", "Lainnya", "INCOME", "other", 4),
+        Seed("expense_food", "EXPENSE", "food", 1),
+        Seed("expense_transport", "EXPENSE", "transport", 2),
+        Seed("expense_shopping", "EXPENSE", "shopping", 3),
+        Seed("expense_bills", "EXPENSE", "bills", 4),
+        Seed("expense_entertainment", "EXPENSE", "entertainment", 5),
+        Seed("expense_health", "EXPENSE", "health", 6),
+        Seed("expense_education", "EXPENSE", "education", 7),
+        Seed("expense_other", "EXPENSE", "other", 8),
+        Seed("income_salary", "INCOME", "salary", 1),
+        Seed("income_bonus", "INCOME", "bonus", 2),
+        Seed("income_gift", "INCOME", "gift", 3),
+        Seed("income_other", "INCOME", "other", 4),
     )
 }

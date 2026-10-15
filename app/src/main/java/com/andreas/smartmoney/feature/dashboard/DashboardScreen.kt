@@ -1,5 +1,6 @@
 package com.andreas.smartmoney.feature.dashboard
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -22,11 +23,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.andreas.smartmoney.domain.repository.WalletRepository
 import com.andreas.smartmoney.domain.repository.TransactionRepository
+import com.andreas.smartmoney.R
 import com.andreas.smartmoney.core.time.AppClock
 import com.andreas.smartmoney.core.money.Money
 import com.andreas.smartmoney.core.time.DateFormat
@@ -47,6 +50,9 @@ import com.andreas.smartmoney.core.ui.components.Tone
 import com.andreas.smartmoney.core.ui.components.YearPicker
 import com.andreas.smartmoney.core.ui.components.groupByDay
 import com.andreas.smartmoney.core.ui.components.transactionGroups
+import com.andreas.smartmoney.core.ui.text.UiText
+import com.andreas.smartmoney.core.ui.text.asString
+import com.andreas.smartmoney.core.ui.text.uiText
 import com.andreas.smartmoney.core.ui.theme.Spacing
 import com.andreas.smartmoney.domain.model.TransactionItem
 import com.andreas.smartmoney.domain.usecase.Stats
@@ -60,7 +66,7 @@ import kotlinx.coroutines.flow.update
 import java.time.LocalDate
 
 /** Cara melihat pemasukan dan pengeluaran di beranda: per bulan (12 periode) atau per kuartal (4 periode). */
-enum class PeriodMode(val label: String) { MONTH("Bulan"), QUARTER("Kuartal") }
+enum class PeriodMode(@StringRes val labelRes: Int) { MONTH(R.string.common_month), QUARTER(R.string.common_quarter) }
 
 data class DashboardUi(
     val netWorth: Money = Money.ZERO,
@@ -75,15 +81,19 @@ data class DashboardUi(
     val recent: List<TransactionItem> = emptyList(),
     val loaded: Boolean = false,
 ) {
-    val periodLabel: String
+    val periodLabel: UiText
         get() = when (mode) {
-            PeriodMode.MONTH -> "${DateFormat.monthName(selected)} $year"
-            PeriodMode.QUARTER -> "Kuartal ${selected + 1} $year"
+            PeriodMode.MONTH -> uiText(R.string.period_month_label, DateFormat.monthName(selected), year)
+            PeriodMode.QUARTER -> uiText(R.string.period_quarter_label, selected + 1, year)
         }
 
     /** Keterangan kecil di bawah label, mis. "Okt – Des" untuk kuartal. */
-    val periodHint: String?
-        get() = if (mode == PeriodMode.QUARTER) "${DateFormat.monthShort(selected * 3)} – ${DateFormat.monthShort(selected * 3 + 2)}" else null
+    val periodHint: UiText?
+        get() = if (mode == PeriodMode.QUARTER) {
+            uiText(R.string.period_quarter_range, DateFormat.monthShort(selected * 3), DateFormat.monthShort(selected * 3 + 2))
+        } else {
+            null
+        }
 }
 
 class DashboardViewModel(
@@ -158,6 +168,8 @@ fun DashboardScreen(
 ) {
     val ui by vm.ui.collectAsState()
     val groups = remember(ui.recent) { groupByDay(ui.recent) }
+    // Label mode dihitung di sini (konteks Composable), karena SegmentedChoice meminta lambda biasa.
+    val modeLabels = PeriodMode.entries.associateWith { stringResource(it.labelRes) }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         floatingActionButton = { CatatButton(onAddTransaction) },
@@ -168,20 +180,20 @@ fun DashboardScreen(
             contentPadding = PaddingValues(bottom = Spacing.fabClearance),
         ) {
             item {
-                ScreenHeader("Smart Money", subtitle = "Ringkasan keuangan") {
+                ScreenHeader(stringResource(R.string.app_name), subtitle = stringResource(R.string.dashboard_subtitle)) {
                     YearPicker(ui.years, ui.year, vm::selectYear)
                 }
             }
-            item { BalanceHero("Total kekayaan", ui.netWorth, Modifier.padding(horizontal = Spacing.gutter)) }
+            item { BalanceHero(stringResource(R.string.dashboard_total_balance), ui.netWorth, Modifier.padding(horizontal = Spacing.gutter)) }
             item {
                 AppCard(Modifier.padding(horizontal = Spacing.gutter).padding(top = Spacing.lg)) {
-                    SegmentedChoice(PeriodMode.entries, ui.mode, { it.label }, vm::selectMode)
+                    SegmentedChoice(PeriodMode.entries, ui.mode, { modeLabels.getValue(it) }, vm::selectMode)
                     PeriodStepper(ui, onPrevious = { vm.step(-1) }, onNext = { vm.step(1) })
                     if (ui.income.isNotEmpty()) {
                         FlowTiles(
-                            incomeLabel = "Pemasukan",
+                            incomeLabel = stringResource(R.string.common_income),
                             income = ui.income[ui.selected],
-                            expenseLabel = "Pengeluaran",
+                            expenseLabel = stringResource(R.string.common_expense),
                             expense = ui.expense[ui.selected],
                         )
                         if (ui.mode == PeriodMode.MONTH) {
@@ -189,8 +201,8 @@ fun DashboardScreen(
                                 labels = (0 until 12).map { DateFormat.monthShort(it) },
                                 first = ui.income,
                                 second = ui.expense,
-                                firstLabel = "Pemasukan",
-                                secondLabel = "Pengeluaran",
+                                firstLabel = stringResource(R.string.common_income),
+                                secondLabel = stringResource(R.string.common_expense),
                                 height = 150.dp,
                                 selected = ui.selected,
                             )
@@ -200,15 +212,15 @@ fun DashboardScreen(
                     }
                 }
             }
-            item { SectionLabel("Transaksi terbaru", Modifier.padding(horizontal = Spacing.textGutter)) }
+            item { SectionLabel(stringResource(R.string.dashboard_recent_title), Modifier.padding(horizontal = Spacing.textGutter)) }
             if (ui.recent.isEmpty() && ui.loaded) {
                 item {
                     EmptyHint(
-                        title = "Belum ada transaksi",
-                        message = "Catatan pemasukan, pengeluaran, dan transfer akan muncul di sini.",
+                        title = stringResource(R.string.dashboard_empty_title),
+                        message = stringResource(R.string.dashboard_empty_message),
                         icon = Icons.AutoMirrored.Rounded.ReceiptLong,
                         tone = Tone.Lavender,
-                        action = EmptyAction("Catat transaksi", onAddTransaction, Icons.Rounded.Add),
+                        action = EmptyAction(stringResource(R.string.dashboard_empty_action), onAddTransaction, Icons.Rounded.Add),
                         modifier = Modifier.padding(horizontal = Spacing.gutter),
                     )
                 }
@@ -222,13 +234,13 @@ fun DashboardScreen(
 @Composable
 private fun PeriodStepper(ui: DashboardUi, onPrevious: () -> Unit, onNext: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        ActionIcon(Icons.Rounded.ChevronLeft, "Periode sebelumnya", onPrevious, enabled = ui.selected > 0, tonal = true)
+        ActionIcon(Icons.Rounded.ChevronLeft, stringResource(R.string.period_previous), onPrevious, enabled = ui.selected > 0, tonal = true)
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(ui.periodLabel, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+            Text(ui.periodLabel.asString(), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
             ui.periodHint?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(it.asString(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        ActionIcon(Icons.Rounded.ChevronRight, "Periode berikutnya", onNext, enabled = ui.selected < ui.income.lastIndex, tonal = true)
+        ActionIcon(Icons.Rounded.ChevronRight, stringResource(R.string.period_next), onNext, enabled = ui.selected < ui.income.lastIndex, tonal = true)
     }
 }

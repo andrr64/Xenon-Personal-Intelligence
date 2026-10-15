@@ -31,11 +31,16 @@ data class FlowTotals(val income: Money, val expense: Money)
  */
 data class PeriodSeries(val income: List<Money>, val expense: List<Money>, val defaultIndex: Int)
 
+/**
+ * Satu irisan pengeluaran per kategori. [name] null berarti tanpa kategori. Irisan gabungan
+ * (sisa kategori kecil) juga punya [name] null, dan dibedakan dengan [isOther] = true.
+ */
 data class CategorySlice(
-    val name: String,
+    val name: String?,
     val iconKey: String?,
     val colorHex: String?,
     val amount: Money,
+    val isOther: Boolean = false,
 )
 
 /** Perhitungan statistik murni dari baris ringkas (mudah diuji tanpa database). */
@@ -130,10 +135,10 @@ object Stats {
 
     /** Pengeluaran per kategori, terbesar dulu. Sisanya digabung menjadi "Lainnya". */
     fun expenseByCategory(rows: List<StatRow>, top: Int = 6): List<CategorySlice> {
-        val totals = LinkedHashMap<String, Triple<String?, String?, Money>>()
+        val totals = LinkedHashMap<String?, Triple<String?, String?, Money>>()
         for (row in rows) {
             if (row.type != TxType.EXPENSE) continue
-            val name = row.categoryName ?: "Tanpa kategori"
+            val name = row.categoryName
             val current = totals[name]
             totals[name] = Triple(
                 row.iconKey ?: current?.first,
@@ -147,6 +152,6 @@ object Stats {
         if (sorted.size <= top) return sorted
         val head = sorted.take(top)
         val rest = Money.sum(sorted.drop(top).map { it.amount })
-        return head + CategorySlice("Lainnya", null, null, rest)
+        return head + CategorySlice(name = null, iconKey = null, colorHex = null, amount = rest, isOther = true)
     }
 }

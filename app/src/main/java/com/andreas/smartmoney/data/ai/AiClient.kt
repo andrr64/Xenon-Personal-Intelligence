@@ -1,6 +1,9 @@
 package com.andreas.smartmoney.data.ai
 
+import com.andreas.smartmoney.core.result.MsgKey
 import com.andreas.smartmoney.core.result.UserMessageException
+import com.andreas.smartmoney.core.result.UserMsg
+import com.andreas.smartmoney.core.result.userMsg
 import com.andreas.smartmoney.domain.model.AiProviderId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -29,7 +32,7 @@ data class AiFailure(
     val kind: AiErrorKind,
     val httpStatus: Int?,
     val retryAfterMillis: Long?,
-    val message: String,
+    val message: UserMsg,
 )
 
 sealed interface AiCallResult<out T> {
@@ -61,14 +64,14 @@ object UrlRules {
     fun normalize(raw: String?): String? {
         val trimmed = raw?.trim().orEmpty()
         if (trimmed.isEmpty()) return null
-        if (trimmed.length > MAX_LENGTH) throw UserMessageException("Base URL terlalu panjang")
-        val url = trimmed.toHttpUrlOrNull() ?: throw UserMessageException("Base URL tidak valid")
-        if (url.scheme != "https") throw UserMessageException("Base URL harus memakai https")
+        if (trimmed.length > MAX_LENGTH) throw UserMessageException(userMsg(MsgKey.AI_BASE_URL_TOO_LONG, MAX_LENGTH))
+        val url = trimmed.toHttpUrlOrNull() ?: throw UserMessageException(userMsg(MsgKey.AI_BASE_URL_INVALID))
+        if (url.scheme != "https") throw UserMessageException(userMsg(MsgKey.AI_BASE_URL_NOT_HTTPS))
         if (url.username.isNotEmpty() || url.password.isNotEmpty()) {
-            throw UserMessageException("Base URL tidak boleh berisi nama pengguna")
+            throw UserMessageException(userMsg(MsgKey.AI_BASE_URL_HAS_USERINFO))
         }
         if (url.query != null || url.fragment != null) {
-            throw UserMessageException("Base URL tidak boleh berisi query atau fragment")
+            throw UserMessageException(userMsg(MsgKey.AI_BASE_URL_HAS_QUERY))
         }
         return trimmed.trimEnd('/')
     }
@@ -81,27 +84,27 @@ object ErrorClassifier {
         val quotaWords = listOf("insufficient_quota", "quota", "billing", "credit", "saldo")
         return when {
             status == 401 || status == 403 -> AiFailure(
-                AiErrorKind.AUTH_INVALID, status, null, "Key ditolak (${status}). Periksa key-nya.",
+                AiErrorKind.AUTH_INVALID, status, null, userMsg(MsgKey.AI_KEY_REJECTED, status),
             )
-            status == 402 -> AiFailure(AiErrorKind.QUOTA_EXHAUSTED, status, null, "Kuota atau saldo habis.")
+            status == 402 -> AiFailure(AiErrorKind.QUOTA_EXHAUSTED, status, null, userMsg(MsgKey.AI_QUOTA_EXHAUSTED))
             status == 404 -> AiFailure(
-                AiErrorKind.MODEL_NOT_FOUND, status, null, "Model atau alamat API tidak ditemukan.",
+                AiErrorKind.MODEL_NOT_FOUND, status, null, userMsg(MsgKey.AI_MODEL_NOT_FOUND),
             )
             status == 429 && quotaWords.any { lowered.contains(it) } -> AiFailure(
-                AiErrorKind.QUOTA_EXHAUSTED, status, null, "Kuota atau saldo habis.",
+                AiErrorKind.QUOTA_EXHAUSTED, status, null, userMsg(MsgKey.AI_QUOTA_EXHAUSTED),
             )
             status == 429 -> {
                 val retryAfter = parseRetryAfter(retryAfterHeader, nowMillis)
-                AiFailure(AiErrorKind.RATE_LIMITED, status, retryAfter, "Kena limit. Coba lagi nanti.")
+                AiFailure(AiErrorKind.RATE_LIMITED, status, retryAfter, userMsg(MsgKey.AI_RATE_LIMITED))
             }
             status == 408 || status in 500..599 -> AiFailure(
-                AiErrorKind.TRANSIENT, status, null, "Layanan sedang gangguan. Coba lagi nanti.",
+                AiErrorKind.TRANSIENT, status, null, userMsg(MsgKey.AI_TRANSIENT),
             )
-            else -> AiFailure(AiErrorKind.CLIENT_ERROR, status, null, "Permintaan ditolak oleh penyedia ($status).")
+            else -> AiFailure(AiErrorKind.CLIENT_ERROR, status, null, userMsg(MsgKey.AI_CLIENT_ERROR, status))
         }
     }
 
-    fun network(): AiFailure = AiFailure(AiErrorKind.NETWORK, null, null, "Tidak ada koneksi internet.")
+    fun network(): AiFailure = AiFailure(AiErrorKind.NETWORK, null, null, userMsg(MsgKey.AI_NETWORK))
 
     /** Retry-After bisa berupa detik atau tanggal HTTP (RFC 1123). */
     fun parseRetryAfter(header: String?, nowMillis: Long): Long? {
@@ -235,7 +238,7 @@ private class RawCall(
         } catch (e: IOException) {
             AiCallResult.Failed(ErrorClassifier.network())
         } catch (e: IllegalArgumentException) {
-            AiCallResult.Failed(AiFailure(AiErrorKind.CLIENT_ERROR, null, null, "Alamat API tidak valid."))
+            AiCallResult.Failed(AiFailure(AiErrorKind.CLIENT_ERROR, null, null, userMsg(MsgKey.AI_ADDRESS_INVALID)))
         }
     }
 }

@@ -24,6 +24,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -31,7 +32,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.andreas.smartmoney.R
 import com.andreas.smartmoney.core.result.UserMessageException
+import com.andreas.smartmoney.core.ui.text.UiText
+import com.andreas.smartmoney.core.ui.text.asString
+import com.andreas.smartmoney.core.ui.text.toUiText
 import com.andreas.smartmoney.core.ui.components.AppButton
 import com.andreas.smartmoney.core.ui.components.IconBadge
 import com.andreas.smartmoney.core.ui.components.SecretField
@@ -45,7 +50,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-data class LockUi(val busy: Boolean = false, val error: String? = null, val attempt: Int = 0)
+data class LockUi(val busy: Boolean = false, val error: UiText? = null, val attempt: Int = 0)
 
 class LockViewModel(private val lock: AppLock) : ViewModel() {
     private val _ui = MutableStateFlow(LockUi())
@@ -68,7 +73,7 @@ class LockViewModel(private val lock: AppLock) : ViewModel() {
                 lock.unlock(pin)
                 _ui.update { LockUi() }
             } catch (e: UserMessageException) {
-                _ui.update { it.copy(busy = false, error = e.message, attempt = it.attempt + 1) }
+                _ui.update { it.copy(busy = false, error = e.toUiText(), attempt = it.attempt + 1) }
             } finally {
                 pin.fill('\u0000')
             }
@@ -94,9 +99,9 @@ fun LockScreen(viewModel: LockViewModel) {
         verticalArrangement = Arrangement.Center,
     ) {
         IconBadge(Icons.Rounded.Lock, Tone.Lavender, size = BadgeSize.Hero)
-        Text("Smart Money", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(top = Spacing.xxl))
+        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(top = Spacing.xxl))
         Text(
-            "Masukkan PIN untuk membuka data kamu.",
+            stringResource(R.string.lock_subtitle),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -108,14 +113,14 @@ fun LockScreen(viewModel: LockViewModel) {
                 pinText = it
                 viewModel.onTyped()
             },
-            label = "PIN",
-            error = ui.error,
+            label = stringResource(R.string.common_pin),
+            error = ui.error?.asString(),
             imeDone = true,
             keyboardActions = KeyboardActions(onDone = { submit() }),
         )
         Spacer(Modifier.height(Spacing.lg))
         AppButton(
-            text = "Buka",
+            text = stringResource(R.string.lock_unlock),
             onClick = { submit() },
             enabled = pinText.isNotEmpty(),
             loading = ui.busy,

@@ -43,13 +43,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.andreas.smartmoney.core.ui.text.resolve
 import com.andreas.smartmoney.domain.usecase.TransactionRules
 import com.andreas.smartmoney.domain.repository.WalletRepository
 import com.andreas.smartmoney.domain.repository.TransactionRepository
 import com.andreas.smartmoney.domain.repository.CategoryRepository
-import com.andreas.smartmoney.core.ui.labels.label
+import com.andreas.smartmoney.core.ui.labels.labelRes
 import com.andreas.smartmoney.core.time.AppClock
 import com.andreas.smartmoney.core.money.Money
 import com.andreas.smartmoney.core.money.MoneyInput
@@ -101,6 +104,11 @@ import com.andreas.smartmoney.domain.model.Wallet
 import com.andreas.smartmoney.domain.usecase.CategorySlice
 import com.andreas.smartmoney.domain.usecase.Stats
 import com.andreas.smartmoney.domain.usecase.Summary
+import com.andreas.smartmoney.R
+import com.andreas.smartmoney.core.ui.text.UiText
+import com.andreas.smartmoney.core.ui.text.asString
+import com.andreas.smartmoney.core.ui.text.toUiText
+import com.andreas.smartmoney.core.ui.text.uiText
 import com.andreas.smartmoney.feature.wallets.UiEvent
 import java.time.Instant
 import java.time.LocalDate
@@ -173,9 +181,9 @@ class TransactionsViewModel(
         viewModelScope.launch {
             try {
                 val record = transactions.delete(id)
-                _events.emit(UiEvent("Transaksi dihapus", undo = record))
+                _events.emit(UiEvent(uiText(R.string.tx_deleted), undo = record))
             } catch (e: UserMessageException) {
-                _events.emit(UiEvent(e.message.orEmpty()))
+                _events.emit(UiEvent(e.toUiText()))
             }
         }
     }
@@ -185,6 +193,7 @@ class TransactionsViewModel(
     }
 }
 
+/** Terjemahan UiText di luar Composable (di dalam coroutine); padanan asString(). */
 @Composable
 fun TransactionsScreen(
     vm: TransactionsViewModel,
@@ -193,9 +202,11 @@ fun TransactionsScreen(
 ) {
     val ui by vm.ui.collectAsState()
     val snackbar = remember { SnackbarHostState() }
+    val context = LocalContext.current
+    val undoLabel = stringResource(R.string.common_undo)
     LaunchedEffect(Unit) {
         vm.events.collect { event ->
-            val result = snackbar.showSnackbar(event.message, actionLabel = if (event.undo != null) "Urungkan" else null)
+            val result = snackbar.showSnackbar(event.message.resolve(context), actionLabel = if (event.undo != null) undoLabel else null)
             if (result == SnackbarResult.ActionPerformed) event.undo?.let { vm.undo(it) }
         }
     }
@@ -220,7 +231,7 @@ fun TransactionsScreen(
             contentPadding = PaddingValues(bottom = Spacing.fabClearance),
         ) {
             item {
-                ScreenHeader("Transaksi", subtitle = "Riwayat dan statistik") {
+                ScreenHeader(stringResource(R.string.common_transactions), subtitle = stringResource(R.string.tx_subtitle)) {
                     YearPicker(ui.years, ui.year, vm::selectYear)
                 }
             }
@@ -228,38 +239,42 @@ fun TransactionsScreen(
                 item { SummaryPanel(summary) }
                 item {
                     SectionCard(
-                        title = "Pengeluaran per kategori",
+                        title = stringResource(R.string.tx_chart_title),
                         modifier = Modifier.padding(horizontal = Spacing.gutter).padding(top = Spacing.md),
                     ) {
                         if (ui.slices.isEmpty()) {
                             EmptyHint(
-                                title = "Belum ada pengeluaran",
-                                message = "Grafik muncul setelah ada pengeluaran di tahun ${ui.year}.",
+                                title = stringResource(R.string.tx_chart_empty_title),
+                                message = stringResource(R.string.tx_chart_empty_message, ui.year),
                                 icon = Icons.Rounded.DonutLarge,
                             )
                         } else {
+                            // Nama slice: null = tanpa kategori, isOther = gabungan "Lainnya" (kontrak B8a).
+                            val sliceNames = ui.slices.map { slice ->
+                                if (slice.isOther) stringResource(R.string.common_other) else slice.name ?: stringResource(R.string.tx_uncategorized)
+                            }
                             DonutChart(
-                                slices = ui.slices.map { it.name to it.amount },
+                                slices = ui.slices.mapIndexed { i, slice -> sliceNames[i] to slice.amount },
                                 colors = ui.slices.mapIndexed { i, slice ->
                                     slice.colorHex?.toComposeColor() ?: fallback[i % fallback.size]
                                 },
-                                centerLabel = "Total",
+                                centerLabel = stringResource(R.string.common_total),
                             )
                         }
                     }
                 }
             }
-            item { SectionLabel("Semua transaksi", Modifier.padding(horizontal = Spacing.textGutter)) }
+            item { SectionLabel(stringResource(R.string.tx_all_title), Modifier.padding(horizontal = Spacing.textGutter)) }
             item {
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = Spacing.gutter),
                     horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
                 ) {
                     item {
-                        PillChip("Semua", selected = ui.filterType == null, onClick = { vm.selectType(null) })
+                        PillChip(stringResource(R.string.tx_filter_all), selected = ui.filterType == null, onClick = { vm.selectType(null) })
                     }
                     items(TxType.entries) { type ->
-                        PillChip(type.label, selected = ui.filterType == type, onClick = { vm.selectType(type) })
+                        PillChip(stringResource(type.labelRes()), selected = ui.filterType == type, onClick = { vm.selectType(type) })
                     }
                 }
             }
@@ -267,15 +282,19 @@ fun TransactionsScreen(
                 item {
                     val filter = ui.filterType
                     EmptyHint(
-                        title = if (filter == null) "Belum ada transaksi" else "Tidak ada ${filter.label.lowercase()}",
-                        message = if (filter == null) {
-                            "Transaksi di tahun ${ui.year} akan muncul di sini."
+                        title = if (filter == null) {
+                            stringResource(R.string.tx_empty_title)
                         } else {
-                            "Tidak ada transaksi jenis ini di tahun ${ui.year}. Coba filter lain."
+                            stringResource(R.string.tx_empty_filtered_title, stringResource(filter.labelRes()).lowercase())
+                        },
+                        message = if (filter == null) {
+                            stringResource(R.string.tx_empty_message, ui.year)
+                        } else {
+                            stringResource(R.string.tx_empty_filtered_message, ui.year)
                         },
                         icon = Icons.AutoMirrored.Rounded.ReceiptLong,
                         tone = Tone.Lavender,
-                        action = if (filter == null) EmptyAction("Catat transaksi", onAddTransaction, Icons.Rounded.Add) else null,
+                        action = if (filter == null) EmptyAction(stringResource(R.string.tx_empty_action), onAddTransaction, Icons.Rounded.Add) else null,
                         modifier = Modifier.padding(horizontal = Spacing.gutter).padding(top = Spacing.lg),
                     )
                 }
@@ -288,17 +307,19 @@ fun TransactionsScreen(
 @Composable
 private fun SummaryPanel(summary: Summary) {
     AppCard(Modifier.padding(horizontal = Spacing.gutter).padding(top = Spacing.xs)) {
-        FlowTiles("Pemasukan", summary.income, "Pengeluaran", summary.expense)
+        FlowTiles(stringResource(R.string.common_income), summary.income, stringResource(R.string.common_expense), summary.expense)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("Arus kas bersih", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.tx_summary_net), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
             AmountText(summary.net, style = MaterialTheme.typography.titleMedium)
         }
         Column {
-            KeyValueRow("Jumlah transaksi", summary.count.toString())
-            KeyValueRow("Rata-rata pengeluaran per hari", summary.averageDailyExpense.formatRupiah())
+            KeyValueRow(stringResource(R.string.tx_summary_count), summary.count.toString())
+            KeyValueRow(stringResource(R.string.tx_summary_average_expense), summary.averageDailyExpense.formatRupiah())
+            val largest = summary.largestExpense.formatRupiah()
+            val largestCategory = summary.largestExpenseCategory
             KeyValueRow(
-                "Pengeluaran terbesar",
-                summary.largestExpense.formatRupiah() + (summary.largestExpenseCategory?.let { " · $it" } ?: ""),
+                stringResource(R.string.tx_summary_largest_expense),
+                if (largestCategory == null) largest else stringResource(R.string.tx_summary_largest_category, largest, largestCategory),
             )
         }
     }
@@ -324,7 +345,7 @@ class TransactionFormViewModel(
         val occurredAt: Long = 0L,
         val wallets: List<Wallet> = emptyList(),
         val categories: List<Category> = emptyList(),
-        val error: String? = null,
+        val error: UiText? = null,
         val isEdit: Boolean = false,
         val done: Boolean = false,
     )
@@ -399,7 +420,7 @@ class TransactionFormViewModel(
         val state = _ui.value
         val walletId = state.walletId
         if (walletId == null) {
-            _ui.update { it.copy(error = "Pilih wallet dulu") }
+            _ui.update { it.copy(error = uiText(R.string.tx_error_wallet_required)) }
             return
         }
         val amount = MoneyInput.parse(state.amountDigits) ?: Money.ZERO
@@ -417,7 +438,7 @@ class TransactionFormViewModel(
                 transactions.save(txId, draft)
                 _ui.update { it.copy(done = true) }
             } catch (e: UserMessageException) {
-                _ui.update { it.copy(error = e.message) }
+                _ui.update { it.copy(error = e.toUiText()) }
             }
         }
     }
@@ -429,7 +450,7 @@ class TransactionFormViewModel(
                 transactions.delete(id)
                 _ui.update { it.copy(done = true) }
             } catch (e: UserMessageException) {
-                _ui.update { it.copy(error = e.message) }
+                _ui.update { it.copy(error = e.toUiText()) }
             }
         }
     }
@@ -448,6 +469,8 @@ fun TransactionFormScreen(
     val amountFocus = remember { FocusRequester() }
     val money = LocalMoneyColors.current
     val primary = MaterialTheme.colorScheme.primary
+    // Label jenis dihitung di sini (konteks Composable), karena SegmentedChoice meminta lambda biasa.
+    val typeLabels = TxType.entries.associateWith { stringResource(it.labelRes()) }
     val accentOf: (TxType) -> Color = { type ->
         when (type) {
             TxType.INCOME -> money.income
@@ -463,17 +486,17 @@ fun TransactionFormScreen(
     val destinations = ui.wallets.filter { it.id != ui.walletId }
 
     DetailScaffold(
-        title = if (ui.isEdit) "Ubah transaksi" else "Catat transaksi",
+        title = if (ui.isEdit) stringResource(R.string.tx_form_title_edit) else stringResource(R.string.tx_form_title_add),
         onBack = onBack,
         actions = {
             if (ui.isEdit) {
-                ActionIcon(Icons.Rounded.Delete, "Hapus transaksi", { confirmDelete = true }, tint = MaterialTheme.colorScheme.error)
+                ActionIcon(Icons.Rounded.Delete, stringResource(R.string.tx_delete_description), { confirmDelete = true }, tint = MaterialTheme.colorScheme.error)
             }
         },
         bottomBar = {
             BottomActionBar {
-                ui.error?.let { ErrorBanner(it) }
-                AppButton("Simpan", vm::save, modifier = Modifier.fillMaxWidth())
+                ui.error?.let { ErrorBanner(it.asString()) }
+                AppButton(stringResource(R.string.common_save), vm::save, modifier = Modifier.fillMaxWidth())
             }
         },
     ) { padding ->
@@ -488,7 +511,7 @@ fun TransactionFormScreen(
             SegmentedChoice(
                 items = listOf(TxType.EXPENSE, TxType.INCOME, TxType.TRANSFER),
                 selected = ui.type,
-                label = { it.label },
+                label = { typeLabels.getValue(it) },
                 onSelect = vm::onType,
                 accent = { accentOf(it) },
             )
@@ -501,43 +524,43 @@ fun TransactionFormScreen(
                 )
             }
             AppCard(spacing = Spacing.xl) {
-                FormSection(if (isTransfer) "Dari wallet" else "Wallet") {
+                FormSection(if (isTransfer) stringResource(R.string.tx_section_from_wallet) else stringResource(R.string.common_wallet)) {
                     WalletPicker(
                         wallets = ui.wallets,
                         selectedId = ui.walletId,
                         onSelect = vm::onWallet,
-                        emptyAction = EmptyAction("Tambah wallet", onAddWallet, Icons.Rounded.Add),
+                        emptyAction = EmptyAction(stringResource(R.string.tx_wallet_add_action), onAddWallet, Icons.Rounded.Add),
                     )
                 }
                 if (isTransfer) {
-                    FormSection("Ke wallet") {
+                    FormSection(stringResource(R.string.tx_section_to_wallet)) {
                         // Tanpa wallet lain, bagian ini menjelaskan kenapa kosong alih-alih hanya menampilkan label.
                         WalletPicker(
                             wallets = destinations,
                             selectedId = ui.toWalletId,
                             onSelect = vm::onToWallet,
-                            emptyTitle = "Tidak ada wallet tujuan",
+                            emptyTitle = stringResource(R.string.tx_to_wallet_empty_title),
                             emptyMessage = when (val only = ui.wallets.singleOrNull()) {
-                                null -> "Transfer butuh minimal dua wallet aktif."
-                                else -> "Transfer butuh minimal dua wallet aktif, sedangkan saat ini hanya ada \"${only.name}\"."
+                                null -> stringResource(R.string.tx_to_wallet_empty_message)
+                                else -> stringResource(R.string.tx_to_wallet_empty_message_single, only.name)
                             },
-                            emptyAction = EmptyAction("Tambah wallet", onAddWallet, Icons.Rounded.Add),
+                            emptyAction = EmptyAction(stringResource(R.string.tx_wallet_add_action), onAddWallet, Icons.Rounded.Add),
                         )
                     }
                 } else {
-                    FormSection("Kategori") {
+                    FormSection(stringResource(R.string.common_category)) {
                         CategoryPicker(
                             categories = ui.categories,
                             selectedId = ui.categoryId,
                             onSelect = vm::onCategory,
-                            emptyAction = EmptyAction("Kelola kategori", onManageCategories, Icons.Rounded.Category),
+                            emptyAction = EmptyAction(stringResource(R.string.tx_category_manage_action), onManageCategories, Icons.Rounded.Category),
                         )
                     }
                 }
             }
             AppCard {
                 SelectField(
-                    label = "Tanggal",
+                    label = stringResource(R.string.common_date),
                     value = DateFormat.dayTime(ui.occurredAt),
                     icon = Icons.Rounded.CalendarMonth,
                     onClick = { showDatePicker = true },
@@ -545,8 +568,12 @@ fun TransactionFormScreen(
                 AppTextField(
                     value = ui.note,
                     onValueChange = vm::onNote,
-                    label = "Catatan (opsional)",
-                    placeholder = if (isTransfer) "Misalnya: isi saldo e-wallet" else "Misalnya: makan siang",
+                    label = stringResource(R.string.tx_note_label),
+                    placeholder = if (isTransfer) {
+                        stringResource(R.string.tx_note_placeholder_transfer)
+                    } else {
+                        stringResource(R.string.tx_note_placeholder_default)
+                    },
                     supportingText = "${ui.note.length}/200",
                     singleLine = false,
                 )
@@ -563,7 +590,7 @@ fun TransactionFormScreen(
             colors = pickerColors,
             confirmButton = {
                 AppButton(
-                    "Pilih",
+                    stringResource(R.string.tx_date_confirm),
                     onClick = {
                         pickerState.selectedDateMillis?.let(vm::onDatePicked)
                         showDatePicker = false
@@ -571,7 +598,7 @@ fun TransactionFormScreen(
                     variant = ButtonVariant.Text,
                 )
             },
-            dismissButton = { AppButton("Batal", { showDatePicker = false }, variant = ButtonVariant.Text) },
+            dismissButton = { AppButton(stringResource(R.string.common_cancel), { showDatePicker = false }, variant = ButtonVariant.Text) },
         ) {
             DatePicker(state = pickerState, colors = pickerColors)
         }
@@ -579,9 +606,9 @@ fun TransactionFormScreen(
 
     if (confirmDelete) {
         ConfirmDialog(
-            title = "Hapus transaksi?",
-            text = "Transaksi ini akan dihapus permanen dari riwayat.",
-            confirmLabel = "Hapus",
+            title = stringResource(R.string.tx_delete_confirm_title),
+            text = stringResource(R.string.tx_delete_confirm_message),
+            confirmLabel = stringResource(R.string.common_delete),
             onConfirm = {
                 confirmDelete = false
                 vm.delete()

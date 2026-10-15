@@ -1,44 +1,46 @@
 package com.andreas.smartmoney.core.ui.labels
 
+import androidx.annotation.StringRes
+import com.andreas.smartmoney.R
 import com.andreas.smartmoney.domain.model.AiProviderId
 import com.andreas.smartmoney.domain.model.CredentialStatus
 import com.andreas.smartmoney.domain.model.TxType
 import com.andreas.smartmoney.domain.model.WalletType
 
-/**
- * Nama tampilan untuk enum domain. Teks ini sengaja tidak tinggal di domain (domain tidak memuat
- * kalimat untuk pengguna), tetapi di core supaya lapisan data tetap bisa menyusun pesan yang
- * menyebut nama penyedia atau jenis wallet. Dokumen 11 mengarahkan teks UI ke strings.xml.
+/*
+ * Nama tampilan untuk enum domain. Teksnya ada di strings.xml; fungsi ini hanya mengembalikan ID resource.
+ * Di Composable, terjemahkan dengan stringResource(x.labelRes()).
  */
-val WalletType.label: String
-    get() = when (this) {
-        WalletType.CASH -> "Tunai"
-        WalletType.BANK -> "Rekening bank"
-        WalletType.EWALLET -> "E-wallet"
-        WalletType.SAVINGS -> "Tabungan"
-        WalletType.OTHER -> "Lainnya"
-    }
 
-val TxType.label: String
-    get() = when (this) {
-        TxType.INCOME -> "Pemasukan"
-        TxType.EXPENSE -> "Pengeluaran"
-        TxType.TRANSFER -> "Transfer"
-    }
+@StringRes
+fun WalletType.labelRes(): Int = when (this) {
+    WalletType.CASH -> R.string.ui_wallet_type_cash
+    WalletType.BANK -> R.string.ui_wallet_type_bank
+    WalletType.EWALLET -> R.string.ui_wallet_type_ewallet
+    WalletType.SAVINGS -> R.string.ui_wallet_type_savings
+    WalletType.OTHER -> R.string.common_other
+}
 
-val AiProviderId.label: String
-    get() = when (this) {
-        AiProviderId.OPENAI -> "OpenAI"
-        AiProviderId.GEMINI -> "Google Gemini"
-        AiProviderId.CLAUDE -> "Anthropic Claude"
-        AiProviderId.OPENROUTER -> "OpenRouter"
-        AiProviderId.CUSTOM_OPENAI -> "Kustom (kompatibel OpenAI)"
-    }
+@StringRes
+fun TxType.labelRes(): Int = when (this) {
+    TxType.INCOME -> R.string.common_income
+    TxType.EXPENSE -> R.string.common_expense
+    TxType.TRANSFER -> R.string.common_transfer
+}
 
-val CredentialStatus.label: String
-    get() = when (this) {
-        CredentialStatus.ACTIVE -> "Aktif"
-        CredentialStatus.COOLING_DOWN -> "Cooldown"
-        CredentialStatus.EXHAUSTED -> "Kuota habis"
-        CredentialStatus.INVALID -> "Tidak valid"
-    }
+@StringRes
+fun AiProviderId.labelRes(): Int = when (this) {
+    AiProviderId.OPENAI -> R.string.ui_ai_provider_openai
+    AiProviderId.GEMINI -> R.string.ui_ai_provider_gemini
+    AiProviderId.CLAUDE -> R.string.ui_ai_provider_claude
+    AiProviderId.OPENROUTER -> R.string.ui_ai_provider_openrouter
+    AiProviderId.CUSTOM_OPENAI -> R.string.ui_ai_provider_custom_openai
+}
+
+@StringRes
+fun CredentialStatus.labelRes(): Int = when (this) {
+    CredentialStatus.ACTIVE -> R.string.ui_credential_status_active
+    CredentialStatus.COOLING_DOWN -> R.string.ui_credential_status_cooling_down
+    CredentialStatus.EXHAUSTED -> R.string.ui_credential_status_exhausted
+    CredentialStatus.INVALID -> R.string.ui_credential_status_invalid
+}

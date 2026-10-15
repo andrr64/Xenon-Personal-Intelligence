@@ -2,6 +2,7 @@
 
 package com.andreas.smartmoney.feature.settings
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -55,12 +56,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.andreas.smartmoney.core.ui.text.resolve
+import com.andreas.smartmoney.R
 import com.andreas.smartmoney.domain.usecase.CategoryRules
 import com.andreas.smartmoney.domain.repository.CategoryRepository
 import com.andreas.smartmoney.core.icons.IconCatalog
@@ -98,6 +103,9 @@ import com.andreas.smartmoney.core.ui.components.Tone
 import com.andreas.smartmoney.core.ui.theme.BadgeSize
 import com.andreas.smartmoney.core.ui.theme.Spacing
 import com.andreas.smartmoney.core.ui.theme.shape
+import com.andreas.smartmoney.core.ui.text.UiText
+import com.andreas.smartmoney.core.ui.text.toUiText
+import com.andreas.smartmoney.core.ui.text.uiText
 import com.andreas.smartmoney.domain.model.Category
 import com.andreas.smartmoney.domain.model.CategoryKind
 import com.andreas.smartmoney.domain.repository.AppLock
@@ -110,9 +118,10 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/** Pesan singkat untuk snackbar di layar pengaturan. */
-data class SettingsMessage(val text: String)
+/** Pesan singkat untuk snackbar di layar pengaturan. Teksnya berupa UiText, bukan String. */
+data class SettingsMessage(val text: UiText)
 
+/** Versi non-Composable dari asString(), dipakai untuk snackbar yang dikirim dari coroutine. */
 @Composable
 fun SettingsScreen(
     onSecurity: () -> Unit,
@@ -124,42 +133,48 @@ fun SettingsScreen(
 ) {
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { padding ->
         Column(Modifier.fillMaxWidth().padding(padding).verticalScroll(rememberScrollState()).padding(bottom = Spacing.xxl)) {
-            ScreenHeader("Setting", subtitle = "Atur aplikasi sesuai kebutuhanmu")
-            SectionLabel("Umum", Modifier.padding(horizontal = Spacing.textGutter).padding(top = 0.dp))
+            ScreenHeader(stringResource(R.string.common_settings), subtitle = stringResource(R.string.settings_subtitle))
+            SectionLabel(stringResource(R.string.settings_section_general), Modifier.padding(horizontal = Spacing.textGutter).padding(top = 0.dp))
             ListCard(Modifier.padding(horizontal = Spacing.gutter)) {
-                SettingRow(Icons.Rounded.Lock, Tone.Lavender, "Keamanan", "PIN dan kunci otomatis", onSecurity)
+                SettingRow(Icons.Rounded.Lock, Tone.Lavender, R.string.settings_security_title, R.string.settings_security_subtitle, onSecurity)
                 ListDivider()
-                SettingRow(Icons.Rounded.Palette, Tone.Peach, "Tampilan", "Tema terang, gelap, atau ikuti sistem", onAppearance)
+                SettingRow(Icons.Rounded.Palette, Tone.Peach, R.string.settings_appearance_title, R.string.settings_appearance_subtitle, onAppearance)
                 ListDivider()
-                SettingRow(Icons.Rounded.Category, Tone.Mint, "Kategori", "Kelola kategori pemasukan dan pengeluaran", onCategories)
+                SettingRow(Icons.Rounded.Category, Tone.Mint, R.string.common_category, R.string.settings_categories_subtitle, onCategories)
                 ListDivider()
                 ListRow(
-                    title = "Bahasa",
-                    subtitle = "Bahasa Indonesia",
+                    title = stringResource(R.string.settings_language_title),
+                    subtitle = stringResource(R.string.settings_language_value),
                     enabled = false,
                     leading = { IconBadge(Icons.Rounded.Language, Tone.Neutral) },
-                    trailing = { StatusPill("Segera") },
+                    trailing = { StatusPill(stringResource(R.string.settings_appearance_soon)) },
                 )
             }
-            SectionLabel("Lanjutan", Modifier.padding(horizontal = Spacing.textGutter))
+            SectionLabel(stringResource(R.string.settings_section_advanced), Modifier.padding(horizontal = Spacing.textGutter))
             ListCard(Modifier.padding(horizontal = Spacing.gutter)) {
-                SettingRow(Icons.Rounded.SmartToy, Tone.Rose, "AI", "Penyedia AI dan API key", onAi)
+                SettingRow(Icons.Rounded.SmartToy, Tone.Rose, R.string.settings_ai_title, R.string.settings_ai_subtitle, onAi)
                 ListDivider()
-                SettingRow(Icons.Rounded.Storage, Tone.Lavender, "Data", "Cadangan, pemulihan, dan atur ulang", onData)
+                SettingRow(Icons.Rounded.Storage, Tone.Lavender, R.string.settings_data_title, R.string.settings_data_subtitle, onData)
             }
-            SectionLabel("Lainnya", Modifier.padding(horizontal = Spacing.textGutter))
+            SectionLabel(stringResource(R.string.common_other), Modifier.padding(horizontal = Spacing.textGutter))
             ListCard(Modifier.padding(horizontal = Spacing.gutter)) {
-                SettingRow(Icons.Rounded.Info, Tone.Mint, "Tentang", "Versi dan pembuat aplikasi", onAbout)
+                SettingRow(Icons.Rounded.Info, Tone.Mint, R.string.settings_about_title, R.string.settings_about_subtitle, onAbout)
             }
         }
     }
 }
 
 @Composable
-private fun SettingRow(icon: ImageVector, tone: Tone, title: String, subtitle: String, onClick: () -> Unit) {
+private fun SettingRow(
+    icon: ImageVector,
+    tone: Tone,
+    @StringRes titleRes: Int,
+    @StringRes subtitleRes: Int,
+    onClick: () -> Unit,
+) {
     ListRow(
-        title = title,
-        subtitle = subtitle,
+        title = stringResource(titleRes),
+        subtitle = stringResource(subtitleRes),
         onClick = onClick,
         leading = { IconBadge(icon, tone) },
         trailing = { Chevron() },
@@ -179,9 +194,9 @@ class SecurityViewModel(private val lock: AppLock) : ViewModel() {
         confirm.fill('\u0000')
         if (!same) {
             pin.fill('\u0000')
-            return reject("Konfirmasi PIN tidak sama")
+            return reject(uiText(R.string.security_msg_pin_mismatch))
         }
-        perform(onDone, pin) { lock.enablePin(pin); "PIN diaktifkan" }
+        perform(onDone, pin) { lock.enablePin(pin); uiText(R.string.security_msg_pin_enabled) }
     }
 
     fun changePin(old: CharArray, pin: CharArray, confirm: CharArray, onDone: () -> Unit) {
@@ -190,32 +205,32 @@ class SecurityViewModel(private val lock: AppLock) : ViewModel() {
         if (!same) {
             old.fill('\u0000')
             pin.fill('\u0000')
-            return reject("Konfirmasi PIN tidak sama")
+            return reject(uiText(R.string.security_msg_pin_mismatch))
         }
-        perform(onDone, old, pin) { lock.changePin(old, pin); "PIN diubah" }
+        perform(onDone, old, pin) { lock.changePin(old, pin); uiText(R.string.security_msg_pin_changed) }
     }
 
     fun disablePin(pin: CharArray, onDone: () -> Unit) {
-        perform(onDone, pin) { lock.disablePin(pin); "PIN dimatikan" }
+        perform(onDone, pin) { lock.disablePin(pin); uiText(R.string.security_msg_pin_disabled) }
     }
 
     fun setAutoLock(minutes: Int) {
         viewModelScope.launch { lock.setAutoLockMinutes(minutes) }
     }
 
-    private fun reject(text: String) {
+    private fun reject(text: UiText) {
         viewModelScope.launch { _message.emit(SettingsMessage(text)) }
     }
 
     /** Menjalankan aksi PIN; pesan galat tampil, dialog tetap terbuka bila gagal. PIN diisi nol di akhir. */
-    private fun perform(onDone: () -> Unit, vararg pins: CharArray, block: suspend () -> String) {
+    private fun perform(onDone: () -> Unit, vararg pins: CharArray, block: suspend () -> UiText) {
         viewModelScope.launch {
             try {
                 val text = block()
                 _message.emit(SettingsMessage(text))
                 onDone()
             } catch (e: UserMessageException) {
-                _message.emit(SettingsMessage(e.message.orEmpty()))
+                _message.emit(SettingsMessage(e.toUiText()))
             } finally {
                 pins.forEach { it.fill('\u0000') }
             }
@@ -228,11 +243,12 @@ fun SecurityScreen(vm: SecurityViewModel, onBack: () -> Unit) {
     val pinEnabled by vm.pinEnabled.collectAsState()
     val autoLock by vm.autoLockMinutes.collectAsState()
     val snackbar = remember { SnackbarHostState() }
+    val context = LocalContext.current
     var dialog by remember { mutableStateOf<PinDialogKind?>(null) }
 
-    LaunchedEffect(Unit) { vm.message.collect { snackbar.showSnackbar(it.text) } }
+    LaunchedEffect(Unit) { vm.message.collect { snackbar.showSnackbar(it.text.resolve(context)) } }
 
-    DetailScaffold(title = "Keamanan", onBack = onBack, snackbar = snackbar) { padding ->
+    DetailScaffold(title = stringResource(R.string.settings_security_title), onBack = onBack, snackbar = snackbar) { padding ->
         Column(
             Modifier
                 .fillMaxWidth()
@@ -242,18 +258,34 @@ fun SecurityScreen(vm: SecurityViewModel, onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(Spacing.lg),
         ) {
             SectionCard(
-                title = "Kunci PIN",
-                subtitle = if (pinEnabled) "Aplikasi meminta PIN saat dibuka" else "Siapa pun yang memegang ponsel bisa membuka aplikasi",
+                title = stringResource(R.string.security_pin_title),
+                subtitle = if (pinEnabled) {
+                    stringResource(R.string.security_pin_on_desc)
+                } else {
+                    stringResource(R.string.security_pin_off_desc)
+                },
                 icon = if (pinEnabled) Icons.Rounded.Lock else Icons.Rounded.LockOpen,
                 tone = if (pinEnabled) Tone.Mint else Tone.Peach,
-                trailing = { StatusPill(if (pinEnabled) "Aktif" else "Nonaktif", tone = if (pinEnabled) Tone.Mint else Tone.Neutral, dot = true) },
+                trailing = {
+                    StatusPill(
+                        stringResource(if (pinEnabled) R.string.security_pin_status_on else R.string.security_pin_status_off),
+                        tone = if (pinEnabled) Tone.Mint else Tone.Neutral,
+                        dot = true,
+                    )
+                },
             ) {
                 if (!pinEnabled) {
-                    AppButton("Aktifkan PIN", { dialog = PinDialogKind.ENABLE }, size = ButtonSize.Medium, icon = Icons.Rounded.Lock, modifier = Modifier.fillMaxWidth())
+                    AppButton(
+                        stringResource(R.string.security_pin_enable),
+                        { dialog = PinDialogKind.ENABLE },
+                        size = ButtonSize.Medium,
+                        icon = Icons.Rounded.Lock,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 } else {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                         AppButton(
-                            "Ubah PIN",
+                            stringResource(R.string.security_pin_change),
                             { dialog = PinDialogKind.CHANGE },
                             variant = ButtonVariant.Tonal,
                             size = ButtonSize.Medium,
@@ -261,7 +293,7 @@ fun SecurityScreen(vm: SecurityViewModel, onBack: () -> Unit) {
                             modifier = Modifier.weight(1f),
                         )
                         AppButton(
-                            "Matikan",
+                            stringResource(R.string.security_pin_disable_action),
                             { dialog = PinDialogKind.DISABLE },
                             variant = ButtonVariant.DangerSoft,
                             size = ButtonSize.Medium,
@@ -273,39 +305,37 @@ fun SecurityScreen(vm: SecurityViewModel, onBack: () -> Unit) {
             }
             if (pinEnabled) {
                 SectionCard(
-                    title = "Kunci otomatis",
-                    subtitle = "Kunci lagi setelah aplikasi ada di latar belakang",
+                    title = stringResource(R.string.security_autolock_title),
+                    subtitle = stringResource(R.string.security_autolock_subtitle),
                     icon = Icons.Rounded.Timer,
                     tone = Tone.Lavender,
                 ) {
+                    val autoLockItems = AUTO_LOCK_OPTIONS.map { (minutes, labelRes) -> minutes to stringResource(labelRes) }
                     Dropdown(
-                        label = "Batas waktu",
-                        items = AUTO_LOCK_OPTIONS,
-                        selected = AUTO_LOCK_OPTIONS.firstOrNull { it.first == autoLock },
+                        label = stringResource(R.string.security_autolock_limit),
+                        items = autoLockItems,
+                        selected = autoLockItems.firstOrNull { it.first == autoLock },
                         itemLabel = { it.second },
                         onSelect = { vm.setAutoLock(it.first) },
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
             }
-            InfoNote(
-                "Data dienkripsi AES-256 di ponselmu. Dengan PIN aktif, aplikasi dikunci sesuai batas di atas. " +
-                    "PIN yang hilang tidak bisa dipulihkan, jadi simpan cadangan.",
-            )
+            InfoNote(stringResource(R.string.security_info_encryption))
         }
     }
 
     when (dialog) {
         PinDialogKind.ENABLE -> PinDialog(
-            title = "Aktifkan PIN",
-            labels = listOf("PIN baru", "Ulangi PIN"),
-            hint = "6–12 digit angka atau minimal 8 karakter kata sandi.",
+            title = R.string.security_pin_enable,
+            labels = listOf(R.string.security_pin_new, R.string.security_pin_repeat),
+            hint = R.string.security_pin_hint_new,
             onSubmit = { values -> vm.enablePin(values[0].toCharArray(), values[1].toCharArray()) { dialog = null } },
             onDismiss = { dialog = null },
         )
         PinDialogKind.CHANGE -> PinDialog(
-            title = "Ubah PIN",
-            labels = listOf("PIN lama", "PIN baru", "Ulangi PIN baru"),
+            title = R.string.security_pin_change,
+            labels = listOf(R.string.security_pin_old, R.string.security_pin_new, R.string.security_pin_repeat_new),
             hint = null,
             onSubmit = { values ->
                 vm.changePin(values[0].toCharArray(), values[1].toCharArray(), values[2].toCharArray()) { dialog = null }
@@ -313,9 +343,9 @@ fun SecurityScreen(vm: SecurityViewModel, onBack: () -> Unit) {
             onDismiss = { dialog = null },
         )
         PinDialogKind.DISABLE -> PinDialog(
-            title = "Matikan PIN",
-            labels = listOf("PIN saat ini"),
-            hint = "Data tetap terenkripsi, tetapi aplikasi tidak lagi memakai PIN.",
+            title = R.string.security_pin_disable,
+            labels = listOf(R.string.security_pin_current),
+            hint = R.string.security_pin_hint_disable,
             onSubmit = { values -> vm.disablePin(values[0].toCharArray()) { dialog = null } },
             onDismiss = { dialog = null },
             destructive = true,
@@ -326,31 +356,37 @@ fun SecurityScreen(vm: SecurityViewModel, onBack: () -> Unit) {
 
 private enum class PinDialogKind { ENABLE, CHANGE, DISABLE }
 
-private val AUTO_LOCK_OPTIONS = listOf(0 to "Segera", 1 to "1 menit", 5 to "5 menit", 15 to "15 menit")
+/** Pasangan (menit, id teks label). Teks di-resolve di Composable dengan stringResource. */
+private val AUTO_LOCK_OPTIONS = listOf(
+    0 to R.string.settings_autolock_now,
+    1 to R.string.settings_autolock_1m,
+    5 to R.string.settings_autolock_5m,
+    15 to R.string.settings_autolock_15m,
+)
 
 @Composable
 private fun PinDialog(
-    title: String,
-    labels: List<String>,
-    hint: String?,
+    @StringRes title: Int,
+    labels: List<Int>,
+    @StringRes hint: Int?,
     onSubmit: (List<String>) -> Unit,
     onDismiss: () -> Unit,
     destructive: Boolean = false,
 ) {
     val values = remember { mutableStateListOf(*Array(labels.size) { "" }) }
     SoftDialog(
-        title = title,
+        title = stringResource(title),
         onDismissRequest = onDismiss,
         icon = if (destructive) Icons.Rounded.LockOpen else Icons.Rounded.Lock,
         tone = if (destructive) Tone.Rose else Tone.Lavender,
-        confirmLabel = if (destructive) "Matikan" else "Simpan",
+        confirmLabel = stringResource(if (destructive) R.string.security_pin_disable_action else R.string.common_save),
         onConfirm = { onSubmit(values.toList()) },
         confirmEnabled = values.all { it.isNotEmpty() },
         destructive = destructive,
     ) {
-        hint?.let { DialogText(it, centered = true) }
+        hint?.let { DialogText(stringResource(it), centered = true) }
         labels.forEachIndexed { index, label ->
-            SecretField(value = values[index], onValueChange = { values[index] = it }, label = label)
+            SecretField(value = values[index], onValueChange = { values[index] = it }, label = stringResource(label))
         }
     }
 }
@@ -376,7 +412,7 @@ class CategoriesViewModel(private val repository: CategoryRepository) : ViewMode
                 else repository.update(id, name, iconKey, colorHex)
                 onDone()
             } catch (e: UserMessageException) {
-                _message.emit(SettingsMessage(e.message.orEmpty()))
+                _message.emit(SettingsMessage(e.toUiText()))
             }
         }
     }
@@ -400,7 +436,7 @@ class CategoriesViewModel(private val repository: CategoryRepository) : ViewMode
                 repository.delete(pending.category.id, moveTo)
                 _pending.value = null
             } catch (e: UserMessageException) {
-                _message.emit(SettingsMessage(e.message.orEmpty()))
+                _message.emit(SettingsMessage(e.toUiText()))
             }
         }
     }
@@ -415,18 +451,21 @@ fun CategoriesScreen(vm: CategoriesViewModel, onBack: () -> Unit) {
     val categories by vm.categories.collectAsState()
     val pending by vm.pending.collectAsState()
     val snackbar = remember { SnackbarHostState() }
+    val context = LocalContext.current
     var tab by remember { mutableStateOf(CategoryKind.EXPENSE) }
     var editing by remember { mutableStateOf<Category?>(null) }
     var creating by remember { mutableStateOf(false) }
     val visible = categories.filter { it.kind == tab }
+    val kindLabels = categoryKindLabels()
+    val tabLabel = kindLabels.getValue(tab).lowercase()
 
-    LaunchedEffect(Unit) { vm.message.collect { snackbar.showSnackbar(it.text) } }
+    LaunchedEffect(Unit) { vm.message.collect { snackbar.showSnackbar(it.text.resolve(context)) } }
 
     DetailScaffold(
-        title = "Kategori",
+        title = stringResource(R.string.common_category),
         onBack = onBack,
         snackbar = snackbar,
-        floatingActionButton = { AddFab("Kategori", { creating = true }) },
+        floatingActionButton = { AddFab(stringResource(R.string.category_add), { creating = true }) },
     ) { padding ->
         LazyColumn(
             Modifier.fillMaxWidth().padding(padding),
@@ -436,19 +475,24 @@ fun CategoriesScreen(vm: CategoriesViewModel, onBack: () -> Unit) {
                 SegmentedChoice(
                     items = listOf(CategoryKind.EXPENSE, CategoryKind.INCOME),
                     selected = tab,
-                    label = { it.label() },
+                    label = { kindLabels.getValue(it) },
                     onSelect = { tab = it },
                 )
             }
-            item { SectionLabel("${visible.size} kategori ${tab.label().lowercase()}", Modifier.padding(horizontal = Spacing.xs)) }
+            item {
+                SectionLabel(
+                    stringResource(R.string.category_count, visible.size, tabLabel),
+                    Modifier.padding(horizontal = Spacing.xs),
+                )
+            }
             if (visible.isEmpty()) {
                 item {
                     EmptyHint(
-                        title = "Belum ada kategori",
-                        message = "Buat kategori ${tab.label().lowercase()} pertama untuk mengelompokkan transaksi.",
+                        title = stringResource(R.string.category_empty_title),
+                        message = stringResource(R.string.category_empty_message, tabLabel),
                         icon = Icons.Rounded.Category,
                         tone = Tone.Mint,
-                        action = EmptyAction("Buat kategori", { creating = true }),
+                        action = EmptyAction(stringResource(R.string.category_create), { creating = true }),
                     )
                 }
             }
@@ -486,24 +530,24 @@ fun CategoriesScreen(vm: CategoriesViewModel, onBack: () -> Unit) {
     pending?.let { request ->
         var target by remember(request) { mutableStateOf(request.targets.firstOrNull()) }
         SoftDialog(
-            title = "Hapus kategori \"${request.category.name}\"?",
+            title = stringResource(R.string.category_delete_title, request.category.name),
             onDismissRequest = vm::cancelDelete,
             icon = Icons.Rounded.Warning,
             tone = Tone.Rose,
-            confirmLabel = "Hapus",
+            confirmLabel = stringResource(R.string.common_delete),
             onConfirm = { vm.confirmDelete(target?.id) },
             confirmEnabled = !(request.used > 0 && target == null),
             destructive = true,
         ) {
             if (request.used == 0) {
-                DialogText("Kategori ini belum dipakai transaksi.", centered = true)
+                DialogText(stringResource(R.string.category_delete_unused), centered = true)
             } else {
-                DialogText("${request.used} transaksi memakai kategori ini. Pindahkan ke kategori lain:", centered = true)
+                DialogText(stringResource(R.string.category_delete_used, request.used), centered = true)
                 if (request.targets.isEmpty()) {
-                    InfoNote("Tidak ada kategori lain yang aktif. Buat dulu, atau arsipkan saja.", kind = NoteKind.Warning)
+                    InfoNote(stringResource(R.string.category_delete_no_target), kind = NoteKind.Warning)
                 } else {
                     Dropdown(
-                        label = "Pindahkan ke",
+                        label = stringResource(R.string.category_move_to),
                         items = request.targets,
                         selected = target,
                         itemLabel = { it.name },
@@ -516,7 +560,17 @@ fun CategoriesScreen(vm: CategoriesViewModel, onBack: () -> Unit) {
     }
 }
 
-private fun CategoryKind.label(): String = if (this == CategoryKind.EXPENSE) "Pengeluaran" else "Pemasukan"
+/** Teks jenis kategori: Pengeluaran atau Pemasukan. */
+@StringRes
+private fun CategoryKind.labelRes(): Int =
+    if (this == CategoryKind.EXPENSE) R.string.common_expense else R.string.common_income
+
+/** Label jenis untuk SegmentedChoice, yang lambda labelnya tidak boleh memanggil stringResource. */
+@Composable
+private fun categoryKindLabels(): Map<CategoryKind, String> = mapOf(
+    CategoryKind.EXPENSE to stringResource(CategoryKind.EXPENSE.labelRes()),
+    CategoryKind.INCOME to stringResource(CategoryKind.INCOME.labelRes()),
+)
 
 @Composable
 private fun CategoryCardRow(
@@ -552,13 +606,16 @@ private fun CategoryRow(category: Category, onEdit: () -> Unit, onToggleArchived
         leading = { CategoryAvatar(category.iconKey, category.colorHex) },
         subtitleContent = {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs + Spacing.xxs)) {
-                StatusPill(if (category.systemKey != null) "Bawaan" else "Kustom", tone = if (category.systemKey != null) Tone.Neutral else Tone.Lavender)
-                if (category.isArchived) StatusPill("Diarsipkan", tone = Tone.Peach)
+                StatusPill(
+                    stringResource(if (category.systemKey != null) R.string.category_badge_system else R.string.category_badge_custom),
+                    tone = if (category.systemKey != null) Tone.Neutral else Tone.Lavender,
+                )
+                if (category.isArchived) StatusPill(stringResource(R.string.category_badge_archived), tone = Tone.Peach)
             }
         },
         trailing = {
             Box {
-                ActionIcon(Icons.Rounded.MoreVert, "Menu ${category.name}", { menu = true })
+                ActionIcon(Icons.Rounded.MoreVert, stringResource(R.string.category_menu_desc, category.name), { menu = true })
                 DropdownMenu(
                     expanded = menu,
                     onDismissRequest = { menu = false },
@@ -566,7 +623,9 @@ private fun CategoryRow(category: Category, onEdit: () -> Unit, onToggleArchived
                     containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
                 ) {
                     DropdownMenuItem(
-                        text = { Text(if (category.isArchived) "Aktifkan" else "Arsipkan") },
+                        text = {
+                            Text(stringResource(if (category.isArchived) R.string.category_activate else R.string.common_archive))
+                        },
                         leadingIcon = { Icon(if (category.isArchived) Icons.Rounded.Unarchive else Icons.Rounded.Archive, contentDescription = null) },
                         onClick = {
                             menu = false
@@ -575,7 +634,7 @@ private fun CategoryRow(category: Category, onEdit: () -> Unit, onToggleArchived
                     )
                     if (category.systemKey == null) {
                         DropdownMenuItem(
-                            text = { Text("Hapus", color = MaterialTheme.colorScheme.error) },
+                            text = { Text(stringResource(R.string.common_delete), color = MaterialTheme.colorScheme.error) },
                             leadingIcon = { Icon(Icons.Rounded.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
                             onClick = {
                                 menu = false
@@ -601,35 +660,44 @@ private fun CategoryEditorSheet(
     var iconKey by remember { mutableStateOf(initial?.iconKey ?: "other") }
     var colorHex by remember { mutableStateOf(initial?.colorHex) }
     val kindLocked = initial != null
+    val kindLabels = categoryKindLabels()
+    val untitled = stringResource(R.string.category_name_untitled)
 
     AppBottomSheet(
-        title = if (initial == null) "Kategori baru" else "Ubah kategori",
+        title = stringResource(
+            if (initial == null) R.string.category_editor_new_title else R.string.category_editor_edit_title,
+        ),
         onDismissRequest = onDismiss,
-        confirmLabel = "Simpan",
+        confirmLabel = stringResource(R.string.common_save),
         onConfirm = { onSave(initial?.id, name, kind, iconKey, colorHex) },
         confirmEnabled = name.isNotBlank(),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.md + Spacing.xxs)) {
             CategoryAvatar(iconKey, colorHex, size = BadgeSize.Large)
             Column {
-                Text(name.ifBlank { "Nama kategori" }, style = MaterialTheme.typography.titleMedium)
-                Text(kind.label(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(name.ifBlank { untitled }, style = MaterialTheme.typography.titleMedium)
+                Text(kindLabels.getValue(kind), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        AppTextField(value = name, onValueChange = { name = it }, label = "Nama", placeholder = "Misalnya: Makan siang")
+        AppTextField(
+            value = name,
+            onValueChange = { name = it },
+            label = stringResource(R.string.common_name),
+            placeholder = stringResource(R.string.category_name_example),
+        )
         if (kindLocked) {
-            InfoNote("Jenis kategori tidak bisa diubah setelah dibuat.")
+            InfoNote(stringResource(R.string.category_kind_locked))
         } else {
-            FormSection("Jenis") {
+            FormSection(stringResource(R.string.category_kind_section)) {
                 SegmentedChoice(
                     items = listOf(CategoryKind.EXPENSE, CategoryKind.INCOME),
                     selected = kind,
-                    label = { it.label() },
+                    label = { kindLabels.getValue(it) },
                     onSelect = { kind = it },
                 )
             }
         }
-        FormSection("Ikon") {
+        FormSection(stringResource(R.string.category_icon_section)) {
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(BadgeSize.Medium.box + Spacing.sm),
                 modifier = Modifier.height(232.dp),
@@ -639,12 +707,13 @@ private fun CategoryEditorSheet(
                 items(IconCatalog.keys) { key ->
                     val selected = key == iconKey
                     val ring = MaterialTheme.colorScheme.primary
+                    val iconDesc = stringResource(R.string.category_icon_desc, key)
                     Box(
                         Modifier
                             .clip(BadgeSize.Medium.shape())
                             .then(if (selected) Modifier.border(2.dp, ring, BadgeSize.Medium.shape()) else Modifier)
                             .selectable(selected = selected, role = Role.RadioButton, onClick = { iconKey = key })
-                            .semantics { contentDescription = "Ikon $key" }
+                            .semantics { contentDescription = iconDesc }
                             .padding(Spacing.xs),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -653,7 +722,7 @@ private fun CategoryEditorSheet(
                 }
             }
         }
-        FormSection("Warna") {
+        FormSection(stringResource(R.string.category_color_section)) {
             ColorChoices(selected = colorHex, onSelect = { colorHex = it })
         }
     }

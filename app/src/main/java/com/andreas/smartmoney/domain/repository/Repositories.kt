@@ -1,6 +1,7 @@
 package com.andreas.smartmoney.domain.repository
 
 import com.andreas.smartmoney.core.money.Money
+import com.andreas.smartmoney.core.result.UserMsg
 import com.andreas.smartmoney.core.time.TimeRange
 import com.andreas.smartmoney.domain.model.AiConfig
 import com.andreas.smartmoney.domain.model.AiCredential
@@ -41,7 +42,8 @@ interface CategoryRepository {
     suspend fun setArchived(id: Long, archived: Boolean)
     suspend fun usageCount(id: Long): Int
     suspend fun delete(id: Long, moveTransactionsTo: Long?)
-    suspend fun seedDefaults()
+    /** Mengisi kategori bawaan. Nama tiap kategori diambil dari [nameOf] memakai kunci sistemnya. */
+    suspend fun seedDefaults(nameOf: (systemKey: String) -> String)
 }
 
 interface TransactionRepository {
@@ -106,7 +108,7 @@ sealed interface AppLockState {
     data object NeedsOnboarding : AppLockState
     data class Locked(val retryAtMillis: Long?, val failedAttempts: Int) : AppLockState
     data object Unlocked : AppLockState
-    data class Fatal(val message: String) : AppLockState
+    data class Fatal(val msg: UserMsg) : AppLockState
 }
 
 /** Gerbang aplikasi: PIN, onboarding, kunci otomatis, dan reset (dokumen 03 §9). */

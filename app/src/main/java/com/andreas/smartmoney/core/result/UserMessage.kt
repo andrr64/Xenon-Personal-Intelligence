@@ -1,7 +1,13 @@
 package com.andreas.smartmoney.core.result
 
 /**
- * Galat yang aman ditampilkan ke pengguna: tidak memuat detail teknis,
- * PIN, kunci, API key, atau isi catatan keuangan (dokumen 01 §8).
+ * Pesan untuk pengguna dalam bentuk kunci dan argumen, bukan teks. Kalimat Bahasa Indonesia ada di
+ * res/values/strings.xml, dan dipetakan ke resource di lapisan UI (core/ui/text). Dengan begitu domain
+ * dan data tidak memuat kalimat untuk pengguna (dokumen 01 §8).
  */
-class UserMessageException(message: String) : Exception(message)
+data class UserMsg(val key: MsgKey, val args: List<Any> = emptyList())
+
+fun userMsg(key: MsgKey, vararg args: Any): UserMsg = UserMsg(key, args.toList())
+
+/** Galat bisnis yang aman ditampilkan. Pesan Exception hanya berisi nama kunci, bukan kalimat. */
+class UserMessageException(val msg: UserMsg) : Exception(msg.key.name)
