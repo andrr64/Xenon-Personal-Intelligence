@@ -98,6 +98,12 @@ interface CategoryDao {
     @Query("UPDATE transactions SET categoryId = :toId WHERE categoryId = :fromId")
     suspend fun moveTransactions(fromId: Long, toId: Long)
 
+    @Query("SELECT * FROM categories WHERE systemKey = :key")
+    suspend fun bySystemKey(key: String): CategoryEntity?
+
+    @Query("SELECT * FROM categories WHERE kind = 'EXPENSE' AND isArchived = 0 ORDER BY sortOrder ASC, id ASC LIMIT 1")
+    suspend fun firstActiveExpense(): CategoryEntity?
+
     @Query("DELETE FROM categories")
     suspend fun deleteAll()
 }
@@ -137,6 +143,21 @@ interface TransactionDao {
         """,
     )
     fun observeStatRows(from: Long, to: Long): Flow<List<StatDbRow>>
+
+    /** Pengeluaran dalam rentang, tanpa transaksi yang dipakai untuk melunasi hutang (dokumen 09 §2.4). */
+    @Query(
+        """
+        SELECT t.occurredAt AS occurredAt, t.amount AS amount, t.categoryId AS categoryId, c.name AS categoryName
+        FROM transactions t
+        LEFT JOIN categories c ON c.id = t.categoryId
+        WHERE t.type = 'EXPENSE' AND t.occurredAt >= :from AND t.occurredAt < :to
+          AND t.id NOT IN (SELECT paymentTransactionId FROM debts WHERE paymentTransactionId IS NOT NULL)
+        """,
+    )
+    fun observeExpenseRows(from: Long, to: Long): Flow<List<ExpenseDbRow>>
+
+    @Query("SELECT COUNT(*) FROM debts WHERE paymentTransactionId = :id")
+    suspend fun linkedDebtCount(id: Long): Int
 
     @Insert
     suspend fun insert(entity: TransactionEntity): Long
@@ -253,3 +274,10 @@ private const val QUARTER_SQL = """
     FROM transactions
     WHERE occurredAt >= :b0 AND occurredAt < :b4
 """
+
+data class ExpenseDbRow(
+    val occurredAt: Long,
+    val amount: Long,
+    val categoryId: Long?,
+    val categoryName: String?,
+)

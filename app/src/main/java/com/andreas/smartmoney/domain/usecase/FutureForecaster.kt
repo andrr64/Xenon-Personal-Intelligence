@@ -1,0 +1,264 @@
+package com.andreas.smartmoney.domain.usecase
+
+import com.andreas.smartmoney.core.money.Money
+import com.andreas.smartmoney.core.result.MsgKey
+import com.andreas.smartmoney.core.result.userMsg
+import com.andreas.smartmoney.core.time.DateFormat
+import com.andreas.smartmoney.domain.model.Advice
+import com.andreas.smartmoney.domain.model.AdviceSeverity
+import com.andreas.smartmoney.domain.model.Debt
+import com.andreas.smartmoney.domain.model.ExpenseSample
+import com.andreas.smartmoney.domain.model.ForecastInput
+import com.andreas.smartmoney.domain.model.FutureResult
+import com.andreas.smartmoney.domain.model.FutureStatus
+import com.andreas.smartmoney.domain.model.MonthForecast
+import java.time.YearMonth
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToLong
+
+/**
+ * Proyeksi saldo bulanan (dokumen 09 §2). Semua fungsi di sini murni: masukan dari repository,
+ * keluaran hanya data. Uang tetap Long; Double hanya dipakai di dalam statistik dan dibulatkan lagi.
+ */
+object FutureForecaster {
+    const val HISTORY_MONTHS = 12
+    const val MIN_TREND_MONTHS = 6
+    const val MIN_CONFIDENT_MONTHS = 3
+    const val TREND_CAP_MONTHS = 12
+
+    private const val Z_P90 = 1.2816
+    private const val MAD_TO_SIGMA = 1.4826
+    private const val DEBT_RATIO_WARNING = 30L
+    private const val DEBT_RATIO_CRITICAL = 40L
+    private const val EMERGENCY_MONTHS = 3L
+    private const val SAVINGS_TARGET_PERCENT = 20L
+    private const val TOP_CATEGORY_PERCENT = 30L
+
+    fun forecast(input: ForecastInput): FutureResult {
+        val current = YearMonth.from(input.today)
+        val next = current.plusMonths(1)
+        val horizonEnd = input.incomePlans.maxOfOrNull { it.endMonth }
+            ?: return blocked(FutureStatus.NEEDS_PLAN, input, current, firstUncovered = next, horizonEnd = null)
+        if (!horizonEnd.isAfter(current)) {
+            return blocked(FutureStatus.EXPIRED, input, current, firstUncovered = null, horizonEnd = horizonEnd)
+        }
+        IncomePlanRules.firstUncovered(input.incomePlans, next, horizonEnd)?.let { gap ->
+            return blocked(FutureStatus.NEEDS_PLAN, input, current, firstUncovered = gap, horizonEnd = horizonEnd)
+        }
+
+        val history = buildHistory(input, current)
+        val model = Model.fit(history.values)
+        val dueByMonth = dueDebtsByMonth(input.unpaidDebts, current, horizonEnd)
+
+        var balance = input.startBalance
+        var balanceHigh = input.startBalance
+        val months = (1..monthsBetween(current, horizonEnd)).map { k ->
+            val month = current.plusMonths(k.toLong())
+            val income = IncomePlanRules.incomeIn(input.incomePlans, month)
+            val baseline = Money(model.baseline(k))
+            val high = Money(model.high(k))
+            val dueDebts = dueByMonth[month].orEmpty()
+            val debt = Money.sum(dueDebts.map { it.amount })
+            balance = balance + income - baseline - debt
+            balanceHigh = balanceHigh + income - high - debt
+            MonthForecast(month, income, baseline, high, debt, balance, balanceHigh, dueDebts)
+        }
+
+        val advice = buildList {
+            months.firstOrNull { it.balanceHigh.minor < 0L }?.let {
+                add(Advice(AdviceSeverity.CRITICAL, userMsg(MsgKey.FUTURE_NEGATIVE_BALANCE, label(it.month))))
+            }
+            debtRatioAdvice(months)?.let { add(it) }
+            emergencyAdvice(months, input.startBalance)?.let { add(it) }
+            savingsAdvice(months)?.let { add(it) }
+            topCategoryAdvice(history)?.let { add(it) }
+            if (input.unpaidDebts.any { DebtRules.isOverdue(it, input.today) }) {
+                val count = input.unpaidDebts.count { DebtRules.isOverdue(it, input.today) }
+                add(Advice(AdviceSeverity.CRITICAL, userMsg(MsgKey.FUTURE_DEBT_OVERDUE, count)))
+            }
+            if (input.unpaidDebts.isNotEmpty()) {
+                add(Advice(AdviceSeverity.INFO, userMsg(MsgKey.FUTURE_DEBT_ORDER)))
+            }
+            when {
+                history.months.isEmpty() -> add(Advice(AdviceSeverity.WARNING, userMsg(MsgKey.FUTURE_NO_HISTORY)))
+                history.months.size < MIN_CONFIDENT_MONTHS ->
+                    add(Advice(AdviceSeverity.INFO, userMsg(MsgKey.FUTURE_DATA_LIMITED, history.months.size)))
+            }
+        }.sortedByDescending { it.severity.ordinal }
+
+        return FutureResult(
+            status = FutureStatus.READY,
+            currentMonth = current,
+            startBalance = input.startBalance,
+            firstUncovered = null,
+            horizonEnd = horizonEnd,
+            months = months,
+            historyMonths = history.months.size,
+            advice = advice,
+        )
+    }
+
+    private fun blocked(
+        status: FutureStatus,
+        input: ForecastInput,
+        current: YearMonth,
+        firstUncovered: YearMonth?,
+        horizonEnd: YearMonth?,
+    ) = FutureResult(
+        status = status,
+        currentMonth = current,
+        startBalance = input.startBalance,
+        firstUncovered = firstUncovered,
+        horizonEnd = horizonEnd,
+        months = emptyList(),
+        historyMonths = 0,
+        advice = emptyList(),
+    )
+
+    /** Pengeluaran hutang per bulan. Yang jatuh tempo bulan ini atau sudah lewat masuk bulan depan. */
+    internal fun dueDebtsByMonth(
+        unpaid: List<Debt>,
+        current: YearMonth,
+        horizonEnd: YearMonth,
+    ): Map<YearMonth, List<Debt>> {
+        val next = current.plusMonths(1)
+        return unpaid
+            .filter { !it.isPaid }
+            .groupBy { debt ->
+                val due = YearMonth.from(debt.dueDate)
+                if (due.isAfter(current)) due else next
+            }
+            .filterKeys { !it.isAfter(horizonEnd) }
+            .mapValues { (_, items) -> items.sortedWith(compareBy({ it.dueDate }, { it.id })) }
+    }
+
+    internal fun debtsByMonth(unpaid: List<Debt>, current: YearMonth, horizonEnd: YearMonth): Map<YearMonth, Long> =
+        dueDebtsByMonth(unpaid, current, horizonEnd).mapValues { (_, items) -> items.sumOf { it.amount.minor } }
+
+    private fun monthsBetween(from: YearMonth, to: YearMonth): Int =
+        (to.year - from.year) * 12 + (to.monthValue - from.monthValue)
+
+    private fun label(month: YearMonth): String = "${DateFormat.monthName(month.monthValue - 1)} ${month.year}"
+
+    private fun debtRatioAdvice(months: List<MonthForecast>): Advice? {
+        var worstMonth: MonthForecast? = null
+        var worstPercent = -1L
+        for (m in months) {
+            if (m.income.minor <= 0L) continue
+            val percent = m.debt.minor * 100L / m.income.minor
+            if (percent > worstPercent) {
+                worstPercent = percent
+                worstMonth = m
+            }
+        }
+        val month = worstMonth ?: return null
+        return when {
+            worstPercent > DEBT_RATIO_CRITICAL -> Advice(
+                AdviceSeverity.CRITICAL,
+                userMsg(MsgKey.FUTURE_DEBT_RATIO_CRITICAL, label(month.month), worstPercent),
+            )
+            worstPercent > DEBT_RATIO_WARNING -> Advice(
+                AdviceSeverity.WARNING,
+                userMsg(MsgKey.FUTURE_DEBT_RATIO_WARNING, label(month.month), worstPercent),
+            )
+            else -> null
+        }
+    }
+
+    private fun emergencyAdvice(months: List<MonthForecast>, startBalance: Money): Advice? {
+        val first = months.firstOrNull() ?: return null
+        val essential = first.baseline.minor + first.debt.minor
+        if (essential <= 0L) return null
+        if (startBalance.minor >= EMERGENCY_MONTHS * essential) return null
+        val covered = max(0L, startBalance.minor / essential)
+        return Advice(AdviceSeverity.WARNING, userMsg(MsgKey.FUTURE_EMERGENCY_LOW, covered, EMERGENCY_MONTHS))
+    }
+
+    private fun savingsAdvice(months: List<MonthForecast>): Advice? {
+        val income = months.sumOf { it.income.minor }
+        if (income <= 0L) return null
+        val net = months.sumOf { it.net.minor }
+        if (net < 0L) return Advice(AdviceSeverity.CRITICAL, userMsg(MsgKey.FUTURE_SAVINGS_NEGATIVE))
+        val percent = net * 100L / income
+        return if (percent < SAVINGS_TARGET_PERCENT) {
+            Advice(AdviceSeverity.WARNING, userMsg(MsgKey.FUTURE_SAVINGS_LOW, percent, SAVINGS_TARGET_PERCENT))
+        } else {
+            null
+        }
+    }
+
+    private fun topCategoryAdvice(history: History): Advice? {
+        if (history.months.size < MIN_CONFIDENT_MONTHS) return null
+        val total = history.samples.sumOf { it.amount.minor }
+        if (total <= 0L) return null
+        val byName = history.samples
+            .filter { it.categoryName != null }
+            .groupBy { it.categoryName!! }
+            .mapValues { (_, items) -> items.sumOf { it.amount.minor } }
+        val (name, top) = byName.maxByOrNull { it.value } ?: return null
+        val percent = top * 100L / total
+        return if (percent > TOP_CATEGORY_PERCENT) {
+            Advice(AdviceSeverity.INFO, userMsg(MsgKey.FUTURE_TOP_CATEGORY, name, percent))
+        } else {
+            null
+        }
+    }
+
+    /** Riwayat bulan penuh sebelum bulan ini: maksimal [HISTORY_MONTHS] bulan, dimulai dari transaksi pertama. */
+    private fun buildHistory(input: ForecastInput, current: YearMonth): History {
+        val first = input.firstTransactionMonth ?: return History.EMPTY
+        val start = maxOf(first, current.minusMonths(HISTORY_MONTHS.toLong()))
+        if (!start.isBefore(current)) return History.EMPTY
+        val months = generateSequence(start) { it.plusMonths(1) }.takeWhile { it.isBefore(current) }.toList()
+        val samples = input.expenses.filter { !it.month.isBefore(start) && it.month.isBefore(current) }
+        val totals = samples.groupBy { it.month }.mapValues { (_, items) -> items.sumOf { it.amount.minor } }
+        return History(months, months.map { totals[it] ?: 0L }, samples)
+    }
+
+    private class History(val months: List<YearMonth>, val values: List<Long>, val samples: List<ExpenseSample>) {
+        companion object {
+            val EMPTY = History(emptyList(), emptyList(), emptyList())
+        }
+    }
+
+    /**
+     * Model garis dasar: kecenderungan dengan penduga Theil–Sen (bila ≥ 6 bulan) ditambah nilai tengah (median),
+     * dan sebaran dari simpangan median absolut (MAD).
+     * Indeks deret: 0 = bulan terlama. Bulan ke-k ke depan berada di indeks n + k.
+     */
+    private class Model(val intercept: Double, val slope: Double, val sigma: Double, val n: Int) {
+        private fun raw(k: Int): Double = intercept + slope * (n + min(k, TREND_CAP_MONTHS))
+
+        fun baseline(k: Int): Long = max(0.0, raw(k)).roundToLong()
+
+        fun high(k: Int): Long = max(0.0, raw(k) + Z_P90 * sigma).roundToLong()
+
+        companion object {
+            fun fit(values: List<Long>): Model {
+                if (values.isEmpty()) return Model(0.0, 0.0, 0.0, 0)
+                val y = values.map { it.toDouble() }
+                val slope = if (y.size >= MIN_TREND_MONTHS) theilSen(y) else 0.0
+                val intercept = median(y.indices.map { y[it] - slope * it })
+                val residuals = y.indices.map { y[it] - (intercept + slope * it) }
+                val center = median(residuals)
+                val sigma = MAD_TO_SIGMA * median(residuals.map { abs(it - center) })
+                return Model(intercept, slope, sigma, y.size)
+            }
+
+            private fun theilSen(y: List<Double>): Double {
+                val slopes = mutableListOf<Double>()
+                for (i in y.indices) for (j in i + 1 until y.size) slopes += (y[j] - y[i]) / (j - i)
+                return median(slopes)
+            }
+
+            private fun median(values: List<Double>): Double {
+                if (values.isEmpty()) return 0.0
+                val sorted = values.sorted()
+                val mid = sorted.size / 2
+                return if (sorted.size % 2 == 1) sorted[mid] else (sorted[mid - 1] + sorted[mid]) / 2.0
+            }
+        }
+    }
+}

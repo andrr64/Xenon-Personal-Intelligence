@@ -18,6 +18,7 @@ import com.andreas.smartmoney.data.db.WalletBalanceRow
 import com.andreas.smartmoney.data.db.WalletEntity
 import com.andreas.smartmoney.domain.model.Category
 import com.andreas.smartmoney.domain.model.CategoryKind
+import com.andreas.smartmoney.domain.model.ExpenseSample
 import com.andreas.smartmoney.domain.model.QuarterTotals
 import com.andreas.smartmoney.domain.model.StatRow
 import com.andreas.smartmoney.domain.model.TransactionDraft
@@ -38,6 +39,8 @@ import com.andreas.smartmoney.domain.usecase.TransactionRules
 import com.andreas.smartmoney.domain.usecase.WalletRules
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import java.time.Instant
+import java.time.YearMonth
 
 /**
  * Repository hanya menerjemahkan antara Room dan domain. Aturan bisnis (validasi, saldo, kategori)
@@ -209,6 +212,29 @@ class TransactionRepositoryImpl(private val db: AppDatabase, private val clock: 
     override fun observeStatRows(range: TimeRange): Flow<List<StatRow>> =
         dao.observeStatRows(range.fromMillis, range.toMillis).map { rows -> rows.map { it.toStat() } }
 
+    override fun observeExpenseSamples(since: YearMonth, until: YearMonth): Flow<List<ExpenseSample>> {
+        val zone = Periods.zone()
+        val from = since.atDay(1).atStartOfDay(zone).toInstant().toEpochMilli()
+        val to = until.atDay(1).atStartOfDay(zone).toInstant().toEpochMilli()
+        return dao.observeExpenseRows(from, to).map { rows ->
+            rows.map {
+                ExpenseSample(
+                    month = YearMonth.from(Instant.ofEpochMilli(it.occurredAt).atZone(zone)),
+                    amount = Money(it.amount),
+                    categoryId = it.categoryId,
+                    categoryName = it.categoryName,
+                )
+            }
+        }
+    }
+
+    override fun observeFirstTransactionMonth(): Flow<YearMonth?> {
+        val zone = Periods.zone()
+        return dao.observeEarliest().map { millis ->
+            millis?.let { YearMonth.from(Instant.ofEpochMilli(it).atZone(zone)) }
+        }
+    }
+
     override suspend fun get(id: Long): TransactionRecord? = dao.byId(id)?.toRecord()
 
     override suspend fun save(id: Long?, draft: TransactionDraft): Long {
@@ -218,6 +244,9 @@ class TransactionRepositoryImpl(private val db: AppDatabase, private val clock: 
             val wallets = db.walletDao().all().associate { it.id to it.toWallet() }
             val categories = db.categoryDao().all().associate { it.id to it.toDomain() }
             TransactionRules.validate(clean, wallets, categories)?.let { throw UserMessageException(it) }
+            if (id != null && db.transactionDao().linkedDebtCount(id) > 0) {
+                throw UserMessageException(userMsg(MsgKey.DEBT_TX_LINKED))
+            }
 
             val createdAt = if (id == null) now else (dao.byId(id)?.createdAt ?: now)
             val entity = TransactionEntity(
@@ -243,6 +272,7 @@ class TransactionRepositoryImpl(private val db: AppDatabase, private val clock: 
 
     override suspend fun delete(id: Long): TransactionRecord = db.withTransaction {
         val entity = dao.byId(id) ?: throw UserMessageException(userMsg(MsgKey.TX_NOT_FOUND))
+        if (dao.linkedDebtCount(id) > 0) throw UserMessageException(userMsg(MsgKey.DEBT_TX_LINKED))
         dao.delete(id)
         entity.toRecord()
     }

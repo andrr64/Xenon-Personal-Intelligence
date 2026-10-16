@@ -103,3 +103,71 @@ data class AiProviderConfigEntity(
     @PrimaryKey val provider: String,
     val model: String?,
 )
+
+/** Rencana pemasukan (dokumen 09 §2.3). Bulan disimpan sebagai yyyyMM, misalnya 202610. */
+@Entity(tableName = "income_plans")
+data class IncomePlanEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val label: String,
+    val amount: Long,
+    val startMonth: Int,
+    val endMonth: Int,
+    val createdAt: Long,
+)
+
+/** Induk cicilan (dokumen 09 §1.1). Setiap cicilan adalah baris [DebtEntity]. */
+@Entity(tableName = "debt_plans")
+data class DebtPlanEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val title: String,
+    val description: String,
+    val creditor: String,
+    val category: String,
+    val urgency: String,
+    val principal: Long,
+    val interestBps: Int,
+    val tenor: Int,
+    val firstDueEpochDay: Long,
+    val createdAt: Long,
+)
+
+/**
+ * Hutang sekali bayar ([planId] null) atau satu cicilan ([planId] terisi). Jatuh tempo disimpan sebagai
+ * epochDay agar tidak bergantung zona waktu. [paymentTransactionId] terisi berarti sudah lunas.
+ */
+@Entity(
+    tableName = "debts",
+    foreignKeys = [
+        ForeignKey(
+            entity = DebtPlanEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["planId"],
+            onDelete = ForeignKey.RESTRICT,
+        ),
+        ForeignKey(
+            entity = TransactionEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["paymentTransactionId"],
+            onDelete = ForeignKey.RESTRICT,
+        ),
+    ],
+    indices = [
+        Index(value = ["planId"]),
+        Index(value = ["dueEpochDay"]),
+        Index(value = ["paymentTransactionId"], unique = true),
+    ],
+)
+data class DebtEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val planId: Long?,
+    val installmentNo: Int?,
+    val title: String,
+    val description: String,
+    val creditor: String,
+    val urgency: String,
+    val amount: Long,
+    val dueEpochDay: Long,
+    val paidAt: Long?,
+    val paymentTransactionId: Long?,
+    val createdAt: Long,
+)

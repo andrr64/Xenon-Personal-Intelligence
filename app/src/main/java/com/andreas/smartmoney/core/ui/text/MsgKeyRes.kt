@@ -39,11 +39,15 @@ fun MsgKey.resId(): Int = when (this) {
     MsgKey.BACKUP_CATEGORY_NAME_DUPLICATE -> R.string.msg_backup_category_name_duplicate
     MsgKey.BACKUP_CATEGORY_NAME_INVALID -> R.string.msg_backup_category_name_invalid
     MsgKey.BACKUP_CATEGORY_REQUIRED -> R.string.msg_backup_category_required
+    MsgKey.BACKUP_DEBT_INVALID -> R.string.msg_backup_debt_invalid
+    MsgKey.BACKUP_DEBT_LINK_MISSING -> R.string.msg_backup_debt_link_missing
+    MsgKey.BACKUP_DEBT_PAYMENT_INVALID -> R.string.msg_backup_debt_payment_invalid
     MsgKey.BACKUP_DECRYPT_FAILED -> R.string.msg_backup_decrypt_failed
     MsgKey.BACKUP_FILE_CORRUPT -> R.string.msg_backup_file_corrupt
     MsgKey.BACKUP_FILE_INVALID -> R.string.msg_backup_file_invalid
     MsgKey.BACKUP_FILE_TOO_LARGE -> R.string.msg_backup_file_too_large
     MsgKey.BACKUP_ID_DUPLICATE -> R.string.msg_backup_id_duplicate
+    MsgKey.BACKUP_INCOME_INVALID -> R.string.msg_backup_income_invalid
     MsgKey.BACKUP_NOTE_TOO_LONG -> R.string.msg_backup_note_too_long
     MsgKey.BACKUP_NOT_BACKUP_FILE -> R.string.msg_backup_not_backup_file
     MsgKey.BACKUP_PASSWORD_DIGITS_ONLY -> R.string.msg_backup_password_digits_only
@@ -98,4 +102,31 @@ fun MsgKey.resId(): Int = when (this) {
     MsgKey.WALLET_TARGET_ARCHIVED -> R.string.msg_wallet_target_archived
     MsgKey.WALLET_TARGET_NOT_FOUND -> R.string.msg_wallet_target_not_found
     MsgKey.WALLET_TARGET_REQUIRED -> R.string.msg_wallet_target_required
+    MsgKey.DEBT_TITLE_INVALID -> R.string.msg_debt_title_invalid
+    MsgKey.DEBT_DESCRIPTION_TOO_LONG -> R.string.msg_debt_description_too_long
+    MsgKey.DEBT_CREDITOR_INVALID -> R.string.msg_debt_creditor_invalid
+    MsgKey.DEBT_INTEREST_INVALID -> R.string.msg_debt_interest_invalid
+    MsgKey.DEBT_TENOR_INVALID -> R.string.msg_debt_tenor_invalid
+    MsgKey.DEBT_NOT_FOUND -> R.string.msg_debt_not_found
+    MsgKey.DEBT_PLAN_NOT_FOUND -> R.string.msg_debt_plan_not_found
+    MsgKey.DEBT_ALREADY_PAID -> R.string.msg_debt_already_paid
+    MsgKey.DEBT_NOT_PAID -> R.string.msg_debt_not_paid
+    MsgKey.DEBT_PAID_LOCKED -> R.string.msg_debt_paid_locked
+    MsgKey.DEBT_INSTALLMENT_NOT_EDITABLE -> R.string.msg_debt_installment_not_editable
+    MsgKey.DEBT_PLAN_HAS_PAID -> R.string.msg_debt_plan_has_paid
+    MsgKey.DEBT_TX_LINKED -> R.string.msg_debt_tx_linked
+    MsgKey.INCOME_LABEL_INVALID -> R.string.msg_income_label_invalid
+    MsgKey.INCOME_RANGE_INVALID -> R.string.msg_income_range_invalid
+    MsgKey.INCOME_NOT_FOUND -> R.string.msg_income_not_found
+    MsgKey.FUTURE_NEGATIVE_BALANCE -> R.string.msg_future_negative_balance
+    MsgKey.FUTURE_DEBT_RATIO_WARNING -> R.string.msg_future_debt_ratio_warning
+    MsgKey.FUTURE_DEBT_RATIO_CRITICAL -> R.string.msg_future_debt_ratio_critical
+    MsgKey.FUTURE_EMERGENCY_LOW -> R.string.msg_future_emergency_low
+    MsgKey.FUTURE_SAVINGS_LOW -> R.string.msg_future_savings_low
+    MsgKey.FUTURE_SAVINGS_NEGATIVE -> R.string.msg_future_savings_negative
+    MsgKey.FUTURE_TOP_CATEGORY -> R.string.msg_future_top_category
+    MsgKey.FUTURE_DEBT_OVERDUE -> R.string.msg_future_debt_overdue
+    MsgKey.FUTURE_DEBT_ORDER -> R.string.msg_future_debt_order
+    MsgKey.FUTURE_NO_HISTORY -> R.string.msg_future_no_history
+    MsgKey.FUTURE_DATA_LIMITED -> R.string.msg_future_data_limited
 }

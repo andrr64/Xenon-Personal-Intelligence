@@ -4,7 +4,16 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
+
+/**
+ * Versi skema Room. Naik setiap tabel atau kolom berubah, dan wajib ada migrasi serta berkas skema JSON di folder `app/schemas/`.
+ * Riwayat: 1 = tabel awal (dompet, kategori, transaksi, kredensial dan konfigurasi AI);
+ * 2 = tambah income_plans, debt_plans, debts. Bukan versi format cadangan (dokumen 04 §5.3).
+ */
+const val DB_SCHEMA_VERSION = 2
 
 @Database(
     entities = [
@@ -13,8 +22,11 @@ import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
         TransactionEntity::class,
         AiCredentialEntity::class,
         AiProviderConfigEntity::class,
+        IncomePlanEntity::class,
+        DebtPlanEntity::class,
+        DebtEntity::class,
     ],
-    version = 1,
+    version = DB_SCHEMA_VERSION,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -22,6 +34,46 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun categoryDao(): CategoryDao
     abstract fun transactionDao(): TransactionDao
     abstract fun aiDao(): AiDao
+    abstract fun incomePlanDao(): IncomePlanDao
+    abstract fun debtPlanDao(): DebtPlanDao
+    abstract fun debtDao(): DebtDao
+}
+
+/**
+ * v1 -> v2: menambah rencana pemasukan (Future) dan hutang (dokumen 09 §3). Data lama tidak disentuh.
+ * Skema harus sama persis dengan yang dihasilkan Room (app/schemas/.../2.json).
+ */
+val MIGRATION_1_2: Migration = object : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `income_plans` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`label` TEXT NOT NULL, `amount` INTEGER NOT NULL, `startMonth` INTEGER NOT NULL, " +
+                "`endMonth` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL)",
+        )
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `debt_plans` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`title` TEXT NOT NULL, `description` TEXT NOT NULL, `creditor` TEXT NOT NULL, " +
+                "`category` TEXT NOT NULL, `urgency` TEXT NOT NULL, `principal` INTEGER NOT NULL, " +
+                "`interestBps` INTEGER NOT NULL, `tenor` INTEGER NOT NULL, " +
+                "`firstDueEpochDay` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL)",
+        )
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `debts` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`planId` INTEGER, `installmentNo` INTEGER, `title` TEXT NOT NULL, " +
+                "`description` TEXT NOT NULL, `creditor` TEXT NOT NULL, `urgency` TEXT NOT NULL, " +
+                "`amount` INTEGER NOT NULL, `dueEpochDay` INTEGER NOT NULL, `paidAt` INTEGER, " +
+                "`paymentTransactionId` INTEGER, `createdAt` INTEGER NOT NULL, " +
+                "FOREIGN KEY(`planId`) REFERENCES `debt_plans`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT, " +
+                "FOREIGN KEY(`paymentTransactionId`) REFERENCES `transactions`(`id`) " +
+                "ON UPDATE NO ACTION ON DELETE RESTRICT)",
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_debts_planId` ON `debts` (`planId`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_debts_dueEpochDay` ON `debts` (`dueEpochDay`)")
+        db.execSQL(
+            "CREATE UNIQUE INDEX IF NOT EXISTS `index_debts_paymentTransactionId` " +
+                "ON `debts` (`paymentTransactionId`)",
+        )
+    }
 }
 
 /**
@@ -49,6 +101,7 @@ object DatabaseFactory {
         ensureNativeLoaded()
         return Room.databaseBuilder(context, AppDatabase::class.java, FILE_NAME)
             .openHelperFactory(SupportOpenHelperFactory(rawKeyPassphrase(dek)))
+            .addMigrations(MIGRATION_1_2)
             .build()
     }
 

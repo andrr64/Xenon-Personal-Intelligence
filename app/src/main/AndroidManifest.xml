@@ -19,9 +19,12 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.SmartMoney"
         android:usesCleartextTraffic="false">
+        <!-- Keyboard ditangani aplikasi lewat inset (imePadding), bukan oleh sistem. Tanpa ini, sistem ikut menyesuaikan
+             jendela saat keyboard muncul, dan tinggi keyboard terhitung dua kali (kolom chat naik terlalu tinggi). -->
         <activity
             android:name=".MainActivity"
-            android:exported="true">
+            android:exported="true"
+            android:windowSoftInputMode="adjustNothing">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

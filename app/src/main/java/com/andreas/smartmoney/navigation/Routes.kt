@@ -32,3 +32,13 @@ import kotlinx.serialization.Serializable
     val provider: String = "OPENAI",
 )
 @Serializable data object DataRoute
+
+@Serializable data object FutureRoute
+@Serializable data class IncomePlanFormRoute(val planId: Long = -1L)
+/** Rincian satu bulan proyeksi Future. */
+@Serializable data class FutureMonthRoute(val year: Int, val month: Int)
+
+@Serializable data object HutangRoute
+@Serializable data class DebtFormRoute(val debtId: Long = -1L, val installment: Boolean = false)
+/** Detail satu hutang (termasuk satu cicilan), atau ringkasan cicilan bila [planId] terisi. */
+@Serializable data class DebtDetailRoute(val debtId: Long = -1L, val planId: Long = -1L)

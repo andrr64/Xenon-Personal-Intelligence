@@ -37,7 +37,7 @@ Kalau ragu, cari layar yang sudah ada dengan pola serupa dan tiru strukturnya (l
 | `core/ui/components/Dialogs.kt` | `SoftDialog`, `ConfirmDialog`, `DialogText`, `AppBottomSheet` |
 | `core/ui/components/Bars.kt` | `AppTopBar`, `DetailScaffold`, `BottomActionBar` |
 | `core/ui/components/TransactionList.kt` | `groupByDay`, `DayHeader`, `TransactionRow`, `transactionGroups` |
-| `core/ui/components/Charts.kt` | `BarChart`, `QuarterColumns`, `DonutChart` |
+| `core/ui/components/Charts.kt` | `BarChart`, `QuarterColumns`, `DonutChart`, `BalanceChart` |
 
 Semua komponen berada di paket `com.andreas.smartmoney.core.ui.components`.
 Token berada di paket `com.andreas.smartmoney.core.ui.theme`.
@@ -522,6 +522,7 @@ Jangan memakai `AlertDialog` atau `ModalBottomSheet` mentah.
 - `AmountText(money, type = TxType.INCOME/EXPENSE/TRANSFER)`: dengan tanda dan warna. Tanpa `type`: saldo apa adanya (minus asli dipertahankan).
 - Saldo negatif di daftar: `AmountText(balance, color = if (balance.minor < 0) money.expense else Color.Unspecified)`.
 - Grafik (`BarChart`, `QuarterColumns`, `DonutChart`) diletakkan di dalam `AppCard`/`SectionCard`. Bila tidak ada data, tampilkan `EmptyHint`, bukan grafik kosong.
+- `BalanceChart(labels, values)`: batang saldo per bulan dengan garis nol. Nilai negatif turun ke bawah garis. Dipakai untuk proyeksi saldo di Future (`BarChart` tidak menggambar nilai ≤ 0).
 
 ---
 

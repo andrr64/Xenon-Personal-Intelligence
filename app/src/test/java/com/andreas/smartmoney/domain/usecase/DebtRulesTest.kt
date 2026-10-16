@@ -1,0 +1,185 @@
+package com.andreas.smartmoney.domain.usecase
+
+import com.andreas.smartmoney.core.money.Money
+import com.andreas.smartmoney.core.result.MsgKey
+import com.andreas.smartmoney.domain.model.ClassicDebtDraft
+import com.andreas.smartmoney.domain.model.Debt
+import com.andreas.smartmoney.domain.model.DebtUrgency
+import com.andreas.smartmoney.domain.model.InstallmentCategory
+import com.andreas.smartmoney.domain.model.InstallmentPlanDraft
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.LocalDate
+
+class DebtRulesTest {
+    private val today = LocalDate.of(2026, 10, 15)
+
+    private fun debt(
+        id: Long,
+        due: LocalDate,
+        amount: Long = 100_000L,
+        urgency: DebtUrgency = DebtUrgency.TERSIER,
+        paymentTransactionId: Long? = null,
+    ) = Debt(
+        id = id,
+        planId = null,
+        installmentNo = null,
+        title = "h$id",
+        description = "",
+        creditor = "Bank",
+        urgency = urgency,
+        amount = Money(amount),
+        dueDate = due,
+        paidAt = paymentTransactionId?.let { 1L },
+        paymentTransactionId = paymentTransactionId,
+    )
+
+    private fun classic(title: String = "Pinjaman", creditor: String = "Teman", amount: Long = 500_000L) =
+        ClassicDebtDraft(
+            title = title,
+            description = "",
+            creditor = creditor,
+            urgency = DebtUrgency.PRIMER,
+            amount = Money(amount),
+            dueDate = today,
+        )
+
+    private fun installment(
+        principal: Long = 1_200_000L,
+        bps: Int = 0,
+        tenor: Int = 12,
+        first: LocalDate = LocalDate.of(2026, 1, 15),
+    ) = InstallmentPlanDraft(
+        title = "Motor",
+        description = "",
+        creditor = "Kredit",
+        category = InstallmentCategory.KREDIT,
+        urgency = DebtUrgency.PRIMER,
+        principal = Money(principal),
+        interestBps = bps,
+        tenor = tenor,
+        firstDueDate = first,
+    )
+
+    @Test
+    fun `bunga flat dibulatkan setengah ke atas`() {
+        assertEquals(25_000L, DebtRules.totalInterest(Money(1_000_000L), 250).minor)
+        assertEquals(25L, DebtRules.totalInterest(Money(1_001L), 250).minor)
+        assertEquals(1L, DebtRules.totalInterest(Money(1_000L), 5).minor)
+        assertEquals(26L, DebtRules.totalInterest(Money(1_020L), 250).minor)
+    }
+
+    @Test
+    fun `persentase bunga diubah ke basis poin dengan koma atau titik`() {
+        assertEquals(250, DebtRules.parseInterestBps("2,5"))
+        assertEquals(255, DebtRules.parseInterestBps("2.55"))
+        assertEquals(0, DebtRules.parseInterestBps("0"))
+        assertEquals(10_000, DebtRules.parseInterestBps("100"))
+        assertNull(DebtRules.parseInterestBps("2.555"))
+        assertNull(DebtRules.parseInterestBps("101"))
+        assertNull(DebtRules.parseInterestBps("-1"))
+        assertNull(DebtRules.parseInterestBps("abc"))
+        assertNull(DebtRules.parseInterestBps(""))
+    }
+
+    @Test
+    fun `cicilan tanpa bunga dibagi rata`() {
+        val schedule = DebtRules.schedule(Money(1_200_000L), 0, 12, LocalDate.of(2026, 1, 15))
+        assertEquals(12, schedule.installments.size)
+        assertTrue(schedule.installments.all { it.amount.minor == 100_000L })
+        assertEquals(LocalDate.of(2026, 12, 15), schedule.installments.last().dueDate)
+    }
+
+    @Test
+    fun `cicilan terakhir menyerap selisih pembulatan`() {
+        val schedule = DebtRules.schedule(Money(100L), 0, 3, LocalDate.of(2026, 1, 1))
+        assertEquals(listOf(33L, 33L, 34L), schedule.installments.map { it.amount.minor })
+        assertEquals(100L, schedule.installments.sumOf { it.amount.minor })
+    }
+
+    @Test
+    fun `total bayar sama dengan jumlah semua cicilan`() {
+        val schedule = DebtRules.schedule(Money(1_000_000L), 1000, 10, LocalDate.of(2026, 1, 1))
+        assertEquals(100_000L, schedule.totalInterest.minor)
+        assertEquals(1_100_000L, schedule.totalPayable.minor)
+        assertEquals(1_100_000L, schedule.installments.sumOf { it.amount.minor })
+        assertTrue(schedule.installments.all { it.amount.minor == 110_000L })
+    }
+
+    @Test
+    fun `jatuh tempo dipotong ke akhir bulan`() {
+        val schedule = DebtRules.schedule(Money(300L), 0, 3, LocalDate.of(2027, 1, 31))
+        assertEquals(LocalDate.of(2027, 2, 28), schedule.installments[1].dueDate)
+        assertEquals(LocalDate.of(2027, 3, 31), schedule.installments[2].dueDate)
+    }
+
+    @Test
+    fun `jatuh tempo februari tahun kabisat`() {
+        val schedule = DebtRules.schedule(Money(300L), 0, 2, LocalDate.of(2028, 1, 31))
+        assertEquals(LocalDate.of(2028, 2, 29), schedule.installments[1].dueDate)
+    }
+
+    @Test
+    fun `validasi hutang sekali bayar`() {
+        assertNull(DebtRules.validateClassic(classic()))
+        assertEquals(MsgKey.DEBT_TITLE_INVALID, DebtRules.validateClassic(classic(title = "  "))?.key)
+        assertEquals(MsgKey.DEBT_CREDITOR_INVALID, DebtRules.validateClassic(classic(creditor = ""))?.key)
+        assertEquals(MsgKey.AMOUNT_NOT_POSITIVE, DebtRules.validateClassic(classic(amount = 0L))?.key)
+        assertEquals(
+            MsgKey.AMOUNT_TOO_LARGE,
+            DebtRules.validateClassic(classic(amount = Money.MAX_PER_TRANSACTION + 1))?.key,
+        )
+    }
+
+    @Test
+    fun `validasi cicilan`() {
+        assertNull(DebtRules.validateInstallment(installment()))
+        assertEquals(MsgKey.DEBT_INTEREST_INVALID, DebtRules.validateInstallment(installment(bps = 10_001))?.key)
+        assertEquals(MsgKey.DEBT_TENOR_INVALID, DebtRules.validateInstallment(installment(tenor = 0))?.key)
+        assertEquals(MsgKey.DEBT_TENOR_INVALID, DebtRules.validateInstallment(installment(tenor = 121))?.key)
+        // Total kotor lebih kecil dari tenor berarti ada cicilan Rp 0.
+        assertEquals(
+            MsgKey.DEBT_TENOR_INVALID,
+            DebtRules.validateInstallment(installment(principal = 5L, tenor = 10))?.key,
+        )
+    }
+
+    @Test
+    fun `urutan pelunasan belum lunas dulu, lalu urgensi, lalu jatuh tempo`() {
+        val paid = debt(1, LocalDate.of(2026, 1, 1), urgency = DebtUrgency.PRIMER, paymentTransactionId = 9)
+        val sekunder = debt(2, LocalDate.of(2026, 10, 1), urgency = DebtUrgency.SEKUNDER)
+        val primerLate = debt(3, LocalDate.of(2026, 12, 1), urgency = DebtUrgency.PRIMER)
+        val primerEarly = debt(4, LocalDate.of(2026, 11, 1), urgency = DebtUrgency.PRIMER)
+
+        val order = DebtRules.paymentOrder(listOf(paid, sekunder, primerLate, primerEarly)).map { it.id }
+        assertEquals(listOf(4L, 3L, 2L, 1L), order)
+    }
+
+    @Test
+    fun `hutang lewat jatuh tempo hanya yang belum lunas dan sudah lewat hari ini`() {
+        assertTrue(DebtRules.isOverdue(debt(1, today.minusDays(1)), today))
+        assertFalse(DebtRules.isOverdue(debt(2, today), today))
+        assertFalse(DebtRules.isOverdue(debt(3, today.minusDays(5), paymentTransactionId = 7), today))
+    }
+
+    @Test
+    fun `sisa hutang tidak menghitung yang sudah lunas`() {
+        val debts = listOf(
+            debt(1, today, amount = 200_000L),
+            debt(2, today, amount = 300_000L, paymentTransactionId = 4),
+        )
+        assertEquals(200_000L, DebtRules.outstanding(debts).minor)
+    }
+
+    @Test
+    fun `wallet pelunasan otomatis hanya bila ada satu wallet aktif`() {
+        assertEquals(5L, DebtRules.payerWallet(listOf(5L), null))
+        assertNull(DebtRules.payerWallet(listOf(5L, 6L), null))
+        assertEquals(6L, DebtRules.payerWallet(listOf(5L, 6L), 6L))
+        assertNull(DebtRules.payerWallet(emptyList(), null))
+    }
+
+}

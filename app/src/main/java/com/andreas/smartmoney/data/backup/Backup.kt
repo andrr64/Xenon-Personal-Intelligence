@@ -11,14 +11,21 @@ import com.andreas.smartmoney.data.ai.UrlRules
 import com.andreas.smartmoney.data.db.AiCredentialEntity
 import com.andreas.smartmoney.data.db.AppDatabase
 import com.andreas.smartmoney.data.db.CategoryEntity
+import com.andreas.smartmoney.data.db.DebtEntity
+import com.andreas.smartmoney.data.db.DebtPlanEntity
+import com.andreas.smartmoney.data.db.IncomePlanEntity
 import com.andreas.smartmoney.data.db.TransactionEntity
 import com.andreas.smartmoney.data.db.WalletEntity
 import com.andreas.smartmoney.data.prefs.AppPreferences
 import com.andreas.smartmoney.domain.model.AiProviderId
 import com.andreas.smartmoney.domain.model.BackupPreview
 import com.andreas.smartmoney.domain.model.BackupSecretKind
+import com.andreas.smartmoney.domain.model.DebtUrgency
+import com.andreas.smartmoney.domain.model.InstallmentCategory
 import com.andreas.smartmoney.domain.model.OpenedBackup
 import com.andreas.smartmoney.domain.repository.BackupRepository
+import com.andreas.smartmoney.domain.usecase.DebtRules
+import com.andreas.smartmoney.domain.usecase.IncomePlanRules
 import com.lambdapioneer.argon2kt.Argon2Kt
 import com.lambdapioneer.argon2kt.Argon2Mode
 import kotlinx.coroutines.Dispatchers
@@ -31,6 +38,8 @@ import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
 import java.security.SecureRandom
+import java.time.LocalDate
+import java.time.YearMonth
 import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
 import javax.crypto.AEADBadTagException
@@ -39,7 +48,24 @@ import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
 
 private const val FORMAT = "smartmoney-backup"
-private const val FORMAT_VERSION = 1
+
+/**
+ * Tiga versi format cadangan, jangan tertukar (dokumen 04 §5.3). Versi skema database Room
+ * (`DB_SCHEMA_VERSION`) adalah hal keempat dan tidak terkait dengan angka di sini.
+ */
+
+/** Versi isi JSON. Naik saat ada tabel atau kolom baru di berkas. v2 menambah income_plans, debt_plans, debts. */
+private const val BACKUP_JSON_VERSION = 2
+
+/** Versi JSON terendah yang masih bisa dibuka. Berkas yang lebih lama ditolak. */
+private const val MIN_SUPPORTED_JSON_VERSION = 1
+
+/** Versi JSON pertama yang memuat tabel Future dan Hutang. Berkas yang lebih lama tidak memuatnya. */
+private const val JSON_VERSION_WITH_DEBT = 2
+
+/** Versi kontainer biner .smbk (dokumen 04 §5.2). Naik hanya bila cara bungkus atau enkripsinya berubah. */
+private const val CONTAINER_VERSION = 1
+
 private val APP_VERSION = BuildConfig.VERSION_NAME
 private const val MAX_FILE_BYTES = 64 * 1024 * 1024
 private const val MAX_PLAIN_BYTES = 256 * 1024 * 1024
@@ -64,6 +90,10 @@ data class BackupData(
     val wallets: List<WalletDto>,
     val categories: List<CategoryDto>,
     val transactions: List<TransactionDto>,
+    /** Null di berkas v1. Berkas v2 wajib memuatnya; lihat [BackupValidator]. */
+    val incomePlans: List<IncomePlanDto>? = null,
+    val debtPlans: List<DebtPlanDto>? = null,
+    val debts: List<DebtDto>? = null,
     val credentials: List<CredentialDto>? = null,
 )
 
@@ -108,6 +138,47 @@ data class TransactionDto(
 )
 
 @Serializable
+data class IncomePlanDto(
+    val id: Long,
+    val label: String,
+    val amount: Long,
+    val startMonth: Int,
+    val endMonth: Int,
+    val createdAt: Long,
+)
+
+@Serializable
+data class DebtPlanDto(
+    val id: Long,
+    val title: String,
+    val description: String,
+    val creditor: String,
+    val category: String,
+    val urgency: String,
+    val principal: Long,
+    val interestBps: Int,
+    val tenor: Int,
+    val firstDueEpochDay: Long,
+    val createdAt: Long,
+)
+
+@Serializable
+data class DebtDto(
+    val id: Long,
+    val planId: Long? = null,
+    val installmentNo: Int? = null,
+    val title: String,
+    val description: String,
+    val creditor: String,
+    val urgency: String,
+    val amount: Long,
+    val dueEpochDay: Long,
+    val paidAt: Long? = null,
+    val paymentTransactionId: Long? = null,
+    val createdAt: Long,
+)
+
+@Serializable
 data class CredentialDto(
     val provider: String,
     val label: String,
@@ -121,6 +192,25 @@ class BackupPayload(
     val data: BackupData,
     override val preview: BackupPreview,
 ) : OpenedBackup
+
+/** Tabel yang ikut cadangan (dokumen 04 §8, 09 §4). */
+internal enum class BackupTable { WALLETS, CATEGORIES, TRANSACTIONS, INCOME_PLANS, DEBT_PLANS, DEBTS }
+
+/**
+ * Urutan isi ulang: induk sebelum anak, karena kolom FK memakai RESTRICT. Hutang mengacu ke rencana
+ * (planId) dan ke transaksi pelunasan (paymentTransactionId), sehingga keduanya harus sudah ada.
+ * Penghapusan memakai kebalikannya: anak dihapus dulu.
+ */
+internal val RESTORE_INSERT_ORDER: List<BackupTable> = listOf(
+    BackupTable.WALLETS,
+    BackupTable.CATEGORIES,
+    BackupTable.TRANSACTIONS,
+    BackupTable.INCOME_PLANS,
+    BackupTable.DEBT_PLANS,
+    BackupTable.DEBTS,
+)
+
+internal val RESTORE_DELETE_ORDER: List<BackupTable> = RESTORE_INSERT_ORDER.reversed()
 
 /** Kode Pemulihan: 160 bit acak, Base32, 8 kelompok × 4 karakter (dokumen 04 §3). */
 object RecoveryCode {
@@ -155,6 +245,21 @@ object RecoveryCode {
     }
 }
 
+/** Ubah antara berkas JSON dan [BackupFile] (dokumen 04 §5.1). Tanpa dependensi Android, jadi bisa diuji langsung. */
+object BackupCodec {
+    private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+
+    fun encode(file: BackupFile): ByteArray =
+        json.encodeToString(BackupFile.serializer(), file).toByteArray(Charsets.UTF_8)
+
+    /** Field tak dikenal diabaikan. Field wajib yang hilang atau salah tipe membuat berkas ditolak sebagai rusak. */
+    fun decode(plain: ByteArray): BackupFile = try {
+        json.decodeFromString(BackupFile.serializer(), String(plain, Charsets.UTF_8))
+    } catch (e: SerializationException) {
+        throw UserMessageException(userMsg(MsgKey.BACKUP_FILE_CORRUPT))
+    }
+}
+
 /**
  * Enkripsi berkas cadangan (dokumen 04 §5.2). Kunci = Argon2id(rahasia, salt).
  * Header 29 byte menjadi AAD, sehingga mengubahnya membuat dekripsi gagal.
@@ -185,7 +290,7 @@ object BackupCrypto {
         val iv = ByteArray(IV_LEN).also { random.nextBytes(it) }
         val header = ByteArray(HEADER_LEN)
         MAGIC.copyInto(header, 0)
-        header[4] = FORMAT_VERSION.toByte()
+        header[4] = CONTAINER_VERSION.toByte()
         header[5] = KDF_ARGON2ID
         ByteBuffer.wrap(header, 6, 4).putInt(M_KIB)
         header[10] = T_COST.toByte()
@@ -204,7 +309,7 @@ object BackupCrypto {
     }
 
     fun decrypt(file: ByteArray, secret: CharArray): Decrypted {
-        if (file[4] != FORMAT_VERSION.toByte() || file[5] != KDF_ARGON2ID) {
+        if (file[4] != CONTAINER_VERSION.toByte() || file[5] != KDF_ARGON2ID) {
             throw UserMessageException(userMsg(MsgKey.BACKUP_VERSION_UNSUPPORTED))
         }
         val m = ByteBuffer.wrap(file, 6, 4).int
@@ -281,7 +386,6 @@ class BackupRepositoryImpl(
     private val prefs: AppPreferences,
     private val clock: () -> Long = System::currentTimeMillis,
 ) : BackupRepository {
-    private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
     override suspend fun createBackup(
         encrypt: Boolean,
@@ -290,24 +394,30 @@ class BackupRepositoryImpl(
         includeCredentials: Boolean,
     ): ByteArray = withContext(Dispatchers.Default) {
         val now = clock()
-        val credentials = if (encrypt && includeCredentials) {
-            db.aiDao().allCredentials().map { it.toDto() }
-        } else {
-            null
-        }
-        val file = BackupFile(
-            format = FORMAT,
-            version = FORMAT_VERSION,
-            createdAt = now,
-            appVersion = APP_VERSION,
-            data = BackupData(
+        // Satu transaksi agar tautan pelunasan hutang selalu mengacu ke transaksi yang ikut tersimpan.
+        val data = db.withTransaction {
+            BackupData(
                 wallets = db.walletDao().all().map { it.toDto() },
                 categories = db.categoryDao().all().map { it.toDto() },
                 transactions = db.transactionDao().all().map { it.toDto() },
-                credentials = credentials,
-            ),
+                incomePlans = db.incomePlanDao().all().map { it.toDto() },
+                debtPlans = db.debtPlanDao().all().map { it.toDto() },
+                debts = db.debtDao().all().map { it.toDto() },
+                credentials = if (encrypt && includeCredentials) {
+                    db.aiDao().allCredentials().map { it.toDto() }
+                } else {
+                    null
+                },
+            )
+        }
+        val file = BackupFile(
+            format = FORMAT,
+            version = BACKUP_JSON_VERSION,
+            createdAt = now,
+            appVersion = APP_VERSION,
+            data = data,
         )
-        val plain = json.encodeToString(BackupFile.serializer(), file).toByteArray(Charsets.UTF_8)
+        val plain = BackupCodec.encode(file)
         val bytes = if (encrypt) {
             val rahasia = secret ?: throw UserMessageException(userMsg(MsgKey.BACKUP_SECRET_REQUIRED))
             val kind = secretKind ?: throw UserMessageException(userMsg(MsgKey.BACKUP_SECRET_KIND_MISSING))
@@ -334,24 +444,16 @@ class BackupRepositoryImpl(
                 if (firstChar != '{'.code.toByte()) throw UserMessageException(userMsg(MsgKey.BACKUP_NOT_BACKUP_FILE))
                 bytes
             }
-            val file = try {
-                json.decodeFromString(BackupFile.serializer(), String(plain, Charsets.UTF_8))
-            } catch (e: SerializationException) {
-                throw UserMessageException(userMsg(MsgKey.BACKUP_FILE_CORRUPT))
-            }
-            BackupValidator.validate(file, encrypted)
+            BackupValidator.validate(BackupCodec.decode(plain), encrypted)
         }
 
     override suspend fun restore(opened: OpenedBackup, includeCredentials: Boolean) {
         val payload = opened as? BackupPayload ?: throw UserMessageException(userMsg(MsgKey.BACKUP_FILE_INVALID))
         withContext(Dispatchers.IO) {
             db.withTransaction {
-                db.transactionDao().deleteAll()
-                db.categoryDao().deleteAll()
-                db.walletDao().deleteAll()
-                payload.data.wallets.forEach { db.walletDao().insert(it.toEntity()) }
-                payload.data.categories.forEach { db.categoryDao().insert(it.toEntity()) }
-                payload.data.transactions.forEach { db.transactionDao().insert(it.toEntity()) }
+                // Anak dihapus dulu (FK RESTRICT), lalu diisi dari induk ke anak. Lihat RESTORE_INSERT_ORDER.
+                RESTORE_DELETE_ORDER.forEach { clearTable(it) }
+                RESTORE_INSERT_ORDER.forEach { fillTable(it, payload.data) }
 
                 // Verifikasi saldo sebelum commit; gagal berarti semua perubahan dibatalkan.
                 val actual = Money.sum(
@@ -370,6 +472,28 @@ class BackupRepositoryImpl(
             }
         }
         Log.i(TAG, "Pemulihan selesai: ${payload.preview.transactionCount} transaksi")
+    }
+
+    private suspend fun clearTable(table: BackupTable) {
+        when (table) {
+            BackupTable.WALLETS -> db.walletDao().deleteAll()
+            BackupTable.CATEGORIES -> db.categoryDao().deleteAll()
+            BackupTable.TRANSACTIONS -> db.transactionDao().deleteAll()
+            BackupTable.INCOME_PLANS -> db.incomePlanDao().deleteAll()
+            BackupTable.DEBT_PLANS -> db.debtPlanDao().deleteAll()
+            BackupTable.DEBTS -> db.debtDao().deleteAll()
+        }
+    }
+
+    private suspend fun fillTable(table: BackupTable, data: BackupData) {
+        when (table) {
+            BackupTable.WALLETS -> data.wallets.forEach { db.walletDao().insert(it.toEntity()) }
+            BackupTable.CATEGORIES -> data.categories.forEach { db.categoryDao().insert(it.toEntity()) }
+            BackupTable.TRANSACTIONS -> data.transactions.forEach { db.transactionDao().insert(it.toEntity()) }
+            BackupTable.INCOME_PLANS -> data.incomePlans.orEmpty().forEach { db.incomePlanDao().insert(it.toEntity()) }
+            BackupTable.DEBT_PLANS -> data.debtPlans.orEmpty().forEach { db.debtPlanDao().insert(it.toEntity()) }
+            BackupTable.DEBTS -> data.debts.orEmpty().forEach { db.debtDao().insert(it.toEntity()) }
+        }
     }
 
     override suspend fun lastBackupAt(): Long? = prefs.lastBackupAtFlow.first()
@@ -394,12 +518,23 @@ class BackupRepositoryImpl(
 object BackupValidator {
     fun validate(file: BackupFile, encrypted: Boolean): BackupPayload {
         if (file.format != FORMAT) throw UserMessageException(userMsg(MsgKey.BACKUP_NOT_BACKUP_FILE))
-        if (file.version < 1) throw UserMessageException(userMsg(MsgKey.BACKUP_FILE_INVALID))
-        if (file.version > FORMAT_VERSION) {
+        if (file.version < MIN_SUPPORTED_JSON_VERSION) throw UserMessageException(userMsg(MsgKey.BACKUP_FILE_INVALID))
+        if (file.version > BACKUP_JSON_VERSION) {
             throw UserMessageException(userMsg(MsgKey.BACKUP_VERSION_NEWER))
         }
         val data = file.data
-        if (data.wallets.size > MAX_ROWS || data.categories.size > MAX_ROWS || data.transactions.size > MAX_ROWS) {
+        // Berkas v1 memang belum punya ketiga tabel ini. Berkas v2 yang tidak memuatnya dianggap tidak lengkap.
+        if (file.version >= JSON_VERSION_WITH_DEBT &&
+            (data.incomePlans == null || data.debtPlans == null || data.debts == null)
+        ) {
+            throw UserMessageException(userMsg(MsgKey.BACKUP_FILE_INVALID))
+        }
+        val incomePlans = data.incomePlans.orEmpty()
+        val debtPlans = data.debtPlans.orEmpty()
+        val debts = data.debts.orEmpty()
+        if (data.wallets.size > MAX_ROWS || data.categories.size > MAX_ROWS || data.transactions.size > MAX_ROWS ||
+            incomePlans.size > MAX_ROWS || debtPlans.size > MAX_ROWS || debts.size > MAX_ROWS
+        ) {
             throw UserMessageException(userMsg(MsgKey.BACKUP_FILE_TOO_LARGE))
         }
 
@@ -460,6 +595,9 @@ object BackupValidator {
                 else -> netWorth
             }
         }
+        // Pelunasan hutang sudah termasuk di transaksi di atas, jadi total kekayaan tidak berubah oleh tabel hutang.
+        validateIncomePlans(incomePlans)
+        validateDebtTables(debtPlans, debts, data.transactions)
         data.credentials.orEmpty().forEach { dto ->
             if (runCatching { AiProviderId.valueOf(dto.provider) }.isFailure) {
                 throw UserMessageException(userMsg(MsgKey.BACKUP_PROVIDER_INVALID))
@@ -482,6 +620,108 @@ object BackupValidator {
         )
         return BackupPayload(data, preview)
     }
+
+    /** Rencana pemasukan (dokumen 09 §2.3): label, jumlah, dan rentang bulan sama dengan aturan saat disimpan. */
+    private fun validateIncomePlans(plans: List<IncomePlanDto>) {
+        requireUnique(plans.map { it.id })
+        plans.forEach { p ->
+            val start = monthOrNull(p.startMonth)
+            val end = monthOrNull(p.endMonth)
+            val ok = textOk(p.label, IncomePlanRules.MAX_LABEL) &&
+                p.amount in 1L..Money.MAX_PER_TRANSACTION &&
+                start != null && end != null && !start.isAfter(end)
+            if (!ok) throw UserMessageException(userMsg(MsgKey.BACKUP_INCOME_INVALID))
+        }
+    }
+
+    /**
+     * Hutang dan rencananya (dokumen 09 §1, §4). Tautan harus utuh: planId dan paymentTransactionId harus
+     * mengacu ke baris yang ada di berkas. Pelunasan harus berupa pengeluaran senilai hutang, dan setiap
+     * transaksi hanya boleh melunasi satu hutang (indeks unik di tabel debts).
+     */
+    private fun validateDebtTables(plans: List<DebtPlanDto>, debts: List<DebtDto>, transactions: List<TransactionDto>) {
+        requireUnique(plans.map { it.id })
+        requireUnique(debts.map { it.id })
+        plans.forEach { validateDebtPlan(it) }
+
+        val planById = plans.associateBy { it.id }
+        val txById = transactions.associateBy { it.id }
+        val paymentIds = HashSet<Long>()
+        debts.forEach { d ->
+            validateDebt(d)
+            val planId = d.planId
+            if (planId == null) {
+                if (d.installmentNo != null) throw UserMessageException(userMsg(MsgKey.BACKUP_DEBT_INVALID))
+            } else {
+                val plan = planById[planId] ?: throw UserMessageException(userMsg(MsgKey.BACKUP_DEBT_LINK_MISSING))
+                val no = d.installmentNo ?: throw UserMessageException(userMsg(MsgKey.BACKUP_DEBT_INVALID))
+                if (no !in 1..plan.tenor) throw UserMessageException(userMsg(MsgKey.BACKUP_DEBT_INVALID))
+            }
+            // Lunas berarti paidAt dan paymentTransactionId terisi bersama (dokumen 09 §1.4).
+            if ((d.paidAt == null) != (d.paymentTransactionId == null)) {
+                throw UserMessageException(userMsg(MsgKey.BACKUP_DEBT_PAYMENT_INVALID))
+            }
+            d.paymentTransactionId?.let { txId ->
+                val tx = txById[txId] ?: throw UserMessageException(userMsg(MsgKey.BACKUP_DEBT_LINK_MISSING))
+                if (tx.type != "EXPENSE" || tx.amount != d.amount) {
+                    throw UserMessageException(userMsg(MsgKey.BACKUP_DEBT_PAYMENT_INVALID))
+                }
+                if (!paymentIds.add(txId)) throw UserMessageException(userMsg(MsgKey.BACKUP_DEBT_PAYMENT_INVALID))
+            }
+        }
+
+        // Setiap rencana harus punya cicilan 1..tenor tepat sekali, dan jumlahnya sama dengan pokok + bunga.
+        val installmentsByPlan = debts.filter { it.planId != null }.groupBy { it.planId!! }
+        plans.forEach { plan ->
+            val installments = installmentsByPlan[plan.id].orEmpty()
+            val numbers = installments.mapNotNull { it.installmentNo }.toSet()
+            val total = DebtRules.totalInterest(Money(plan.principal), plan.interestBps).minor + plan.principal
+            val complete = installments.size == plan.tenor && numbers == (1..plan.tenor).toSet()
+            if (!complete || installments.sumOf { it.amount } != total) {
+                throw UserMessageException(userMsg(MsgKey.BACKUP_DEBT_INVALID))
+            }
+        }
+    }
+
+    private fun validateDebtPlan(p: DebtPlanDto) {
+        val ok = textOk(p.title, DebtRules.MAX_TITLE) &&
+            textOk(p.description, DebtRules.MAX_DESCRIPTION, allowEmpty = true) &&
+            textOk(p.creditor, DebtRules.MAX_CREDITOR) &&
+            enumOk<InstallmentCategory>(p.category) &&
+            enumOk<DebtUrgency>(p.urgency) &&
+            p.principal in 1L..Money.MAX_PER_TRANSACTION &&
+            p.principal >= p.tenor &&
+            p.interestBps in 0..DebtRules.MAX_BPS &&
+            p.tenor in 1..DebtRules.MAX_TENOR &&
+            dateOrNull(p.firstDueEpochDay) != null
+        if (!ok) throw UserMessageException(userMsg(MsgKey.BACKUP_DEBT_INVALID))
+    }
+
+    private fun validateDebt(d: DebtDto) {
+        val ok = textOk(d.title, DebtRules.MAX_TITLE) &&
+            textOk(d.description, DebtRules.MAX_DESCRIPTION, allowEmpty = true) &&
+            textOk(d.creditor, DebtRules.MAX_CREDITOR) &&
+            enumOk<DebtUrgency>(d.urgency) &&
+            d.amount in 1L..Money.MAX_PER_TRANSACTION &&
+            dateOrNull(d.dueEpochDay) != null
+        if (!ok) throw UserMessageException(userMsg(MsgKey.BACKUP_DEBT_INVALID))
+    }
+
+    private fun requireUnique(ids: List<Long>) {
+        if (ids.size != ids.toSet().size) throw UserMessageException(userMsg(MsgKey.BACKUP_ID_DUPLICATE))
+    }
+
+    private fun textOk(text: String, max: Int, allowEmpty: Boolean = false): Boolean {
+        val trimmed = text.trim()
+        return (allowEmpty || trimmed.isNotEmpty()) && trimmed.length <= max
+    }
+
+    private inline fun <reified E : Enum<E>> enumOk(name: String): Boolean =
+        runCatching { enumValueOf<E>(name) }.isSuccess
+
+    private fun monthOrNull(key: Int): YearMonth? = runCatching { YearMonth.of(key / 100, key % 100) }.getOrNull()
+
+    private fun dateOrNull(epochDay: Long): LocalDate? = runCatching { LocalDate.ofEpochDay(epochDay) }.getOrNull()
 }
 
 private fun WalletEntity.toDto() = WalletDto(id, name, type, initialBalance, currency, colorHex, isArchived, createdAt)
@@ -493,6 +733,17 @@ private fun TransactionEntity.toDto() = TransactionDto(
     id, type, amount, walletId, toWalletId, categoryId, note, occurredAt, createdAt, updatedAt, source,
 )
 
+private fun IncomePlanEntity.toDto() = IncomePlanDto(id, label, amount, startMonth, endMonth, createdAt)
+
+private fun DebtPlanEntity.toDto() = DebtPlanDto(
+    id, title, description, creditor, category, urgency, principal, interestBps, tenor, firstDueEpochDay, createdAt,
+)
+
+private fun DebtEntity.toDto() = DebtDto(
+    id, planId, installmentNo, title, description, creditor, urgency, amount, dueEpochDay, paidAt,
+    paymentTransactionId, createdAt,
+)
+
 private fun AiCredentialEntity.toDto() = CredentialDto(provider, label, apiKey, baseUrl, priority)
 
 private fun WalletDto.toEntity() = WalletEntity(id, name, type, initialBalance, currency, colorHex, isArchived, createdAt)
@@ -502,6 +753,17 @@ private fun CategoryDto.toEntity() =
 
 private fun TransactionDto.toEntity() = TransactionEntity(
     id, type, amount, walletId, toWalletId, categoryId, note, occurredAt, createdAt, updatedAt, source,
+)
+
+private fun IncomePlanDto.toEntity() = IncomePlanEntity(id, label, amount, startMonth, endMonth, createdAt)
+
+private fun DebtPlanDto.toEntity() = DebtPlanEntity(
+    id, title, description, creditor, category, urgency, principal, interestBps, tenor, firstDueEpochDay, createdAt,
+)
+
+private fun DebtDto.toEntity() = DebtEntity(
+    id, planId, installmentNo, title, description, creditor, urgency, amount, dueEpochDay, paidAt,
+    paymentTransactionId, createdAt,
 )
 
 private fun CredentialDto.toEntity(now: Long) = AiCredentialEntity(

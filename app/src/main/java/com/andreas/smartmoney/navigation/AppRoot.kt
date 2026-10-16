@@ -2,6 +2,7 @@
 
 package com.andreas.smartmoney.navigation
 
+import java.time.YearMonth
 import android.view.WindowManager
 import androidx.annotation.StringRes
 import androidx.activity.compose.LocalActivity
@@ -59,6 +60,17 @@ import com.andreas.smartmoney.domain.model.TxType
 import com.andreas.smartmoney.domain.repository.AppLockState
 import com.andreas.smartmoney.feature.about.AboutScreen
 import com.andreas.smartmoney.feature.dashboard.DashboardScreen
+import com.andreas.smartmoney.feature.future.FutureMonthScreen
+import com.andreas.smartmoney.feature.future.FutureScreen
+import com.andreas.smartmoney.feature.future.FutureViewModel
+import com.andreas.smartmoney.feature.future.IncomePlanFormScreen
+import com.andreas.smartmoney.feature.future.IncomePlanFormViewModel
+import com.andreas.smartmoney.feature.hutang.DebtDetailScreen
+import com.andreas.smartmoney.feature.hutang.DebtDetailViewModel
+import com.andreas.smartmoney.feature.hutang.DebtFormScreen
+import com.andreas.smartmoney.feature.hutang.DebtFormViewModel
+import com.andreas.smartmoney.feature.hutang.HutangScreen
+import com.andreas.smartmoney.feature.hutang.HutangViewModel
 import com.andreas.smartmoney.feature.dashboard.DashboardViewModel
 import com.andreas.smartmoney.feature.lock.LockScreen
 import com.andreas.smartmoney.feature.lock.LockViewModel
@@ -237,6 +249,8 @@ private fun MainScaffold(scope: UnlockedScope, container: AppContainer) {
                     onAddTransaction = { nav.navigate(TransactionFormRoute()) },
                     onOpenTransaction = { nav.navigate(TransactionFormRoute(txId = it)) },
                     onChat = { goTab(ChatRoute) },
+                    onFuture = { nav.navigate(FutureRoute) },
+                    onDebts = { nav.navigate(HutangRoute) },
                 )
             }
             composable<WalletsRoute> {
@@ -363,6 +377,65 @@ private fun MainScaffold(scope: UnlockedScope, container: AppContainer) {
                     )
                 }
                 ChatScreen(vm = vm)
+            }
+            composable<FutureRoute> {
+                val vm = viewModelFor(scope) {
+                    FutureViewModel(scope.wallets, scope.transactions, scope.debts, scope.incomePlans, container.clock)
+                }
+                FutureScreen(
+                    vm = vm,
+                    onBack = { nav.popBackStack() },
+                    onAddPlan = { nav.navigate(IncomePlanFormRoute()) },
+                    onOpenPlan = { nav.navigate(IncomePlanFormRoute(planId = it)) },
+                    onOpenMonth = { nav.navigate(FutureMonthRoute(it.year, it.monthValue)) },
+                )
+            }
+            composable<FutureMonthRoute> { backStack ->
+                val route = backStack.toRoute<FutureMonthRoute>()
+                val vm = viewModelFor(scope) {
+                    FutureViewModel(scope.wallets, scope.transactions, scope.debts, scope.incomePlans, container.clock)
+                }
+                FutureMonthScreen(
+                    vm = vm,
+                    month = YearMonth.of(route.year, route.month),
+                    onBack = { nav.popBackStack() },
+                    onOpenDebt = { nav.navigate(DebtDetailRoute(debtId = it)) },
+                )
+            }
+            composable<IncomePlanFormRoute> { backStack ->
+                val route = backStack.toRoute<IncomePlanFormRoute>()
+                val vm = viewModelFor(scope, key = "income-form-${backStack.id}") {
+                    IncomePlanFormViewModel(scope.incomePlans, container.clock, route.planId.takeIf { it > 0 })
+                }
+                IncomePlanFormScreen(vm = vm, onBack = { nav.popBackStack() })
+            }
+            composable<HutangRoute> {
+                val vm = viewModelFor(scope) { HutangViewModel(scope.debts, container.clock) }
+                HutangScreen(
+                    vm = vm,
+                    onBack = { nav.popBackStack() },
+                    onAdd = { nav.navigate(DebtFormRoute()) },
+                    onOpenDebt = { nav.navigate(DebtDetailRoute(debtId = it)) },
+                    onOpenPlan = { nav.navigate(DebtDetailRoute(planId = it)) },
+                )
+            }
+            composable<DebtFormRoute> { backStack ->
+                val route = backStack.toRoute<DebtFormRoute>()
+                val vm = viewModelFor(scope, key = "debt-form-${backStack.id}") {
+                    DebtFormViewModel(scope.debts, container.clock, route.debtId.takeIf { it > 0 }, route.installment)
+                }
+                DebtFormScreen(vm = vm, onBack = { nav.popBackStack() })
+            }
+            composable<DebtDetailRoute> { backStack ->
+                val route = backStack.toRoute<DebtDetailRoute>()
+                val vm = viewModelFor(scope, key = "debt-detail-${backStack.id}") {
+                    DebtDetailViewModel(scope.debts, scope.wallets, container.clock, route.debtId, route.planId)
+                }
+                DebtDetailScreen(
+                    vm = vm,
+                    onBack = { nav.popBackStack() },
+                    onOpenInstallment = { nav.navigate(DebtDetailRoute(debtId = it)) },
+                )
             }
             composable<AboutRoute> {
                 AboutScreen(onBack = { nav.popBackStack() })
