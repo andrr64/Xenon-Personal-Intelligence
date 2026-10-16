@@ -2,6 +2,7 @@
 
 package com.andreas.smartmoney.feature.settings
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.annotation.StringRes
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -46,7 +47,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -240,8 +240,8 @@ class SecurityViewModel(private val lock: AppLock) : ViewModel() {
 
 @Composable
 fun SecurityScreen(vm: SecurityViewModel, onBack: () -> Unit) {
-    val pinEnabled by vm.pinEnabled.collectAsState()
-    val autoLock by vm.autoLockMinutes.collectAsState()
+    val pinEnabled by vm.pinEnabled.collectAsStateWithLifecycle()
+    val autoLock by vm.autoLockMinutes.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
     var dialog by remember { mutableStateOf<PinDialogKind?>(null) }
@@ -448,8 +448,8 @@ class CategoriesViewModel(private val repository: CategoryRepository) : ViewMode
 
 @Composable
 fun CategoriesScreen(vm: CategoriesViewModel, onBack: () -> Unit) {
-    val categories by vm.categories.collectAsState()
-    val pending by vm.pending.collectAsState()
+    val categories by vm.categories.collectAsStateWithLifecycle()
+    val pending by vm.pending.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
     var tab by remember { mutableStateOf(CategoryKind.EXPENSE) }
@@ -704,7 +704,7 @@ private fun CategoryEditorSheet(
                 verticalArrangement = Arrangement.spacedBy(Spacing.sm),
                 horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
             ) {
-                items(IconCatalog.keys) { key ->
+                items(IconCatalog.keys, key = { it }) { key ->
                     val selected = key == iconKey
                     val ring = MaterialTheme.colorScheme.primary
                     val iconDesc = stringResource(R.string.category_icon_desc, key)

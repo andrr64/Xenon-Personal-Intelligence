@@ -60,7 +60,7 @@ class DebtRepositoryImpl(private val db: AppDatabase, private val clock: AppCloc
                     urgency = draft.urgency.name,
                     amount = draft.amount.minor,
                     dueEpochDay = draft.dueDate.toEpochDay(),
-                    paidAt = null,
+                    paidAt = if (draft.alreadyPaid) now else null,
                     paymentTransactionId = null,
                     createdAt = now,
                 ),
@@ -110,7 +110,7 @@ class DebtRepositoryImpl(private val db: AppDatabase, private val clock: AppCloc
                     urgency = draft.urgency.name,
                     amount = item.amount.minor,
                     dueEpochDay = item.dueDate.toEpochDay(),
-                    paidAt = null,
+                    paidAt = if (item.no <= draft.paidCount) now else null,
                     paymentTransactionId = null,
                     createdAt = now,
                 )
@@ -134,7 +134,7 @@ class DebtRepositoryImpl(private val db: AppDatabase, private val clock: AppCloc
 
     override suspend fun pay(debtId: Long, walletId: Long) = db.withTransaction {
         val debt = requireDebt(debtId)
-        if (debt.paymentTransactionId != null) throw UserMessageException(userMsg(MsgKey.DEBT_ALREADY_PAID))
+        if (debt.paidAt != null) throw UserMessageException(userMsg(MsgKey.DEBT_ALREADY_PAID))
         val wallet = db.walletDao().byId(walletId) ?: throw UserMessageException(userMsg(MsgKey.WALLET_NOT_FOUND))
         if (wallet.isArchived) throw UserMessageException(userMsg(MsgKey.WALLET_ARCHIVED))
         val now = clock.nowMillis()
@@ -145,7 +145,7 @@ class DebtRepositoryImpl(private val db: AppDatabase, private val clock: AppCloc
                 walletId = walletId,
                 toWalletId = null,
                 categoryId = paymentCategoryId(),
-                note = debt.title + debt.installmentNo?.let { " · cicilan $it" }.orEmpty(),
+                note = debt.title + debt.installmentNo?.let { " (cicilan $it)" }.orEmpty(),
                 occurredAt = now,
                 createdAt = now,
                 updatedAt = now,
@@ -156,10 +156,12 @@ class DebtRepositoryImpl(private val db: AppDatabase, private val clock: AppCloc
 
     override suspend fun unpay(debtId: Long) = db.withTransaction {
         val debt = requireDebt(debtId)
-        val txId = debt.paymentTransactionId ?: throw UserMessageException(userMsg(MsgKey.DEBT_NOT_PAID))
+        if (debt.paidAt == null) throw UserMessageException(userMsg(MsgKey.DEBT_NOT_PAID))
+        val txId = debt.paymentTransactionId
         // Tautan dilepas dulu, baru transaksinya dihapus, karena kolom itu memakai aturan RESTRICT.
+        // Lunas yang dicatat saat input tidak punya transaksi, jadi cukup tandanya yang dilepas.
         debts.update(debt.copy(paidAt = null, paymentTransactionId = null))
-        db.transactionDao().delete(txId)
+        if (txId != null) db.transactionDao().delete(txId)
     }
 
     private suspend fun requireDebt(id: Long): DebtEntity =
@@ -168,7 +170,7 @@ class DebtRepositoryImpl(private val db: AppDatabase, private val clock: AppCloc
     /** Hutang yang belum lunas. Yang sudah lunas harus dibatalkan pelunasannya dulu. */
     private suspend fun requireEditable(id: Long): DebtEntity {
         val entity = requireDebt(id)
-        if (entity.paymentTransactionId != null) throw UserMessageException(userMsg(MsgKey.DEBT_PAID_LOCKED))
+        if (entity.paidAt != null) throw UserMessageException(userMsg(MsgKey.DEBT_PAID_LOCKED))
         return entity
     }
 

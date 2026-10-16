@@ -657,8 +657,8 @@ object BackupValidator {
                 val no = d.installmentNo ?: throw UserMessageException(userMsg(MsgKey.BACKUP_DEBT_INVALID))
                 if (no !in 1..plan.tenor) throw UserMessageException(userMsg(MsgKey.BACKUP_DEBT_INVALID))
             }
-            // Lunas berarti paidAt dan paymentTransactionId terisi bersama (dokumen 09 §1.4).
-            if ((d.paidAt == null) != (d.paymentTransactionId == null)) {
+            // Pelunasan lewat transaksi harus punya paidAt. Lunas tanpa transaksi (dicatat saat input) sah (dokumen 09 §1.4).
+            if (d.paymentTransactionId != null && d.paidAt == null) {
                 throw UserMessageException(userMsg(MsgKey.BACKUP_DEBT_PAYMENT_INVALID))
             }
             d.paymentTransactionId?.let { txId ->
@@ -675,7 +675,7 @@ object BackupValidator {
         plans.forEach { plan ->
             val installments = installmentsByPlan[plan.id].orEmpty()
             val numbers = installments.mapNotNull { it.installmentNo }.toSet()
-            val total = DebtRules.totalInterest(Money(plan.principal), plan.interestBps).minor + plan.principal
+            val total = DebtRules.totalInterest(Money(plan.principal), plan.interestBps, plan.tenor).minor + plan.principal
             val complete = installments.size == plan.tenor && numbers == (1..plan.tenor).toSet()
             if (!complete || installments.sumOf { it.amount } != total) {
                 throw UserMessageException(userMsg(MsgKey.BACKUP_DEBT_INVALID))

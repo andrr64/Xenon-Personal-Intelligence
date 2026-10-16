@@ -15,8 +15,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountBalance
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
-import androidx.compose.material.icons.rounded.SouthWest
-import androidx.compose.material.icons.rounded.NorthEast
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Payments
@@ -39,6 +37,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.text.style.TextAlign
+import com.andreas.smartmoney.core.ui.theme.ledgerHead
+import com.andreas.smartmoney.core.ui.theme.onLedgerHead
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -106,7 +111,10 @@ fun String.toComposeColor(): Color? = runCatching { Color(this.toColorInt()) }.g
 
 /* ---------- Ikon ---------- */
 
-/** Pasangan warna pastel (latar, isi) untuk lencana ikon; dipakai berselang-seling agar layar tidak monoton. */
+/**
+ * Pasangan warna pastel (latar, isi) untuk lencana ikon dan badge; dipakai berselang-seling agar layar tidak monoton.
+ * [Lavender] memakai warna utama (kini biru navy muda); namanya dipertahankan supaya pemanggil tidak perlu berubah.
+ */
 enum class Tone { Lavender, Mint, Peach, Rose, Neutral }
 
 @Composable
@@ -199,7 +207,7 @@ fun WalletAvatar(type: WalletType?, colorHex: String?, modifier: Modifier = Modi
     TintedBadge(type?.icon() ?: Icons.Rounded.AccountBalanceWallet, colorHex, modifier, size, fallback = Tone.Lavender)
 }
 
-/** Lencana transfer antar wallet: selalu lavender agar tidak tertukar dengan kategori. */
+/** Lencana transfer antar wallet: selalu warna utama (navy) agar tidak tertukar dengan kategori. */
 @Composable
 fun TransferAvatar(modifier: Modifier = Modifier, size: BadgeSize = BadgeSize.Medium) {
     IconBadge(Icons.Rounded.SwapHoriz, Tone.Lavender, modifier, size)
@@ -207,19 +215,25 @@ fun TransferAvatar(modifier: Modifier = Modifier, size: BadgeSize = BadgeSize.Me
 
 /* ---------- Kartu saldo ---------- */
 
-/** Kartu pastel besar (lavender) untuk satu hal yang paling penting di layar: saldo. */
+/**
+ * Kartu besar bergaya pernyataan rekening untuk satu hal yang paling penting di layar (saldo): latar putih,
+ * sudut paling besar. Kepala navy dibuat oleh [BalanceHero]; komponen ini hanya badan kartunya.
+ */
 @Composable
 fun HeroCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.shapes.extraLarge)
-            .padding(Spacing.xxl),
+            .clip(MaterialTheme.shapes.extraLarge)
+            .background(MaterialTheme.colorScheme.surfaceContainerLowest),
         content = content,
     )
 }
 
-/** Kartu saldo: judul kecil dan satu angka besar. [footer] opsional untuk keterangan tambahan. */
+/**
+ * Kartu saldo bergaya pernyataan rekening: kepala navy berisi ikon dan judul, lalu satu angka besar di badan putih.
+ * [footer] opsional untuk keterangan tambahan (mis. [FlowTiles] dengan `onHero = true`).
+ */
 @Composable
 fun BalanceHero(
     title: String,
@@ -230,24 +244,38 @@ fun BalanceHero(
 ) {
     val scheme = MaterialTheme.colorScheme
     HeroCard(modifier) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-            IconBadge(icon, scheme.surfaceContainerLowest.copy(alpha = 0.6f), scheme.onPrimaryContainer, size = BadgeSize.Small)
-            Text(title, style = MaterialTheme.typography.labelLarge, color = scheme.onPrimaryContainer.copy(alpha = 0.8f))
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .background(scheme.ledgerHead)
+                .padding(horizontal = Spacing.xl, vertical = Spacing.md),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+        ) {
+            Icon(icon, contentDescription = null, tint = scheme.onLedgerHead, modifier = Modifier.size(18.dp))
+            Text(
+                title,
+                style = MaterialTheme.typography.labelLarge,
+                color = scheme.onLedgerHead,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
-        // Angka sangat panjang (ratusan miliar ke atas) mengecil agar tidak terpotong.
-        val long = amount.formatRupiah().length > 16
-        AmountText(
-            money = amount,
-            style = if (long) BalanceAmountStyle.copy(fontSize = 28.sp, lineHeight = 36.sp) else BalanceAmountStyle,
-            color = scheme.onPrimaryContainer,
-            fontWeight = null,
-            modifier = Modifier.padding(top = Spacing.md),
-        )
-        footer?.invoke(this)
+        Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.xl, vertical = Spacing.lg)) {
+            // Angka sangat panjang (ratusan miliar ke atas) mengecil agar tidak terpotong.
+            val long = amount.formatRupiah().length > 16
+            AmountText(
+                money = amount,
+                style = if (long) BalanceAmountStyle.copy(fontSize = 28.sp, lineHeight = 36.sp) else BalanceAmountStyle,
+                color = scheme.onSurface,
+                fontWeight = null,
+            )
+            footer?.invoke(this)
+        }
     }
 }
 
-/** Kartu saldo dengan dua ubin arus kas di bawahnya. Dipakai di Wallets dan detail wallet. */
+/** Kartu saldo dengan baris pemasukan dan pengeluaran di bawah angka saldo. Dipakai di Wallets dan detail wallet. */
 @Composable
 fun BalanceSummary(
     title: String,
@@ -260,13 +288,14 @@ fun BalanceSummary(
     icon: ImageVector = Icons.Rounded.AccountBalanceWallet,
 ) {
     BalanceHero(title, amount, modifier, icon) {
-        FlowTiles(incomeLabel, income, expenseLabel, expense, Modifier.padding(top = Spacing.xl), onHero = true)
+        FlowTiles(incomeLabel, income, expenseLabel, expense, Modifier.padding(top = Spacing.md), onHero = true)
     }
 }
 
 /**
- * Dua ubin berdampingan: pemasukan (mint, panah masuk) dan pengeluaran (mawar, panah keluar).
- * [onHero] = di atas kartu lavender, ubin memakai latar putih transparan agar tidak bertabrakan warna.
+ * Arus kas sebagai baris mutasi: badge label (mint untuk pemasukan, mawar untuk pengeluaran) di kiri,
+ * nominal bertanda di kanan, dipisah garis putus-putus seperti lembar rekening.
+ * [onHero] = berada tepat di bawah angka saldo, jadi baris pertama juga diberi garis di atasnya.
  */
 @Composable
 fun FlowTiles(
@@ -277,28 +306,42 @@ fun FlowTiles(
     modifier: Modifier = Modifier,
     onHero: Boolean = false,
 ) {
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
-        FlowTile(incomeLabel, "+ " + income.formatRupiah(), Icons.Rounded.SouthWest, Tone.Mint, onHero, Modifier.weight(1f))
-        FlowTile(expenseLabel, "− " + expense.formatRupiah(), Icons.Rounded.NorthEast, Tone.Rose, onHero, Modifier.weight(1f))
+    val money = LocalMoneyColors.current
+    Column(modifier.fillMaxWidth()) {
+        FlowLine(incomeLabel, "+ " + income.formatRupiah(), Tone.Mint, money.income, divider = onHero)
+        FlowLine(expenseLabel, "− " + expense.formatRupiah(), Tone.Rose, money.expense, divider = true)
     }
 }
 
 @Composable
-private fun FlowTile(label: String, value: String, icon: ImageVector, tone: Tone, onHero: Boolean, modifier: Modifier = Modifier) {
-    val scheme = MaterialTheme.colorScheme
-    val background = if (onHero) scheme.surfaceContainerLowest.copy(alpha = if (scheme.isLight) 0.7f else 0.25f) else tone.container()
-    val text = if (onHero) scheme.onSurface else tone.onContainer()
-    Column(
-        modifier
-            .background(background, MaterialTheme.shapes.medium)
-            .padding(Spacing.md),
-        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+private fun FlowLine(label: String, value: String, tone: Tone, valueColor: Color, divider: Boolean) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .then(if (divider) Modifier.dashedTopLine(MaterialTheme.colorScheme.outlineVariant) else Modifier)
+            .padding(vertical = Spacing.sm + Spacing.xxs),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-            IconBadge(icon, tone, size = BadgeSize.XSmall)
-            Text(label, style = MaterialTheme.typography.labelMedium, color = text.copy(alpha = 0.8f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        Text(value, style = MaterialTheme.typography.titleMedium, color = text, maxLines = 1, fontWeight = FontWeight.SemiBold)
+        StatusPill(label, tone = tone)
+        Text(
+            value,
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.titleMedium,
+            color = valueColor,
+            fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.End,
+            maxLines = 1,
+        )
+    }
+}
+
+/** Garis putus-putus tipis di tepi atas, untuk baris bergaya lembar rekening. Path dibuat sekali per ukuran. */
+fun Modifier.dashedTopLine(color: Color): Modifier = drawWithCache {
+    val stroke = 1.dp.toPx()
+    val dash = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx()))
+    onDrawBehind {
+        drawLine(color, Offset(0f, stroke / 2), Offset(size.width, stroke / 2), strokeWidth = stroke, pathEffect = dash)
     }
 }
 

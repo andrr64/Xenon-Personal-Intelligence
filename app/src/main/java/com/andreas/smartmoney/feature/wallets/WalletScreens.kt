@@ -2,6 +2,8 @@
 
 package com.andreas.smartmoney.feature.wallets
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.andreas.smartmoney.core.ui.components.BadgeRow
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -27,7 +29,6 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -148,7 +149,7 @@ fun WalletsScreen(
     onAddWallet: () -> Unit,
     onAddTransaction: () -> Unit,
 ) {
-    val ui by vm.ui.collectAsState()
+    val ui by vm.ui.collectAsStateWithLifecycle()
     val active = ui.wallets.filter { !it.wallet.isArchived }
     val archived = ui.wallets.filter { it.wallet.isArchived }
     Scaffold(
@@ -216,14 +217,16 @@ private fun WalletRow(item: WalletWithBalance, onClick: () -> Unit) {
     val expense = LocalMoneyColors.current.expense
     ListRow(
         title = item.wallet.name,
-        subtitle = stringResource(item.wallet.type.labelRes()),
+        subtitleContent = {
+            BadgeRow {
+                StatusPill(stringResource(item.wallet.type.labelRes()), tone = Tone.Lavender)
+                if (item.wallet.isArchived) StatusPill(stringResource(R.string.wallet_archived), tone = Tone.Peach)
+            }
+        },
         onClick = onClick,
         leading = { WalletAvatar(item.wallet.type, item.wallet.colorHex) },
         trailing = {
-            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                AmountText(item.balance, color = if (item.balance.minor < 0) expense else Color.Unspecified)
-                if (item.wallet.isArchived) StatusPill(stringResource(R.string.wallet_archived))
-            }
+            AmountText(item.balance, color = if (item.balance.minor < 0) expense else Color.Unspecified)
         },
     )
 }
@@ -296,7 +299,7 @@ fun WalletDetailScreen(
     onAddTransaction: () -> Unit,
     onOpenTransaction: (Long) -> Unit,
 ) {
-    val ui by vm.ui.collectAsState()
+    val ui by vm.ui.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val uiScope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -453,7 +456,7 @@ class WalletFormViewModel(
 
 @Composable
 fun WalletFormScreen(vm: WalletFormViewModel, onBack: () -> Unit) {
-    val ui by vm.ui.collectAsState()
+    val ui by vm.ui.collectAsStateWithLifecycle()
     LaunchedEffect(ui.saved) { if (ui.saved) onBack() }
     val typeLabels = WalletType.entries.associateWith { stringResource(it.labelRes()) }
     DetailScaffold(

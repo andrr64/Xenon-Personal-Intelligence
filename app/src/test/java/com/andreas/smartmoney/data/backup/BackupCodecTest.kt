@@ -12,8 +12,9 @@ class BackupCodecTest {
     private val firstDue = LocalDate.of(2026, 11, 15)
 
     /**
-     * Berkas v2 yang lengkap: satu rencana cicilan 3 kali (pokok 1.000.000, bunga 2,5%, total 1.025.000),
-     * cicilan pertama sudah dilunasi lewat transaksi 2, dan satu hutang sekali yang belum lunas.
+     * Berkas v2 yang lengkap: satu rencana cicilan 3 kali (pokok 1.000.000, bunga 2,5% per bulan, total bunga
+     * 75.000, total bayar 1.075.000), cicilan pertama sudah dilunasi lewat transaksi 2, dan satu hutang sekali
+     * yang belum lunas.
      */
     private fun sampleFile(): BackupFile = BackupFile(
         format = "smartmoney-backup",
@@ -29,7 +30,7 @@ class BackupCodecTest {
             ),
             transactions = listOf(
                 tx(1, "INCOME", 500_000L, categoryId = 3),
-                tx(2, "EXPENSE", 341_666L, categoryId = 2),
+                tx(2, "EXPENSE", 358_333L, categoryId = 2),
                 tx(3, "EXPENSE", 35_000L, categoryId = 1),
             ),
             incomePlans = listOf(
@@ -43,9 +44,9 @@ class BackupCodecTest {
                 ),
             ),
             debts = listOf(
-                cicilan(1, 1, 341_666L, firstDue, paymentTransactionId = 2L),
-                cicilan(2, 2, 341_666L, firstDue.plusMonths(1)),
-                cicilan(3, 3, 341_668L, firstDue.plusMonths(2)),
+                cicilan(1, 1, 358_333L, firstDue, paymentTransactionId = 2L),
+                cicilan(2, 2, 358_333L, firstDue.plusMonths(1)),
+                cicilan(3, 3, 358_334L, firstDue.plusMonths(2)),
                 DebtDto(
                     id = 4, title = "Pinjaman teman", description = "", creditor = "Teman", urgency = "TERSIER",
                     amount = 300_000L, dueEpochDay = firstDue.toEpochDay(), createdAt = 1L,
@@ -84,8 +85,8 @@ class BackupCodecTest {
     fun `berkas v2 lengkap lolos validasi dan pelunasan ikut total kekayaan`() {
         val payload = validate(sampleFile())
 
-        // 1.000.000 + 500.000 − 341.666 (cicilan 1 dilunasi) − 35.000
-        assertEquals(Money(1_123_334L), payload.preview.netWorth)
+        // 1.000.000 + 500.000 − 358.333 (cicilan 1 dilunasi) − 35.000
+        assertEquals(Money(1_106_667L), payload.preview.netWorth)
         assertEquals(3, payload.preview.transactionCount)
     }
 
@@ -162,9 +163,18 @@ class BackupCodecTest {
     }
 
     @Test
-    fun `paidAt tanpa paymentTransactionId ditolak`() {
+    fun `lunas tanpa transaksi diterima dan tidak mengubah total kekayaan`() {
         val file = sampleFile().edit {
             copy(debts = debts.orEmpty().map { if (it.id == 2L) it.copy(paidAt = 1L) else it })
+        }
+
+        assertEquals(Money(1_106_667L), validate(file).preview.netWorth)
+    }
+
+    @Test
+    fun `transaksi pelunasan tanpa paidAt ditolak`() {
+        val file = sampleFile().edit {
+            copy(debts = debts.orEmpty().map { if (it.id == 1L) it.copy(paidAt = null) else it })
         }
 
         assertEquals(MsgKey.BACKUP_DEBT_PAYMENT_INVALID, errorOf { validate(file) })
@@ -182,7 +192,7 @@ class BackupCodecTest {
     @Test
     fun `jumlah cicilan yang tidak sama dengan pokok ditambah bunga ditolak`() {
         val file = sampleFile().edit {
-            copy(debts = debts.orEmpty().map { if (it.id == 3L) it.copy(amount = 341_667L) else it })
+            copy(debts = debts.orEmpty().map { if (it.id == 3L) it.copy(amount = 358_335L) else it })
         }
 
         assertEquals(MsgKey.BACKUP_DEBT_INVALID, errorOf { validate(file) })

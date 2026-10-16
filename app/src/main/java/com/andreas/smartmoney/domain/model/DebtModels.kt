@@ -25,7 +25,8 @@ data class Debt(
     val paidAt: Long?,
     val paymentTransactionId: Long?,
 ) {
-    val isPaid: Boolean get() = paymentTransactionId != null
+    /** Lunas bila [paidAt] terisi: lewat transaksi pelunasan, atau dicatat saat input tanpa transaksi. */
+    val isPaid: Boolean get() = paidAt != null
     val isInstallment: Boolean get() = planId != null
 }
 
@@ -50,6 +51,8 @@ data class ClassicDebtDraft(
     val urgency: DebtUrgency,
     val amount: Money,
     val dueDate: LocalDate,
+    /** Dicatat lunas saat input, tanpa transaksi dan tanpa mengubah saldo dompet. */
+    val alreadyPaid: Boolean = false,
 )
 
 data class InstallmentPlanDraft(
@@ -60,10 +63,12 @@ data class InstallmentPlanDraft(
     val urgency: DebtUrgency,
     /** Pokok: jumlah awal sebelum bunga. */
     val principal: Money,
-    /** Persentase bunga dari pokok awal, dalam basis poin (2,5% = 250). */
+    /** Persentase bunga flat per bulan dari pokok awal, dalam basis poin (2,5% per bulan = 250). */
     val interestBps: Int,
     val tenor: Int,
     val firstDueDate: LocalDate,
+    /** Jumlah cicilan pertama yang sudah lunas saat input (0 sampai [tenor]). */
+    val paidCount: Int = 0,
 )
 
 /** Satu cicilan hasil jadwal. [no] dimulai dari 1. */

@@ -20,23 +20,30 @@ Status: **Diusulkan** (disetujui pemilik untuk dikerjakan; belum disimpan ke git
 - **Urgensi** (enum `DebtUrgency`): `PRIMER`, `TERSIER`, `SEKUNDER`.
 - **Kategori cicilan** (enum `InstallmentCategory`): `BNPL`, `KREDIT`, `PINJOL`, `KARTU_KREDIT`, `LAINNYA`.
 
-### 1.2 Rumus cicilan (bunga dari pokok awal)
+### 1.2 Rumus cicilan (bunga flat per bulan)
 
-Bunga dihitung dari pokok awal, bukan dari sisa pinjaman (cara ini dipakai bayar nanti dan banyak kredit konsumsi untuk menulis angsurannya):
+Bunga adalah **persen per bulan** dari pokok awal, bukan dari sisa pinjaman. Bunga itu dikenakan flat selama jangka waktu. Ada dua cara mengisinya:
+
+- **Persen:** pengguna mengisi persen per bulan langsung (mis. 2,5).
+- **Dari cicilan:** pengguna mengisi cicilan per bulan. Persen dihitung dengan rumus kebalikan di bawah.
 
 ```
-totalBunga     = round( pokok × persentaseBungaBps / 10_000 )   // pembulatan setengah ke atas, Long
+totalBunga     = round( pokok × persenPerBulanBps × n / 10_000 )   // pembulatan setengah ke atas, Long
 totalBayar     = pokok + totalBunga
 cicilanDasar   = totalBayar / n                                   // pembagian bulat
 cicilan ke-1..(n-1) = cicilanDasar
 cicilan ke-n        = totalBayar − cicilanDasar × (n − 1)     // menyerap selisih pembulatan
 sisaHarusDibayar = Σ jumlah cicilan yang belum lunas
 cicilanTersisa        = jumlah cicilan yang belum lunas
+
+// Mode "dari cicilan", C = cicilan per bulan yang dimasukkan pengguna:
+persenPerBulanBps = round( (C × n − pokok) × 10_000 / (pokok × n) )   // bila C × n < pokok, ditolak
 ```
 
-- `persentaseBungaBps` disimpan sebagai bilangan bulat **basis poin** (2,5% = 250). Tidak pernah `Double`.
+- `persenPerBulanBps` disimpan sebagai bilangan bulat **basis poin** (2,5% per bulan = 250). Tidak pernah `Double`.
+- Contoh: pokok 1.000.000, n = 3, bunga 2,5% per bulan. Total bunga 75.000, total bayar 1.075.000, dan cicilan 358.333, 358.333, 358.334. Mode "dari cicilan" dengan C = 358.333 menghasilkan 250 basis poin.
 - Jatuh tempo cicilan ke-i = tanggal pertama + (i − 1) bulan, dengan hari yang sama. Bila hari tidak ada di bulan itu, dipakai akhir bulan (31 Jan → 28/29 Feb). `LocalDate.plusMonths` sudah melakukannya.
-- **Batasan:** bunga efektif (anuitas) tidak dihitung. Jika angka bank berbeda, pengguna bisa menyesuaikan persentase bunga; keputusan ini perlu ditinjau bila ada kebutuhan anuitas.
+- **Batasan:** bunga efektif (anuitas, sisa pokok berkurang tiap bulan) tidak dihitung. Jika angka bank berbeda, pengguna bisa memakai mode "dari cicilan" atau menyesuaikan persen; keputusan ini perlu ditinjau bila ada kebutuhan anuitas.
 
 ### 1.3 Aturan validasi
 
@@ -48,6 +55,8 @@ cicilanTersisa        = jumlah cicilan yang belum lunas
 | Jumlah (sekali) / pokok (cicilan) | > 0 dan ≤ `Money.MAX_PER_TRANSACTION` |
 | Persentase bunga | 0 sampai 100, paling banyak dua angka di belakang koma |
 | Jangka waktu | 1 sampai 120 |
+| Cicilan yang sudah lunas | 0 sampai jangka waktu (hanya saat membuat) |
+| Cicilan per bulan (mode "dari cicilan") | Lebih besar dari pokok ÷ jangka waktu, dan bunga tidak lebih dari 100% per bulan |
 | Jatuh tempo | Tanggal apa saja (boleh lewat, karena hutang lama bisa dicatat ulang) |
 
 ### 1.4 Melunasi
@@ -58,9 +67,10 @@ cicilanTersisa        = jumlah cicilan yang belum lunas
   - `categoryId` = kategori bawaan **Tagihan** (`expense_bills`). Bila kategori itu terarsip, dipakai kategori pengeluaran aktif pertama,
   - `note` = judul hutang (untuk cicilan ditambah ` · cicilan <nomor>`),
   - `occurredAt` = waktu sekarang.
-- Baris hutang menyimpan `paidAt` dan `paymentTransactionId`. Hutang dianggap lunas bila `paymentTransactionId` terisi.
-- **Batalkan pelunasan** menghapus transaksi pelunasan dan mengosongkan tautan.
+- Baris hutang menyimpan `paidAt` dan `paymentTransactionId`. Hutang dianggap lunas bila `paidAt` terisi. `paymentTransactionId` terisi hanya bila pelunasan dibuat lewat transaksi.
+- **Batalkan pelunasan** menghapus transaksi pelunasan dan mengosongkan tautan. Bila hutang lunas tanpa transaksi (dicatat saat input), yang dihapus hanya tanda lunasnya.
 - Transaksi pelunasan **tidak bisa** diubah atau dihapus dari layar transaksi. Pesan menyuruh pengguna membatalkan pelunasan di Hutang lebih dulu. (Ini menjaga `FOREIGN KEY ... RESTRICT`, sesuai dokumen 02 §7.)
+- **Lunas saat input:** hutang sekali bayar dapat dicatat lunas saat dibuat, dan cicilan ke 1 sampai X dapat dicatat lunas saat rencana cicilan dibuat. Pencatatan ini tidak membuat transaksi dan tidak mengubah saldo dompet, karena pembayaran terjadi sebelum data dimasukkan. Baris diberi `paidAt`, sedangkan `paymentTransactionId` tetap kosong.
 - Hutang yang sudah lunas tidak bisa diubah atau dihapus; harus dibatalkan pelunasannya dulu.
 - Dompet yang diarsipkan tidak bisa dipakai untuk melunasi.
 - Saldo dompet boleh minus setelah pelunasan (sama seperti pengeluaran biasa).
@@ -68,7 +78,7 @@ cicilanTersisa        = jumlah cicilan yang belum lunas
 ### 1.5 Ubah dan hapus
 
 - Hutang sekali: boleh diubah dan dihapus selama belum lunas.
-- Cicilan: boleh dihapus selama **belum ada** cicilan yang lunas (menghapus semua baris cicilan dan induknya). **Ubah cicilan belum didukung di versi ini**; pengguna menghapus lalu membuat ulang.
+- Cicilan: boleh dihapus selama **belum ada** cicilan yang lunas, termasuk yang dicatat lunas saat input. Tanda lunasnya harus dibatalkan dulu. Penghapusan menghapus semua baris cicilan dan induknya. **Ubah cicilan belum didukung di versi ini**; pengguna menghapus lalu membuat ulang.
 
 ---
 
@@ -172,6 +182,7 @@ Tiga tabel baru (`income_plans`, `debt_plans`, `debts`). `AppDatabase.version` n
 - Tanggal disimpan sebagai angka hari sejak 1 Januari 1970 (`epochDay`, Long) agar tidak bergantung zona waktu.
 - `debts` diberi indeks pada `planId`, `dueEpochDay`, dan `paymentTransactionId`.
 - Tidak ada `DEFAULT` di SQL (Room tidak memakai nilai default Kotlin di skema).
+- Lunas ditandai oleh `paidAt`. `paymentTransactionId` hanya terisi bila pelunasan lewat transaksi. Skema tidak berubah untuk fitur ini karena kedua kolom sudah nullable.
 - `TransactionRepository.delete/save` menolak transaksi yang tertaut ke hutang (lihat 1.4).
 
 ## 4. Di luar cakupan versi ini

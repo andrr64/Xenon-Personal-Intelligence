@@ -80,8 +80,9 @@ fun ListDivider(modifier: Modifier = Modifier, inset: Boolean = true) {
 }
 
 /**
- * Kartu dengan kepala standar: lencana ikon, judul, subjudul, dan elemen kanan opsional ([trailing], mis. [StatusPill]).
- * Dipakai untuk semua kartu bertema di layar pengaturan dan ringkasan.
+ * Kartu bertopik bergaya pernyataan rekening: kepala abu tipis berisi lencana ikon, judul, subjudul, dan elemen
+ * kanan opsional ([trailing], mis. [StatusPill]), lalu badan putih berisi [content].
+ * Tanpa [content], kartu hanya berisi kepalanya di atas latar putih.
  */
 @Composable
 fun SectionCard(
@@ -93,22 +94,38 @@ fun SectionCard(
     trailing: (@Composable RowScope.() -> Unit)? = null,
     content: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
-    AppCard(modifier) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.md + Spacing.xxs)) {
-            if (icon != null) IconBadge(icon, tone)
-            Column(Modifier.weight(1f)) {
-                Text(
-                    title,
-                    style = if (icon != null) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall,
-                    color = if (icon != null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                subtitle?.let {
-                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val scheme = MaterialTheme.colorScheme
+    Surface(modifier = modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = scheme.surfaceContainerLowest) {
+        Column {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .then(if (content != null) Modifier.background(scheme.surfaceContainerLow) else Modifier)
+                    .padding(horizontal = Spacing.xl, vertical = if (content != null) Spacing.md else Spacing.xl),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+            ) {
+                if (icon != null) IconBadge(icon, tone, size = if (content != null) BadgeSize.Small else BadgeSize.Medium)
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        title,
+                        style = if (icon != null) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall,
+                        color = if (icon != null) scheme.onSurface else scheme.onSurfaceVariant,
+                    )
+                    subtitle?.let {
+                        Text(it, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+                    }
                 }
+                trailing?.invoke(this)
             }
-            trailing?.invoke(this)
+            if (content != null) {
+                Column(
+                    Modifier.padding(Spacing.cardPadding),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+                    content = content,
+                )
+            }
         }
-        content?.invoke(this)
     }
 }
 
@@ -173,7 +190,25 @@ fun Chevron() {
     )
 }
 
-/** Label status kecil berbentuk pil (Aktif, Diarsipkan, Bawaan, Segera). */
+/**
+ * Deretan badge ([StatusPill]) berjarak rapat, sebagai ganti subjudul yang disambung titik pemisah
+ * ("BCA" lalu "Makan siang" sebagai dua badge). Biasanya dipakai di `ListRow(subtitleContent = { BadgeRow { ... } })`.
+ * Badge yang bisa panjang (catatan) diberi `Modifier.weight(1f, fill = false)` agar terpotong, bukan mendorong.
+ */
+@Composable
+fun BadgeRow(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
+    Row(
+        modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+        content = content,
+    )
+}
+
+/**
+ * Badge kecil berbentuk pil: status (Aktif, Diarsipkan, Segera) sekaligus keterangan ringkas (tanggal, wallet,
+ * catatan, jumlah). Pakai beberapa badge berjajar sebagai ganti kalimat yang disambung dengan titik pemisah.
+ */
 @Composable
 fun StatusPill(text: String, modifier: Modifier = Modifier, tone: Tone = Tone.Neutral, dot: Boolean = false) {
     Row(
@@ -184,6 +219,6 @@ fun StatusPill(text: String, modifier: Modifier = Modifier, tone: Tone = Tone.Ne
         horizontalArrangement = Arrangement.spacedBy(Spacing.xs + Spacing.xxs),
     ) {
         if (dot) Dot(tone.onContainer())
-        Text(text, style = MaterialTheme.typography.labelSmall, color = tone.onContainer(), maxLines = 1)
+        Text(text, style = MaterialTheme.typography.labelSmall, color = tone.onContainer(), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

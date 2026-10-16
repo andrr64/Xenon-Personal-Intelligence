@@ -1,5 +1,7 @@
 package com.andreas.smartmoney.feature.hutang
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.andreas.smartmoney.core.ui.components.BadgeRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,7 +19,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -65,7 +66,7 @@ fun DebtDetailScreen(
     onBack: () -> Unit,
     onOpenInstallment: (Long) -> Unit,
 ) {
-    val ui by vm.ui.collectAsState()
+    val ui by vm.ui.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
     var confirmDelete by remember { mutableStateOf(false) }
@@ -196,7 +197,9 @@ fun DebtDetailScreen(
     if (confirmUnpay) {
         ConfirmDialog(
             title = stringResource(R.string.hutang_unpay_title),
-            text = stringResource(R.string.hutang_unpay_text),
+            text = stringResource(
+                if (debt?.paymentTransactionId != null) R.string.hutang_unpay_text else R.string.hutang_unpay_text_recorded,
+            ),
             confirmLabel = stringResource(R.string.hutang_unpay_action),
             onConfirm = {
                 confirmUnpay = false
@@ -225,12 +228,18 @@ private fun DebtCard(debt: Debt, today: LocalDate) {
         }
         if (debt.description.isNotBlank()) Text(debt.description, style = MaterialTheme.typography.bodyMedium)
     }
-    if (debt.isPaid) InfoNote(stringResource(R.string.hutang_paid_note))
+    if (debt.isPaid) {
+        InfoNote(
+            stringResource(
+                if (debt.paymentTransactionId != null) R.string.hutang_paid_note else R.string.hutang_paid_note_recorded,
+            ),
+        )
+    }
 }
 
 @Composable
 private fun PlanCard(plan: DebtPlan, installments: List<Debt>, today: LocalDate) {
-    val interest = DebtRules.totalInterest(plan.principal, plan.interestBps)
+    val interest = DebtRules.totalInterest(plan.principal, plan.interestBps, plan.tenor)
     val payable = plan.principal + interest
     val remaining = DebtRules.outstanding(installments)
     val unpaidCount = installments.count { !it.isPaid }
@@ -260,7 +269,9 @@ private fun InstallmentRow(item: Debt, plan: DebtPlan, today: LocalDate, onClick
     val status = debtStatus(item.isPaid, DebtRules.isOverdue(item, today))
     ListRow(
         title = stringResource(R.string.hutang_installment_title, item.installmentNo ?: 0, plan.tenor),
-        subtitle = stringResource(R.string.hutang_kv_due) + " " + item.dueDate.shortLabel(),
+        subtitleContent = {
+            BadgeRow { StatusPill(stringResource(R.string.hutang_badge_due, item.dueDate.shortLabel())) }
+        },
         leading = { IconBadge(Icons.Rounded.Receipt, if (item.isPaid) Tone.Mint else item.urgency.tone()) },
         trailing = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {

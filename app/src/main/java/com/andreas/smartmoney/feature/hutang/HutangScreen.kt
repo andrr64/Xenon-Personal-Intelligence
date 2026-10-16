@@ -1,5 +1,7 @@
 package com.andreas.smartmoney.feature.hutang
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.andreas.smartmoney.core.ui.components.BadgeRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,7 +14,6 @@ import androidx.compose.material.icons.rounded.CreditCard
 import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.Receipt
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,7 +49,7 @@ fun HutangScreen(
     onOpenDebt: (Long) -> Unit,
     onOpenPlan: (Long) -> Unit,
 ) {
-    val ui by vm.ui.collectAsState()
+    val ui by vm.ui.collectAsStateWithLifecycle()
     DetailScaffold(
         title = stringResource(R.string.hutang_title),
         onBack = onBack,
@@ -70,11 +71,11 @@ fun HutangScreen(
                     KeyValueRow(stringResource(R.string.hutang_summary_outstanding), ui.outstanding.formatRupiah())
                     KeyValueRow(
                         stringResource(R.string.hutang_summary_overdue),
-                        if (ui.overdueCount > 0) stringResource(R.string.hutang_summary_overdue_value, ui.overdueCount) else "–",
+                        if (ui.overdueCount > 0) stringResource(R.string.hutang_summary_overdue_value, ui.overdueCount) else stringResource(R.string.hutang_summary_none),
                     )
                     KeyValueRow(
                         stringResource(R.string.hutang_summary_next),
-                        ui.nextDue?.shortLabel() ?: "–",
+                        ui.nextDue?.shortLabel() ?: stringResource(R.string.hutang_summary_none),
                     )
                 }
 
@@ -110,7 +111,12 @@ private fun SingleRow(item: HutangItem.Single, today: LocalDate, onClick: () -> 
     val status = debtStatus(item.isPaid, DebtRules.isOverdue(debt, today))
     ListRow(
         title = debt.title,
-        subtitle = stringResource(R.string.hutang_row_classic_subtitle, debt.creditor, debt.dueDate.shortLabel()),
+        subtitleContent = {
+            BadgeRow {
+                StatusPill(debt.creditor, Modifier.weight(1f, fill = false), tone = Tone.Lavender)
+                StatusPill(stringResource(R.string.hutang_badge_due, debt.dueDate.shortLabel()))
+            }
+        },
         leading = { IconBadge(Icons.Rounded.Receipt, if (item.isPaid) Tone.Mint else debt.urgency.tone()) },
         trailing = {
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
@@ -129,11 +135,12 @@ private fun PlanRow(item: HutangItem.Plan, today: LocalDate, onClick: () -> Unit
     val status = debtStatus(item.isPaid, overdue)
     ListRow(
         title = item.plan.title,
-        subtitle = stringResource(
-            R.string.hutang_row_plan_subtitle,
-            item.installments.size - item.paidCount,
-            item.installments.size,
-        ),
+        subtitleContent = {
+            BadgeRow {
+                StatusPill(stringResource(R.string.hutang_badge_plan), tone = Tone.Lavender)
+                StatusPill(stringResource(R.string.hutang_badge_remaining, item.installments.size - item.paidCount, item.installments.size))
+            }
+        },
         leading = { IconBadge(Icons.Rounded.CreditCard, if (item.isPaid) Tone.Mint else item.urgency.tone()) },
         trailing = {
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {

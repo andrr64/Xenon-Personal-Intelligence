@@ -1,5 +1,6 @@
 package com.andreas.smartmoney.feature.dashboard
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -18,7 +19,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -54,6 +54,7 @@ import com.andreas.smartmoney.core.ui.components.Chevron
 import androidx.compose.material.icons.rounded.Insights
 import androidx.compose.material.icons.rounded.Payments
 import com.andreas.smartmoney.core.ui.components.SegmentedChoice
+import com.andreas.smartmoney.core.ui.components.StatusPill
 import com.andreas.smartmoney.core.ui.components.Tone
 import com.andreas.smartmoney.core.ui.components.YearPicker
 import com.andreas.smartmoney.core.ui.components.groupByDay
@@ -177,8 +178,9 @@ fun DashboardScreen(
     onFuture: () -> Unit,
     onDebts: () -> Unit,
 ) {
-    val ui by vm.ui.collectAsState()
+    val ui by vm.ui.collectAsStateWithLifecycle()
     val groups = remember(ui.recent) { groupByDay(ui.recent) }
+    val monthLabels = remember { List(12) { DateFormat.monthShort(it) } }
     // Label mode dihitung di sini (konteks Composable), karena SegmentedChoice meminta lambda biasa.
     val modeLabels = PeriodMode.entries.associateWith { stringResource(it.labelRes) }
     Scaffold(
@@ -230,7 +232,7 @@ fun DashboardScreen(
                         )
                         if (ui.mode == PeriodMode.MONTH) {
                             BarChart(
-                                labels = (0 until 12).map { DateFormat.monthShort(it) },
+                                labels = monthLabels,
                                 first = ui.income,
                                 second = ui.expense,
                                 firstLabel = stringResource(R.string.common_income),
@@ -269,9 +271,7 @@ private fun PeriodStepper(ui: DashboardUi, onPrevious: () -> Unit, onNext: () ->
         ActionIcon(Icons.Rounded.ChevronLeft, stringResource(R.string.period_previous), onPrevious, enabled = ui.selected > 0, tonal = true)
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(ui.periodLabel.asString(), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
-            ui.periodHint?.let {
-                Text(it.asString(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+            ui.periodHint?.let { StatusPill(it.asString(), Modifier.padding(top = Spacing.xs)) }
         }
         ActionIcon(Icons.Rounded.ChevronRight, stringResource(R.string.period_next), onNext, enabled = ui.selected < ui.income.lastIndex, tonal = true)
     }

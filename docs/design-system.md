@@ -17,6 +17,7 @@ Kalau aturan di sini bertentangan dengan kebiasaan Material 3 bawaan, **ikuti do
 5. **Bagian yang kosong tidak boleh hanya menampilkan label.** Selalu tampilkan `EmptyHint` atau `EmptyState` yang menjelaskan *kenapa kosong* dan *apa yang bisa dilakukan* (lihat §7).
 6. **Satu layar, satu tombol utama.** Hanya satu `AppButton` dengan `ButtonVariant.Primary` (atau satu FAB) per layar.
 7. **Nominal uang selalu lewat `AmountText`** (atau pola `+ `/`− ` yang sama), tidak pernah mengandalkan warna saja.
+8. **Badge, bukan pemisah.** Keterangan ringkas (wallet, tanggal, catatan, jumlah, periode) ditampilkan sebagai beberapa `StatusPill` di dalam `BadgeRow`, bukan satu kalimat yang disambung ` · `, `–`, atau `—` (lihat §6.9).
 
 Kalau ragu, cari layar yang sudah ada dengan pola serupa dan tiru strukturnya (lihat §11).
 
@@ -28,10 +29,10 @@ Kalau ragu, cari layar yang sudah ada dengan pola serupa dan tiru strukturnya (l
 |--------|-----|
 | `core/ui/theme/Theme.kt` | Skema warna terang/gelap, `MoneyColors`, `SmartMoneyTheme` |
 | `core/ui/theme/Type.kt` | Tipografi dan bentuk sudut (`SmartMoneyShapes`) |
-| `core/ui/theme/Dimens.kt` | Token jarak (`Spacing`), ukuran (`Sizes`), ukuran lencana (`BadgeSize`), helper `isLight` dan `raised` |
+| `core/ui/theme/Dimens.kt` | Token jarak (`Spacing`), ukuran (`Sizes`), ukuran lencana (`BadgeSize`), helper `isLight`, `raised`, `ledgerHead`/`onLedgerHead` |
 | `core/ui/components/Components.kt` | `AmountText`, `Tone`, `IconBadge`, `CategoryAvatar`, `WalletAvatar`, `TransferAvatar`, kartu saldo, `SectionLabel`, `ScreenHeader`, `KeyValueRow`, `SwipeToDeleteRow`, `YearPicker`, `LoadingBox`, `Dot` |
 | `core/ui/components/Buttons.kt` | `AppButton`, `ButtonVariant`, `ButtonSize`, `ActionIcon`, `AddFab`, `CatatButton` |
-| `core/ui/components/Surfaces.kt` | `AppCard`, `ListCard`, `ListDivider`, `SectionCard`, `ListRow`, `Chevron`, `StatusPill` |
+| `core/ui/components/Surfaces.kt` | `AppCard`, `ListCard`, `ListDivider`, `SectionCard`, `ListRow`, `Chevron`, `BadgeRow`, `StatusPill` |
 | `core/ui/components/Feedback.kt` | `EmptyState`, `EmptyHint`, `EmptyAction`, `InfoNote`, `NoteKind`, `ErrorBanner` |
 | `core/ui/components/Forms.kt` | `AppTextField`, `SecretField`, `Dropdown`, `MoneyField`, `SelectField`, `FormSection`, `CheckRow`, `SegmentedChoice`, `PillChip`, `CategoryPicker`, `WalletPicker`, `ColorChoices`, `AmountEntry` |
 | `core/ui/components/Dialogs.kt` | `SoftDialog`, `ConfirmDialog`, `DialogText`, `AppBottomSheet` |
@@ -104,12 +105,13 @@ Bentuk lencana selalu kotak membulat 32% (`BadgeSize.shape()`). **Tidak ada lenc
 
 - `MaterialTheme.colorScheme.isLight`: `true` bila tema aktif terang. **Jangan pakai `isSystemInDarkTheme()`** di komponen, karena pengguna bisa memilih tema berbeda dari sistem.
 - `MaterialTheme.colorScheme.raised`: warna permukaan "terangkat" (putih di terang, lebih terang dari kartu di gelap). Dipakai untuk segmen terpilih.
+- `MaterialTheme.colorScheme.ledgerHead` / `onLedgerHead`: latar dan teks kepala navy kartu saldo (navy `primary` di terang, navy tua `primaryContainer` di gelap). Sudah dipakai `BalanceHero`; jarang perlu dipanggil langsung.
 
 ---
 
 ## 3. Warna
 
-Warnanya sudah final. **Jangan mengubah `Theme.kt`** kecuali diminta pemilik.
+Palet aplikasi adalah **navy bank** (dipilih pemilik, Oktober 2026): biru navy sebagai warna utama, latar abu kebiruan sangat terang, kartu putih tanpa bayangan. Mint, peach, dan mawar tetap dipakai sebagai aksen. Warnanya sudah final. **Jangan mengubah `Theme.kt`** kecuali diminta pemilik.
 
 ### 3.1 Peran warna permukaan
 
@@ -117,11 +119,11 @@ Warnanya sudah final. **Jangan mengubah `Theme.kt`** kecuali diminta pemilik.
 |-------|-------|
 | `colorScheme.background` | Latar layar (semua `Scaffold`) |
 | `colorScheme.surfaceContainerLowest` | Latar **kartu**, field, dialog, bottom sheet, menu |
-| `colorScheme.surfaceContainerLow` | Latar `EmptyHint` dan `InfoNote` netral |
+| `colorScheme.surfaceContainerLow` | Latar `EmptyHint` dan `InfoNote` netral, kepala `SectionCard` dan kepala kartu harian transaksi |
 | `colorScheme.surfaceContainer` | Latar `ActionIcon` tonal |
 | `colorScheme.surfaceContainerHigh` | Track `SegmentedChoice`, `Tone.Neutral` |
-| `colorScheme.primaryContainer` | Kartu saldo (hero), chip terpilih, tombol `Tonal` |
-| `colorScheme.primary` | Tombol `Primary`, FAB |
+| `colorScheme.primaryContainer` | Chip terpilih, tombol `Tonal`, `Tone.Lavender`, kepala kartu saldo di mode gelap |
+| `colorScheme.primary` | Tombol `Primary`, FAB, kepala kartu saldo di mode terang |
 | `colorScheme.outlineVariant` | Garis field, garis chip tidak terpilih, pemisah |
 | `colorScheme.onSurfaceVariant` | Teks sekunder (subjudul, label, keterangan) |
 | `colorScheme.outline` | Teks paling redup (placeholder, chevron) |
@@ -129,11 +131,11 @@ Warnanya sudah final. **Jangan mengubah `Theme.kt`** kecuali diminta pemilik.
 
 ### 3.2 `Tone`: pasangan warna pastel
 
-`Tone` dipakai untuk lencana ikon, `StatusPill`, dan `InfoNote`. Setiap `Tone` punya latar (`tone.container()`) dan isi (`tone.onContainer()`).
+`Tone` dipakai untuk lencana ikon, badge (`StatusPill`), dan `InfoNote`. Setiap `Tone` punya latar (`tone.container()`) dan isi (`tone.onContainer()`).
 
 | Tone | Warna | Arti yang disarankan |
 |------|-------|----------------------|
-| `Tone.Lavender` | Ungu muda | Utama, netral-positif, identitas aplikasi, transfer |
+| `Tone.Lavender` | Biru navy muda (`primaryContainer`; nama lama dipertahankan) | Utama, netral-positif, identitas aplikasi, transfer, badge wallet |
 | `Tone.Mint` | Hijau mint | Berhasil, aktif, pemasukan, aman |
 | `Tone.Peach` | Oranye muda | Peringatan ringan, "segera", "disarankan", diarsipkan |
 | `Tone.Rose` | Merah muda | Bahaya, hapus, galat, pengeluaran, AI |
@@ -348,7 +350,7 @@ AppCard(spacing = Spacing.xl) { FormSection(...) ; FormSection(...) }  // banyak
 Ingat: `AppCard` sudah `fillMaxWidth()`. Tepi layar diatur oleh pemanggil (lihat §8).
 
 #### `SectionCard(title, modifier, subtitle, icon, tone, trailing, content)`
-Kartu dengan kepala standar: lencana + judul + subjudul + elemen kanan. Pakai untuk kartu bertopik (Kunci PIN, Cadangan, Penyedia AI, Pengeluaran per kategori).
+Kartu bergaya pernyataan rekening: kepala abu tipis (`surfaceContainerLow`) berisi lencana kecil + judul + subjudul + elemen kanan, lalu badan putih berisi `content`. Tanpa `content`, kartu hanya berisi kepalanya di atas latar putih. Pakai untuk kartu bertopik (Kunci PIN, Cadangan, Penyedia AI, Pengeluaran per kategori).
 - Dengan `icon`: judul besar (`titleMedium`).
 - Tanpa `icon`: judul kecil redup (`titleSmall`), cocok untuk kartu grafik.
 - `trailing`: biasanya `StatusPill`.
@@ -391,20 +393,20 @@ ListCard(Modifier.padding(horizontal = Spacing.gutter)) {
 - `enabled = false`: baris redup dan tidak bisa diketuk (fitur "Segera").
 - `role = Role.RadioButton` untuk pilihan tunggal.
 
-Untuk daftar panjang di `LazyColumn` yang tiap barisnya item terpisah (transaksi, kategori), baris digabung jadi satu kartu dengan sudut atas di baris pertama dan sudut bawah di baris terakhir. Untuk transaksi, cukup panggil `transactionGroups(groups, onOpen, onDelete)`; pola ini sudah ada di dalamnya.
+Untuk daftar panjang di `LazyColumn` yang tiap barisnya item terpisah (transaksi, kategori), baris digabung jadi satu kartu dengan sudut atas di baris pertama dan sudut bawah di baris terakhir. Untuk transaksi, cukup panggil `transactionGroups(groups, onOpen, onDelete)`: satu hari = satu kartu dengan kepala abu (`DayHeader`: nama hari + badge arus bersih), lalu baris transaksi berbadge (wallet, wallet tujuan, catatan).
 
 #### `StatusPill(text, modifier, tone = Tone.Neutral, dot = false)`
-Label status kecil. **Selalu tulis `tone =` dengan nama** (parameter kedua adalah `modifier`).
+Badge kecil berbentuk pil: label status sekaligus keterangan ringkas (wallet, tanggal, catatan, jumlah). Teks panjang terpotong dengan elipsis. **Selalu tulis `tone =` dengan nama** (parameter kedua adalah `modifier`). Untuk beberapa badge berjajar, pakai `BadgeRow` (§6.9).
 ```kotlin
 StatusPill("Aktif", tone = Tone.Mint, dot = true)
 StatusPill("Diarsipkan", tone = Tone.Peach)
 StatusPill("Segera")
 ```
 
-#### Kartu saldo
-- `BalanceHero(title, amount, icon = ...)`: kartu lavender besar berisi satu angka.
-- `BalanceSummary(title, amount, incomeLabel, income, expenseLabel, expense, icon = ...)`: kartu saldo plus dua ubin arus kas.
-- `FlowTiles(incomeLabel, income, expenseLabel, expense)`: dua ubin pemasukan/pengeluaran (dipakai di dalam `AppCard`).
+#### Kartu saldo (gaya pernyataan rekening)
+- `BalanceHero(title, amount, icon = ...)`: kartu putih bersudut `extraLarge` dengan kepala navy (ikon + judul) dan satu angka besar di badan.
+- `BalanceSummary(title, amount, incomeLabel, income, expenseLabel, expense, icon = ...)`: kartu saldo plus baris mutasi pemasukan dan pengeluaran.
+- `FlowTiles(incomeLabel, income, expenseLabel, expense)`: dua baris mutasi, masing-masing badge label (mint/mawar) di kiri dan nominal bertanda di kanan, dipisah garis putus-putus. Dipakai di dalam `AppCard` atau di kartu saldo (`onHero = true`).
 Hanya satu kartu hero per layar, di bagian atas.
 
 #### `KeyValueRow(label, value)`
@@ -414,7 +416,7 @@ Baris label kiri, nilai kanan. Untuk ringkasan (statistik, pratinjau cadangan).
 
 - `ScreenHeader(title, subtitle, actions)`: hanya untuk tab utama.
 - `SectionLabel(text, modifier, trailing)`: judul kecil di atas kartu/daftar. Beri `Modifier.padding(horizontal = Spacing.textGutter)` bila berada di `LazyColumn` tanpa padding. Untuk label pertama tepat di bawah header, tambahkan `.padding(top = 0.dp)` bila jaraknya terlalu besar.
-- `DayHeader`: sudah dipakai oleh `transactionGroups`, jangan dipanggil manual.
+- `DayHeader`: kepala kartu harian, sudah dipakai oleh `transactionGroups`, jangan dipanggil manual.
 
 ### 6.5 Form
 
@@ -524,6 +526,28 @@ Jangan memakai `AlertDialog` atau `ModalBottomSheet` mentah.
 - Grafik (`BarChart`, `QuarterColumns`, `DonutChart`) diletakkan di dalam `AppCard`/`SectionCard`. Bila tidak ada data, tampilkan `EmptyHint`, bukan grafik kosong.
 - `BalanceChart(labels, values)`: batang saldo per bulan dengan garis nol. Nilai negatif turun ke bawah garis. Dipakai untuk proyeksi saldo di Future (`BarChart` tidak menggambar nilai ≤ 0).
 
+### 6.9 Badge
+
+Badge adalah cara utama menampilkan keterangan ringkas. Satu fakta = satu badge.
+
+```kotlin
+ListRow(
+    title = debt.title,
+    subtitleContent = {
+        BadgeRow {
+            StatusPill(debt.creditor, Modifier.weight(1f, fill = false), tone = Tone.Lavender)
+            StatusPill(stringResource(R.string.hutang_badge_due, debt.dueDate.shortLabel()))
+        }
+    },
+)
+```
+
+- `BadgeRow(modifier, content)`: deretan badge berjarak `Spacing.xs`, rata tengah vertikal.
+- Badge yang bisa panjang (catatan, nama kreditur, URL) diberi `Modifier.weight(1f, fill = false)` supaya terpotong, bukan mendorong badge lain keluar.
+- Tone badge: `Lavender` untuk identitas (wallet, kreditur, jenis), `Mint`/`Rose` untuk uang masuk/keluar, `Peach` untuk peringatan ringan (hutang, diarsipkan), `Neutral` untuk tanggal dan catatan.
+- Nominal di badge memakai `formatCompact()` bila lebih dari satu badge nominal berjajar.
+- Jangan: `"BCA · Makan siang"`, `"Masuk Rp X · keluar Rp Y"`, `"15 Okt – Rp 50.000"`. Rentang ditulis dengan kata: "Okt sampai Des", "6 sampai 12 digit".
+
 ---
 
 ## 7. Keadaan kosong: aturan lengkap
@@ -601,7 +625,7 @@ Yang **boleh** dipakai langsung: `Text`, `Icon` (di dalam komponen), `Row`, `Col
 - Label tombol berupa kata kerja singkat: "Simpan", "Hapus", "Tambah wallet", "Catat transaksi".
 - Judul dialog konfirmasi berupa pertanyaan: "Hapus transaksi?".
 - Placeholder berisi contoh: "Misalnya: BCA, GoPay, Dompet".
-- Tanda minus uang: `−` (U+2212). Pemisah keterangan: ` · `.
+- Tanda minus uang: `−` (U+2212). Jangan memakai titik pemisah (` · `), bullet, tanda pisah panjang (`—`), atau en dash (`–`) di teks UI; pecah jadi badge (§6.9) atau tulis dengan kata ("sampai", koma).
 - Jangan menampilkan pesan teknis (stack trace, kode HTTP) kepada pengguna.
 
 ---
@@ -661,5 +685,7 @@ Centang semua sebelum menyatakan pekerjaan UI selesai:
 - [ ] Aksi merusak: tombol `DangerSoft` → `ConfirmDialog(destructive = true)`.
 - [ ] Setiap `ActionIcon` punya `contentDescription` bahasa Indonesia.
 - [ ] Nominal memakai `AmountText` atau tanda `+ `/`− `.
+- [ ] Tidak ada ` · `, `–`, `—`, atau bullet di teks UI; keterangan ringkas memakai `BadgeRow` + `StatusPill`.
+- [ ] Flow dikumpulkan dengan `collectAsStateWithLifecycle()`; item `LazyColumn`/`LazyRow` punya `key` yang stabil.
 - [ ] Teks bahasa Indonesia, sapaan "kamu", kapital hanya di awal.
 - [ ] `.\gradlew.bat :app:assembleDebug` dan `.\gradlew.bat :app:lintDebug` berhasil.

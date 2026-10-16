@@ -2,6 +2,8 @@
 
 package com.andreas.smartmoney.feature.settings
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.andreas.smartmoney.core.ui.components.BadgeRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -33,7 +35,6 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -230,7 +231,7 @@ fun AiScreen(
     onAddCredential: (AiProviderId) -> Unit,
     onEditCredential: (Long, AiProviderId) -> Unit,
 ) {
-    val ui by vm.ui.collectAsState()
+    val ui by vm.ui.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
     LaunchedEffect(Unit) { vm.message.collect { snackbar.showSnackbar(it.text.resolve(context)) } }
@@ -395,7 +396,12 @@ private fun CredentialCard(
     AppCard(contentPadding = PaddingValues(top = Spacing.sm, bottom = Spacing.md), spacing = Spacing.xs) {
         ListRow(
             title = credential.label,
-            subtitle = listOfNotNull(maskKey(credential.apiKey), credential.baseUrl).joinToString(" · "),
+            subtitleContent = {
+                BadgeRow {
+                    StatusPill(maskKey(credential.apiKey))
+                    credential.baseUrl?.let { StatusPill(it, Modifier.weight(1f, fill = false), tone = Tone.Lavender) }
+                }
+            },
             leading = { IconBadge(Icons.Rounded.Key, statusTone) },
             trailing = { Switch(checked = credential.enabled, onCheckedChange = onToggle) },
         )
@@ -564,7 +570,7 @@ class CredentialFormViewModel(
 
 @Composable
 fun CredentialFormScreen(vm: CredentialFormViewModel, onBack: () -> Unit) {
-    val ui by vm.ui.collectAsState()
+    val ui by vm.ui.collectAsStateWithLifecycle()
     var confirmDelete by remember { mutableStateOf(false) }
     LaunchedEffect(ui.done) { if (ui.done) onBack() }
     val providerLabel = stringResource(ui.provider.labelRes())

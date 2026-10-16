@@ -2,6 +2,7 @@
 
 package com.andreas.smartmoney.feature.transactions
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -34,7 +35,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -200,7 +200,7 @@ fun TransactionsScreen(
     onAddTransaction: () -> Unit,
     onOpenTransaction: (Long) -> Unit,
 ) {
-    val ui by vm.ui.collectAsState()
+    val ui by vm.ui.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
     val undoLabel = stringResource(R.string.common_undo)
@@ -273,7 +273,7 @@ fun TransactionsScreen(
                     item {
                         PillChip(stringResource(R.string.tx_filter_all), selected = ui.filterType == null, onClick = { vm.selectType(null) })
                     }
-                    items(TxType.entries) { type ->
+                    items(TxType.entries, key = { it.name }) { type ->
                         PillChip(stringResource(type.labelRes()), selected = ui.filterType == type, onClick = { vm.selectType(type) })
                     }
                 }
@@ -463,7 +463,7 @@ fun TransactionFormScreen(
     onAddWallet: () -> Unit,
     onManageCategories: () -> Unit,
 ) {
-    val ui by vm.ui.collectAsState()
+    val ui by vm.ui.collectAsStateWithLifecycle()
     var showDatePicker by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     val amountFocus = remember { FocusRequester() }

@@ -32,6 +32,7 @@ object DebtRules {
         if (draft.tenor !in 1..MAX_TENOR) return userMsg(MsgKey.DEBT_TENOR_INVALID)
         // Setiap cicilan minimal Rp 1, jadi pokok tidak boleh lebih kecil dari jangka waktu.
         if (draft.principal.minor < draft.tenor) return userMsg(MsgKey.DEBT_TENOR_INVALID)
+        if (draft.paidCount !in 0..draft.tenor) return userMsg(MsgKey.DEBT_PAID_COUNT_INVALID)
         return null
     }
 
@@ -52,9 +53,31 @@ object DebtRules {
         else -> null
     }
 
-    /** Bunga dari pokok awal, dibulatkan ke rupiah terdekat (setengah ke atas). */
-    fun totalInterest(principal: Money, interestBps: Int): Money =
-        Money((Math.multiplyExact(principal.minor, interestBps.toLong()) + HALF_BPS) / BPS_UNIT)
+    /**
+     * Bunga flat per bulan dari pokok awal: pokok × persen per bulan × jangka waktu, dibulatkan ke rupiah
+     * terdekat (setengah ke atas).
+     */
+    fun totalInterest(principal: Money, monthlyBps: Int, tenor: Int): Money {
+        val raw = Math.multiplyExact(Math.multiplyExact(principal.minor, monthlyBps.toLong()), tenor.toLong())
+        return Money((raw + HALF_BPS) / BPS_UNIT)
+    }
+
+    /**
+     * Persen bunga per bulan dari cicilan per bulan (mode otomatis). Kebalikan dari [schedule]: total bayar
+     * = cicilan × jangka waktu, bunga = total bayar − pokok, lalu dibagi pokok × jangka waktu. Null bila di
+     * luar batas, atau bila cicilan lebih kecil dari pokok ÷ jangka waktu (bunga negatif).
+     */
+    fun monthlyBpsFromInstallment(principal: Money, tenor: Int, installment: Money): Int? {
+        if (tenor !in 1..MAX_TENOR) return null
+        if (principal.minor !in 1L..Money.MAX_PER_TRANSACTION) return null
+        if (installment.minor !in 1L..Money.MAX_PER_TRANSACTION) return null
+        val interest = installment.minor * tenor - principal.minor
+        if (interest < 0L) return null
+        val denominator = principal.minor * tenor
+        // Dibulatkan setengah ke atas. Nilai terbesar sekitar 2,4 × 10^18, masih muat di Long.
+        val bps = (interest * BPS_UNIT * 2 + denominator) / (denominator * 2)
+        return bps.takeIf { it <= MAX_BPS }?.toInt()
+    }
 
     /**
      * Jadwal cicilan. Cicilan ke-1 sampai ke-(tenor-1) sama besar; cicilan terakhir menyerap selisih
@@ -62,7 +85,7 @@ object DebtRules {
      */
     fun schedule(principal: Money, interestBps: Int, tenor: Int, firstDueDate: LocalDate): InstallmentSchedule {
         require(tenor >= 1) { "tenor harus minimal 1" }
-        val interest = totalInterest(principal, interestBps)
+        val interest = totalInterest(principal, interestBps, tenor)
         val payable = principal + interest
         val base = payable.minor / tenor
         val last = payable.minor - base * (tenor - 1)

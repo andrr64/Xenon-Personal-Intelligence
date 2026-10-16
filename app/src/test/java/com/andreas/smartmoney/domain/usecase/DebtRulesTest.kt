@@ -52,6 +52,7 @@ class DebtRulesTest {
         bps: Int = 0,
         tenor: Int = 12,
         first: LocalDate = LocalDate.of(2026, 1, 15),
+        paidCount: Int = 0,
     ) = InstallmentPlanDraft(
         title = "Motor",
         description = "",
@@ -62,14 +63,21 @@ class DebtRulesTest {
         interestBps = bps,
         tenor = tenor,
         firstDueDate = first,
+        paidCount = paidCount,
     )
 
     @Test
     fun `bunga flat dibulatkan setengah ke atas`() {
-        assertEquals(25_000L, DebtRules.totalInterest(Money(1_000_000L), 250).minor)
-        assertEquals(25L, DebtRules.totalInterest(Money(1_001L), 250).minor)
-        assertEquals(1L, DebtRules.totalInterest(Money(1_000L), 5).minor)
-        assertEquals(26L, DebtRules.totalInterest(Money(1_020L), 250).minor)
+        assertEquals(25_000L, DebtRules.totalInterest(Money(1_000_000L), 250, 1).minor)
+        assertEquals(25L, DebtRules.totalInterest(Money(1_001L), 250, 1).minor)
+        assertEquals(1L, DebtRules.totalInterest(Money(1_000L), 5, 1).minor)
+        assertEquals(26L, DebtRules.totalInterest(Money(1_020L), 250, 1).minor)
+    }
+
+    @Test
+    fun `bunga dihitung per bulan dikali jangka waktu`() {
+        // 2,5% per bulan selama 3 bulan dari pokok 1.000.000 = 75.000
+        assertEquals(75_000L, DebtRules.totalInterest(Money(1_000_000L), 250, 3).minor)
     }
 
     @Test
@@ -102,11 +110,40 @@ class DebtRulesTest {
 
     @Test
     fun `total bayar sama dengan jumlah semua cicilan`() {
+        // Bunga 10% per bulan selama 10 bulan dari pokok 1.000.000 = 1.000.000
         val schedule = DebtRules.schedule(Money(1_000_000L), 1000, 10, LocalDate.of(2026, 1, 1))
-        assertEquals(100_000L, schedule.totalInterest.minor)
-        assertEquals(1_100_000L, schedule.totalPayable.minor)
-        assertEquals(1_100_000L, schedule.installments.sumOf { it.amount.minor })
-        assertTrue(schedule.installments.all { it.amount.minor == 110_000L })
+        assertEquals(1_000_000L, schedule.totalInterest.minor)
+        assertEquals(2_000_000L, schedule.totalPayable.minor)
+        assertEquals(2_000_000L, schedule.installments.sumOf { it.amount.minor })
+        assertTrue(schedule.installments.all { it.amount.minor == 200_000L })
+    }
+
+    @Test
+    fun `persen dari cicilan per bulan kembali ke cicilan yang dimasukkan`() {
+        val bps = DebtRules.monthlyBpsFromInstallment(Money(1_000_000L), 3, Money(358_333L))
+        assertEquals(250, bps)
+        val schedule = DebtRules.schedule(Money(1_000_000L), bps!!, 3, LocalDate.of(2026, 1, 1))
+        assertEquals(listOf(358_333L, 358_333L, 358_334L), schedule.installments.map { it.amount.minor })
+    }
+
+    @Test
+    fun `cicilan di bawah pokok dibagi jangka waktu tidak punya persen`() {
+        assertNull(DebtRules.monthlyBpsFromInstallment(Money(1_000_000L), 3, Money(333_333L)))
+        assertNull(DebtRules.monthlyBpsFromInstallment(Money(1_000_000L), 0, Money(358_333L)))
+        assertEquals(0, DebtRules.monthlyBpsFromInstallment(Money(1_200L), 12, Money(100L)))
+    }
+
+    @Test
+    fun `jumlah cicilan lunas di awal tidak boleh lebih dari jangka waktu`() {
+        assertEquals(MsgKey.DEBT_PAID_COUNT_INVALID, DebtRules.validateInstallment(installment(paidCount = 13))?.key)
+        assertNull(DebtRules.validateInstallment(installment(paidCount = 12)))
+    }
+
+    @Test
+    fun `lunas tanpa transaksi tetap dihitung lunas`() {
+        val recorded = debt(1L, today).copy(paidAt = 1L)
+        assertTrue(recorded.isPaid)
+        assertEquals(Money.ZERO, DebtRules.outstanding(listOf(recorded)))
     }
 
     @Test

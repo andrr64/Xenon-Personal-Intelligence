@@ -35,6 +35,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.andreas.smartmoney.R
+import com.andreas.smartmoney.core.ui.theme.Spacing
 import com.andreas.smartmoney.core.money.Money
 import com.andreas.smartmoney.core.money.formatCompact
 import com.andreas.smartmoney.core.money.formatRupiah
@@ -272,11 +273,10 @@ fun DonutChart(
                     Spacer(Modifier.width(8.dp))
                     Text(name, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     val percent = if (total > 0L) (money.minor * 100 / total).toInt() else 0
-                    Text(
-                        "${money.formatCompact()}  ·  $percent%",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    BadgeRow {
+                        StatusPill(money.formatCompact())
+                        StatusPill("$percent%", tone = Tone.Lavender)
+                    }
                 }
             }
         }

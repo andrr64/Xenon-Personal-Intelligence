@@ -1,5 +1,6 @@
 package com.andreas.smartmoney.feature.future
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.andreas.smartmoney.core.ui.text.asString
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -13,7 +14,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.andreas.smartmoney.R
@@ -154,7 +154,7 @@ fun IncomePlanFormScreen(
     vm: IncomePlanFormViewModel,
     onBack: () -> Unit,
 ) {
-    val ui by vm.ui.collectAsState()
+    val ui by vm.ui.collectAsStateWithLifecycle()
     LaunchedEffect(ui.saved, ui.deleted) { if (ui.saved || ui.deleted) onBack() }
 
     DetailScaffold(
