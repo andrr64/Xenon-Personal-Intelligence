@@ -47,10 +47,12 @@ class DebtRepositoryImpl(private val db: AppDatabase, private val clock: AppCloc
 
     override suspend fun installments(planId: Long): List<Debt> = debts.byPlan(planId).map { it.toDomain() }
 
-    override suspend fun createClassic(draft: ClassicDebtDraft): Long = db.withTransaction {
+    override suspend fun createClassic(draft: ClassicDebtDraft): Long = db.withTransaction { insertClassic(draft) }
+
+    private suspend fun insertClassic(draft: ClassicDebtDraft): Long {
         DebtRules.validateClassic(draft)?.let { throw UserMessageException(it) }
         val now = clock.nowMillis()
-        debts.insert(
+        return debts.insert(
             DebtEntity(
                 planId = null,
                 installmentNo = null,
@@ -85,13 +87,22 @@ class DebtRepositoryImpl(private val db: AppDatabase, private val clock: AppCloc
         }
         // Induk dan semua cicilan memakai teks yang sama, supaya tidak ada cicilan yang namanya berbeda.
         val plan = plans.byId(planId) ?: throw UserMessageException(userMsg(MsgKey.DEBT_PLAN_NOT_FOUND))
-        plans.update(plan.copy(title = title, description = description, creditor = creditor))
+        plans.update(
+            plan.copy(
+                title = title,
+                description = description,
+                creditor = creditor,
+                category = draft.category?.name ?: plan.category,
+            ),
+        )
         debts.updateAll(
             debts.byPlan(planId).map { it.copy(title = title, description = description, creditor = creditor) },
         )
     }
 
-    override suspend fun createPlan(draft: InstallmentPlanDraft): Long = db.withTransaction {
+    override suspend fun createPlan(draft: InstallmentPlanDraft): Long = db.withTransaction { insertPlan(draft) }
+
+    private suspend fun insertPlan(draft: InstallmentPlanDraft): Long {
         DebtRules.validateInstallment(draft)?.let { throw UserMessageException(it) }
         val now = clock.nowMillis()
         val schedule = DebtRules.schedule(draft.principal, draft.interestBps, draft.tenor, draft.firstDueDate)
@@ -126,7 +137,12 @@ class DebtRepositoryImpl(private val db: AppDatabase, private val clock: AppCloc
                 )
             },
         )
-        planId
+        return planId
+    }
+
+    override suspend fun importDebts(classic: List<ClassicDebtDraft>, plans: List<InstallmentPlanDraft>) = db.withTransaction {
+        classic.forEach { insertClassic(it) }
+        plans.forEach { insertPlan(it) }
     }
 
     override suspend fun deleteDebt(id: Long) = db.withTransaction {
@@ -135,9 +151,19 @@ class DebtRepositoryImpl(private val db: AppDatabase, private val clock: AppCloc
         debts.delete(id)
     }
 
+    /**
+     * Menghapus kredit beserta seluruh cicilannya, termasuk yang sudah lunas. Pelunasan yang dibayar dari dompet
+     * dibatalkan: tautannya dilepas dulu, lalu transaksinya dihapus, sehingga saldo dompet kembali. Cicilan yang
+     * lunas tanpa transaksi (dicatat saat input) tidak mengubah saldo apa pun.
+     */
     override suspend fun deletePlan(planId: Long) = db.withTransaction {
         plans.byId(planId) ?: throw UserMessageException(userMsg(MsgKey.DEBT_PLAN_NOT_FOUND))
-        if (debts.paidCountByPlan(planId) > 0) throw UserMessageException(userMsg(MsgKey.DEBT_PLAN_HAS_PAID))
+        for (installment in debts.byPlan(planId)) {
+            val txId = installment.paymentTransactionId ?: continue
+            // Tautan dilepas dulu, karena kolom itu memakai aturan RESTRICT (sama seperti unpay).
+            debts.update(installment.copy(paidAt = null, paymentTransactionId = null))
+            db.transactionDao().delete(txId)
+        }
         debts.deleteByPlan(planId)
         plans.delete(planId)
     }

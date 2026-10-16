@@ -399,7 +399,7 @@ private fun CredentialCard(
             subtitleContent = {
                 BadgeRow {
                     StatusPill(maskKey(credential.apiKey))
-                    credential.baseUrl?.let { StatusPill(it, Modifier.weight(1f, fill = false), tone = Tone.Lavender) }
+                    credential.baseUrl?.let { StatusPill(it, tone = Tone.Lavender) }
                 }
             },
             leading = { IconBadge(Icons.Rounded.Key, statusTone) },

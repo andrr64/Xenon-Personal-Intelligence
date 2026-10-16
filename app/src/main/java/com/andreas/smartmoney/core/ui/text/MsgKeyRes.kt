@@ -109,13 +109,18 @@ fun MsgKey.resId(): Int = when (this) {
     MsgKey.DEBT_TENOR_INVALID -> R.string.msg_debt_tenor_invalid
     MsgKey.DEBT_NOT_FOUND -> R.string.msg_debt_not_found
     MsgKey.DEBT_PLAN_NOT_FOUND -> R.string.msg_debt_plan_not_found
+    MsgKey.DEBT_JSON_EMPTY -> R.string.msg_debt_json_empty
+    MsgKey.DEBT_JSON_FIELD_INVALID -> R.string.msg_debt_json_field_invalid
+    MsgKey.DEBT_JSON_FIELD_MISSING -> R.string.msg_debt_json_field_missing
+    MsgKey.DEBT_JSON_INVALID -> R.string.msg_debt_json_invalid
+    MsgKey.DEBT_JSON_ITEM_NOT_OBJECT -> R.string.msg_debt_json_item_not_object
+    MsgKey.DEBT_JSON_NO_ITEMS -> R.string.msg_debt_json_no_items
     MsgKey.DEBT_ALREADY_PAID -> R.string.msg_debt_already_paid
     MsgKey.DEBT_NOT_PAID -> R.string.msg_debt_not_paid
     MsgKey.DEBT_PAID_COUNT_INVALID -> R.string.msg_debt_paid_count_invalid
     MsgKey.DEBT_PAID_LOCKED -> R.string.msg_debt_paid_locked
     MsgKey.DEBT_INSTALLMENT_INVALID -> R.string.msg_debt_installment_invalid
     MsgKey.DEBT_INSTALLMENT_NOT_EDITABLE -> R.string.msg_debt_installment_not_editable
-    MsgKey.DEBT_PLAN_HAS_PAID -> R.string.msg_debt_plan_has_paid
     MsgKey.DEBT_TX_LINKED -> R.string.msg_debt_tx_linked
     MsgKey.INCOME_LABEL_INVALID -> R.string.msg_income_label_invalid
     MsgKey.INCOME_RANGE_INVALID -> R.string.msg_income_range_invalid

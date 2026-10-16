@@ -21,7 +21,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -77,6 +76,7 @@ import com.andreas.smartmoney.core.icons.CategoryPalette
 import com.andreas.smartmoney.core.icons.IconCatalog
 import com.andreas.smartmoney.core.money.MoneyInput
 import com.andreas.smartmoney.core.ui.theme.BadgeSize
+import com.andreas.smartmoney.core.ui.theme.ControlShape
 import com.andreas.smartmoney.core.ui.theme.Sizes
 import com.andreas.smartmoney.core.ui.theme.Spacing
 import com.andreas.smartmoney.core.ui.theme.raised
@@ -423,7 +423,7 @@ fun <T> SegmentedChoice(
     Row(
         modifier
             .fillMaxWidth()
-            .background(scheme.surfaceContainerHigh, CircleShape)
+            .background(scheme.surfaceContainerHigh, ControlShape)
             .padding(Spacing.xs)
             .selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
@@ -440,8 +440,8 @@ fun <T> SegmentedChoice(
                 Modifier
                     .weight(1f)
                     .heightIn(min = 40.dp)
-                    .clip(CircleShape)
-                    .background(background, CircleShape)
+                    .clip(ControlShape)
+                    .background(background, ControlShape)
                     .selectable(selected = isSelected, role = Role.Tab, onClick = { onSelect(item) }),
                 contentAlignment = Alignment.Center,
             ) {
@@ -479,9 +479,9 @@ fun PillChip(
     Row(
         modifier
             .heightIn(min = 40.dp)
-            .clip(CircleShape)
-            .background(container, CircleShape)
-            .then(if (selected) Modifier else Modifier.border(1.dp, scheme.outlineVariant, CircleShape))
+            .clip(ControlShape)
+            .background(container, ControlShape)
+            .then(if (selected) Modifier else Modifier.border(1.dp, scheme.outlineVariant, ControlShape))
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .then(if (contentDescription != null) Modifier.semantics { this.contentDescription = contentDescription } else Modifier)
             .padding(start = if (leading != null) Spacing.xs + Spacing.xxs else Spacing.lg, end = if (trailingIcon != null) Spacing.md else Spacing.lg),
