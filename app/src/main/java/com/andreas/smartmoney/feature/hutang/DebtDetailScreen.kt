@@ -13,6 +13,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.CreditCard
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Receipt
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
@@ -59,12 +60,16 @@ import com.andreas.smartmoney.domain.model.DebtPlan
 import com.andreas.smartmoney.domain.usecase.DebtRules
 import java.time.LocalDate
 
-/** Detail satu hutang atau satu cicilan, atau ringkasan kredit cicilan beserta daftar cicilannya. */
+/**
+ * Detail satu hutang atau satu cicilan, atau ringkasan kredit cicilan beserta daftar cicilannya.
+ * [onEdit] membuka form ubah untuk hutang ini, atau untuk cicilan pertama bila yang dibuka adalah ringkasan kredit.
+ */
 @Composable
 fun DebtDetailScreen(
     vm: DebtDetailViewModel,
     onBack: () -> Unit,
     onOpenInstallment: (Long) -> Unit,
+    onEdit: (Long) -> Unit,
 ) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
@@ -79,6 +84,8 @@ fun DebtDetailScreen(
     val plan = ui.plan
     val summaryOnly = debt == null && plan != null
     val deletable = if (summaryOnly) true else debt != null && debt.planId == null && !debt.isPaid
+    // Ubah selalu bisa dibuka; form sendiri yang mengunci isian yang tidak boleh diubah.
+    val editTarget = debt?.id ?: ui.installments.firstOrNull()?.id
     val title = when {
         debt != null -> debt.title
         plan != null -> plan.title
@@ -90,6 +97,13 @@ fun DebtDetailScreen(
         onBack = onBack,
         snackbar = snackbar,
         actions = {
+            if (editTarget != null) {
+                ActionIcon(
+                    icon = Icons.Rounded.Edit,
+                    contentDescription = stringResource(R.string.hutang_edit_description),
+                    onClick = { onEdit(editTarget) },
+                )
+            }
             if (deletable) {
                 ActionIcon(
                     icon = Icons.Rounded.Delete,

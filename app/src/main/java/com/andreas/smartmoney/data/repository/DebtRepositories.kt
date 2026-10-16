@@ -13,6 +13,7 @@ import com.andreas.smartmoney.data.db.IncomePlanEntity
 import com.andreas.smartmoney.data.db.TransactionEntity
 import com.andreas.smartmoney.domain.model.ClassicDebtDraft
 import com.andreas.smartmoney.domain.model.Debt
+import com.andreas.smartmoney.domain.model.DebtEditDraft
 import com.andreas.smartmoney.domain.model.DebtPlan
 import com.andreas.smartmoney.domain.model.DebtUrgency
 import com.andreas.smartmoney.domain.model.IncomePlan
@@ -46,39 +47,48 @@ class DebtRepositoryImpl(private val db: AppDatabase, private val clock: AppCloc
 
     override suspend fun installments(planId: Long): List<Debt> = debts.byPlan(planId).map { it.toDomain() }
 
-    override suspend fun saveClassic(id: Long?, draft: ClassicDebtDraft): Long = db.withTransaction {
+    override suspend fun createClassic(draft: ClassicDebtDraft): Long = db.withTransaction {
         DebtRules.validateClassic(draft)?.let { throw UserMessageException(it) }
         val now = clock.nowMillis()
-        if (id == null) {
-            return@withTransaction debts.insert(
-                DebtEntity(
-                    planId = null,
-                    installmentNo = null,
-                    title = draft.title.trim(),
-                    description = draft.description.trim(),
-                    creditor = draft.creditor.trim(),
-                    urgency = draft.urgency.name,
-                    amount = draft.amount.minor,
-                    dueEpochDay = draft.dueDate.toEpochDay(),
-                    paidAt = if (draft.alreadyPaid) now else null,
-                    paymentTransactionId = null,
-                    createdAt = now,
-                ),
-            )
-        }
-        val existing = requireEditable(id)
-        if (existing.planId != null) throw UserMessageException(userMsg(MsgKey.DEBT_INSTALLMENT_NOT_EDITABLE))
-        debts.update(
-            existing.copy(
+        debts.insert(
+            DebtEntity(
+                planId = null,
+                installmentNo = null,
                 title = draft.title.trim(),
                 description = draft.description.trim(),
                 creditor = draft.creditor.trim(),
                 urgency = draft.urgency.name,
                 amount = draft.amount.minor,
                 dueEpochDay = draft.dueDate.toEpochDay(),
+                paidAt = if (draft.alreadyPaid) now else null,
+                paymentTransactionId = null,
+                createdAt = now,
             ),
         )
-        id
+    }
+
+    /**
+     * Hanya judul, deskripsi, dan kreditur yang ditulis, dengan atau tanpa pembayaran. Jumlah, jatuh tempo, dan
+     * urgensi tidak pernah ditulis di sini, jadi tetap seperti data tersimpan.
+     */
+    override suspend fun updateDebt(id: Long, draft: DebtEditDraft) = db.withTransaction {
+        val existing = requireDebt(id)
+        DebtRules.validateEdit(draft)?.let { throw UserMessageException(it) }
+
+        val title = draft.title.trim()
+        val description = draft.description.trim()
+        val creditor = draft.creditor.trim()
+        val planId = existing.planId
+        if (planId == null) {
+            debts.update(existing.copy(title = title, description = description, creditor = creditor))
+            return@withTransaction
+        }
+        // Induk dan semua cicilan memakai teks yang sama, supaya tidak ada cicilan yang namanya berbeda.
+        val plan = plans.byId(planId) ?: throw UserMessageException(userMsg(MsgKey.DEBT_PLAN_NOT_FOUND))
+        plans.update(plan.copy(title = title, description = description, creditor = creditor))
+        debts.updateAll(
+            debts.byPlan(planId).map { it.copy(title = title, description = description, creditor = creditor) },
+        )
     }
 
     override suspend fun createPlan(draft: InstallmentPlanDraft): Long = db.withTransaction {

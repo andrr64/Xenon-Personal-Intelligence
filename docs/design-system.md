@@ -34,7 +34,7 @@ Kalau ragu, cari layar yang sudah ada dengan pola serupa dan tiru strukturnya (l
 | `core/ui/components/Buttons.kt` | `AppButton`, `ButtonVariant`, `ButtonSize`, `ActionIcon`, `AddFab`, `CatatButton` |
 | `core/ui/components/Surfaces.kt` | `AppCard`, `ListCard`, `ListDivider`, `SectionCard`, `ListRow`, `Chevron`, `BadgeRow`, `StatusPill` |
 | `core/ui/components/Feedback.kt` | `EmptyState`, `EmptyHint`, `EmptyAction`, `InfoNote`, `NoteKind`, `ErrorBanner` |
-| `core/ui/components/Forms.kt` | `AppTextField`, `SecretField`, `Dropdown`, `MoneyField`, `SelectField`, `FormSection`, `CheckRow`, `SegmentedChoice`, `PillChip`, `CategoryPicker`, `WalletPicker`, `ColorChoices`, `AmountEntry` |
+| `core/ui/components/Forms.kt` | `AppTextField`, `SecretField`, `Dropdown`, `SuggestField`, `MoneyField`, `SelectField`, `FormSection`, `CheckRow`, `SegmentedChoice`, `PillChip`, `CategoryPicker`, `WalletPicker`, `ColorChoices`, `AmountEntry` |
 | `core/ui/components/Dialogs.kt` | `SoftDialog`, `ConfirmDialog`, `DialogText`, `AppBottomSheet` |
 | `core/ui/components/Bars.kt` | `AppTopBar`, `DetailScaffold`, `BottomActionBar` |
 | `core/ui/components/TransactionList.kt` | `groupByDay`, `DayHeader`, `TransactionRow`, `transactionGroups` |
@@ -429,14 +429,17 @@ Field teks standar. Sudah `fillMaxWidth()`.
 #### `SecretField(value, onValueChange, label, ..., numeric, imeDone, keyboardActions)`
 Untuk PIN, kata sandi, API key. Sudah punya tombol tampil/sembunyikan. Jangan memakai `PasswordVisualTransformation` manual.
 
-#### `MoneyField(label, digits, onDigitsChange, error, supportingText)`
-Field nominal kecil (saldo awal). `digits` adalah string angka mentah.
+#### `MoneyField(label, digits, onDigitsChange, error, supportingText, enabled)`
+Field nominal kecil (saldo awal). `digits` adalah string angka mentah; titik ribuan hanya tampilan, dan kursor dipetakan lewat `MoneyInput` supaya tetap di tempat pengguna mengetik. Simpan `digits` lewat `MoneyInput.normalize`. Jangan menaruh `MoneyInput.grouped(...)` sebagai nilai field.
 
 #### `AmountEntry(digits, onDigitsChange, accent, focusRequester)`
-Nominal besar di form transaksi. Bungkus dengan `AppCard`.
+Nominal besar di form transaksi. Memakai pemetaan kursor yang sama dengan `MoneyField`. Bungkus dengan `AppCard`.
 
 #### `Dropdown(label, items, selected, itemLabel, onSelect, modifier, enabled, placeholder)`
-Pilihan dari daftar (lebih dari ±4 pilihan, atau pilihan berteks panjang).
+Pilihan dari daftar (lebih dari ±4 pilihan, atau pilihan berteks panjang). Tidak bisa diketik.
+
+#### `SuggestField(value, onValueChange, label, suggestions, modifier, placeholder, supportingText)`
+Field teks yang juga menawarkan saran dari `suggestions` yang cocok dengan isinya. Pengguna tetap bisa mengetik nilai baru. Saran tidak muncul bila tidak ada yang cocok. Dipakai untuk kreditur (daftar dari `DebtRules.creditorSuggestions`).
 
 #### `SegmentedChoice(items, selected, label, onSelect, modifier, accent)`
 Pilihan tunggal 2–3 opsi yang selalu terlihat (jenis transaksi, Bulan/Kuartal, jenis kategori). `accent` opsional memberi warna teks segmen terpilih.
@@ -602,7 +605,8 @@ Urutan isi layar yang umum, dari atas:
 | `Card`, `ElevatedCard`, `OutlinedCard`, `Surface` sebagai kartu | `AppCard`, `SectionCard`, `ListCard` |
 | `ListItem` | `ListRow` |
 | `OutlinedTextField`, `TextField` | `AppTextField`, `SecretField`, `MoneyField` |
-| `ExposedDropdownMenuBox` | `Dropdown` |
+| `ExposedDropdownMenuBox` (pilihan tetap) | `Dropdown` |
+| `ExposedDropdownMenuBox` (field yang juga bisa diketik) | `SuggestField` |
 | `FilterChip`, `AssistChip`, `InputChip` | `PillChip` |
 | `SegmentedButton` | `SegmentedChoice` |
 | `AlertDialog`, `BasicAlertDialog` | `SoftDialog`, `ConfirmDialog` |

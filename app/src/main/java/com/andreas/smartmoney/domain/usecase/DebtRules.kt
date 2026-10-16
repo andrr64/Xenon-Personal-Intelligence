@@ -6,6 +6,7 @@ import com.andreas.smartmoney.core.result.UserMsg
 import com.andreas.smartmoney.core.result.userMsg
 import com.andreas.smartmoney.domain.model.ClassicDebtDraft
 import com.andreas.smartmoney.domain.model.Debt
+import com.andreas.smartmoney.domain.model.DebtEditDraft
 import com.andreas.smartmoney.domain.model.Installment
 import com.andreas.smartmoney.domain.model.InstallmentPlanDraft
 import com.andreas.smartmoney.domain.model.InstallmentSchedule
@@ -132,6 +133,46 @@ object DebtRules {
         activeWalletIds.size == 1 -> activeWalletIds.single()
         else -> null
     }
+
+    /**
+     * Isian yang boleh diubah pada hutang yang sudah ada (dokumen 09 §1.5). Judul, deskripsi, dan kreditur
+     * selalu boleh diubah. Isian lain mengikuti aturan di [editableFields].
+     */
+    data class EditableFields(
+        /** Urgensi, yang menentukan urutan pelunasan. Hanya bisa diisi saat membuat hutang. */
+        val urgency: Boolean,
+        /** Jumlah dan jatuh tempo. Hanya bisa diisi saat membuat hutang. */
+        val principalAndDue: Boolean,
+        /** Sudah ada pembayaran atau transaksi. Dipakai untuk menjelaskan kunci di form. */
+        val locked: Boolean,
+    )
+
+    /** Hutang baru: semua isian boleh diisi. */
+    val CREATE_FIELDS = EditableFields(urgency = true, principalAndDue = true, locked = false)
+
+    /**
+     * Isian yang bisa diubah saat mengubah hutang (dokumen 09 §1.5). Keputusan pemilik: hanya judul, deskripsi, dan
+     * kreditur, dengan atau tanpa pembayaran. Jumlah, jatuh tempo, urgensi, dan jadwal cicilan dikunci, karena
+     * menjadi dasar riwayat pelunasan dan urutan pelunasan. [hasPayment] hanya menentukan pesan di form.
+     */
+    fun editableFields(hasPayment: Boolean): EditableFields =
+        EditableFields(urgency = false, principalAndDue = false, locked = hasPayment)
+
+    /** Validasi ubah hutang. Hanya judul, deskripsi, dan kreditur yang diperiksa, karena hanya itu yang bisa diubah. */
+    fun validateEdit(draft: DebtEditDraft): UserMsg? = commonIssue(draft.title, draft.description, draft.creditor)
+
+    /**
+     * Saran kreditur untuk form: nama dirapikan (spasi di tepi dibuang), digabung tanpa membedakan huruf besar-kecil,
+     * lalu diurutkan dari yang paling sering dipakai dan berikutnya menurut abjad. Ejaan yang pertama kali dipakai
+     * yang ditampilkan.
+     */
+    fun creditorSuggestions(names: List<String>): List<String> = names
+        .map { it.trim() }
+        .filter { it.isNotEmpty() }
+        .groupBy { it.lowercase() }
+        .map { (_, same) -> same.first() to same.size }
+        .sortedWith(compareByDescending<Pair<String, Int>> { it.second }.thenBy { it.first.lowercase() })
+        .map { it.first }
 
     private const val BPS_UNIT = 10_000L
     private const val HALF_BPS = 5_000L

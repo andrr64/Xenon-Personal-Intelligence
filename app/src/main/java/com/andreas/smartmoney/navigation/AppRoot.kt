@@ -435,6 +435,7 @@ private fun MainScaffold(scope: UnlockedScope, container: AppContainer) {
                     vm = vm,
                     onBack = { nav.popBackStack() },
                     onOpenInstallment = { nav.navigate(DebtDetailRoute(debtId = it)) },
+                    onEdit = { nav.navigate(DebtFormRoute(debtId = it)) },
                 )
             }
             composable<AboutRoute> {

@@ -50,14 +50,49 @@ fun Money.formatCompact(): String {
     return "$sign$number $suffix"
 }
 
-/** Input uang: hanya digit, dikelompokkan dengan titik sambil mengetik. */
+/**
+ * Input uang: hanya digit, dikelompokkan dengan titik sambil mengetik.
+ * Isi field disimpan sebagai digit mentah; titik hanya tampilan. Posisi kursor dipetakan antara
+ * keduanya lewat [displayOffset] dan [digitOffset], supaya kursor tidak bergeser saat titik muncul atau hilang.
+ */
 object MoneyInput {
     private const val MAX_DIGITS = 15
 
     fun digitsOnly(text: String): String = text.filter { it.isDigit() }.take(MAX_DIGITS)
 
+    /** Digit mentah yang disimpan di state: tanpa nol di depan, karena tampilannya memang tidak menampilkannya. */
+    fun normalize(text: String): String = digitsOnly(text).trimStart('0')
+
     fun grouped(text: String): String =
         digitsOnly(text).trimStart('0').reversed().chunked(3).joinToString(".").reversed()
+
+    /**
+     * Posisi kursor di teks yang dikelompokkan, dari posisi [offset] di digit mentah [digits].
+     * Kursor di depan digit ke-n ditaruh setelah digit ke-n itu, jadi titik di sebelah kiri tidak ikut mendorongnya.
+     */
+    fun displayOffset(digits: String, offset: Int): Int {
+        val shown = grouped(digits)
+        val shownDigits = offset - leadingZeros(digits)
+        if (shownDigits <= 0) return 0
+        var seen = 0
+        shown.forEachIndexed { index, c ->
+            if (c.isDigit()) {
+                seen++
+                if (seen == shownDigits) return index + 1
+            }
+        }
+        return shown.length
+    }
+
+    /** Kebalikan [displayOffset]: posisi di digit mentah dari posisi kursor di teks yang dikelompokkan. */
+    fun digitOffset(digits: String, displayOffset: Int): Int {
+        val shown = grouped(digits)
+        val before = shown.take(displayOffset.coerceIn(0, shown.length)).count { it.isDigit() }
+        return leadingZeros(digits) + before
+    }
+
+    /** Nol di depan yang tidak tampil. Dihitung sebagai digit mentah, tetapi tidak punya posisi di teks tampilan. */
+    private fun leadingZeros(digits: String): Int = digits.length - digits.trimStart('0').length
 
     /** Null bila kosong atau nol; pemanggil menampilkan pesan validasi. */
     fun parse(text: String): Money? = digitsOnly(text).trimStart('0').toLongOrNull()?.let { Money(it) }

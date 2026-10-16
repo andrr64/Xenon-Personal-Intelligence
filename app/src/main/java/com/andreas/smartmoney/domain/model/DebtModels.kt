@@ -55,6 +55,13 @@ data class ClassicDebtDraft(
     val alreadyPaid: Boolean = false,
 )
 
+/** Isian ubah hutang. Hanya judul, deskripsi, dan kreditur yang bisa diubah, dengan atau tanpa pembayaran (dokumen 09 §1.5). */
+data class DebtEditDraft(
+    val title: String,
+    val description: String,
+    val creditor: String,
+)
+
 data class InstallmentPlanDraft(
     val title: String,
     val description: String,

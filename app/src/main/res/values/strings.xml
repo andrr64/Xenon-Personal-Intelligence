@@ -678,6 +678,7 @@
     <string name="hutang_pay_action">Tandai lunas</string>
     <string name="hutang_unpay_action">Batalkan pelunasan</string>
     <string name="hutang_delete_description">Hapus hutang</string>
+    <string name="hutang_edit_description">Ubah hutang</string>
     <string name="hutang_delete_title">Hapus hutang?</string>
     <string name="hutang_delete_text">Data hutang ini akan dihapus. Tindakan ini tidak bisa dibatalkan.</string>
     <string name="hutang_plan_delete_title">Hapus cicilan?</string>
@@ -699,6 +700,10 @@
     <string name="hutang_form_description_label">Deskripsi (opsional)</string>
     <string name="hutang_form_creditor_label">Kreditur</string>
     <string name="hutang_form_creditor_placeholder">Misalnya: Budi, BCA, Shopee</string>
+    <string name="hutang_form_creditor_hint">Pilih kreditur yang sudah pernah dipakai, atau ketik yang baru.</string>
+    <string name="hutang_form_locked_paid">Sudah ada pembayaran. Jumlah, jatuh tempo, dan urgensi dikunci. Hanya judul, deskripsi, dan kreditur yang bisa diubah.</string>
+    <string name="hutang_form_locked_debt">Jumlah, jatuh tempo, dan urgensi dikunci, dengan atau tanpa pembayaran. Hanya judul, deskripsi, dan kreditur yang bisa diubah.</string>
+    <string name="hutang_form_locked_schedule">Hanya judul, deskripsi, dan kreditur yang bisa diubah. Pokok, bunga, jangka waktu, dan jadwal cicilan tetap, dengan atau tanpa pembayaran. Untuk mengubahnya, hapus lalu buat ulang kredit.</string>
     <string name="hutang_form_amount_label">Jumlah</string>
     <string name="hutang_form_principal_label">Pokok (sebelum bunga)</string>
     <string name="hutang_form_urgency">Urgensi</string>

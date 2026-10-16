@@ -12,6 +12,7 @@ import com.andreas.smartmoney.domain.model.Category
 import com.andreas.smartmoney.domain.model.CategoryKind
 import com.andreas.smartmoney.domain.model.ClassicDebtDraft
 import com.andreas.smartmoney.domain.model.Debt
+import com.andreas.smartmoney.domain.model.DebtEditDraft
 import com.andreas.smartmoney.domain.model.DebtPlan
 import com.andreas.smartmoney.domain.model.ExpenseSample
 import com.andreas.smartmoney.domain.model.IncomePlan
@@ -77,8 +78,13 @@ interface DebtRepository {
     suspend fun debt(id: Long): Debt?
     suspend fun plan(id: Long): DebtPlan?
     suspend fun installments(planId: Long): List<Debt>
-    /** Hutang sekali bayar baru bila [id] null; bila tidak, ubah yang belum lunas. */
-    suspend fun saveClassic(id: Long?, draft: ClassicDebtDraft): Long
+    /** Membuat hutang sekali bayar. Bila [ClassicDebtDraft.alreadyPaid], langsung ditandai lunas tanpa transaksi. */
+    suspend fun createClassic(draft: ClassicDebtDraft): Long
+    /**
+     * Mengubah hutang sekali bayar, atau satu cicilan. Hanya judul, deskripsi, dan kreditur yang berubah, dengan atau
+     * tanpa pembayaran. Untuk cicilan, ketiganya berlaku pada induk dan semua cicilan.
+     */
+    suspend fun updateDebt(id: Long, draft: DebtEditDraft)
     /** Membuat induk dan seluruh cicilan dalam satu transaksi. */
     suspend fun createPlan(draft: InstallmentPlanDraft): Long
     /** Hanya untuk hutang sekali bayar yang belum lunas. */

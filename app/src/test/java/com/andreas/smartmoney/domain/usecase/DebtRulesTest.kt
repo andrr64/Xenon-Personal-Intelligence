@@ -4,6 +4,7 @@ import com.andreas.smartmoney.core.money.Money
 import com.andreas.smartmoney.core.result.MsgKey
 import com.andreas.smartmoney.domain.model.ClassicDebtDraft
 import com.andreas.smartmoney.domain.model.Debt
+import com.andreas.smartmoney.domain.model.DebtEditDraft
 import com.andreas.smartmoney.domain.model.DebtUrgency
 import com.andreas.smartmoney.domain.model.InstallmentCategory
 import com.andreas.smartmoney.domain.model.InstallmentPlanDraft
@@ -219,4 +220,42 @@ class DebtRulesTest {
         assertNull(DebtRules.payerWallet(emptyList(), null))
     }
 
+    @Test
+    fun `tanpa pembayaran hanya judul, deskripsi, dan kreditur yang bisa diubah`() {
+        assertEquals(
+            DebtRules.EditableFields(urgency = false, principalAndDue = false, locked = false),
+            DebtRules.editableFields(hasPayment = false),
+        )
+    }
+
+    @Test
+    fun `sesudah ada pembayaran hanya judul, deskripsi, dan kreditur yang bisa diubah, dan ditandai terkunci`() {
+        assertEquals(
+            DebtRules.EditableFields(urgency = false, principalAndDue = false, locked = true),
+            DebtRules.editableFields(hasPayment = true),
+        )
+    }
+
+    @Test
+    fun `validasi ubah memeriksa judul, deskripsi, dan kreditur`() {
+        assertEquals(MsgKey.DEBT_TITLE_INVALID, DebtRules.validateEdit(editDraft(title = " "))?.key)
+        assertEquals(MsgKey.DEBT_CREDITOR_INVALID, DebtRules.validateEdit(editDraft(creditor = ""))?.key)
+        assertEquals(
+            MsgKey.DEBT_DESCRIPTION_TOO_LONG,
+            DebtRules.validateEdit(editDraft(description = "x".repeat(201)))?.key,
+        )
+        assertNull(DebtRules.validateEdit(editDraft()))
+    }
+
+    @Test
+    fun `saran kreditur digabung tanpa membedakan huruf dan diurutkan dari yang paling sering dipakai`() {
+        val names = listOf("BCA", " Budi ", "bca", "", "Shopee", "budi", "budi")
+        assertEquals(listOf("Budi", "BCA", "Shopee"), DebtRules.creditorSuggestions(names))
+    }
+
+    private fun editDraft(
+        title: String = "Pinjaman",
+        description: String = "",
+        creditor: String = "Teman",
+    ) = DebtEditDraft(title = title, description = description, creditor = creditor)
 }

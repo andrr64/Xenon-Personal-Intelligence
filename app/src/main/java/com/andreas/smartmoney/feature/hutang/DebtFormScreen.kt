@@ -41,6 +41,7 @@ import com.andreas.smartmoney.core.ui.components.SectionCard
 import com.andreas.smartmoney.core.ui.components.SegmentedChoice
 import com.andreas.smartmoney.core.ui.components.SelectField
 import com.andreas.smartmoney.core.ui.components.StatusPill
+import com.andreas.smartmoney.core.ui.components.SuggestField
 import com.andreas.smartmoney.core.ui.components.Tone
 import com.andreas.smartmoney.core.ui.theme.Spacing
 import com.andreas.smartmoney.core.money.formatRupiah
@@ -57,6 +58,7 @@ fun DebtFormScreen(
     onBack: () -> Unit,
 ) {
     val ui by vm.ui.collectAsStateWithLifecycle()
+    val creditors by vm.creditors.collectAsStateWithLifecycle()
     LaunchedEffect(ui.saved) { if (ui.saved) onBack() }
     val urgencyText = DebtUrgency.entries.associateWith { it.label() }
     val categoryText = InstallmentCategory.entries.associateWith { it.label() }
@@ -108,11 +110,13 @@ fun DebtFormScreen(
                     label = stringResource(R.string.hutang_form_title_label),
                     placeholder = stringResource(R.string.hutang_form_title_placeholder),
                 )
-                AppTextField(
+                SuggestField(
                     value = ui.creditor,
                     onValueChange = vm::onCreditor,
                     label = stringResource(R.string.hutang_form_creditor_label),
+                    suggestions = creditors,
                     placeholder = stringResource(R.string.hutang_form_creditor_placeholder),
+                    supportingText = stringResource(R.string.hutang_form_creditor_hint),
                 )
                 AppTextField(
                     value = ui.description,
@@ -123,29 +127,49 @@ fun DebtFormScreen(
             }
 
             AppCard {
-                MoneyField(
-                    label = stringResource(
-                        if (ui.installment && !ui.isEdit) R.string.hutang_form_principal_label else R.string.hutang_form_amount_label,
-                    ),
-                    digits = ui.amountDigits,
-                    onDigitsChange = vm::onAmount,
-                )
-                FormSection(stringResource(R.string.hutang_form_urgency)) {
-                    SegmentedChoice(
-                        items = DebtUrgency.entries,
-                        selected = ui.urgency,
-                        label = { urgencyText.getValue(it) },
-                        onSelect = vm::onUrgency,
+                // Cicilan yang diubah tidak punya jumlah dan jatuh tempo sendiri; keduanya mengikuti jadwal kredit.
+                if (!ui.editingInstallment) {
+                    MoneyField(
+                        label = stringResource(
+                            if (ui.installment && !ui.isEdit) R.string.hutang_form_principal_label else R.string.hutang_form_amount_label,
+                        ),
+                        digits = ui.amountDigits,
+                        onDigitsChange = vm::onAmount,
+                        enabled = ui.editable.principalAndDue,
                     )
                 }
-                SelectField(
-                    label = stringResource(
-                        if (ui.installment && !ui.isEdit) R.string.hutang_form_first_due else R.string.hutang_form_due,
-                    ),
-                    value = ui.dueDate.shortLabel(),
-                    icon = Icons.Rounded.Event,
-                    onClick = vm::openDate,
-                )
+                if (ui.editable.urgency) {
+                    FormSection(stringResource(R.string.hutang_form_urgency)) {
+                        SegmentedChoice(
+                            items = DebtUrgency.entries,
+                            selected = ui.urgency,
+                            label = { urgencyText.getValue(it) },
+                            onSelect = vm::onUrgency,
+                        )
+                    }
+                } else {
+                    KeyValueRow(stringResource(R.string.hutang_kv_urgency), ui.urgency.label())
+                }
+                if (!ui.editingInstallment) {
+                    SelectField(
+                        label = stringResource(
+                            if (ui.installment && !ui.isEdit) R.string.hutang_form_first_due else R.string.hutang_form_due,
+                        ),
+                        value = ui.dueDate.shortLabel(),
+                        icon = Icons.Rounded.Event,
+                        onClick = vm::openDate,
+                        enabled = ui.editable.principalAndDue,
+                    )
+                }
+            }
+
+            if (ui.isEdit) {
+                val note = when {
+                    ui.editingInstallment -> R.string.hutang_form_locked_schedule
+                    ui.editable.locked -> R.string.hutang_form_locked_paid
+                    else -> R.string.hutang_form_locked_debt
+                }
+                InfoNote(stringResource(note))
             }
 
             if (!ui.installment && !ui.isEdit) {

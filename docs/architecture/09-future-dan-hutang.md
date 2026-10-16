@@ -71,14 +71,30 @@ persenPerBulanBps = round( (C × n − pokok) × 10_000 / (pokok × n) )   // bi
 - **Batalkan pelunasan** menghapus transaksi pelunasan dan mengosongkan tautan. Bila hutang lunas tanpa transaksi (dicatat saat input), yang dihapus hanya tanda lunasnya.
 - Transaksi pelunasan **tidak bisa** diubah atau dihapus dari layar transaksi. Pesan menyuruh pengguna membatalkan pelunasan di Hutang lebih dulu. (Ini menjaga `FOREIGN KEY ... RESTRICT`, sesuai dokumen 02 §7.)
 - **Lunas saat input:** hutang sekali bayar dapat dicatat lunas saat dibuat, dan cicilan ke 1 sampai X dapat dicatat lunas saat rencana cicilan dibuat. Pencatatan ini tidak membuat transaksi dan tidak mengubah saldo dompet, karena pembayaran terjadi sebelum data dimasukkan. Baris diberi `paidAt`, sedangkan `paymentTransactionId` tetap kosong.
-- Hutang yang sudah lunas tidak bisa diubah atau dihapus; harus dibatalkan pelunasannya dulu.
+- Hutang yang sudah lunas hanya bisa diubah judul, deskripsi, dan krediturnya (lihat 1.5). Untuk menghapusnya, pelunasan harus dibatalkan dulu.
 - Dompet yang diarsipkan tidak bisa dipakai untuk melunasi.
 - Saldo dompet boleh minus setelah pelunasan (sama seperti pengeluaran biasa).
 
 ### 1.5 Ubah dan hapus
 
-- Hutang sekali: boleh diubah dan dihapus selama belum lunas.
-- Cicilan: boleh dihapus selama **belum ada** cicilan yang lunas, termasuk yang dicatat lunas saat input. Tanda lunasnya harus dibatalkan dulu. Penghapusan menghapus semua baris cicilan dan induknya. **Ubah cicilan belum didukung di versi ini**; pengguna menghapus lalu membuat ulang.
+Ubah memakai form yang sama dengan buat baru. Keputusan pemilik: **hanya judul, deskripsi, dan kreditur yang bisa diubah**, untuk hutang sekali maupun cicilan, dengan atau tanpa pembayaran (`DebtRules.editableFields`).
+
+| Isian | Hutang sekali, dengan atau tanpa pembayaran | Cicilan, dengan atau tanpa pembayaran |
+|-------|---------------------------------------------|---------------------------------------|
+| Judul, deskripsi, kreditur | Boleh | Boleh |
+| Jumlah (pokok) | **Dikunci** | **Dikunci** |
+| Jatuh tempo | **Dikunci** | **Dikunci** |
+| Urgensi | **Dikunci** | **Dikunci** |
+| Bunga, jangka waktu, jadwal | Tidak ada | **Dikunci** |
+
+- **Jumlah, jatuh tempo, dan urgensi dikunci**, karena jumlah dan jatuh tempo menjadi dasar transaksi pelunasan, dan urgensi menentukan urutan pelunasan. Mengubahnya setelah dibuat bisa membuat riwayat dan sisa tidak cocok.
+- **Sisa tidak bisa diubah langsung.** Sisa adalah jumlah hutang yang belum lunas (lihat 1.4), jadi ikut berubah bila pelunasan dibatalkan.
+- **Cicilan juga mengunci bunga, jangka waktu, dan jadwal**, karena jadwal dihitung dari pokok awal. Untuk mengubah jumlah atau jadwal, pengguna menghapus lalu membuat ulang (lihat 4). Hutang sekali yang sudah lunas harus dibatalkan pelunasannya dulu sebelum bisa dihapus.
+- Judul, deskripsi, dan kreditur cicilan berlaku pada induk dan semua cicilan, supaya tidak ada cicilan yang namanya berbeda.
+- Mengubah judul atau kreditur tidak mengubah transaksi pelunasan yang sudah tercatat. Catatannya tetap judul saat dibayar.
+- Repositori hanya menulis judul, deskripsi, dan kreditur, jadi nilai lain tetap seperti data tersimpan meskipun pemanggil mengirim nilai berbeda.
+- Hapus: hutang sekali yang belum lunas. Cicilan bisa dihapus selama **belum ada** cicilan yang lunas, termasuk yang dicatat lunas saat input. Penghapusan menghapus semua baris cicilan dan induknya.
+- Kreditur yang dimasukkan di form menampilkan saran dari kreditur yang sudah pernah dipakai (hutang sekali dan induk cicilan), diurutkan dari yang paling sering. Pengguna tetap bisa mengetik kreditur baru.
 
 ---
 
@@ -188,7 +204,7 @@ Tiga tabel baru (`income_plans`, `debt_plans`, `debts`). `AppDatabase.version` n
 ## 4. Di luar cakupan versi ini
 
 - **Cadangan dan pemulihan mencakup** `income_plans`, `debt_plans`, dan `debts` mulai format cadangan v2 (dokumen 04 §5.1). Cadangan v1 tidak memuat tabel ini. Memulihkannya mengosongkan rencana pemasukan dan hutang, sesuai peringatan *Ganti semua data*.
-- Ubah cicilan (mengubah bunga atau jangka waktu setelah dibuat).
+- Ubah cicilan (mengubah pokok, bunga, jangka waktu, atau jadwal setelah dibuat). Keputusan pemilik: tidak didukung, termasuk untuk cicilan yang belum ada pembayarannya. Pengguna menghapus lalu membuat ulang.
 - Pengingat notifikasi jatuh tempo.
 - Musim (pola musiman) dalam statistik pengeluaran.
 - Migrasi tercatat di perangkat nyata; tes migrasi di perangkat (instrumented) belum dijalankan di sesi ini.

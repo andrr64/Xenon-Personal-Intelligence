@@ -11,6 +11,7 @@ import com.andreas.smartmoney.core.time.AppClock
 import com.andreas.smartmoney.core.ui.text.UiText
 import com.andreas.smartmoney.core.ui.text.toUiText
 import com.andreas.smartmoney.domain.model.ClassicDebtDraft
+import com.andreas.smartmoney.domain.model.DebtEditDraft
 import com.andreas.smartmoney.domain.model.DebtUrgency
 import com.andreas.smartmoney.domain.model.InstallmentCategory
 import com.andreas.smartmoney.domain.model.InstallmentPlanDraft
@@ -18,8 +19,11 @@ import com.andreas.smartmoney.domain.model.InstallmentSchedule
 import com.andreas.smartmoney.domain.repository.DebtRepository
 import com.andreas.smartmoney.domain.usecase.DebtRules
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -32,6 +36,10 @@ data class DebtFormUi(
     val editId: Long? = null,
     /** True bila membuat kredit cicilan. Jenis tidak bisa diganti saat mengubah hutang. */
     val installment: Boolean = false,
+    /** True bila yang diubah adalah satu cicilan. Jumlah dan jatuh tempo mengikuti jadwal, bukan diubah langsung. */
+    val editingInstallment: Boolean = false,
+    /** Isian yang boleh diubah. Saat membuat hutang, semuanya boleh. */
+    val editable: DebtRules.EditableFields = DebtRules.CREATE_FIELDS,
     val title: String = "",
     val description: String = "",
     val creditor: String = "",
@@ -95,14 +103,27 @@ class DebtFormViewModel(
     )
     val ui: StateFlow<DebtFormUi> = state.asStateFlow()
 
+    /**
+     * Kreditur yang pernah dipakai, untuk saran di field kreditur. Cicilan satu kredit membawa kreditur yang sama,
+     * jadi yang dihitung hanya hutang sekali bayar dan induk cicilan.
+     */
+    val creditors: StateFlow<List<String>> = combine(debts.observeDebts(), debts.observePlans()) { rows, plans ->
+        DebtRules.creditorSuggestions(rows.filter { !it.isInstallment }.map { it.creditor } + plans.map { it.creditor })
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
     init {
         if (debtId != null) {
             viewModelScope.launch {
                 val existing = debts.debt(debtId)
                 if (existing != null) {
+                    // Satu cicilan pun yang lunas sudah berarti ada pembayaran, untuk seluruh kredit.
+                    val siblings = existing.planId?.let { debts.installments(it) } ?: listOf(existing)
+                    val editable = DebtRules.editableFields(hasPayment = siblings.any { it.isPaid })
                     state.update {
                         it.copy(
                             loaded = true,
+                            editingInstallment = existing.isInstallment,
+                            editable = editable,
                             title = existing.title,
                             description = existing.description,
                             creditor = existing.creditor,
@@ -143,7 +164,14 @@ class DebtFormViewModel(
             state.update { it.copy(busy = true, error = null) }
             try {
                 val amount = MoneyInput.parse(current.amountDigits) ?: Money.ZERO
-                if (current.installment && !current.isEdit) {
+                val editId = current.editId
+                if (editId != null) {
+                    // Hanya teks yang disimpan. Jumlah, jatuh tempo, dan urgensi tetap seperti data tersimpan.
+                    debts.updateDebt(
+                        editId,
+                        DebtEditDraft(title = current.title, description = current.description, creditor = current.creditor),
+                    )
+                } else if (current.installment) {
                     val tenor = current.tenorText.toIntOrNull()
                         ?: throw UserMessageException(userMsg(MsgKey.DEBT_TENOR_INVALID))
                     if (tenor !in 1..DebtRules.MAX_TENOR) throw UserMessageException(userMsg(MsgKey.DEBT_TENOR_INVALID))
@@ -178,16 +206,15 @@ class DebtFormViewModel(
                         ),
                     )
                 } else {
-                    debts.saveClassic(
-                        id = current.editId,
-                        draft = ClassicDebtDraft(
+                    debts.createClassic(
+                        ClassicDebtDraft(
                             title = current.title,
                             description = current.description,
                             creditor = current.creditor,
                             urgency = current.urgency,
                             amount = amount,
                             dueDate = current.dueDate,
-                            alreadyPaid = !current.isEdit && current.alreadyPaid,
+                            alreadyPaid = current.alreadyPaid,
                         ),
                     )
                 }

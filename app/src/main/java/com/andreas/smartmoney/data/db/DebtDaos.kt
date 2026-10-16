@@ -32,6 +32,9 @@ interface DebtDao {
     @Update
     suspend fun update(entity: DebtEntity)
 
+    @Update
+    suspend fun updateAll(entities: List<DebtEntity>)
+
     @Query("DELETE FROM debts WHERE id = :id")
     suspend fun delete(id: Long)
 
@@ -55,6 +58,9 @@ interface DebtPlanDao {
 
     @Insert
     suspend fun insert(entity: DebtPlanEntity): Long
+
+    @Update
+    suspend fun update(entity: DebtPlanEntity)
 
     @Query("DELETE FROM debt_plans WHERE id = :id")
     suspend fun delete(id: Long)
