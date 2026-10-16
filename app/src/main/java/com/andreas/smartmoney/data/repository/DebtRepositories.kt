@@ -1,0 +1,253 @@
+package com.andreas.smartmoney.data.repository
+
+import androidx.room.withTransaction
+import com.andreas.smartmoney.core.money.Money
+import com.andreas.smartmoney.core.result.MsgKey
+import com.andreas.smartmoney.core.result.UserMessageException
+import com.andreas.smartmoney.core.result.userMsg
+import com.andreas.smartmoney.core.time.AppClock
+import com.andreas.smartmoney.data.db.AppDatabase
+import com.andreas.smartmoney.data.db.DebtEntity
+import com.andreas.smartmoney.data.db.DebtPlanEntity
+import com.andreas.smartmoney.data.db.IncomePlanEntity
+import com.andreas.smartmoney.data.db.TransactionEntity
+import com.andreas.smartmoney.domain.model.ClassicDebtDraft
+import com.andreas.smartmoney.domain.model.Debt
+import com.andreas.smartmoney.domain.model.DebtPlan
+import com.andreas.smartmoney.domain.model.DebtUrgency
+import com.andreas.smartmoney.domain.model.IncomePlan
+import com.andreas.smartmoney.domain.model.IncomePlanDraft
+import com.andreas.smartmoney.domain.model.InstallmentCategory
+import com.andreas.smartmoney.domain.model.InstallmentPlanDraft
+import com.andreas.smartmoney.domain.repository.DebtRepository
+import com.andreas.smartmoney.domain.repository.IncomePlanRepository
+import com.andreas.smartmoney.domain.usecase.DebtRules
+import com.andreas.smartmoney.domain.usecase.IncomePlanRules
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import java.time.LocalDate
+import java.time.YearMonth
+
+private const val TAGIHAN_KEY = "expense_bills"
+
+class DebtRepositoryImpl(private val db: AppDatabase, private val clock: AppClock) : DebtRepository {
+    private val debts = db.debtDao()
+    private val plans = db.debtPlanDao()
+
+    override fun observeDebts(): Flow<List<Debt>> =
+        debts.observeAll().map { rows -> rows.map { it.toDomain() } }
+
+    override fun observePlans(): Flow<List<DebtPlan>> =
+        plans.observeAll().map { rows -> rows.map { it.toDomain() } }
+
+    override suspend fun debt(id: Long): Debt? = debts.byId(id)?.toDomain()
+
+    override suspend fun plan(id: Long): DebtPlan? = plans.byId(id)?.toDomain()
+
+    override suspend fun installments(planId: Long): List<Debt> = debts.byPlan(planId).map { it.toDomain() }
+
+    override suspend fun saveClassic(id: Long?, draft: ClassicDebtDraft): Long = db.withTransaction {
+        DebtRules.validateClassic(draft)?.let { throw UserMessageException(it) }
+        val now = clock.nowMillis()
+        if (id == null) {
+            return@withTransaction debts.insert(
+                DebtEntity(
+                    planId = null,
+                    installmentNo = null,
+                    title = draft.title.trim(),
+                    description = draft.description.trim(),
+                    creditor = draft.creditor.trim(),
+                    urgency = draft.urgency.name,
+                    amount = draft.amount.minor,
+                    dueEpochDay = draft.dueDate.toEpochDay(),
+                    paidAt = null,
+                    paymentTransactionId = null,
+                    createdAt = now,
+                ),
+            )
+        }
+        val existing = requireEditable(id)
+        if (existing.planId != null) throw UserMessageException(userMsg(MsgKey.DEBT_INSTALLMENT_NOT_EDITABLE))
+        debts.update(
+            existing.copy(
+                title = draft.title.trim(),
+                description = draft.description.trim(),
+                creditor = draft.creditor.trim(),
+                urgency = draft.urgency.name,
+                amount = draft.amount.minor,
+                dueEpochDay = draft.dueDate.toEpochDay(),
+            ),
+        )
+        id
+    }
+
+    override suspend fun createPlan(draft: InstallmentPlanDraft): Long = db.withTransaction {
+        DebtRules.validateInstallment(draft)?.let { throw UserMessageException(it) }
+        val now = clock.nowMillis()
+        val schedule = DebtRules.schedule(draft.principal, draft.interestBps, draft.tenor, draft.firstDueDate)
+        val planId = plans.insert(
+            DebtPlanEntity(
+                title = draft.title.trim(),
+                description = draft.description.trim(),
+                creditor = draft.creditor.trim(),
+                category = draft.category.name,
+                urgency = draft.urgency.name,
+                principal = draft.principal.minor,
+                interestBps = draft.interestBps,
+                tenor = draft.tenor,
+                firstDueEpochDay = draft.firstDueDate.toEpochDay(),
+                createdAt = now,
+            ),
+        )
+        debts.insertAll(
+            schedule.installments.map { item ->
+                DebtEntity(
+                    planId = planId,
+                    installmentNo = item.no,
+                    title = draft.title.trim(),
+                    description = draft.description.trim(),
+                    creditor = draft.creditor.trim(),
+                    urgency = draft.urgency.name,
+                    amount = item.amount.minor,
+                    dueEpochDay = item.dueDate.toEpochDay(),
+                    paidAt = null,
+                    paymentTransactionId = null,
+                    createdAt = now,
+                )
+            },
+        )
+        planId
+    }
+
+    override suspend fun deleteDebt(id: Long) = db.withTransaction {
+        val existing = requireEditable(id)
+        if (existing.planId != null) throw UserMessageException(userMsg(MsgKey.DEBT_INSTALLMENT_NOT_EDITABLE))
+        debts.delete(id)
+    }
+
+    override suspend fun deletePlan(planId: Long) = db.withTransaction {
+        plans.byId(planId) ?: throw UserMessageException(userMsg(MsgKey.DEBT_PLAN_NOT_FOUND))
+        if (debts.paidCountByPlan(planId) > 0) throw UserMessageException(userMsg(MsgKey.DEBT_PLAN_HAS_PAID))
+        debts.deleteByPlan(planId)
+        plans.delete(planId)
+    }
+
+    override suspend fun pay(debtId: Long, walletId: Long) = db.withTransaction {
+        val debt = requireDebt(debtId)
+        if (debt.paymentTransactionId != null) throw UserMessageException(userMsg(MsgKey.DEBT_ALREADY_PAID))
+        val wallet = db.walletDao().byId(walletId) ?: throw UserMessageException(userMsg(MsgKey.WALLET_NOT_FOUND))
+        if (wallet.isArchived) throw UserMessageException(userMsg(MsgKey.WALLET_ARCHIVED))
+        val now = clock.nowMillis()
+        val txId = db.transactionDao().insert(
+            TransactionEntity(
+                type = "EXPENSE",
+                amount = debt.amount,
+                walletId = walletId,
+                toWalletId = null,
+                categoryId = paymentCategoryId(),
+                note = debt.title + debt.installmentNo?.let { " · cicilan $it" }.orEmpty(),
+                occurredAt = now,
+                createdAt = now,
+                updatedAt = now,
+            ),
+        )
+        debts.update(debt.copy(paidAt = now, paymentTransactionId = txId))
+    }
+
+    override suspend fun unpay(debtId: Long) = db.withTransaction {
+        val debt = requireDebt(debtId)
+        val txId = debt.paymentTransactionId ?: throw UserMessageException(userMsg(MsgKey.DEBT_NOT_PAID))
+        // Tautan dilepas dulu, baru transaksinya dihapus, karena kolom itu memakai aturan RESTRICT.
+        debts.update(debt.copy(paidAt = null, paymentTransactionId = null))
+        db.transactionDao().delete(txId)
+    }
+
+    private suspend fun requireDebt(id: Long): DebtEntity =
+        debts.byId(id) ?: throw UserMessageException(userMsg(MsgKey.DEBT_NOT_FOUND))
+
+    /** Hutang yang belum lunas. Yang sudah lunas harus dibatalkan pelunasannya dulu. */
+    private suspend fun requireEditable(id: Long): DebtEntity {
+        val entity = requireDebt(id)
+        if (entity.paymentTransactionId != null) throw UserMessageException(userMsg(MsgKey.DEBT_PAID_LOCKED))
+        return entity
+    }
+
+    /** Kategori Tagihan bawaan. Bila terarsip, pakai kategori pengeluaran aktif pertama. */
+    private suspend fun paymentCategoryId(): Long {
+        val bills = db.categoryDao().bySystemKey(TAGIHAN_KEY)
+        if (bills != null && !bills.isArchived) return bills.id
+        return db.categoryDao().firstActiveExpense()?.id
+            ?: throw UserMessageException(userMsg(MsgKey.CATEGORY_NOT_FOUND))
+    }
+}
+
+class IncomePlanRepositoryImpl(private val db: AppDatabase, private val clock: AppClock) : IncomePlanRepository {
+    private val dao = db.incomePlanDao()
+
+    override fun observe(): Flow<List<IncomePlan>> =
+        dao.observeAll().map { rows -> rows.map { it.toDomain() } }
+
+    override suspend fun get(id: Long): IncomePlan? = dao.byId(id)?.toDomain()
+
+    override suspend fun save(id: Long?, draft: IncomePlanDraft): Long {
+        IncomePlanRules.validate(draft)?.let { throw UserMessageException(it) }
+        val now = clock.nowMillis()
+        val entity = IncomePlanEntity(
+            id = id ?: 0L,
+            label = draft.label.trim(),
+            amount = draft.amount.minor,
+            startMonth = draft.startMonth.toKey(),
+            endMonth = draft.endMonth.toKey(),
+            createdAt = now,
+        )
+        if (id == null) return dao.insert(entity)
+        val existing = dao.byId(id) ?: throw UserMessageException(userMsg(MsgKey.INCOME_NOT_FOUND))
+        dao.update(entity.copy(createdAt = existing.createdAt))
+        return id
+    }
+
+    override suspend fun delete(id: Long) {
+        dao.byId(id) ?: throw UserMessageException(userMsg(MsgKey.INCOME_NOT_FOUND))
+        dao.delete(id)
+    }
+}
+
+private fun DebtEntity.toDomain(): Debt = Debt(
+    id = id,
+    planId = planId,
+    installmentNo = installmentNo,
+    title = title,
+    description = description,
+    creditor = creditor,
+    urgency = DebtUrgency.valueOf(urgency),
+    amount = Money(amount),
+    dueDate = LocalDate.ofEpochDay(dueEpochDay),
+    paidAt = paidAt,
+    paymentTransactionId = paymentTransactionId,
+)
+
+private fun DebtPlanEntity.toDomain(): DebtPlan = DebtPlan(
+    id = id,
+    title = title,
+    description = description,
+    creditor = creditor,
+    category = InstallmentCategory.valueOf(category),
+    urgency = DebtUrgency.valueOf(urgency),
+    principal = Money(principal),
+    interestBps = interestBps,
+    tenor = tenor,
+    firstDueDate = LocalDate.ofEpochDay(firstDueEpochDay),
+)
+
+private fun IncomePlanEntity.toDomain(): IncomePlan = IncomePlan(
+    id = id,
+    label = label,
+    amount = Money(amount),
+    startMonth = startMonth.toYearMonth(),
+    endMonth = endMonth.toYearMonth(),
+)
+
+/** Bulan disimpan sebagai yyyyMM (Int), misalnya 2026-10 menjadi 202610. */
+fun YearMonth.toKey(): Int = year * 100 + monthValue
+
+fun Int.toYearMonth(): YearMonth = YearMonth.of(this / 100, this % 100)

@@ -1,6 +1,6 @@
 # 02 — Data dan Database
 
-> **Intinya:** satu database SQLite terenkripsi berisi lima tabel. Uang disimpan sebagai bilangan bulat. Saldo tidak disimpan; saldo dihitung dari transaksi.
+> **Intinya:** satu database SQLite terenkripsi berisi delapan tabel (skema versi 2: `income_plans`, `debt_plans`, `debts` ditambahkan untuk Future dan Hutang, lihat [09](09-future-dan-hutang.md)). Uang disimpan sebagai bilangan bulat. Saldo tidak disimpan; saldo dihitung dari transaksi.
 > Dokumen ini adalah **sumber kebenaran** untuk nama tabel dan kolom.
 
 ## 1. Peta tabel
@@ -341,7 +341,7 @@ Aturan emas katalog: **kunci boleh ditambah, tidak boleh dihapus atau diganti na
 
 ## 8. Migrasi
 
-1. `exportSchema = true`; berkas JSON skema di `app/schemas/` **di-commit**.
+1. `exportSchema = true`; berkas JSON skema di `app/schemas/` **di-commit**. Perbedaan versi skema database dan versi format cadangan dijelaskan di dokumen 04 §5.3. Riwayat: v1 → v2 menambah tiga tabel Future dan Hutang (`MIGRATION_1_2`, lihat 09 §3).
 2. Setiap perubahan skema: naikkan `version`, tulis `Migration` eksplisit, tulis tes dengan `MigrationTestHelper`.
 3. **Dilarang** `fallbackToDestructiveMigration()`.
 4. Sebelum migrasi yang mengubah data penting, pertimbangkan menawarkan backup.

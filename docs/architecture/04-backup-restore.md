@@ -52,9 +52,9 @@ Nama berkas bawaan: `smartmoney-AAAA-MM-DD.smbk` (atau `.json`).
 ```json
 {
   "format": "smartmoney-backup",
-  "version": 1,
+  "version": 2,
   "createdAt": "2026-10-14T08:00:00Z",
-  "appVersion": "1.0.0",
+  "appVersion": "0.2.0",
   "data": {
     "wallets": [
       {"id":1,"name":"Tunai","type":"CASH","initialBalance":0,"currency":"IDR",
@@ -69,12 +69,17 @@ Nama berkas bawaan: `smartmoney-AAAA-MM-DD.smbk` (atau `.json`).
        "note":"Makan siang","occurredAt":1760000000000,"createdAt":1760000000000,
        "updatedAt":1760000000000,"source":"USER"}
     ],
+    "incomePlans": [],
+    "debtPlans": [],
+    "debts": [],
     "credentials": null
   }
 }
 ```
 
 - `id` **dipertahankan** supaya hubungan antar tabel tetap benar.
+- `version` 2 menambah `incomePlans`, `debtPlans`, dan `debts` (dokumen 09 §4). Berkas v1 tetap dibuka dan ketiga tabel itu dianggap kosong. Berkas v2 yang tidak memuat salah satunya ditolak sebagai tidak lengkap. Berkas dengan versi lebih baru ditolak.
+- Tautan hutang ke data lain memakai ID dari berkas: `planId` ke `debtPlans`, dan `paymentTransactionId` ke `transactions`. Keduanya diperiksa saat validasi.
 - `credentials` berisi daftar hanya jika berkas terenkripsi dan pengguna memilihnya; selain itu `null`.
 - Memakai `kotlinx.serialization`. Field tak dikenal diabaikan (agar versi lama tahan terhadap field baru); field wajib yang hilang = berkas ditolak.
 
@@ -85,7 +90,7 @@ Header (29 byte) lalu aliran terenkripsi:
 | Offset | Panjang | Isi |
 |--------|---------|-----|
 | 0 | 4 | Magic `"SMBK"` |
-| 4 | 1 | `version` = 1 |
+| 4 | 1 | `version` = 1 (versi kontainer, terpisah dari versi JSON di 5.1) |
 | 5 | 1 | `kdfId` (1 = Argon2id, 2 = PBKDF2) |
 | 6 | 4 | `param1` (Argon2id: m dalam KiB) |
 | 10 | 1 | `param2` (t) |
@@ -98,6 +103,31 @@ Header (29 byte) lalu aliran terenkripsi:
 - Aliran per-blok mendeteksi **pemotongan, penyusunan ulang blok, dan perubahan bit**.
 - 🔎 **VERIFIKASI** API Tink untuk memakai kunci mentah (mis. `AesGcmHkdfStreaming` di paket `subtle`) atau cara membuat keyset dari 32 byte hasil Argon2id. Jangan menulis format enkripsi berkas sendiri.
 - Parameter KDF cadangan lebih berat daripada untuk PIN aplikasi (Argon2id m = 64 MiB, t dikalibrasi ke ≈ 1–2 detik), karena tidak ada pepper chip.
+
+### 5.3 Versi dan kompatibilitas
+
+Ada empat angka versi yang berbeda. Jangan tertukar:
+
+| Yang diversi | Konstanta di kode | Nilai sekarang | Naik saat |
+|--------------|-------------------|----------------|-----------|
+| Skema database Room | `DB_SCHEMA_VERSION` (`AppDatabase.kt`) | 2 | Tabel atau kolom database berubah. Wajib ada `Migration` dan berkas `app/schemas/*.json` (dokumen 02 §8) |
+| Isi cadangan JSON (§5.1) | `BACKUP_JSON_VERSION` (`Backup.kt`) | 2 | Ada tabel atau kolom baru di berkas cadangan |
+| Kontainer terenkripsi `.smbk` (§5.2) | `CONTAINER_VERSION` (`Backup.kt`) | 1 | Cara bungkus atau enkripsi berubah |
+| Versi aplikasi | `versionName` di `app/build.gradle.kts` | 0.2.0 (versionCode 4) | Setiap rilis. Hanya dicatat di berkas sebagai `appVersion`, tidak dipakai untuk memutuskan pembacaan |
+
+**Aturan membaca cadangan:**
+
+- Berkas JSON dengan versi dari `MIN_SUPPORTED_JSON_VERSION` (1) sampai `BACKUP_JSON_VERSION` diterima. Tabel yang belum ada di berkas lama dianggap kosong. Pemulihan tetap mengganti semua data, sesuai peringatan yang ditampilkan.
+- Berkas dengan versi JSON yang lebih baru ditolak dengan pesan "perbarui aplikasi". Kontainer dengan versi yang tidak dikenal juga ditolak.
+- Berkas JSON yang sudah memuat tabel baru (versi ≥ `JSON_VERSION_WITH_DEBT`) tetapi kehilangan salah satu tabelnya dianggap rusak, bukan berkas lama.
+
+**Cara menambah versi (langkah wajib):**
+
+1. *Menambah versi JSON:* tambahkan field baru di `BackupData` sebagai nullable, naikkan `BACKUP_JSON_VERSION`, dan catat versi pertama yang memuat field itu. Tambahkan tes: berkas versi lama tetap terbaca, dan berkas yang kehilangan field baru ditolak.
+2. *Menambah kontainer:* tambahkan cabang baca untuk kontainer lama di `decrypt`, dan tes untuk kedua kontainer.
+3. *Menambah skema database:* ikuti dokumen 02 §8, lalu tulis `Migration` dan naikkan `DB_SCHEMA_VERSION`.
+
+**Penurunan versi (downgrade) tidak didukung.** Setelah basis data memakai skema yang lebih baru, aplikasi versi lama tidak bisa membukanya, karena tidak ada migrasi turun dan `fallbackToDestructiveMigration` dilarang (dokumen 02 §8). Sebelum memasang versi lama, buat cadangan dari versi yang sekarang.
 
 ## 6. Alur Restore
 
@@ -138,14 +168,20 @@ Seluruh penggantian terjadi **di dalam satu transaksi SQLite**. Jika ada kegagal
 
 ```kotlin
 database.withTransaction {
-    // 1. hapus dengan urutan yang menghormati foreign key
+    // 1. hapus dengan urutan yang menghormati foreign key (anak dulu)
+    debtDao.deleteAll()
+    debtPlanDao.deleteAll()
+    incomePlanDao.deleteAll()
     transactionDao.deleteAll()
     categoryDao.deleteAll()
     walletDao.deleteAll()
-    // 2. masukkan dengan ID dari berkas
+    // 2. masukkan dengan ID dari berkas (induk dulu; urutan nyata ada di RESTORE_INSERT_ORDER)
     walletDao.insertAll(backup.wallets)
     categoryDao.insertAll(backup.categories)
     transactionDao.insertAll(backup.transactions)
+    incomePlanDao.insertAll(backup.incomePlans)
+    debtPlanDao.insertAll(backup.debtPlans)
+    debtDao.insertAll(backup.debts)
     // 3. cek konsistensi SEBELUM commit; jika gagal, lempar -> rollback otomatis
     check(balanceAudit() == backup.expectedNetWorth) { "Total tidak cocok" }
     check(foreignKeyCheck().isEmpty()) { "Referensi rusak" }

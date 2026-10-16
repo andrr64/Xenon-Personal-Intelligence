@@ -1,0 +1,88 @@
+package com.andreas.smartmoney.domain.model
+
+import com.andreas.smartmoney.core.money.Money
+import com.andreas.smartmoney.core.result.UserMsg
+import java.time.LocalDate
+import java.time.YearMonth
+
+/** Rencana pemasukan per bulan. Berlaku dari [startMonth] sampai [endMonth] (keduanya termasuk). */
+data class IncomePlan(
+    val id: Long,
+    val label: String,
+    val amount: Money,
+    val startMonth: YearMonth,
+    val endMonth: YearMonth,
+)
+
+data class IncomePlanDraft(
+    val label: String,
+    val amount: Money,
+    val startMonth: YearMonth,
+    val endMonth: YearMonth,
+)
+
+/** Satu pengeluaran untuk statistik. Pelunasan hutang sudah dikeluarkan sebelum sampai ke sini. */
+data class ExpenseSample(
+    val month: YearMonth,
+    val amount: Money,
+    val categoryId: Long?,
+    val categoryName: String?,
+)
+
+/** Semua masukan proyeksi. Diisi dari repository, dihitung oleh FutureForecaster (dokumen 09 §2). */
+data class ForecastInput(
+    val today: LocalDate,
+    val startBalance: Money,
+    val incomePlans: List<IncomePlan>,
+    val expenses: List<ExpenseSample>,
+    val firstTransactionMonth: YearMonth?,
+    val unpaidDebts: List<Debt>,
+)
+
+enum class FutureStatus {
+    /** Rencana gaji mencakup bulan depan sampai bulan B. Proyeksi tersedia. */
+    READY,
+
+    /** Ada bulan antara bulan depan dan bulan B yang belum ada rencana gajinya. */
+    NEEDS_PLAN,
+
+    /** Bulan B sudah lewat. Pengguna harus memperbarui rencana gaji. */
+    EXPIRED,
+}
+
+enum class AdviceSeverity { INFO, WARNING, CRITICAL }
+
+/** Saran atau peringatan. [msg] berisi kunci dan argumen, teksnya ada di strings.xml. */
+data class Advice(val severity: AdviceSeverity, val msg: UserMsg)
+
+/** Proyeksi satu bulan. Skenario normal memakai garis dasar; skenario pengeluaran tinggi memakai persentil ke-90. */
+data class MonthForecast(
+    val month: YearMonth,
+    val income: Money,
+    val baseline: Money,
+    val baselineHigh: Money,
+    val debt: Money,
+    val balance: Money,
+    val balanceHigh: Money,
+    /** Hutang yang dibayar di bulan ini. Bulan pertama juga memuat tunggakan yang sudah lewat jatuh tempo. */
+    val debts: List<Debt> = emptyList(),
+) {
+    val net: Money get() = income - baseline - debt
+}
+
+data class FutureResult(
+    val status: FutureStatus,
+    val currentMonth: YearMonth,
+    val startBalance: Money,
+    /** Bulan pertama tanpa rencana gaji (hanya bila NEEDS_PLAN). */
+    val firstUncovered: YearMonth?,
+    /** Bulan B, yaitu bulan akhir rencana gaji terjauh (null bila belum ada rencana). */
+    val horizonEnd: YearMonth?,
+    val months: List<MonthForecast>,
+    /** Jumlah bulan riwayat yang dipakai untuk statistik. */
+    val historyMonths: Int,
+    val advice: List<Advice>,
+) {
+    val lowestBalance: MonthForecast? get() = months.minByOrNull { it.balance }
+    val endBalance: MonthForecast? get() = months.lastOrNull()
+}

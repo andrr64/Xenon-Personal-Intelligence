@@ -1,0 +1,115 @@
+package com.andreas.smartmoney.domain.usecase
+
+import com.andreas.smartmoney.core.money.Money
+import com.andreas.smartmoney.core.result.MsgKey
+import com.andreas.smartmoney.core.result.UserMsg
+import com.andreas.smartmoney.core.result.userMsg
+import com.andreas.smartmoney.domain.model.ClassicDebtDraft
+import com.andreas.smartmoney.domain.model.Debt
+import com.andreas.smartmoney.domain.model.Installment
+import com.andreas.smartmoney.domain.model.InstallmentPlanDraft
+import com.andreas.smartmoney.domain.model.InstallmentSchedule
+import java.math.BigDecimal
+import java.time.LocalDate
+
+/** Aturan hutang: validasi, jadwal cicilan, dan urutan pelunasan (dokumen 09 §1). */
+object DebtRules {
+    const val MAX_TITLE = 60
+    const val MAX_DESCRIPTION = 200
+    const val MAX_CREDITOR = 40
+    const val MAX_TENOR = 120
+    const val MAX_BPS = 10_000
+
+    /** Mengembalikan pesan galat untuk pengguna, atau null bila sah. */
+    fun validateClassic(draft: ClassicDebtDraft): UserMsg? =
+        commonIssue(draft.title, draft.description, draft.creditor)
+            ?: amountIssue(draft.amount)
+
+    fun validateInstallment(draft: InstallmentPlanDraft): UserMsg? {
+        commonIssue(draft.title, draft.description, draft.creditor)?.let { return it }
+        amountIssue(draft.principal)?.let { return it }
+        if (draft.interestBps !in 0..MAX_BPS) return userMsg(MsgKey.DEBT_INTEREST_INVALID)
+        if (draft.tenor !in 1..MAX_TENOR) return userMsg(MsgKey.DEBT_TENOR_INVALID)
+        // Setiap cicilan minimal Rp 1, jadi pokok tidak boleh lebih kecil dari jangka waktu.
+        if (draft.principal.minor < draft.tenor) return userMsg(MsgKey.DEBT_TENOR_INVALID)
+        return null
+    }
+
+    private fun commonIssue(title: String, description: String, creditor: String): UserMsg? {
+        val t = title.trim()
+        if (t.isEmpty() || t.length > MAX_TITLE) return userMsg(MsgKey.DEBT_TITLE_INVALID, MAX_TITLE)
+        if (description.trim().length > MAX_DESCRIPTION) {
+            return userMsg(MsgKey.DEBT_DESCRIPTION_TOO_LONG, MAX_DESCRIPTION)
+        }
+        val c = creditor.trim()
+        if (c.isEmpty() || c.length > MAX_CREDITOR) return userMsg(MsgKey.DEBT_CREDITOR_INVALID, MAX_CREDITOR)
+        return null
+    }
+
+    private fun amountIssue(amount: Money): UserMsg? = when {
+        amount.minor <= 0L -> userMsg(MsgKey.AMOUNT_NOT_POSITIVE)
+        amount > Money(Money.MAX_PER_TRANSACTION) -> userMsg(MsgKey.AMOUNT_TOO_LARGE)
+        else -> null
+    }
+
+    /** Bunga dari pokok awal, dibulatkan ke rupiah terdekat (setengah ke atas). */
+    fun totalInterest(principal: Money, interestBps: Int): Money =
+        Money((Math.multiplyExact(principal.minor, interestBps.toLong()) + HALF_BPS) / BPS_UNIT)
+
+    /**
+     * Jadwal cicilan. Cicilan ke-1 sampai ke-(tenor-1) sama besar; cicilan terakhir menyerap selisih
+     * pembulatan. Jatuh tempo bergeser per bulan, dan hari yang tidak ada dipotong ke akhir bulan.
+     */
+    fun schedule(principal: Money, interestBps: Int, tenor: Int, firstDueDate: LocalDate): InstallmentSchedule {
+        require(tenor >= 1) { "tenor harus minimal 1" }
+        val interest = totalInterest(principal, interestBps)
+        val payable = principal + interest
+        val base = payable.minor / tenor
+        val last = payable.minor - base * (tenor - 1)
+        val installments = (1..tenor).map { no ->
+            Installment(
+                no = no,
+                amount = Money(if (no == tenor) last else base),
+                dueDate = firstDueDate.plusMonths((no - 1).toLong()),
+            )
+        }
+        return InstallmentSchedule(totalInterest = interest, totalPayable = payable, installments = installments)
+    }
+
+    /**
+     * Persentase dari teks (koma atau titik) menjadi basis poin, misalnya "2,5" menjadi 250.
+     * Hanya sampai dua angka di belakang koma. Null bila tidak valid atau di luar 0–100.
+     */
+    fun parseInterestBps(text: String): Int? {
+        val value = text.trim().replace(',', '.').toBigDecimalOrNull() ?: return null
+        if (value.signum() < 0 || value > BigDecimal("100")) return null
+        val bps = value.movePointRight(2)
+        if (bps.stripTrailingZeros().scale() > 0) return null
+        return bps.toInt()
+    }
+
+    fun isOverdue(debt: Debt, today: LocalDate): Boolean = !debt.isPaid && debt.dueDate.isBefore(today)
+
+    /** Urutan pelunasan: yang belum lunas dulu, lalu urgensi (PRIMER dulu), lalu jatuh tempo terdekat. */
+    fun paymentOrder(debts: List<Debt>): List<Debt> = debts.sortedWith(
+        compareBy<Debt> { it.isPaid }
+            .thenBy { it.urgency.ordinal }
+            .thenBy { it.dueDate }
+            .thenBy { it.id },
+    )
+
+    fun outstanding(debts: List<Debt>): Money = Money.sum(debts.filter { !it.isPaid }.map { it.amount })
+
+    /**
+     * Dompet untuk melunasi. Bila pengguna sudah memilih, pilihan itu dipakai. Bila hanya ada satu
+     * dompet aktif, dompet itu dipakai otomatis. Selain itu null: pengguna wajib memilih.
+     */
+    fun payerWallet(activeWalletIds: List<Long>, chosen: Long?): Long? = when {
+        chosen != null -> chosen
+        activeWalletIds.size == 1 -> activeWalletIds.single()
+        else -> null
+    }
+
+    private const val BPS_UNIT = 10_000L
+    private const val HALF_BPS = 5_000L
+}

@@ -10,6 +10,13 @@ import com.andreas.smartmoney.domain.model.AiTestResult
 import com.andreas.smartmoney.domain.model.BackupSecretKind
 import com.andreas.smartmoney.domain.model.Category
 import com.andreas.smartmoney.domain.model.CategoryKind
+import com.andreas.smartmoney.domain.model.ClassicDebtDraft
+import com.andreas.smartmoney.domain.model.Debt
+import com.andreas.smartmoney.domain.model.DebtPlan
+import com.andreas.smartmoney.domain.model.ExpenseSample
+import com.andreas.smartmoney.domain.model.IncomePlan
+import com.andreas.smartmoney.domain.model.IncomePlanDraft
+import com.andreas.smartmoney.domain.model.InstallmentPlanDraft
 import com.andreas.smartmoney.domain.model.OpenedBackup
 import com.andreas.smartmoney.domain.model.QuarterTotals
 import com.andreas.smartmoney.domain.model.StatRow
@@ -22,6 +29,7 @@ import com.andreas.smartmoney.domain.model.WalletDraft
 import com.andreas.smartmoney.domain.model.WalletWithBalance
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import java.time.YearMonth
 
 /** Semua kegagalan bisnis dilempar sebagai UserMessageException (pesan aman untuk pengguna). */
 interface WalletRepository {
@@ -52,10 +60,42 @@ interface TransactionRepository {
     fun observeQuarterTotals(year: Int): Flow<QuarterTotals>
     fun observeYears(): Flow<List<Int>>
     fun observeStatRows(range: TimeRange): Flow<List<StatRow>>
+    /** Pengeluaran dalam rentang bulan [since, until), tanpa transaksi pelunasan hutang (dokumen 09 §2.4). */
+    fun observeExpenseSamples(since: YearMonth, until: YearMonth): Flow<List<ExpenseSample>>
+    /** Bulan transaksi pertama dari semua jenis, atau null bila belum ada transaksi. */
+    fun observeFirstTransactionMonth(): Flow<YearMonth?>
     suspend fun get(id: Long): TransactionRecord?
     suspend fun save(id: Long?, draft: TransactionDraft): Long
     suspend fun delete(id: Long): TransactionRecord
     suspend fun restore(record: TransactionRecord)
+}
+
+interface DebtRepository {
+    /** Semua hutang: sekali bayar dan setiap cicilan. */
+    fun observeDebts(): Flow<List<Debt>>
+    fun observePlans(): Flow<List<DebtPlan>>
+    suspend fun debt(id: Long): Debt?
+    suspend fun plan(id: Long): DebtPlan?
+    suspend fun installments(planId: Long): List<Debt>
+    /** Hutang sekali bayar baru bila [id] null; bila tidak, ubah yang belum lunas. */
+    suspend fun saveClassic(id: Long?, draft: ClassicDebtDraft): Long
+    /** Membuat induk dan seluruh cicilan dalam satu transaksi. */
+    suspend fun createPlan(draft: InstallmentPlanDraft): Long
+    /** Hanya untuk hutang sekali bayar yang belum lunas. */
+    suspend fun deleteDebt(id: Long)
+    /** Hanya bila tidak ada cicilan yang sudah lunas. */
+    suspend fun deletePlan(planId: Long)
+    /** Membuat transaksi pengeluaran dari [walletId] dan menandai hutang lunas. */
+    suspend fun pay(debtId: Long, walletId: Long)
+    /** Menghapus transaksi pelunasan dan mengosongkan tanda lunas. */
+    suspend fun unpay(debtId: Long)
+}
+
+interface IncomePlanRepository {
+    fun observe(): Flow<List<IncomePlan>>
+    suspend fun get(id: Long): IncomePlan?
+    suspend fun save(id: Long?, draft: IncomePlanDraft): Long
+    suspend fun delete(id: Long)
 }
 
 interface AiRepository {

@@ -4,6 +4,7 @@ import com.andreas.smartmoney.core.money.Money
 import com.andreas.smartmoney.core.time.AppClock
 import com.andreas.smartmoney.core.time.TimeRange
 import com.andreas.smartmoney.domain.model.Category
+import com.andreas.smartmoney.domain.model.ExpenseSample
 import com.andreas.smartmoney.domain.model.CategoryKind
 import com.andreas.smartmoney.domain.model.QuarterTotals
 import com.andreas.smartmoney.domain.model.StatRow
@@ -21,6 +22,7 @@ import com.andreas.smartmoney.domain.repository.WalletRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.ZoneOffset
 
 internal val testZone: ZoneOffset = ZoneOffset.UTC
@@ -58,6 +60,8 @@ internal class FakeTransactions(var rows: List<StatRow> = emptyList()) : Transac
         lastRange = range
         return flowOf(rows)
     }
+    override fun observeExpenseSamples(since: YearMonth, until: YearMonth): Flow<List<ExpenseSample>> = flowOf(emptyList())
+    override fun observeFirstTransactionMonth(): Flow<YearMonth?> = flowOf(null)
 
     override suspend fun get(id: Long): TransactionRecord? = null
     override suspend fun save(id: Long?, draft: TransactionDraft): Long {

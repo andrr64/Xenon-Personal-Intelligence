@@ -46,6 +46,13 @@ import com.andreas.smartmoney.core.ui.components.FlowTiles
 import com.andreas.smartmoney.core.ui.components.QuarterColumns
 import com.andreas.smartmoney.core.ui.components.ScreenHeader
 import com.andreas.smartmoney.core.ui.components.SectionLabel
+import com.andreas.smartmoney.core.ui.components.ListCard
+import com.andreas.smartmoney.core.ui.components.ListRow
+import com.andreas.smartmoney.core.ui.components.ListDivider
+import com.andreas.smartmoney.core.ui.components.IconBadge
+import com.andreas.smartmoney.core.ui.components.Chevron
+import androidx.compose.material.icons.rounded.Insights
+import androidx.compose.material.icons.rounded.Payments
 import com.andreas.smartmoney.core.ui.components.SegmentedChoice
 import com.andreas.smartmoney.core.ui.components.Tone
 import com.andreas.smartmoney.core.ui.components.YearPicker
@@ -167,6 +174,8 @@ fun DashboardScreen(
     onAddTransaction: () -> Unit,
     onOpenTransaction: (Long) -> Unit,
     onChat: () -> Unit,
+    onFuture: () -> Unit,
+    onDebts: () -> Unit,
 ) {
     val ui by vm.ui.collectAsState()
     val groups = remember(ui.recent) { groupByDay(ui.recent) }
@@ -188,6 +197,26 @@ fun DashboardScreen(
                 }
             }
             item { BalanceHero(stringResource(R.string.dashboard_total_balance), ui.netWorth, Modifier.padding(horizontal = Spacing.gutter)) }
+            item { SectionLabel(stringResource(R.string.dashboard_plan_title), Modifier.padding(horizontal = Spacing.textGutter)) }
+            item {
+                ListCard(Modifier.padding(horizontal = Spacing.gutter)) {
+                    ListRow(
+                        title = stringResource(R.string.dashboard_future_title),
+                        subtitle = stringResource(R.string.dashboard_future_desc),
+                        leading = { IconBadge(Icons.Rounded.Insights, Tone.Lavender) },
+                        trailing = { Chevron() },
+                        onClick = onFuture,
+                    )
+                    ListDivider()
+                    ListRow(
+                        title = stringResource(R.string.dashboard_debt_title),
+                        subtitle = stringResource(R.string.dashboard_debt_desc),
+                        leading = { IconBadge(Icons.Rounded.Payments, Tone.Rose) },
+                        trailing = { Chevron() },
+                        onClick = onDebts,
+                    )
+                }
+            }
             item {
                 AppCard(Modifier.padding(horizontal = Spacing.gutter).padding(top = Spacing.lg)) {
                     SegmentedChoice(PeriodMode.entries, ui.mode, { modeLabels.getValue(it) }, vm::selectMode)

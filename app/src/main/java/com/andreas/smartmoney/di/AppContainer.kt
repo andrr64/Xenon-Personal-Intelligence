@@ -11,6 +11,8 @@ import com.andreas.smartmoney.data.db.DatabaseFactory
 import com.andreas.smartmoney.data.prefs.AppPreferences
 import com.andreas.smartmoney.data.prefs.appDataStore
 import com.andreas.smartmoney.data.repository.CategoryRepositoryImpl
+import com.andreas.smartmoney.data.repository.DebtRepositoryImpl
+import com.andreas.smartmoney.data.repository.IncomePlanRepositoryImpl
 import com.andreas.smartmoney.data.repository.TransactionRepositoryImpl
 import com.andreas.smartmoney.data.repository.WalletRepositoryImpl
 import com.andreas.smartmoney.core.time.AppClock
@@ -93,6 +95,8 @@ class AppContainer(context: Context, private val appScope: CoroutineScope) {
             transactions = TransactionRepositoryImpl(database, clock),
             ai = AiRepositoryImpl(database, prefs, http, clock = clock::nowMillis),
             backup = BackupRepositoryImpl(database, prefs, clock = clock::nowMillis),
+            debts = DebtRepositoryImpl(database, clock),
+            incomePlans = IncomePlanRepositoryImpl(database, clock),
         )
     }
 

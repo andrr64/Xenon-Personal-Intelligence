@@ -1,0 +1,134 @@
+package com.andreas.smartmoney.feature.future
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Receipt
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import com.andreas.smartmoney.R
+import com.andreas.smartmoney.core.money.Money
+import com.andreas.smartmoney.core.money.formatRupiah
+import com.andreas.smartmoney.core.ui.components.AmountText
+import com.andreas.smartmoney.core.ui.components.AppCard
+import com.andreas.smartmoney.core.ui.components.Chevron
+import com.andreas.smartmoney.core.ui.components.DetailScaffold
+import com.andreas.smartmoney.core.ui.components.EmptyHint
+import com.andreas.smartmoney.core.ui.components.IconBadge
+import com.andreas.smartmoney.core.ui.components.InfoNote
+import com.andreas.smartmoney.core.ui.components.KeyValueRow
+import com.andreas.smartmoney.core.ui.components.ListCard
+import com.andreas.smartmoney.core.ui.components.ListDivider
+import com.andreas.smartmoney.core.ui.components.ListRow
+import com.andreas.smartmoney.core.ui.components.LoadingBox
+import com.andreas.smartmoney.core.ui.components.SectionLabel
+import com.andreas.smartmoney.core.ui.theme.Spacing
+import com.andreas.smartmoney.domain.model.Debt
+import com.andreas.smartmoney.domain.model.MonthForecast
+import com.andreas.smartmoney.domain.usecase.DebtRules
+import com.andreas.smartmoney.feature.hutang.shortLabel
+import com.andreas.smartmoney.feature.hutang.tone
+import java.time.LocalDate
+import java.time.YearMonth
+
+/** Rincian satu bulan proyeksi: pemasukan, pengeluaran, hutang yang jatuh tempo, dan saldo. */
+@Composable
+fun FutureMonthScreen(
+    vm: FutureViewModel,
+    month: YearMonth,
+    onBack: () -> Unit,
+    onOpenDebt: (Long) -> Unit,
+) {
+    val ui by vm.ui.collectAsState()
+    DetailScaffold(title = month.label(), onBack = onBack) { padding ->
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .padding(padding)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = Spacing.gutter, vertical = Spacing.sm),
+            verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+        ) {
+            val forecast = ui.result?.months?.firstOrNull { it.month == month }
+            when {
+                !ui.loaded -> LoadingBox()
+                forecast == null -> EmptyHint(
+                    title = stringResource(R.string.future_month_out_title),
+                    message = stringResource(R.string.future_month_out_message),
+                )
+                else -> MonthContent(forecast, ui.today, onOpenDebt)
+            }
+        }
+    }
+}
+
+@Composable
+private fun MonthContent(forecast: MonthForecast, today: LocalDate, onOpenDebt: (Long) -> Unit) {
+    val total = forecast.baseline + forecast.debt
+    AppCard {
+        KeyValueRow(stringResource(R.string.future_month_income), forecast.income.formatRupiah())
+        KeyValueRow(stringResource(R.string.future_month_baseline), forecast.baseline.formatRupiah())
+        KeyValueRow(stringResource(R.string.future_month_debt_total), forecast.debt.formatRupiah())
+        KeyValueRow(stringResource(R.string.future_month_total_out), total.formatRupiah())
+        KeyValueRow(stringResource(R.string.future_month_net), forecast.net.formatRupiah())
+    }
+    AppCard {
+        KeyValueRow(stringResource(R.string.future_month_balance), forecast.balance.formatRupiah())
+        KeyValueRow(stringResource(R.string.future_month_balance_high), forecast.balanceHigh.formatRupiah())
+    }
+    AppCard {
+        KeyValueRow(
+            stringResource(R.string.future_month_debt_ratio),
+            stringResource(R.string.future_month_percent, percentOf(forecast.debt, forecast.income)),
+        )
+        KeyValueRow(
+            stringResource(R.string.future_month_savings_ratio),
+            stringResource(R.string.future_month_percent, percentOf(forecast.net, forecast.income)),
+        )
+    }
+
+    SectionLabel(stringResource(R.string.future_month_debts_title), Modifier.padding(horizontal = Spacing.xs))
+    if (forecast.debts.isEmpty()) {
+        EmptyHint(
+            title = stringResource(R.string.future_month_debts_empty_title),
+            message = stringResource(R.string.future_month_debts_empty_message),
+            icon = Icons.Rounded.Receipt,
+        )
+    } else {
+        ListCard {
+            forecast.debts.forEachIndexed { index, debt ->
+                if (index > 0) ListDivider()
+                DebtRow(debt, onOpenDebt)
+            }
+        }
+        if (forecast.debts.any { DebtRules.isOverdue(it, today) }) {
+            InfoNote(stringResource(R.string.future_month_overdue_note))
+        }
+    }
+    InfoNote(stringResource(R.string.future_month_detail_note))
+}
+
+@Composable
+private fun DebtRow(debt: Debt, onOpenDebt: (Long) -> Unit) {
+    ListRow(
+        title = debt.title,
+        subtitle = stringResource(R.string.hutang_row_classic_subtitle, debt.creditor, debt.dueDate.shortLabel()),
+        leading = { IconBadge(Icons.Rounded.Receipt, debt.urgency.tone()) },
+        trailing = {
+            AmountText(debt.amount)
+            Chevron()
+        },
+        onClick = { onOpenDebt(debt.id) },
+    )
+}
+
+/** Persentase bulat ke bawah. Nol bila pembagi tidak positif (tidak mungkin saat proyeksi siap). */
+private fun percentOf(part: Money, whole: Money): Long =
+    if (whole.minor <= 0L) 0L else part.minor * 100L / whole.minor
