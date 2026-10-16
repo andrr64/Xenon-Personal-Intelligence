@@ -85,7 +85,7 @@
     <string name="ai_test">Uji</string>
     <string name="ai_test_all">Uji semua</string>
     <string name="ai_test_connection">Uji koneksi</string>
-    <string name="ai_test_models_ok">Terhubung · %1$d model tersedia</string>
+    <string name="ai_test_models_ok">Terhubung, %1$d model tersedia</string>
     <string name="ai_title">AI</string>
 
     <!-- Area: appearance -->
@@ -176,7 +176,7 @@
     <string name="dashboard_total_balance">Total saldo</string>
 
     <!-- Area: data -->
-    <string name="data_preview_range_value">%1$s – %2$s</string>
+    <string name="data_preview_range_value">%1$s sampai %2$s</string>
     <string name="data_reset_action">Atur ulang</string>
     <string name="data_reset_confirm_text">Semua data, dompet, transaksi, dan PIN di ponsel ini akan dihapus.</string>
     <string name="data_reset_confirm_title">Atur ulang aplikasi?</string>
@@ -222,7 +222,7 @@
     <string name="period_next">Periode berikutnya</string>
     <string name="period_previous">Periode sebelumnya</string>
     <string name="period_quarter_label">Kuartal %1$d tahun %2$d</string>
-    <string name="period_quarter_range">%1$s – %2$s</string>
+    <string name="period_quarter_range">%1$s sampai %2$s</string>
 
     <!-- Area: security -->
     <string name="security_autolock_limit">Batas waktu</string>
@@ -239,7 +239,7 @@
     <string name="security_pin_disable_action">Matikan</string>
     <string name="security_pin_enable">Aktifkan PIN</string>
     <string name="security_pin_hint_disable">Data tetap terenkripsi, tetapi aplikasi tidak lagi memakai PIN.</string>
-    <string name="security_pin_hint_new">6–12 digit angka atau minimal 8 karakter kata sandi.</string>
+    <string name="security_pin_hint_new">6 sampai 12 digit angka atau minimal 8 karakter kata sandi.</string>
     <string name="security_pin_new">PIN baru</string>
     <string name="security_pin_off_desc">Siapa pun yang memegang ponselmu bisa membuka aplikasi</string>
     <string name="security_pin_old">PIN lama</string>
@@ -313,7 +313,7 @@
     <string name="tx_subtitle">Riwayat dan statistik</string>
     <string name="tx_summary_average_expense">Rata-rata pengeluaran per hari</string>
     <string name="tx_summary_count">Jumlah transaksi</string>
-    <string name="tx_summary_largest_category">%1$s · %2$s</string>
+    <string name="tx_summary_largest_category">%1$s (%2$s)</string>
     <string name="tx_summary_largest_expense">Pengeluaran terbesar</string>
     <string name="tx_summary_net">Arus kas bersih</string>
     <string name="tx_to_wallet_empty_message">Transfer butuh minimal dua dompet aktif.</string>
@@ -410,10 +410,10 @@
     <string name="msg_ai_pool_all_failed">Semua API key gagal (%1$d dicoba). Periksa Pengaturan › AI.</string>
     <string name="msg_ai_pool_cooldown">Semua API key sedang jeda. Coba lagi pukul %1$s.</string>
     <string name="msg_ai_pool_no_key">Tidak ada API key yang aktif untuk penyedia ini. Aktifkan atau tambahkan API key di Pengaturan › AI.</string>
-    <string name="msg_ai_pool_ok">Berhasil melalui %1$s · %2$d ms</string>
+    <string name="msg_ai_pool_ok">Berhasil melalui %1$s dalam %2$d ms</string>
     <string name="msg_ai_quota_exhausted">Kuota atau saldo habis. Isi ulang atau gunakan API key lain.</string>
     <string name="msg_ai_rate_limited">Batas permintaan penyedia tercapai. Coba lagi nanti.</string>
-    <string name="msg_ai_test_ok">Terhubung · %1$d ms</string>
+    <string name="msg_ai_test_ok">Terhubung dalam %1$d ms</string>
     <string name="msg_ai_transient">Layanan penyedia sedang mengalami gangguan. Coba lagi nanti.</string>
     <string name="msg_amount_not_positive">Jumlah harus lebih dari 0.</string>
     <string name="msg_amount_too_large">Jumlah terlalu besar.</string>
@@ -472,7 +472,7 @@
     <string name="msg_note_too_long">Catatan maksimal %1$d karakter.</string>
     <string name="msg_pin_common">PIN terlalu umum. Pilih kombinasi lain.</string>
     <string name="msg_pin_empty">PIN belum diisi.</string>
-    <string name="msg_pin_length">PIN harus 6–12 digit.</string>
+    <string name="msg_pin_length">PIN harus 6 sampai 12 digit.</string>
     <string name="msg_pin_password_too_short">Kata sandi minimal 8 karakter.</string>
     <string name="msg_pin_repeated">PIN terlalu mudah ditebak karena pola berulang.</string>
     <string name="msg_pin_sequence">PIN tidak boleh berupa urutan angka.</string>
@@ -559,7 +559,6 @@
     <string name="voice_line_initial_balance">Saldo awal: %1$s</string>
     <string name="voice_wallet_created_title">Dompet dibuat</string>
     <string name="voice_wallet_created_message">%1$s (%2$s) dibuat dengan saldo awal %3$s.</string>
-    <string name="voice_summary_title_focus">%1$s · %2$s</string>
     <string name="voice_period_last_week">Minggu lalu</string>
     <string name="voice_period_quarter">Kuartal ini</string>
     <string name="voice_period_last_quarter">Kuartal lalu</string>
@@ -599,7 +598,9 @@
     <string name="msg_debt_plan_not_found">Cicilan tidak ditemukan.</string>
     <string name="msg_debt_already_paid">Hutang ini sudah lunas.</string>
     <string name="msg_debt_not_paid">Hutang ini belum lunas.</string>
+    <string name="msg_debt_paid_count_invalid">Jumlah cicilan yang sudah lunas harus dari 0 sampai jangka waktu.</string>
     <string name="msg_debt_paid_locked">Hutang yang sudah lunas tidak bisa diubah. Batalkan pelunasannya dulu.</string>
+    <string name="msg_debt_installment_invalid">Cicilan per bulan tidak sesuai. Harus lebih besar dari pokok dibagi jangka waktu, dan bunga tidak boleh lebih dari 100% per bulan.</string>
     <string name="msg_debt_installment_not_editable">Cicilan tidak bisa diubah satu per satu. Hapus cicilannya lalu buat ulang.</string>
     <string name="msg_debt_plan_has_paid">Ada cicilan yang sudah lunas, jadi kredit ini tidak bisa dihapus. Batalkan dulu pelunasannya.</string>
     <string name="msg_debt_tx_linked">Transaksi ini dipakai untuk melunasi hutang. Batalkan pelunasannya di menu Hutang dulu.</string>
@@ -633,8 +634,10 @@
     <string name="hutang_empty_title">Belum ada hutang</string>
     <string name="hutang_empty_message">Catat pinjaman atau cicilan. Jatuh tempo dan sisanya ikut dihitung di Future.</string>
     <string name="hutang_empty_action">Tambah hutang</string>
-    <string name="hutang_row_classic_subtitle">%1$s · jatuh tempo %2$s</string>
-    <string name="hutang_row_plan_subtitle">Cicilan · sisa %1$d dari %2$d cicilan</string>
+    <string name="hutang_badge_due">Jatuh tempo %1$s</string>
+    <string name="hutang_badge_plan">Cicilan</string>
+    <string name="hutang_badge_remaining">Sisa %1$d dari %2$d</string>
+    <string name="hutang_summary_none">Tidak ada</string>
     <string name="hutang_status_paid">Lunas</string>
     <string name="hutang_status_overdue">Lewat tempo</string>
     <string name="hutang_status_unpaid">Belum lunas</string>
@@ -656,9 +659,11 @@
     <string name="hutang_kv_creditor">Kreditur</string>
     <string name="hutang_kv_amount">Jumlah</string>
     <string name="hutang_kv_principal">Pokok (sebelum bunga)</string>
-    <string name="hutang_kv_interest">Persentase bunga</string>
+    <string name="hutang_kv_interest">Bunga per bulan</string>
     <string name="hutang_kv_total_interest">Total bunga</string>
     <string name="hutang_kv_total_payable">Total bayar</string>
+    <string name="hutang_kv_each_installment">Setiap cicilan</string>
+    <string name="hutang_kv_last_installment">Cicilan terakhir</string>
     <string name="hutang_kv_remaining">Sisa harus dibayar</string>
     <string name="hutang_kv_tenor">Jangka waktu</string>
     <string name="hutang_kv_remaining_tenor">Cicilan tersisa</string>
@@ -669,6 +674,7 @@
     <string name="hutang_months_value">%1$d bulan</string>
     <string name="hutang_times_value">%1$d cicilan</string>
     <string name="hutang_paid_note">Sudah lunas dan tercatat sebagai pengeluaran. Batalkan pelunasan untuk mengubahnya.</string>
+    <string name="hutang_paid_note_recorded">Ditandai lunas tanpa transaksi, jadi saldo dompet tidak berubah. Batalkan tanda lunas untuk mengubahnya.</string>
     <string name="hutang_pay_action">Tandai lunas</string>
     <string name="hutang_unpay_action">Batalkan pelunasan</string>
     <string name="hutang_delete_description">Hapus hutang</string>
@@ -678,6 +684,7 @@
     <string name="hutang_plan_delete_text">Semua cicilan dari kredit ini akan dihapus. Tindakan ini tidak bisa dibatalkan.</string>
     <string name="hutang_unpay_title">Batalkan pelunasan?</string>
     <string name="hutang_unpay_text">Transaksi pelunasan dihapus dan saldo dompet kembali seperti semula. Hutang kembali belum lunas.</string>
+    <string name="hutang_unpay_text_recorded">Tanda lunas dihapus dan hutang kembali belum lunas. Saldo dompet tidak berubah.</string>
     <string name="hutang_pay_wallet_title">Bayar lewat dompet mana?</string>
     <string name="hutang_pay_wallet_text">Saldo dompet yang dipilih akan dikurangi sebesar jumlah hutang ini.</string>
     <string name="hutang_paid_message">Hutang ditandai lunas.</string>
@@ -698,13 +705,20 @@
     <string name="hutang_form_due">Jatuh tempo</string>
     <string name="hutang_form_first_due">Jatuh tempo cicilan pertama</string>
     <string name="hutang_form_kind">Jenis cicilan</string>
-    <string name="hutang_form_interest_label">Persentase bunga</string>
+    <string name="hutang_form_interest_label">Persentase bunga per bulan</string>
     <string name="hutang_form_interest_placeholder">Misalnya: 2,5</string>
-    <string name="hutang_form_interest_hint">Bunga dihitung dari pokok awal. Isi 0 bila tanpa bunga.</string>
+    <string name="hutang_form_interest_hint">Bunga flat per bulan dari pokok awal. Isi 0 bila tanpa bunga.</string>
+    <string name="hutang_form_interest_mode">Cara isi bunga</string>
+    <string name="hutang_interest_mode_percent">Isi persen</string>
+    <string name="hutang_interest_mode_installment">Dari cicilan</string>
+    <string name="hutang_form_monthly_label">Cicilan per bulan</string>
+    <string name="hutang_form_derived_percent">Bunga dari cicilan ini: %1$s per bulan.</string>
+    <string name="hutang_form_paid_count_label">Cicilan yang sudah lunas</string>
+    <string name="hutang_form_paid_count_hint">Isi 0 bila belum ada yang dibayar. Cicilan yang sudah lunas tidak mengubah saldo dompet.</string>
+    <string name="hutang_form_paid_label">Sudah lunas (saldo dompet tidak berubah)</string>
     <string name="hutang_form_tenor_label">Jangka waktu (bulan)</string>
     <string name="hutang_form_tenor_placeholder">Misalnya: 12</string>
     <string name="hutang_form_preview_title">Perkiraan</string>
-    <string name="hutang_form_preview">Bunga %1$s, total bayar %2$s, dibagi menjadi %3$d cicilan. Setiap cicilan %4$s, cicilan terakhir %5$s.</string>
     <string name="hutang_pick_date">Pilih</string>
     <string name="future_title">Future</string>
     <string name="future_status_needs_plan_title">Rencana gaji belum lengkap</string>
@@ -724,12 +738,14 @@
     <string name="future_chart_item">%1$s, saldo %2$s</string>
     <string name="future_advice_title">Peringatan dan saran</string>
     <string name="future_month_title">Rincian per bulan</string>
-    <string name="future_month_subtitle">Masuk %1$s · keluar %2$s · hutang %3$s</string>
+    <string name="future_badge_in">Masuk %1$s</string>
+    <string name="future_badge_out">Keluar %1$s</string>
+    <string name="future_badge_debt">Hutang %1$s</string>
     <string name="future_income_title">Rencana pemasukan</string>
     <string name="future_income_add">Tambah rencana gaji</string>
     <string name="future_income_empty_title">Belum ada rencana pemasukan</string>
     <string name="future_income_empty_message">Future butuh perkiraan gaji per bulan, dari bulan mulai sampai bulan akhir.</string>
-    <string name="future_income_row_subtitle">%1$s sampai %2$s</string>
+    <string name="future_badge_until">Sampai %1$s</string>
     <string name="future_note">Perkiraan ini berasal dari riwayat pengeluaranmu. Perhitungannya memakai nilai tengah (median) dan kecenderungan (tren), bukan rata-rata biasa. Hasilnya bukan jaminan.</string>
     <string name="income_form_new_title">Rencana pemasukan baru</string>
     <string name="income_form_edit_title">Ubah rencana pemasukan</string>

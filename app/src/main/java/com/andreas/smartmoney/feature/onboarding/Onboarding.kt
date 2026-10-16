@@ -1,5 +1,6 @@
 package com.andreas.smartmoney.feature.onboarding
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
@@ -31,7 +32,6 @@ import androidx.compose.material.icons.rounded.Receipt
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -208,7 +208,7 @@ class SetupViewModel(private val lock: AppLock, defaultName: String) : ViewModel
 
 @Composable
 fun SetupScreen(viewModel: SetupViewModel) {
-    val ui by viewModel.ui.collectAsState()
+    val ui by viewModel.ui.collectAsStateWithLifecycle()
     val typeLabels = WalletType.entries.associateWith { stringResource(it.labelRes()) }
     Column(
         modifier = Modifier

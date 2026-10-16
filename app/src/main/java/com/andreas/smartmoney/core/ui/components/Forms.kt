@@ -513,7 +513,7 @@ fun ColorChoices(selected: String?, onSelect: (String?) -> Unit, modifier: Modif
                 onSelect(null)
             }
         }
-        items(CategoryPalette.hexes) { hex ->
+        items(CategoryPalette.hexes, key = { it }) { hex ->
             ColorDot(color = hex.toComposeColor() ?: Color.Gray, selected = selected == hex, label = stringResource(R.string.ui_color_hex, hex)) { onSelect(hex) }
         }
     }

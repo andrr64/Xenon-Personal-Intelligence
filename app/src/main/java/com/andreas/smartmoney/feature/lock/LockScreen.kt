@@ -1,5 +1,6 @@
 package com.andreas.smartmoney.feature.lock
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -20,7 +21,6 @@ import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -83,7 +83,7 @@ class LockViewModel(private val lock: AppLock) : ViewModel() {
 
 @Composable
 fun LockScreen(viewModel: LockViewModel) {
-    val ui by viewModel.ui.collectAsState()
+    val ui by viewModel.ui.collectAsStateWithLifecycle()
     // Teks PIN hanya dipegang layar untuk ditampilkan. VM menerima salinan CharArray saat dikirim.
     var pinText by remember { mutableStateOf("") }
     LaunchedEffect(ui.attempt) { pinText = "" }

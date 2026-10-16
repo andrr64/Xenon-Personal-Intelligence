@@ -1,5 +1,9 @@
 package com.andreas.smartmoney.feature.future
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.andreas.smartmoney.core.money.formatCompact
+import com.andreas.smartmoney.core.ui.components.BadgeRow
+import com.andreas.smartmoney.core.ui.components.StatusPill
 import com.andreas.smartmoney.core.ui.text.asString
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,7 +19,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -66,7 +69,7 @@ fun FutureScreen(
     onOpenPlan: (Long) -> Unit,
     onOpenMonth: (YearMonth) -> Unit,
 ) {
-    val ui by vm.ui.collectAsState()
+    val ui by vm.ui.collectAsStateWithLifecycle()
     DetailScaffold(title = stringResource(R.string.future_title), onBack = onBack) { padding ->
         Column(
             Modifier
@@ -174,12 +177,15 @@ private fun MonthList(months: List<MonthForecast>, onOpenMonth: (YearMonth) -> U
                 if (index > 0) ListDivider()
                 ListRow(
                     title = item.month.label(),
-                    subtitle = stringResource(
-                        R.string.future_month_subtitle,
-                        item.income.formatRupiah(),
-                        item.baseline.formatRupiah(),
-                        item.debt.formatRupiah(),
-                    ),
+                    subtitleContent = {
+                        BadgeRow {
+                            StatusPill(stringResource(R.string.future_badge_in, item.income.formatCompact()), tone = Tone.Mint)
+                            StatusPill(stringResource(R.string.future_badge_out, item.baseline.formatCompact()), tone = Tone.Rose)
+                            if (item.debt.minor > 0L) {
+                                StatusPill(stringResource(R.string.future_badge_debt, item.debt.formatCompact()), tone = Tone.Peach)
+                            }
+                        }
+                    },
                     trailing = {
                         AmountText(item.balance, color = if (item.balance.minor < 0L) money.expense else Color.Unspecified)
                         Chevron()
@@ -219,11 +225,12 @@ private fun IncomeSection(plans: List<IncomePlan>, onAddPlan: () -> Unit, onOpen
                     if (index > 0) ListDivider()
                     ListRow(
                         title = plan.label,
-                        subtitle = stringResource(
-                            R.string.future_income_row_subtitle,
-                            plan.startMonth.label(),
-                            plan.endMonth.label(),
-                        ),
+                        subtitleContent = {
+                            BadgeRow {
+                                StatusPill(plan.startMonth.label())
+                                StatusPill(stringResource(R.string.future_badge_until, plan.endMonth.label()))
+                            }
+                        },
                         trailing = {
                             AmountText(plan.amount, type = TxType.INCOME)
                             Chevron()

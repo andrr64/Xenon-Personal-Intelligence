@@ -20,7 +20,7 @@ interface DebtDao {
     @Query("SELECT * FROM debts WHERE planId = :planId ORDER BY installmentNo ASC")
     suspend fun byPlan(planId: Long): List<DebtEntity>
 
-    @Query("SELECT COUNT(*) FROM debts WHERE planId = :planId AND paymentTransactionId IS NOT NULL")
+    @Query("SELECT COUNT(*) FROM debts WHERE planId = :planId AND paidAt IS NOT NULL")
     suspend fun paidCountByPlan(planId: Long): Int
 
     @Insert

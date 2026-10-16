@@ -1,5 +1,9 @@
 package com.andreas.smartmoney.feature.future
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.andreas.smartmoney.core.ui.components.BadgeRow
+import com.andreas.smartmoney.core.ui.components.StatusPill
+import com.andreas.smartmoney.core.ui.components.Tone
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -9,7 +13,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Receipt
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -46,7 +49,7 @@ fun FutureMonthScreen(
     onBack: () -> Unit,
     onOpenDebt: (Long) -> Unit,
 ) {
-    val ui by vm.ui.collectAsState()
+    val ui by vm.ui.collectAsStateWithLifecycle()
     DetailScaffold(title = month.label(), onBack = onBack) { padding ->
         Column(
             Modifier
@@ -119,7 +122,12 @@ private fun MonthContent(forecast: MonthForecast, today: LocalDate, onOpenDebt: 
 private fun DebtRow(debt: Debt, onOpenDebt: (Long) -> Unit) {
     ListRow(
         title = debt.title,
-        subtitle = stringResource(R.string.hutang_row_classic_subtitle, debt.creditor, debt.dueDate.shortLabel()),
+        subtitleContent = {
+            BadgeRow {
+                StatusPill(debt.creditor, Modifier.weight(1f, fill = false), tone = Tone.Lavender)
+                StatusPill(stringResource(R.string.hutang_badge_due, debt.dueDate.shortLabel()))
+            }
+        },
         leading = { IconBadge(Icons.Rounded.Receipt, debt.urgency.tone()) },
         trailing = {
             AmountText(debt.amount)

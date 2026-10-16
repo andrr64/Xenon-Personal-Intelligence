@@ -1,5 +1,6 @@
 package com.andreas.smartmoney.feature.chat
 
+import com.andreas.smartmoney.core.ui.components.BadgeRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -107,10 +108,10 @@ private fun WalletWidget(p: ToolPreview.NewWallet, status: String?) {
 @Composable
 private fun SummaryWidget(r: ToolReply.Summary) {
     val periodLabel = summaryPeriodLabel(r)
-    Text(
-        r.focus?.let { stringResource(R.string.voice_summary_title_focus, stringResource(it.labelRes()), periodLabel) } ?: periodLabel,
-        style = MaterialTheme.typography.titleMedium,
-    )
+    BadgeRow {
+        Text(periodLabel, style = MaterialTheme.typography.titleMedium)
+        r.focus?.let { StatusPill(stringResource(it.labelRes()), tone = Tone.Lavender) }
+    }
     if (r.count == 0) {
         EmptyHint(
             title = stringResource(R.string.voice_summary_empty_title),

@@ -79,3 +79,12 @@ val ColorScheme.isLight: Boolean get() = background.luminance() > 0.5f
  */
 val ColorScheme.raised: Color get() = if (isLight) surfaceContainerLowest else surfaceContainerHighest
 
+
+/**
+ * Latar kepala kartu bergaya pernyataan rekening (kartu saldo): navy di mode terang, navy tua di mode gelap
+ * supaya teks terang tetap terbaca. Pasangannya [onLedgerHead].
+ */
+val ColorScheme.ledgerHead: Color get() = if (isLight) primary else primaryContainer
+
+/** Warna teks dan ikon di atas [ledgerHead]. */
+val ColorScheme.onLedgerHead: Color get() = if (isLight) onPrimary else onPrimaryContainer
