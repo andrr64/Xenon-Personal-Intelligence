@@ -54,7 +54,7 @@ Nama berkas bawaan: `smartmoney-AAAA-MM-DD.smbk` (atau `.json`).
   "format": "smartmoney-backup",
   "version": 2,
   "createdAt": "2026-10-14T08:00:00Z",
-  "appVersion": "0.2.0",
+  "appVersion": "0.2.1",
   "data": {
     "wallets": [
       {"id":1,"name":"Tunai","type":"CASH","initialBalance":0,"currency":"IDR",
@@ -113,7 +113,7 @@ Ada empat angka versi yang berbeda. Jangan tertukar:
 | Skema database Room | `DB_SCHEMA_VERSION` (`AppDatabase.kt`) | 2 | Tabel atau kolom database berubah. Wajib ada `Migration` dan berkas `app/schemas/*.json` (dokumen 02 §8) |
 | Isi cadangan JSON (§5.1) | `BACKUP_JSON_VERSION` (`Backup.kt`) | 2 | Ada tabel atau kolom baru di berkas cadangan |
 | Kontainer terenkripsi `.smbk` (§5.2) | `CONTAINER_VERSION` (`Backup.kt`) | 1 | Cara bungkus atau enkripsi berubah |
-| Versi aplikasi | `versionName` di `app/build.gradle.kts` | 0.2.0 (versionCode 4) | Setiap rilis. Hanya dicatat di berkas sebagai `appVersion`, tidak dipakai untuk memutuskan pembacaan |
+| Versi aplikasi | `versionName` di `app/build.gradle.kts` | 0.2.1 (versionCode 5) | Setiap rilis. Hanya dicatat di berkas sebagai `appVersion`, tidak dipakai untuk memutuskan pembacaan |
 
 **Aturan membaca cadangan:**
 
