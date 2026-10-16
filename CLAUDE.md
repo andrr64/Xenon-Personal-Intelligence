@@ -4,19 +4,32 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Status proyek
 
-Aplikasi **Smart Money** (`com.andreas.smartmoney`, versi **0.2.1**, `versionCode` 5; skema database Room **versi 2**). Sedang di **M0 (fondasi dan spike)**; rencana lengkap ada di `docs/`. Mulai dari `docs/architecture/00-baca-ini-dulu.md`, dan keputusan dicatat di `docs/adr/`.
+Aplikasi **Smart Money** (`com.andreas.smartmoney`), versi **0.3.0** (`versionCode` 6), skema database Room **versi 2**. Rilis `v0.1.0` sampai `v0.2.1` sudah ditag; `0.3.0` belum. Fitur yang sudah ada: wallet, transaksi, kategori, hutang (sekali bayar dan cicilan), Future (proyeksi saldo dan rencana pemasukan), chat asisten (suara dan teks), cadangan terenkripsi, dan API key AI dengan failover.
 
-Yang sudah ada: nama proyek sudah konsisten (`rootProject.name = "SmartMoney"`, namespace/applicationId `com.andreas.smartmoney`, tema `Theme.SmartMoney`, folder paket `com/andreas/smartmoney`). Plugin KSP dan dependensi Room + SQLCipher + argon2kt sudah ditambahkan dan build debug berhasil. Bouncy Castle hanya dipakai sebagai referensi di tes. Repository git sudah di-init tanpa commit. Kode aplikasinya masih `MainActivity.kt` placeholder; spike kripto ada di folder test (`spike/`) dan belum masuk kode produksi.
+Mulai dari `docs/architecture/00-baca-ini-dulu.md`; keputusan dicatat di `docs/adr/`. Bila dokumen dan kode berbeda, ikuti kode lalu catat selisihnya. Contoh selisih yang sudah ada: pohon folder di `docs/architecture/01` §3 tidak literal (kode memakai `data/db/Daos.kt`, `Entities.kt`, dan `data/repository/Repositories.kt`), dan model galat (ADR-005 menyebut `AppResult`, kode memakai `UserMessageException`).
+
+Yang masih berlaku: nama proyek konsisten (`rootProject.name = "SmartMoney"`, namespace dan applicationId `com.andreas.smartmoney`, tema `Theme.SmartMoney`). Bouncy Castle hanya dipakai di tes. Spike kripto ada di `src/test` dan `src/androidTest` (paket `spike`) dan tidak dirujuk dari kode produksi.
 
 ## Perintah
 
 Gradle wrapper (Gradle 9.3.1, AGP 9.1.1). Di PowerShell/Windows gunakan `.\gradlew.bat`:
 
 - Build debug APK: `.\gradlew.bat :app:assembleDebug`
+- Build rilis: `.\gradlew.bat :app:assembleRelease` (butuh `keystore.properties`; tanpa berkas itu APK tidak bertanda tangan)
 - Unit test: `.\gradlew.bat :app:testDebugUnitTest`
-- Satu test: `.\gradlew.bat :app:testDebugUnitTest --tests "com.andreas.smartmoney.ExampleUnitTest"`
+- Satu kelas test: `.\gradlew.bat :app:testDebugUnitTest --tests "com.andreas.smartmoney.domain.usecase.StatsTest"`
 - Instrumented test (perlu device/emulator): `.\gradlew.bat :app:connectedDebugAndroidTest`
 - Lint: `.\gradlew.bat :app:lintDebug`
+
+## Arsitektur (gambaran besar)
+
+- **Tiga lapis:** UI (`feature/`, `navigation/`, `core/ui/`) → Domain (`domain/`, Kotlin murni, tanpa `android.*` atau `androidx.room`) ← Data (`data/`: Room, SQLCipher, kripto, jaringan, backup). Interface repository ada di `domain/repository/Repositories.kt`, implementasinya di `data/repository/`. Layar tidak boleh mengimpor `data/` atau `androidx.room`.
+- **Gerbang kunci:** `MainActivity` → `SmartMoneyApp.container` → `di/AppContainer` (hidup selama proses, memegang `AppLockController`). State kunci `AppLockState` (`domain/repository/Repositories.kt`) memilih layar di `navigation/AppRoot.kt`.
+- **Dua tingkat objek:** `UnlockedScope` dibuat di `AppContainer.openScope` hanya saat DEK tersedia. Urutan tutup wajib (dokumen `01` §4): `viewModelStore.clear()` dulu, baru `database.close()`. Kunci otomatis lewat `di/AutoLockObserver`.
+- **Uang** selalu `Long` dalam rupiah (ADR-004), tidak pernah `Double`.
+- **Galat dan teks:** domain dan data melempar `UserMessageException(UserMsg)` yang berisi kunci `MsgKey`, bukan kalimat. Kalimat untuk pengguna ada di `res/values/strings.xml`. Kunci baru harus sinkron di tiga tempat: `core/result/MsgKey.kt`, `core/ui/text/MsgKeyRes.kt`, dan `strings.xml` (`msg_*`).
+- **Skema database:** `exportSchema = true`, skema di-commit ke `app/schemas/`. Jangan memakai `fallbackToDestructiveMigration()`.
+- **Asisten** (`domain/assistant/`): invarian di `docs/architecture/08` §3 dijaga `AssistantArchitectureTest`. Tool yang menghapus data selalu `STRICT`. Resolver jarak jauh hanya dipanggil bila pengguna mengizinkan (ADR-014).
 
 ## UI dan design system
 
@@ -24,6 +37,7 @@ Gradle wrapper (Gradle 9.3.1, AGP 9.1.1). Di PowerShell/Windows gunakan `.\gradl
 
 - Pakai komponen dari `core/ui/components/` (`AppButton`, `AppCard`, `SectionCard`, `ListCard`/`ListRow`, `IconBadge`, `AppTextField`, `EmptyHint`, `InfoNote`, `SoftDialog`, `DetailScaffold`, dll.), bukan komponen Material 3 mentah (`Button`, `Card`, `OutlinedTextField`, `AlertDialog`, `TopAppBar`, ...).
 - Jarak/ukuran dari `Spacing`, `Sizes`, `BadgeSize` (`core/ui/theme/Dimens.kt`); warna dari `MaterialTheme.colorScheme`, `LocalMoneyColors`, atau `Tone`. Jangan angka `.dp` atau `Color(...)` lepas di layar.
+- Keterangan ringkas memakai `BadgeRow` berisi `StatusPill`. `BadgeRow` membungkus ke baris berikutnya (`FlowRow`), jadi tidak terpotong. Jangan memakai `Modifier.weight` di dalamnya.
 - Bagian yang kosong selalu memakai `EmptyHint`/`EmptyState` dengan penjelasan dan aksi, tidak pernah hanya label.
 - Satu tombol `Primary` per layar; aksi merusak lewat `ConfirmDialog(destructive = true)`.
 - Warna tema sudah final; jangan ubah `Theme.kt` tanpa diminta.
@@ -34,6 +48,7 @@ Gradle wrapper (Gradle 9.3.1, AGP 9.1.1). Di PowerShell/Windows gunakan `.\gradl
 - `minSdk 29`, `targetSdk 36`, `compileSdk` 36 (minor API level 1), Java 11.
 - `settings.gradle.kts` memakai `FAIL_ON_PROJECT_REPOS`: repository hanya boleh dideklarasikan di settings (google + mavenCentral), bukan di `build.gradle.kts` modul.
 - UI memakai Jetpack Compose (Material 3). Kotlin dibawa oleh AGP 9 (bawaan, 2.2.10), jadi hanya plugin `org.jetbrains.kotlin.plugin.compose` yang ditambahkan; versinya di catalog (`kotlin`) harus sama dengan versi Kotlin bawaan AGP. Versi Compose diatur lewat BOM.
+- Plugin `kotlinx.serialization` aktif. JSON dipakai di domain (`LlmIntentResolver`) dan di data.
 - Tema XML (`Theme.SmartMoney`) hanya tema window tanpa action bar; styling sebenarnya lewat `MaterialTheme` di Compose. Tidak ada lagi AppCompat/MaterialComponents.
 - Penyimpanan memakai Room di atas SQLCipher, dengan KSP (`com.google.devtools.ksp`) untuk Room compiler. KSP diterapkan di `build.gradle.kts` root dengan `apply false`, lalu di modul `:app`. Jangan menerapkan `kotlin-android`: Kotlin sudah bawaan AGP 9.
 - Library native SQLCipher harus dimuat manual (`System.loadLibrary("sqlcipher")`) sebelum database dibuka.

@@ -17,6 +17,7 @@ import com.andreas.smartmoney.domain.model.InstallmentCategory
 import com.andreas.smartmoney.domain.model.InstallmentPlanDraft
 import com.andreas.smartmoney.domain.model.InstallmentSchedule
 import com.andreas.smartmoney.domain.repository.DebtRepository
+import com.andreas.smartmoney.domain.usecase.DebtJsonImport
 import com.andreas.smartmoney.domain.usecase.DebtRules
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -30,6 +31,12 @@ import java.time.LocalDate
 
 /** Cara mengisi bunga: langsung persen per bulan, atau dihitung dari cicilan per bulan. */
 enum class InterestMode { PERCENT, INSTALLMENT }
+
+/** Cara mengisi hutang baru: form biasa, atau JSON hasil AI. Tidak berlaku saat mengubah hutang. */
+enum class DebtInputMode { FORM, JSON }
+
+/** Galat impor JSON untuk ditampilkan. [index] null bila galat ada di JSON secara keseluruhan. */
+data class JsonProblem(val index: Int?, val text: UiText)
 
 data class DebtFormUi(
     val loaded: Boolean = false,
@@ -60,6 +67,12 @@ data class DebtFormUi(
     val busy: Boolean = false,
     val error: UiText? = null,
     val saved: Boolean = false,
+    val inputMode: DebtInputMode = DebtInputMode.FORM,
+    /** Tanggal hari ini, dipakai prompt JSON agar AI bisa menghitung tanggal relatif. */
+    val today: LocalDate = LocalDate.of(1970, 1, 1),
+    val jsonText: String = "",
+    val jsonItems: List<DebtJsonImport.Item> = emptyList(),
+    val jsonProblems: List<JsonProblem> = emptyList(),
 ) {
     val isEdit: Boolean get() = editId != null
     val interestValid: Boolean get() =
@@ -99,7 +112,12 @@ class DebtFormViewModel(
     installment: Boolean,
 ) : ViewModel() {
     private val state = MutableStateFlow(
-        DebtFormUi(installment = installment && debtId == null, dueDate = clock.today(), editId = debtId),
+        DebtFormUi(
+            installment = installment && debtId == null,
+            dueDate = clock.today(),
+            editId = debtId,
+            today = clock.today(),
+        ),
     )
     val ui: StateFlow<DebtFormUi> = state.asStateFlow()
 
@@ -119,6 +137,7 @@ class DebtFormViewModel(
                     // Satu cicilan pun yang lunas sudah berarti ada pembayaran, untuk seluruh kredit.
                     val siblings = existing.planId?.let { debts.installments(it) } ?: listOf(existing)
                     val editable = DebtRules.editableFields(hasPayment = siblings.any { it.isPaid })
+                    val planCategory = existing.planId?.let { debts.plan(it)?.category }
                     state.update {
                         it.copy(
                             loaded = true,
@@ -130,6 +149,7 @@ class DebtFormViewModel(
                             urgency = existing.urgency,
                             amountDigits = existing.amount.minor.toString(),
                             dueDate = existing.dueDate,
+                            category = planCategory ?: it.category,
                         )
                     }
                 } else {
@@ -157,9 +177,52 @@ class DebtFormViewModel(
     fun openDate() = state.update { it.copy(pickingDate = true) }
     fun dismissDate() = state.update { it.copy(pickingDate = false) }
     fun onDate(value: LocalDate) = state.update { it.copy(dueDate = value, pickingDate = false) }
+    fun onInputMode(value: DebtInputMode) = state.update { it.copy(inputMode = value, error = null) }
+
+    /** Memeriksa JSON setiap kali berubah, supaya pratinjau dan galat langsung terlihat. */
+    fun onJsonText(value: String) = state.update { current ->
+        if (value.isBlank()) {
+            current.copy(jsonText = value, jsonItems = emptyList(), jsonProblems = emptyList())
+        } else {
+            when (val result = DebtJsonImport.parse(value)) {
+                is DebtJsonImport.ParseResult.Ok -> current.copy(
+                    jsonText = value,
+                    jsonItems = result.items,
+                    jsonProblems = emptyList(),
+                )
+                is DebtJsonImport.ParseResult.Invalid -> current.copy(
+                    jsonText = value,
+                    jsonItems = emptyList(),
+                    jsonProblems = result.problems.map { JsonProblem(it.index, it.msg.toUiText()) },
+                )
+            }
+        }
+    }
+
+    private fun saveJson(current: DebtFormUi) {
+        if (current.jsonItems.isEmpty()) return
+        viewModelScope.launch {
+            state.update { it.copy(busy = true, error = null) }
+            try {
+                debts.importDebts(
+                    classic = current.jsonItems.filterIsInstance<DebtJsonImport.Item.Classic>().map { it.draft },
+                    plans = current.jsonItems.filterIsInstance<DebtJsonImport.Item.Plan>().map { it.draft },
+                )
+                state.update { it.copy(saved = true) }
+            } catch (e: UserMessageException) {
+                state.update { it.copy(error = e.toUiText()) }
+            } finally {
+                state.update { it.copy(busy = false) }
+            }
+        }
+    }
 
     fun save() {
         val current = state.value
+        if (current.inputMode == DebtInputMode.JSON) {
+            saveJson(current)
+            return
+        }
         viewModelScope.launch {
             state.update { it.copy(busy = true, error = null) }
             try {
@@ -169,7 +232,12 @@ class DebtFormViewModel(
                     // Hanya teks yang disimpan. Jumlah, jatuh tempo, dan urgensi tetap seperti data tersimpan.
                     debts.updateDebt(
                         editId,
-                        DebtEditDraft(title = current.title, description = current.description, creditor = current.creditor),
+                        DebtEditDraft(
+                            title = current.title,
+                            description = current.description,
+                            creditor = current.creditor,
+                            category = if (current.editingInstallment) current.category else null,
+                        ),
                     )
                 } else if (current.installment) {
                     val tenor = current.tenorText.toIntOrNull()

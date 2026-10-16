@@ -95,11 +95,12 @@ Bentuk lencana selalu kotak membulat 32% (`BadgeSize.shape()`). **Tidak ada lenc
 
 | Bentuk | Radius | Dipakai untuk |
 |--------|--------|---------------|
-| `shapes.small` | 14 dp | Field input, `SelectField` |
-| `shapes.medium` | 18 dp | Ubin arus kas, `InfoNote`, `EmptyHint`, menu dropdown |
-| `shapes.large` | 24 dp | **Semua kartu** (`AppCard`, `ListCard`, `SectionCard`) |
-| `shapes.extraLarge` | 32 dp | Kartu saldo (hero), dialog, bottom sheet |
-| `CircleShape` | pil | Tombol, chip, `StatusPill`, `SegmentedChoice`, FAB |
+| `shapes.small` | 10 dp | Field input, `SelectField` |
+| `shapes.medium` | 12 dp | Ubin arus kas, `InfoNote`, `EmptyHint`, menu dropdown |
+| `shapes.large` | 16 dp | **Semua kartu** (`AppCard`, `ListCard`, `SectionCard`) |
+| `shapes.extraLarge` | 20 dp | Kartu saldo (hero), dialog, bottom sheet |
+| `ControlShape` | 12 dp | Tombol, chip, wadah `SegmentedChoice`, FAB |
+| `CircleShape` | pil | `StatusPill`, titik indikator (`Dot`) |
 
 ### 2.5 Helper warna permukaan
 
@@ -545,8 +546,8 @@ ListRow(
 )
 ```
 
-- `BadgeRow(modifier, content)`: deretan badge berjarak `Spacing.xs`, rata tengah vertikal.
-- Badge yang bisa panjang (catatan, nama kreditur, URL) diberi `Modifier.weight(1f, fill = false)` supaya terpotong, bukan mendorong badge lain keluar.
+- `BadgeRow(modifier, content)`: deretan badge berjarak `Spacing.xs`, membungkus ke baris berikutnya bila tidak muat.
+- `BadgeRow` memakai `FlowRow`: badge yang tidak muat pindah ke baris berikutnya. Jangan memakai `Modifier.weight` di dalam `BadgeRow`. Hanya satu badge yang lebih lebar dari seluruh baris yang terpotong dengan elipsis.
 - Tone badge: `Lavender` untuk identitas (wallet, kreditur, jenis), `Mint`/`Rose` untuk uang masuk/keluar, `Peach` untuk peringatan ringan (hutang, diarsipkan), `Neutral` untuk tanggal dan catatan.
 - Nominal di badge memakai `formatCompact()` bila lebih dari satu badge nominal berjajar.
 - Jangan: `"BCA · Makan siang"`, `"Masuk Rp X · keluar Rp Y"`, `"15 Okt – Rp 50.000"`. Rentang ditulis dengan kata: "Okt sampai Des", "6 sampai 12 digit".

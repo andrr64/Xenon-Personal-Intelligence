@@ -68,7 +68,7 @@ enum class BadgeSize(val box: Dp, val icon: Dp) {
 }
 
 /** Lencana ikon berbentuk kotak membulat; sudut proporsional supaya bentuknya sama di semua ukuran. */
-fun BadgeSize.shape(): RoundedCornerShape = RoundedCornerShape(percent = 32)
+fun BadgeSize.shape(): RoundedCornerShape = RoundedCornerShape(percent = 25)
 
 /** Benar bila skema yang aktif adalah skema terang. */
 val ColorScheme.isLight: Boolean get() = background.luminance() > 0.5f

@@ -5,6 +5,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.FlowRowScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -193,14 +196,16 @@ fun Chevron() {
 /**
  * Deretan badge ([StatusPill]) berjarak rapat, sebagai ganti subjudul yang disambung titik pemisah
  * ("BCA" lalu "Makan siang" sebagai dua badge). Biasanya dipakai di `ListRow(subtitleContent = { BadgeRow { ... } })`.
- * Badge yang bisa panjang (catatan) diberi `Modifier.weight(1f, fill = false)` agar terpotong, bukan mendorong.
+ * Badge yang tidak muat pindah ke baris berikutnya, jadi tidak terpotong. Hanya satu badge yang lebih lebar dari
+ * seluruh baris yang terpotong dengan elipsis di dalam [StatusPill].
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun BadgeRow(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
-    Row(
+fun BadgeRow(modifier: Modifier = Modifier, content: @Composable FlowRowScope.() -> Unit) {
+    FlowRow(
         modifier,
-        verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
         content = content,
     )
 }

@@ -14,7 +14,8 @@ import com.andreas.smartmoney.data.repository.TransactionRepositoryImpl
 import com.andreas.smartmoney.data.repository.WalletRepositoryImpl
 import com.andreas.smartmoney.domain.model.BackupSecretKind
 import com.andreas.smartmoney.domain.model.CategoryKind
-import com.andreas.smartmoney.domain.model.TimeRange
+import com.andreas.smartmoney.core.time.SystemAppClock
+import com.andreas.smartmoney.core.time.TimeRange
 import com.andreas.smartmoney.domain.model.TransactionDraft
 import com.andreas.smartmoney.domain.model.TxFilter
 import com.andreas.smartmoney.domain.model.TxType
@@ -51,9 +52,9 @@ class RepositoryFlowTest {
     @Before
     fun setUp() {
         db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
-        wallets = WalletRepositoryImpl(db)
-        categories = CategoryRepositoryImpl(db)
-        transactions = TransactionRepositoryImpl(db)
+        wallets = WalletRepositoryImpl(db, SystemAppClock)
+        categories = CategoryRepositoryImpl(db, SystemAppClock)
+        transactions = TransactionRepositoryImpl(db, SystemAppClock)
     }
 
     @After

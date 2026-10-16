@@ -87,9 +87,13 @@ interface DebtRepository {
     suspend fun updateDebt(id: Long, draft: DebtEditDraft)
     /** Membuat induk dan seluruh cicilan dalam satu transaksi. */
     suspend fun createPlan(draft: InstallmentPlanDraft): Long
+    /** Membuat semua hutang dari impor JSON dalam satu transaksi. Bila satu gagal, tidak ada yang tersimpan. */
+    suspend fun importDebts(classic: List<ClassicDebtDraft>, plans: List<InstallmentPlanDraft>)
     /** Hanya untuk hutang sekali bayar yang belum lunas. */
     suspend fun deleteDebt(id: Long)
-    /** Hanya bila tidak ada cicilan yang sudah lunas. */
+    /**
+     * Menghapus kredit dan seluruh cicilannya. Pelunasan yang dibayar dari dompet dibatalkan, jadi saldo dompet kembali.
+     */
     suspend fun deletePlan(planId: Long)
     /** Membuat transaksi pengeluaran dari [walletId] dan menandai hutang lunas. */
     suspend fun pay(debtId: Long, walletId: Long)

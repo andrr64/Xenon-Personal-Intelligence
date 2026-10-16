@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.Button
@@ -29,6 +28,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.andreas.smartmoney.R
+import com.andreas.smartmoney.core.ui.theme.ControlShape
 import com.andreas.smartmoney.core.ui.theme.Sizes
 import com.andreas.smartmoney.core.ui.theme.Spacing
 
@@ -89,7 +89,7 @@ fun AppButton(
         onClick = onClick,
         modifier = modifier.defaultMinSize(minHeight = size.height),
         enabled = enabled && !loading,
-        shape = CircleShape,
+        shape = ControlShape,
         colors = colors,
         border = border,
         elevation = null,
@@ -152,7 +152,7 @@ fun AddFab(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, ic
     ExtendedFloatingActionButton(
         onClick = onClick,
         modifier = modifier,
-        shape = CircleShape,
+        shape = ControlShape,
         containerColor = MaterialTheme.colorScheme.primary,
         contentColor = MaterialTheme.colorScheme.onPrimary,
         elevation = FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp),

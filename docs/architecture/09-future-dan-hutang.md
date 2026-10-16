@@ -77,11 +77,12 @@ persenPerBulanBps = round( (C × n − pokok) × 10_000 / (pokok × n) )   // bi
 
 ### 1.5 Ubah dan hapus
 
-Ubah memakai form yang sama dengan buat baru. Keputusan pemilik: **hanya judul, deskripsi, dan kreditur yang bisa diubah**, untuk hutang sekali maupun cicilan, dengan atau tanpa pembayaran (`DebtRules.editableFields`).
+Ubah memakai form yang sama dengan buat baru. Keputusan pemilik: **judul, deskripsi, dan kreditur bisa diubah** untuk hutang sekali maupun cicilan, dengan atau tanpa pembayaran. Untuk cicilan, **jenis cicilan** juga bisa diubah (`DebtRules.editableFields`).
 
 | Isian | Hutang sekali, dengan atau tanpa pembayaran | Cicilan, dengan atau tanpa pembayaran |
 |-------|---------------------------------------------|---------------------------------------|
 | Judul, deskripsi, kreditur | Boleh | Boleh |
+| Jenis cicilan | Tidak ada | Boleh |
 | Jumlah (pokok) | **Dikunci** | **Dikunci** |
 | Jatuh tempo | **Dikunci** | **Dikunci** |
 | Urgensi | **Dikunci** | **Dikunci** |
@@ -92,8 +93,8 @@ Ubah memakai form yang sama dengan buat baru. Keputusan pemilik: **hanya judul, 
 - **Cicilan juga mengunci bunga, jangka waktu, dan jadwal**, karena jadwal dihitung dari pokok awal. Untuk mengubah jumlah atau jadwal, pengguna menghapus lalu membuat ulang (lihat 4). Hutang sekali yang sudah lunas harus dibatalkan pelunasannya dulu sebelum bisa dihapus.
 - Judul, deskripsi, dan kreditur cicilan berlaku pada induk dan semua cicilan, supaya tidak ada cicilan yang namanya berbeda.
 - Mengubah judul atau kreditur tidak mengubah transaksi pelunasan yang sudah tercatat. Catatannya tetap judul saat dibayar.
-- Repositori hanya menulis judul, deskripsi, dan kreditur, jadi nilai lain tetap seperti data tersimpan meskipun pemanggil mengirim nilai berbeda.
-- Hapus: hutang sekali yang belum lunas. Cicilan bisa dihapus selama **belum ada** cicilan yang lunas, termasuk yang dicatat lunas saat input. Penghapusan menghapus semua baris cicilan dan induknya.
+- Repositori hanya menulis judul, deskripsi, kreditur, dan (untuk cicilan) jenis cicilan. Nilai lain tetap seperti data tersimpan meskipun pemanggil mengirim nilai berbeda.
+- Hapus: hutang sekali yang belum lunas. Kredit cicilan bisa dihapus kapan saja, termasuk bila ada cicilan yang sudah lunas. Penghapusan menghapus semua baris cicilan dan induknya. Pelunasan yang dibayar dari dompet dibatalkan (tautannya dilepas, lalu transaksinya dihapus), sehingga saldo dompet kembali. Cicilan yang lunas tanpa transaksi (dicatat saat input) tidak mengubah saldo apa pun.
 - Kreditur yang dimasukkan di form menampilkan saran dari kreditur yang sudah pernah dipakai (hutang sekali dan induk cicilan), diurutkan dari yang paling sering. Pengguna tetap bisa mengetik kreditur baru.
 
 ---
