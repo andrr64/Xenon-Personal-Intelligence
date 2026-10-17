@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Status proyek
 
-Aplikasi **Smart Money** (`com.andreas.smartmoney`), versi **0.3.0** (`versionCode` 6), skema database Room **versi 2**. Rilis `v0.1.0` sampai `v0.2.1` sudah ditag; `0.3.0` belum. Fitur yang sudah ada: wallet, transaksi, kategori, hutang (sekali bayar dan cicilan), Future (proyeksi saldo dan rencana pemasukan), chat asisten (suara dan teks), cadangan terenkripsi, dan API key AI dengan failover.
+Aplikasi **Smart Money** (`com.andreas.smartmoney`), versi **0.4.2** (`versionCode` 9), skema database Room **versi 2**. Tag `v0.1.0` sampai `v0.2.1` dan `v0.4.0` sampai `v0.4.2` sudah ada; `0.3.0` tidak punya tag. Fitur yang sudah ada: wallet, transaksi, kategori, hutang (sekali bayar dan cicilan, dengan input JSON, filter, grafik, dan statistik), Future (proyeksi saldo mulai dari bulan ini dan rencana pemasukan), chat asisten (suara dan teks), cadangan terenkripsi, dan API key AI dengan failover.
 
 Mulai dari `docs/architecture/00-baca-ini-dulu.md`; keputusan dicatat di `docs/adr/`. Bila dokumen dan kode berbeda, ikuti kode lalu catat selisihnya. Contoh selisih yang sudah ada: pohon folder di `docs/architecture/01` §3 tidak literal (kode memakai `data/db/Daos.kt`, `Entities.kt`, dan `data/repository/Repositories.kt`), dan model galat (ADR-005 menyebut `AppResult`, kode memakai `UserMessageException`).
 
