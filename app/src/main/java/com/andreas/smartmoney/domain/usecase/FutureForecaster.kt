@@ -9,6 +9,7 @@ import com.andreas.smartmoney.domain.model.AdviceSeverity
 import com.andreas.smartmoney.domain.model.Debt
 import com.andreas.smartmoney.domain.model.ExpenseSample
 import com.andreas.smartmoney.domain.model.ForecastInput
+import com.andreas.smartmoney.domain.model.FixedOutItem
 import com.andreas.smartmoney.domain.model.FutureResult
 import com.andreas.smartmoney.domain.model.FutureStatus
 import com.andreas.smartmoney.domain.model.MonthForecast
@@ -67,10 +68,11 @@ object FutureForecaster {
             val high = Money(max(0L, model.high(k) - spent))
             val dueDebts = dueByMonth[month].orEmpty()
             val debt = Money.sum(dueDebts.map { it.amount })
-            val fixed = fixedOutIn(input.recurringExpenses, month, current, input.today)
+            val fixedItems = fixedItemsIn(input.recurringExpenses, month, current, input.today)
+            val fixed = Money.sum(fixedItems.map { it.amount })
             balance = balance + income - baseline - debt - fixed
             balanceHigh = balanceHigh + income - high - debt - fixed
-            MonthForecast(month, income, baseline, high, debt, balance, balanceHigh, dueDebts, fixed)
+            MonthForecast(month, income, baseline, high, debt, balance, balanceHigh, dueDebts, fixed, fixedItems)
         }
 
         val advice = buildList {
@@ -105,6 +107,7 @@ object FutureForecaster {
             months = months,
             historyMonths = history.months.size,
             advice = advice,
+            lastMonthSpend = Money(input.expenses.filter { it.month == current.minusMonths(1) }.sumOf { it.amount.minor }),
         )
     }
 
@@ -145,13 +148,17 @@ object FutureForecaster {
      * Pengeluaran rutin pada [month]. Untuk bulan ini hanya kejadian yang tanggalnya setelah hari ini, karena yang
      * sudah jatuh tempo sudah tercatat dan sudah ada di saldo sekarang.
      */
-    internal fun fixedOutIn(rules: List<RecurringRule>, month: YearMonth, current: YearMonth, today: LocalDate): Money =
-        Money.sum(
-            rules.filter { rule ->
-                RecurringRules.covers(rule, month) &&
-                    (month != current || RecurringRules.effectiveDate(month, rule.dayOfMonth).isAfter(today))
-            }.map { it.amount },
-        )
+    internal fun fixedItemsIn(
+        rules: List<RecurringRule>,
+        month: YearMonth,
+        current: YearMonth,
+        today: LocalDate,
+    ): List<FixedOutItem> =
+        rules.filter { rule ->
+            RecurringRules.covers(rule, month) &&
+                (month != current || RecurringRules.effectiveDate(month, rule.dayOfMonth).isAfter(today))
+        }.map { FixedOutItem(it.title, it.amount, RecurringRules.effectiveDate(month, it.dayOfMonth)) }
+            .sortedBy { it.date }
 
     /** Seluruh pengeluaran rutin yang rentangnya mencakup [month], termasuk yang sudah tercatat. */
     internal fun fixedFullIn(rules: List<RecurringRule>, month: YearMonth): Money =

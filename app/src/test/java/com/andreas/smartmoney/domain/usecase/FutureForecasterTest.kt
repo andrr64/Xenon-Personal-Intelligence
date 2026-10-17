@@ -309,6 +309,24 @@ class FutureForecasterTest {
     }
 
     @Test
+    fun `rincian rutin per bulan dan perkiraan pengeluaran dari bulan lalu`() {
+        val result = FutureForecaster.forecast(
+            input(
+                startBalance = 10_000_000L,
+                plans = listOf(plan(6_000_000L, october, december)),
+                expenses = constantExpense(1_000_000L),
+                recurringExpenses = listOf(rutin(500_000L, 25, october, december)),
+            ),
+        )
+        // Oktober: tanggal 25 belum tiba, jadi dihitung. Rincian memuat tanggal kejadiannya.
+        assertEquals(listOf(LocalDate.of(2026, 10, 25)), result.months[0].fixedItems.map { it.date })
+        assertEquals(listOf("Listrik"), result.months[1].fixedItems.map { it.title })
+        assertEquals(500_000L, result.months[1].fixedItems.single().amount.minor)
+        // Perkiraan pengeluaran bulan ini sama dengan pengeluaran September: 1 juta, tanpa rutin.
+        assertEquals(Money(1_000_000L), result.lastMonthSpend)
+    }
+
+    @Test
     fun `hutang di luar bulan B tidak masuk proyeksi`() {
         val debts = listOf(
             debt(1, LocalDate.of(2026, 11, 1), 100L),

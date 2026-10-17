@@ -12,6 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Receipt
+import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -66,14 +67,26 @@ fun FutureMonthScreen(
                     title = stringResource(R.string.future_month_out_title),
                     message = stringResource(R.string.future_month_out_message),
                 )
-                else -> MonthContent(forecast, ui.today, isCurrent = ui.result?.currentMonth == month, onOpenDebt = onOpenDebt)
+                else -> MonthContent(
+                    forecast = forecast,
+                    today = ui.today,
+                    isCurrent = ui.result?.currentMonth == month,
+                    lastMonthSpend = ui.result?.lastMonthSpend ?: Money.ZERO,
+                    onOpenDebt = onOpenDebt,
+                )
             }
         }
     }
 }
 
 @Composable
-private fun MonthContent(forecast: MonthForecast, today: LocalDate, isCurrent: Boolean, onOpenDebt: (Long) -> Unit) {
+private fun MonthContent(
+    forecast: MonthForecast,
+    today: LocalDate,
+    isCurrent: Boolean,
+    lastMonthSpend: Money,
+    onOpenDebt: (Long) -> Unit,
+) {
     val total = forecast.baseline + forecast.debt + forecast.fixedOut
     if (isCurrent) InfoNote(stringResource(R.string.future_month_current_note))
     AppCard {
@@ -82,6 +95,9 @@ private fun MonthContent(forecast: MonthForecast, today: LocalDate, isCurrent: B
         KeyValueRow(stringResource(R.string.future_month_debt_total), forecast.debt.formatRupiah())
         KeyValueRow(stringResource(R.string.future_month_fixed), forecast.fixedOut.formatRupiah())
         KeyValueRow(stringResource(R.string.future_month_total_out), total.formatRupiah())
+        if (isCurrent) {
+            KeyValueRow(stringResource(R.string.future_month_last_spend), lastMonthSpend.formatRupiah())
+        }
         KeyValueRow(stringResource(R.string.future_month_net), forecast.net.formatRupiah())
     }
     AppCard {
@@ -99,6 +115,22 @@ private fun MonthContent(forecast: MonthForecast, today: LocalDate, isCurrent: B
         )
     }
 
+    if (forecast.fixedItems.isNotEmpty()) {
+        SectionLabel(stringResource(R.string.future_month_fixed_title), Modifier.padding(horizontal = Spacing.xs))
+        ListCard {
+            forecast.fixedItems.forEachIndexed { index, item ->
+                if (index > 0) ListDivider()
+                ListRow(
+                    title = item.title,
+                    subtitleContent = {
+                        BadgeRow { StatusPill(stringResource(R.string.recurring_badge_day, item.date.dayOfMonth)) }
+                    },
+                    leading = { IconBadge(Icons.Rounded.Repeat, Tone.Neutral) },
+                    trailing = { AmountText(item.amount) },
+                )
+            }
+        }
+    }
     SectionLabel(stringResource(R.string.future_month_debts_title), Modifier.padding(horizontal = Spacing.xs))
     if (forecast.debts.isEmpty()) {
         EmptyHint(

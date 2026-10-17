@@ -831,6 +831,8 @@
     <string name="future_month_income">Pemasukan</string>
     <string name="future_month_baseline">Pengeluaran dasar</string>
     <string name="future_month_fixed">Pengeluaran rutin</string>
+    <string name="future_month_fixed_title">Pengeluaran rutin bulan ini dan seterusnya</string>
+    <string name="future_month_last_spend">Perkiraan pengeluaran bulan ini (sama dengan bulan lalu)</string>
     <string name="future_month_debt_total">Hutang jatuh tempo</string>
     <string name="future_month_total_out">Total pengeluaran</string>
     <string name="future_month_net">Selisih</string>
