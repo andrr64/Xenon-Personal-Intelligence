@@ -4,6 +4,8 @@ import com.andreas.smartmoney.data.backup.BackupTable.CATEGORIES
 import com.andreas.smartmoney.data.backup.BackupTable.DEBTS
 import com.andreas.smartmoney.data.backup.BackupTable.DEBT_PLANS
 import com.andreas.smartmoney.data.backup.BackupTable.INCOME_PLANS
+import com.andreas.smartmoney.data.backup.BackupTable.RECURRING_POSTINGS
+import com.andreas.smartmoney.data.backup.BackupTable.RECURRING_RULES
 import com.andreas.smartmoney.data.backup.BackupTable.TRANSACTIONS
 import com.andreas.smartmoney.data.backup.BackupTable.WALLETS
 import org.junit.Assert.assertEquals
@@ -11,16 +13,17 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BackupRestoreOrderTest {
-    /** Kolom FK anak → induk di Entities.kt. Semuanya memakai RESTRICT. */
+    /** Kolom FK anak → induk di Entities.kt. Semuanya memakai RESTRICT, kecuali kejadian berulang yang CASCADE. */
     private val parentsOf = mapOf(
         TRANSACTIONS to setOf(WALLETS, CATEGORIES), // walletId, toWalletId, categoryId
         DEBTS to setOf(DEBT_PLANS, TRANSACTIONS), // planId, paymentTransactionId
+        RECURRING_POSTINGS to setOf(RECURRING_RULES), // ruleId
     )
 
     @Test
     fun `urutan isi ulang sesuai dokumen`() {
         assertEquals(
-            listOf(WALLETS, CATEGORIES, TRANSACTIONS, INCOME_PLANS, DEBT_PLANS, DEBTS),
+            listOf(WALLETS, CATEGORIES, TRANSACTIONS, INCOME_PLANS, DEBT_PLANS, DEBTS, RECURRING_RULES, RECURRING_POSTINGS),
             RESTORE_INSERT_ORDER,
         )
     }

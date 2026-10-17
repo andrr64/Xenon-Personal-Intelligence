@@ -130,7 +130,7 @@ class BackupCodecTest {
 
     @Test
     fun `versi berkas yang lebih baru ditolak`() {
-        val file = sampleFile().copy(version = 3)
+        val file = sampleFile().copy(version = 4)
 
         assertEquals(MsgKey.BACKUP_VERSION_NEWER, errorOf { validate(file) })
     }
@@ -222,6 +222,63 @@ class BackupCodecTest {
 
         assertEquals(MsgKey.BACKUP_FILE_INVALID, errorOf { BackupCrypto.decrypt(v1, "rahasia".toCharArray()) })
         assertEquals(MsgKey.BACKUP_VERSION_UNSUPPORTED, errorOf { BackupCrypto.decrypt(v2, "rahasia".toCharArray()) })
+    }
+
+    /** Berkas v3: sampleFile ditambah satu aturan gaji berulang dan satu kejadiannya yang sudah tercatat. */
+    private fun v3WithRecurring(): BackupFile = sampleFile().copy(version = 3).edit {
+        copy(
+            recurringRules = listOf(
+                RecurringRuleDto(
+                    id = 1L, type = "INCOME", title = "Gaji", amount = 500_000L, walletId = 1L, categoryId = 3L,
+                    startMonth = 202610, endMonth = 202612, dayOfMonth = 5, createdAt = 1L,
+                ),
+            ),
+            recurringPostings = listOf(RecurringPostingDto(id = 1L, ruleId = 1L, period = 202610, transactionId = 1L, postedAt = 1L)),
+        )
+    }
+
+    @Test
+    fun `berkas v3 dengan transaksi berulang lolos validasi`() {
+        validate(v3WithRecurring())
+    }
+
+    @Test
+    fun `berkas v3 yang tidak memuat transaksi berulang ditolak`() {
+        val file = sampleFile().copy(version = 3)
+
+        assertEquals(MsgKey.BACKUP_FILE_INVALID, errorOf { validate(file) })
+    }
+
+    @Test
+    fun `kejadian yang mengacu ke aturan tidak ada ditolak`() {
+        val file = v3WithRecurring().edit {
+            copy(recurringPostings = listOf(RecurringPostingDto(id = 1L, ruleId = 99L, period = 202610, transactionId = 1L, postedAt = 1L)))
+        }
+
+        assertEquals(MsgKey.BACKUP_RECURRING_INVALID, errorOf { validate(file) })
+    }
+
+    @Test
+    fun `aturan dengan kategori yang tidak sejenis dengan jenisnya ditolak`() {
+        // Pemasukan memakai kategori pengeluaran (id 2, Tagihan).
+        val file = v3WithRecurring().edit {
+            copy(recurringRules = recurringRules.orEmpty().map { it.copy(categoryId = 2L) })
+        }
+
+        assertEquals(MsgKey.BACKUP_RECURRING_INVALID, errorOf { validate(file) })
+    }
+
+    @Test
+    fun `aturan tanpa kategori atau dengan tanggal di luar 1 sampai 31 ditolak`() {
+        val noCategory = v3WithRecurring().edit {
+            copy(recurringRules = recurringRules.orEmpty().map { it.copy(categoryId = null) })
+        }
+        val badDay = v3WithRecurring().edit {
+            copy(recurringRules = recurringRules.orEmpty().map { it.copy(dayOfMonth = 32) })
+        }
+
+        assertEquals(MsgKey.BACKUP_RECURRING_INVALID, errorOf { validate(noCategory) })
+        assertEquals(MsgKey.BACKUP_RECURRING_INVALID, errorOf { validate(badDay) })
     }
 
     private fun validate(file: BackupFile): BackupPayload = BackupValidator.validate(file, encrypted = false)

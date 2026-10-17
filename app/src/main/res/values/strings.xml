@@ -612,6 +612,11 @@
     <string name="msg_income_label_invalid">Nama pemasukan wajib diisi, maksimal %1$d karakter.</string>
     <string name="msg_income_range_invalid">Bulan mulai tidak boleh setelah bulan akhir.</string>
     <string name="msg_income_not_found">Rencana pemasukan tidak ditemukan.</string>
+    <string name="msg_recurring_title_invalid">Nama transaksi berulang wajib diisi, maksimal %1$d karakter.</string>
+    <string name="msg_recurring_day_invalid">Tanggal harus antara 1 dan 31.</string>
+    <string name="msg_recurring_type_invalid">Transaksi berulang hanya boleh pemasukan atau pengeluaran.</string>
+    <string name="msg_backup_recurring_invalid">Transaksi berulang di berkas cadangan tidak valid.</string>
+    <string name="msg_recurring_not_found">Transaksi berulang tidak ditemukan.</string>
     <string name="msg_future_negative_balance">Saldo diperkirakan negatif pada %1$s. Kurangi pengeluaran atau tunda cicilan baru.</string>
     <string name="msg_future_debt_ratio_warning">Cicilan pada %1$s sekitar %2$d%% dari pemasukan. Batas waspada 30%%.</string>
     <string name="msg_future_debt_ratio_critical">Cicilan pada %1$s sekitar %2$d%% dari pemasukan. Di atas 40%%, sebaiknya lunasi dulu sebelum mengambil cicilan baru.</string>
@@ -799,6 +804,7 @@
     <string name="future_month_title">Rincian per bulan</string>
     <string name="future_badge_in">Masuk %1$s</string>
     <string name="future_badge_this_month">Bulan ini</string>
+    <string name="future_badge_fixed">Rutin %1$s</string>
     <string name="future_badge_out">Keluar %1$s</string>
     <string name="future_badge_debt">Hutang %1$s</string>
     <string name="future_income_title">Rencana pemasukan</string>
@@ -824,6 +830,7 @@
     <!-- Rincian satu bulan di Future. -->
     <string name="future_month_income">Pemasukan</string>
     <string name="future_month_baseline">Pengeluaran dasar</string>
+    <string name="future_month_fixed">Pengeluaran rutin</string>
     <string name="future_month_debt_total">Hutang jatuh tempo</string>
     <string name="future_month_total_out">Total pengeluaran</string>
     <string name="future_month_net">Selisih</string>
@@ -840,4 +847,30 @@
     <string name="future_month_detail_note">Pengeluaran dasar dihitung dari riwayat pengeluaranmu. Angkanya perkiraan, bukan kepastian.</string>
     <string name="future_month_out_title">Bulan ini di luar proyeksi</string>
     <string name="future_month_out_message">Future hanya memproyeksikan sampai bulan akhir rencana gaji.</string>
+
+    <!-- Transaksi berulang (dokumen 09 §4). -->
+    <string name="dashboard_recurring_title">Transaksi berulang</string>
+    <string name="dashboard_recurring_desc">Pemasukan dan pengeluaran tetap yang dicatat otomatis tiap bulan</string>
+    <string name="recurring_title">Transaksi berulang</string>
+    <string name="recurring_add">Tambah</string>
+    <string name="recurring_empty_title">Belum ada transaksi berulang</string>
+    <string name="recurring_empty_message">Catat gaji, langganan, atau tagihan yang muncul tiap bulan. Transaksinya dicatat otomatis pada tanggal yang kamu pilih.</string>
+    <string name="recurring_empty_action">Tambah transaksi berulang</string>
+    <string name="recurring_badge_day">Tiap tanggal %1$d</string>
+    <string name="recurring_badge_range">%1$s – %2$s</string>
+    <string name="recurring_form_new_title">Transaksi berulang baru</string>
+    <string name="recurring_form_edit_title">Ubah transaksi berulang</string>
+    <string name="recurring_form_name">Nama</string>
+    <string name="recurring_form_name_placeholder">Contoh: Gaji, Listrik, Netflix</string>
+    <string name="recurring_form_amount">Nominal tiap bulan</string>
+    <string name="recurring_form_wallet">Dompet</string>
+    <string name="recurring_form_category">Kategori</string>
+    <string name="recurring_form_start">Mulai bulan</string>
+    <string name="recurring_form_end">Sampai bulan</string>
+    <string name="recurring_form_day">Tanggal tiap bulan</string>
+    <string name="recurring_form_note">Setiap bulan dalam rentang dicatat pada tanggal tersebut, saat app dibuka setelah tanggal itu. Kejadian yang tanggalnya sudah lewat langsung dicatat.</string>
+    <string name="recurring_form_day_note">Di bulan yang tidak punya tanggal itu, dicatat di tanggal terakhir bulan tersebut. Contoh: tanggal 31 di Februari dicatat tanggal 28 atau 29.</string>
+    <string name="recurring_form_delete_title">Hapus transaksi berulang?</string>
+    <string name="recurring_form_delete_text">Aturannya dihapus dan tidak akan dicatat lagi. Transaksi yang sudah dicatat tetap ada.</string>
+    <string name="recurring_form_delete">Hapus transaksi berulang</string>
 </resources>

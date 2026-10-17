@@ -13,9 +13,11 @@ import com.andreas.smartmoney.domain.model.IncomePlan
 import com.andreas.smartmoney.domain.model.TxType
 import com.andreas.smartmoney.domain.repository.DebtRepository
 import com.andreas.smartmoney.domain.repository.IncomePlanRepository
+import com.andreas.smartmoney.domain.repository.RecurringRepository
 import com.andreas.smartmoney.domain.repository.TransactionRepository
 import com.andreas.smartmoney.domain.repository.WalletRepository
 import com.andreas.smartmoney.domain.usecase.FutureForecaster
+import com.andreas.smartmoney.domain.usecase.RecurringRules
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -51,6 +53,7 @@ class FutureViewModel(
     transactions: TransactionRepository,
     debts: DebtRepository,
     incomePlans: IncomePlanRepository,
+    recurring: RecurringRepository,
     clock: AppClock,
 ) : ViewModel() {
     private val today = clock.today()
@@ -74,16 +77,18 @@ class FutureViewModel(
         .observeStatRows(Periods.monthRange(today.year, today.monthValue, Periods.zone()))
         .map { rows -> Money.sum(rows.filter { it.type == TxType.INCOME }.map { it.amount }) }
 
-    val ui: StateFlow<FutureUi> = combine(sources, receivedThisMonth) { src, received ->
+    val ui: StateFlow<FutureUi> = combine(sources, receivedThisMonth, recurring.observe()) { src, received, rules ->
         val result = FutureForecaster.forecast(
             ForecastInput(
                 today = today,
                 startBalance = src.netWorth,
-                incomePlans = src.plans,
+                // Pemasukan berulang ikut sebagai rencana pemasukan, supaya juga dihitung untuk gerbang dan horizon.
+                incomePlans = src.plans + RecurringRules.incomePlans(rules),
                 expenses = src.expenses,
                 firstTransactionMonth = src.firstMonth,
                 unpaidDebts = src.debts.filter { !it.isPaid },
                 incomeReceivedThisMonth = received,
+                recurringExpenses = rules.filter { it.type == TxType.EXPENSE },
             ),
         )
         FutureUi(loaded = true, today = today, netWorth = src.netWorth, plans = src.plans, result = result)

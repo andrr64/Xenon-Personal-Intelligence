@@ -152,6 +152,7 @@ interface TransactionDao {
         LEFT JOIN categories c ON c.id = t.categoryId
         WHERE t.type = 'EXPENSE' AND t.occurredAt >= :from AND t.occurredAt < :to
           AND t.id NOT IN (SELECT paymentTransactionId FROM debts WHERE paymentTransactionId IS NOT NULL)
+          AND t.id NOT IN (SELECT transactionId FROM recurring_postings WHERE transactionId IS NOT NULL)
         """,
     )
     fun observeExpenseRows(from: Long, to: Long): Flow<List<ExpenseDbRow>>

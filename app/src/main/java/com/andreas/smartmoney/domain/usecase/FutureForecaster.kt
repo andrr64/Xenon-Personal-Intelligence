@@ -12,6 +12,8 @@ import com.andreas.smartmoney.domain.model.ForecastInput
 import com.andreas.smartmoney.domain.model.FutureResult
 import com.andreas.smartmoney.domain.model.FutureStatus
 import com.andreas.smartmoney.domain.model.MonthForecast
+import com.andreas.smartmoney.domain.model.RecurringRule
+import java.time.LocalDate
 import java.time.YearMonth
 import kotlin.math.abs
 import kotlin.math.max
@@ -65,9 +67,10 @@ object FutureForecaster {
             val high = Money(max(0L, model.high(k) - spent))
             val dueDebts = dueByMonth[month].orEmpty()
             val debt = Money.sum(dueDebts.map { it.amount })
-            balance = balance + income - baseline - debt
-            balanceHigh = balanceHigh + income - high - debt
-            MonthForecast(month, income, baseline, high, debt, balance, balanceHigh, dueDebts)
+            val fixed = fixedOutIn(input.recurringExpenses, month, current, input.today)
+            balance = balance + income - baseline - debt - fixed
+            balanceHigh = balanceHigh + income - high - debt - fixed
+            MonthForecast(month, income, baseline, high, debt, balance, balanceHigh, dueDebts, fixed)
         }
 
         val advice = buildList {
@@ -75,7 +78,8 @@ object FutureForecaster {
                 add(Advice(AdviceSeverity.CRITICAL, userMsg(MsgKey.FUTURE_NEGATIVE_BALANCE, label(it.month))))
             }
             debtRatioAdvice(months)?.let { add(it) }
-            emergencyAdvice(months, input.startBalance, model.baseline(1))?.let { add(it) }
+            val typicalFixed = fixedFullIn(input.recurringExpenses, current.plusMonths(1))
+            emergencyAdvice(months, input.startBalance, model.baseline(1) + typicalFixed.minor)?.let { add(it) }
             savingsAdvice(months)?.let { add(it) }
             topCategoryAdvice(history)?.let { add(it) }
             if (input.unpaidDebts.any { DebtRules.isOverdue(it, input.today) }) {
@@ -136,6 +140,22 @@ object FutureForecaster {
             .filterKeys { !it.isAfter(horizonEnd) }
             .mapValues { (_, items) -> items.sortedWith(compareBy({ it.dueDate }, { it.id })) }
     }
+
+    /**
+     * Pengeluaran rutin pada [month]. Untuk bulan ini hanya kejadian yang tanggalnya setelah hari ini, karena yang
+     * sudah jatuh tempo sudah tercatat dan sudah ada di saldo sekarang.
+     */
+    internal fun fixedOutIn(rules: List<RecurringRule>, month: YearMonth, current: YearMonth, today: LocalDate): Money =
+        Money.sum(
+            rules.filter { rule ->
+                RecurringRules.covers(rule, month) &&
+                    (month != current || RecurringRules.effectiveDate(month, rule.dayOfMonth).isAfter(today))
+            }.map { it.amount },
+        )
+
+    /** Seluruh pengeluaran rutin yang rentangnya mencakup [month], termasuk yang sudah tercatat. */
+    internal fun fixedFullIn(rules: List<RecurringRule>, month: YearMonth): Money =
+        Money.sum(rules.filter { RecurringRules.covers(it, month) }.map { it.amount })
 
     internal fun debtsByMonth(unpaid: List<Debt>, current: YearMonth, horizonEnd: YearMonth): Map<YearMonth, Long> =
         dueDebtsByMonth(unpaid, current, horizonEnd).mapValues { (_, items) -> items.sumOf { it.amount.minor } }

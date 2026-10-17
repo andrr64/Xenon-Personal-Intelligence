@@ -14,6 +14,8 @@ import com.andreas.smartmoney.data.db.CategoryEntity
 import com.andreas.smartmoney.data.db.DebtEntity
 import com.andreas.smartmoney.data.db.DebtPlanEntity
 import com.andreas.smartmoney.data.db.IncomePlanEntity
+import com.andreas.smartmoney.data.db.RecurringPostingEntity
+import com.andreas.smartmoney.data.db.RecurringRuleEntity
 import com.andreas.smartmoney.data.db.TransactionEntity
 import com.andreas.smartmoney.data.db.WalletEntity
 import com.andreas.smartmoney.data.prefs.AppPreferences
@@ -23,9 +25,12 @@ import com.andreas.smartmoney.domain.model.BackupSecretKind
 import com.andreas.smartmoney.domain.model.DebtUrgency
 import com.andreas.smartmoney.domain.model.InstallmentCategory
 import com.andreas.smartmoney.domain.model.OpenedBackup
+import com.andreas.smartmoney.domain.model.RecurringDraft
+import com.andreas.smartmoney.domain.model.TxType
 import com.andreas.smartmoney.domain.repository.BackupRepository
 import com.andreas.smartmoney.domain.usecase.DebtRules
 import com.andreas.smartmoney.domain.usecase.IncomePlanRules
+import com.andreas.smartmoney.domain.usecase.RecurringRules
 import com.lambdapioneer.argon2kt.Argon2Kt
 import com.lambdapioneer.argon2kt.Argon2Mode
 import kotlinx.coroutines.Dispatchers
@@ -55,13 +60,14 @@ private const val FORMAT = "smartmoney-backup"
  */
 
 /** Versi isi JSON. Naik saat ada tabel atau kolom baru di berkas. v2 menambah income_plans, debt_plans, debts. */
-private const val BACKUP_JSON_VERSION = 2
+private const val BACKUP_JSON_VERSION = 3
 
 /** Versi JSON terendah yang masih bisa dibuka. Berkas yang lebih lama ditolak. */
 private const val MIN_SUPPORTED_JSON_VERSION = 1
 
 /** Versi JSON pertama yang memuat tabel Future dan Hutang. Berkas yang lebih lama tidak memuatnya. */
 private const val JSON_VERSION_WITH_DEBT = 2
+private const val JSON_VERSION_WITH_RECURRING = 3
 
 /** Versi kontainer biner .smbk (dokumen 04 §5.2). Naik hanya bila cara bungkus atau enkripsinya berubah. */
 private const val CONTAINER_VERSION = 1
@@ -94,6 +100,9 @@ data class BackupData(
     val incomePlans: List<IncomePlanDto>? = null,
     val debtPlans: List<DebtPlanDto>? = null,
     val debts: List<DebtDto>? = null,
+    /** Null di berkas v1 dan v2. Berkas v3 wajib memuatnya. */
+    val recurringRules: List<RecurringRuleDto>? = null,
+    val recurringPostings: List<RecurringPostingDto>? = null,
     val credentials: List<CredentialDto>? = null,
 )
 
@@ -148,6 +157,29 @@ data class IncomePlanDto(
 )
 
 @Serializable
+data class RecurringRuleDto(
+    val id: Long,
+    val type: String,
+    val title: String,
+    val amount: Long,
+    val walletId: Long,
+    val categoryId: Long?,
+    val startMonth: Int,
+    val endMonth: Int,
+    val dayOfMonth: Int,
+    val createdAt: Long,
+)
+
+@Serializable
+data class RecurringPostingDto(
+    val id: Long,
+    val ruleId: Long,
+    val period: Int,
+    val transactionId: Long?,
+    val postedAt: Long,
+)
+
+@Serializable
 data class DebtPlanDto(
     val id: Long,
     val title: String,
@@ -194,7 +226,9 @@ class BackupPayload(
 ) : OpenedBackup
 
 /** Tabel yang ikut cadangan (dokumen 04 §8, 09 §4). */
-internal enum class BackupTable { WALLETS, CATEGORIES, TRANSACTIONS, INCOME_PLANS, DEBT_PLANS, DEBTS }
+internal enum class BackupTable {
+    WALLETS, CATEGORIES, TRANSACTIONS, INCOME_PLANS, DEBT_PLANS, DEBTS, RECURRING_RULES, RECURRING_POSTINGS,
+}
 
 /**
  * Urutan isi ulang: induk sebelum anak, karena kolom FK memakai RESTRICT. Hutang mengacu ke rencana
@@ -208,6 +242,9 @@ internal val RESTORE_INSERT_ORDER: List<BackupTable> = listOf(
     BackupTable.INCOME_PLANS,
     BackupTable.DEBT_PLANS,
     BackupTable.DEBTS,
+    // Aturan sebelum kejadiannya, karena kejadian mengacu ke aturan.
+    BackupTable.RECURRING_RULES,
+    BackupTable.RECURRING_POSTINGS,
 )
 
 internal val RESTORE_DELETE_ORDER: List<BackupTable> = RESTORE_INSERT_ORDER.reversed()
@@ -403,6 +440,8 @@ class BackupRepositoryImpl(
                 incomePlans = db.incomePlanDao().all().map { it.toDto() },
                 debtPlans = db.debtPlanDao().all().map { it.toDto() },
                 debts = db.debtDao().all().map { it.toDto() },
+                recurringRules = db.recurringDao().all().map { it.toDto() },
+                recurringPostings = db.recurringDao().allPostings().map { it.toDto() },
                 credentials = if (encrypt && includeCredentials) {
                     db.aiDao().allCredentials().map { it.toDto() }
                 } else {
@@ -482,6 +521,8 @@ class BackupRepositoryImpl(
             BackupTable.INCOME_PLANS -> db.incomePlanDao().deleteAll()
             BackupTable.DEBT_PLANS -> db.debtPlanDao().deleteAll()
             BackupTable.DEBTS -> db.debtDao().deleteAll()
+            BackupTable.RECURRING_RULES -> db.recurringDao().deleteAllRules()
+            BackupTable.RECURRING_POSTINGS -> db.recurringDao().deleteAllPostings()
         }
     }
 
@@ -493,6 +534,10 @@ class BackupRepositoryImpl(
             BackupTable.INCOME_PLANS -> data.incomePlans.orEmpty().forEach { db.incomePlanDao().insert(it.toEntity()) }
             BackupTable.DEBT_PLANS -> data.debtPlans.orEmpty().forEach { db.debtPlanDao().insert(it.toEntity()) }
             BackupTable.DEBTS -> data.debts.orEmpty().forEach { db.debtDao().insert(it.toEntity()) }
+            BackupTable.RECURRING_RULES ->
+                data.recurringRules.orEmpty().forEach { db.recurringDao().insertRule(it.toEntity()) }
+            BackupTable.RECURRING_POSTINGS ->
+                data.recurringPostings.orEmpty().forEach { db.recurringDao().insertPosting(it.toEntity()) }
         }
     }
 
@@ -529,9 +574,17 @@ object BackupValidator {
         ) {
             throw UserMessageException(userMsg(MsgKey.BACKUP_FILE_INVALID))
         }
+        // Berkas v3 yang tidak memuat transaksi berulang dianggap tidak lengkap, seperti tabel hutang di v2.
+        if (file.version >= JSON_VERSION_WITH_RECURRING &&
+            (data.recurringRules == null || data.recurringPostings == null)
+        ) {
+            throw UserMessageException(userMsg(MsgKey.BACKUP_FILE_INVALID))
+        }
         val incomePlans = data.incomePlans.orEmpty()
         val debtPlans = data.debtPlans.orEmpty()
         val debts = data.debts.orEmpty()
+        val recurringRules = data.recurringRules.orEmpty()
+        val recurringPostings = data.recurringPostings.orEmpty()
         if (data.wallets.size > MAX_ROWS || data.categories.size > MAX_ROWS || data.transactions.size > MAX_ROWS ||
             incomePlans.size > MAX_ROWS || debtPlans.size > MAX_ROWS || debts.size > MAX_ROWS
         ) {
@@ -598,6 +651,13 @@ object BackupValidator {
         // Pelunasan hutang sudah termasuk di transaksi di atas, jadi total kekayaan tidak berubah oleh tabel hutang.
         validateIncomePlans(incomePlans)
         validateDebtTables(debtPlans, debts, data.transactions)
+        validateRecurring(
+            recurringRules,
+            recurringPostings,
+            walletIds = walletIds.toSet(),
+            categories = categoryById,
+            transactionIds = data.transactions.map { it.id }.toSet(),
+        )
         data.credentials.orEmpty().forEach { dto ->
             if (runCatching { AiProviderId.valueOf(dto.provider) }.isFailure) {
                 throw UserMessageException(userMsg(MsgKey.BACKUP_PROVIDER_INVALID))
@@ -619,6 +679,46 @@ object BackupValidator {
             encrypted = encrypted,
         )
         return BackupPayload(data, preview)
+    }
+
+    /**
+     * Transaksi berulang (dokumen 09 §4). Aturan diperiksa dengan [RecurringRules.validate] yang sama dengan saat
+     * disimpan, kategori harus sejenis dengan jenisnya, dan kejadian yang tercatat harus mengacu ke aturan dan
+     * transaksi yang ada di berkas.
+     */
+    private fun validateRecurring(
+        rules: List<RecurringRuleDto>,
+        postings: List<RecurringPostingDto>,
+        walletIds: Set<Long>,
+        categories: Map<Long, CategoryDto>,
+        transactionIds: Set<Long>,
+    ) {
+        requireUnique(rules.map { it.id })
+        requireUnique(postings.map { it.id })
+        rules.forEach { r ->
+            val type = runCatching { TxType.valueOf(r.type) }.getOrNull()
+            val start = monthOrNull(r.startMonth)
+            val end = monthOrNull(r.endMonth)
+            val draft = if (type != null && start != null && end != null) {
+                RecurringDraft(type, r.title, Money(r.amount), r.walletId, r.categoryId, start, end, r.dayOfMonth)
+            } else {
+                null
+            }
+            val expectedKind = if (type == TxType.INCOME) "INCOME" else "EXPENSE"
+            val ok = draft != null && RecurringRules.validate(draft) == null &&
+                r.walletId in walletIds &&
+                r.categoryId?.let { categories[it] }?.kind == expectedKind
+            if (!ok) throw UserMessageException(userMsg(MsgKey.BACKUP_RECURRING_INVALID))
+        }
+        val ruleIds = rules.map { it.id }.toSet()
+        postings.forEach { p ->
+            val ok = p.ruleId in ruleIds && monthOrNull(p.period) != null &&
+                (p.transactionId == null || p.transactionId in transactionIds)
+            if (!ok) throw UserMessageException(userMsg(MsgKey.BACKUP_RECURRING_INVALID))
+        }
+        if (postings.map { it.ruleId to it.period }.toSet().size != postings.size) {
+            throw UserMessageException(userMsg(MsgKey.BACKUP_RECURRING_INVALID))
+        }
     }
 
     /** Rencana pemasukan (dokumen 09 §2.3): label, jumlah, dan rentang bulan sama dengan aturan saat disimpan. */
@@ -756,6 +856,18 @@ private fun TransactionDto.toEntity() = TransactionEntity(
 )
 
 private fun IncomePlanDto.toEntity() = IncomePlanEntity(id, label, amount, startMonth, endMonth, createdAt)
+
+private fun RecurringRuleEntity.toDto() = RecurringRuleDto(
+    id, type, title, amount, walletId, categoryId, startMonth, endMonth, dayOfMonth, createdAt,
+)
+
+private fun RecurringRuleDto.toEntity() = RecurringRuleEntity(
+    id, type, title, amount, walletId, categoryId, startMonth, endMonth, dayOfMonth, createdAt,
+)
+
+private fun RecurringPostingEntity.toDto() = RecurringPostingDto(id, ruleId, period, transactionId, postedAt)
+
+private fun RecurringPostingDto.toEntity() = RecurringPostingEntity(id, ruleId, period, transactionId, postedAt)
 
 private fun DebtPlanDto.toEntity() = DebtPlanEntity(
     id, title, description, creditor, category, urgency, principal, interestBps, tenor, firstDueEpochDay, createdAt,

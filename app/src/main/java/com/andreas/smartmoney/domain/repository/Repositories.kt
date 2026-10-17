@@ -20,6 +20,8 @@ import com.andreas.smartmoney.domain.model.IncomePlanDraft
 import com.andreas.smartmoney.domain.model.InstallmentPlanDraft
 import com.andreas.smartmoney.domain.model.OpenedBackup
 import com.andreas.smartmoney.domain.model.QuarterTotals
+import com.andreas.smartmoney.domain.model.RecurringDraft
+import com.andreas.smartmoney.domain.model.RecurringRule
 import com.andreas.smartmoney.domain.model.StatRow
 import com.andreas.smartmoney.domain.model.TransactionDraft
 import com.andreas.smartmoney.domain.model.TransactionItem
@@ -30,6 +32,7 @@ import com.andreas.smartmoney.domain.model.WalletDraft
 import com.andreas.smartmoney.domain.model.WalletWithBalance
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import java.time.LocalDate
 import java.time.YearMonth
 
 /** Semua kegagalan bisnis dilempar sebagai UserMessageException (pesan aman untuk pengguna). */
@@ -61,7 +64,10 @@ interface TransactionRepository {
     fun observeQuarterTotals(year: Int): Flow<QuarterTotals>
     fun observeYears(): Flow<List<Int>>
     fun observeStatRows(range: TimeRange): Flow<List<StatRow>>
-    /** Pengeluaran dalam rentang bulan [since, until), tanpa transaksi pelunasan hutang (dokumen 09 §2.4). */
+    /**
+     * Pengeluaran dalam rentang bulan [since, until), tanpa transaksi pelunasan hutang dan tanpa transaksi hasil
+     * transaksi berulang. Yang berulang dimodelkan sendiri di Future (dokumen 09 §2.5 dan §4).
+     */
     fun observeExpenseSamples(since: YearMonth, until: YearMonth): Flow<List<ExpenseSample>>
     /** Bulan transaksi pertama dari semua jenis, atau null bila belum ada transaksi. */
     fun observeFirstTransactionMonth(): Flow<YearMonth?>
@@ -106,6 +112,17 @@ interface IncomePlanRepository {
     suspend fun get(id: Long): IncomePlan?
     suspend fun save(id: Long?, draft: IncomePlanDraft): Long
     suspend fun delete(id: Long)
+}
+
+/** Transaksi berulang (lihat [RecurringRule]). Kejadian yang sudah jatuh tempo dicatat lewat [postDue]. */
+interface RecurringRepository {
+    fun observe(): Flow<List<RecurringRule>>
+    suspend fun get(id: Long): RecurringRule?
+    suspend fun save(id: Long?, draft: RecurringDraft): Long
+    /** Hapus aturannya saja. Transaksi yang sudah dicatat tetap ada. */
+    suspend fun delete(id: Long)
+    /** Mencatat transaksi untuk setiap kejadian sampai [today] yang belum pernah dicatat. Mengembalikan jumlahnya. */
+    suspend fun postDue(today: LocalDate): Int
 }
 
 interface AiRepository {

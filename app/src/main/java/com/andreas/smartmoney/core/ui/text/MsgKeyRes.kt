@@ -48,6 +48,7 @@ fun MsgKey.resId(): Int = when (this) {
     MsgKey.BACKUP_FILE_TOO_LARGE -> R.string.msg_backup_file_too_large
     MsgKey.BACKUP_ID_DUPLICATE -> R.string.msg_backup_id_duplicate
     MsgKey.BACKUP_INCOME_INVALID -> R.string.msg_backup_income_invalid
+    MsgKey.BACKUP_RECURRING_INVALID -> R.string.msg_backup_recurring_invalid
     MsgKey.BACKUP_NOTE_TOO_LONG -> R.string.msg_backup_note_too_long
     MsgKey.BACKUP_NOT_BACKUP_FILE -> R.string.msg_backup_not_backup_file
     MsgKey.BACKUP_PASSWORD_DIGITS_ONLY -> R.string.msg_backup_password_digits_only
@@ -125,6 +126,10 @@ fun MsgKey.resId(): Int = when (this) {
     MsgKey.INCOME_LABEL_INVALID -> R.string.msg_income_label_invalid
     MsgKey.INCOME_RANGE_INVALID -> R.string.msg_income_range_invalid
     MsgKey.INCOME_NOT_FOUND -> R.string.msg_income_not_found
+    MsgKey.RECURRING_TITLE_INVALID -> R.string.msg_recurring_title_invalid
+    MsgKey.RECURRING_DAY_INVALID -> R.string.msg_recurring_day_invalid
+    MsgKey.RECURRING_TYPE_INVALID -> R.string.msg_recurring_type_invalid
+    MsgKey.RECURRING_NOT_FOUND -> R.string.msg_recurring_not_found
     MsgKey.FUTURE_NEGATIVE_BALANCE -> R.string.msg_future_negative_balance
     MsgKey.FUTURE_DEBT_RATIO_WARNING -> R.string.msg_future_debt_ratio_warning
     MsgKey.FUTURE_DEBT_RATIO_CRITICAL -> R.string.msg_future_debt_ratio_critical
