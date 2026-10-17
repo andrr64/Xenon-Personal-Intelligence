@@ -42,3 +42,7 @@ import kotlinx.serialization.Serializable
 @Serializable data class DebtFormRoute(val debtId: Long = -1L, val installment: Boolean = false)
 /** Detail satu hutang (termasuk satu cicilan), atau ringkasan cicilan bila [planId] terisi. */
 @Serializable data class DebtDetailRoute(val debtId: Long = -1L, val planId: Long = -1L)
+
+/** Daftar transaksi berulang, dan formnya (dokumen 09 §4). */
+@Serializable data object RecurringRoute
+@Serializable data class RecurringFormRoute(val ruleId: Long = -1L)

@@ -184,6 +184,9 @@ private fun MonthList(months: List<MonthForecast>, currentMonth: YearMonth, onOp
                             }
                             StatusPill(stringResource(R.string.future_badge_in, item.income.formatCompact()), tone = Tone.Mint)
                             StatusPill(stringResource(R.string.future_badge_out, item.baseline.formatCompact()), tone = Tone.Rose)
+                            if (item.fixedOut.minor > 0L) {
+                                StatusPill(stringResource(R.string.future_badge_fixed, item.fixedOut.formatCompact()))
+                            }
                             if (item.debt.minor > 0L) {
                                 StatusPill(stringResource(R.string.future_badge_debt, item.debt.formatCompact()), tone = Tone.Peach)
                             }

@@ -53,6 +53,7 @@ import com.andreas.smartmoney.core.ui.components.IconBadge
 import com.andreas.smartmoney.core.ui.components.Chevron
 import androidx.compose.material.icons.rounded.Insights
 import androidx.compose.material.icons.rounded.Payments
+import androidx.compose.material.icons.rounded.Repeat
 import com.andreas.smartmoney.core.ui.components.SegmentedChoice
 import com.andreas.smartmoney.core.ui.components.StatusPill
 import com.andreas.smartmoney.core.ui.components.Tone
@@ -177,6 +178,7 @@ fun DashboardScreen(
     onChat: () -> Unit,
     onFuture: () -> Unit,
     onDebts: () -> Unit,
+    onRecurring: () -> Unit,
 ) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val groups = remember(ui.recent) { groupByDay(ui.recent) }
@@ -216,6 +218,14 @@ fun DashboardScreen(
                         leading = { IconBadge(Icons.Rounded.Payments, Tone.Rose) },
                         trailing = { Chevron() },
                         onClick = onDebts,
+                    )
+                    ListDivider()
+                    ListRow(
+                        title = stringResource(R.string.dashboard_recurring_title),
+                        subtitle = stringResource(R.string.dashboard_recurring_desc),
+                        leading = { IconBadge(Icons.Rounded.Repeat, Tone.Peach) },
+                        trailing = { Chevron() },
+                        onClick = onRecurring,
                     )
                 }
             }

@@ -13,6 +13,7 @@ import com.andreas.smartmoney.data.prefs.appDataStore
 import com.andreas.smartmoney.data.repository.CategoryRepositoryImpl
 import com.andreas.smartmoney.data.repository.DebtRepositoryImpl
 import com.andreas.smartmoney.data.repository.IncomePlanRepositoryImpl
+import com.andreas.smartmoney.data.repository.RecurringRepositoryImpl
 import com.andreas.smartmoney.data.repository.TransactionRepositoryImpl
 import com.andreas.smartmoney.data.repository.WalletRepositoryImpl
 import com.andreas.smartmoney.core.time.AppClock
@@ -87,17 +88,23 @@ class AppContainer(context: Context, private val appScope: CoroutineScope) {
 
     private fun openScope(dek: ByteArray): UnlockedScope {
         val database = DatabaseFactory.open(appContext, dek)
-        return UnlockedScope(
+        val transactions = TransactionRepositoryImpl(database, clock)
+        val scope = UnlockedScope(
             dek = dek,
             database = database,
             wallets = WalletRepositoryImpl(database, clock),
             categories = CategoryRepositoryImpl(database, clock),
-            transactions = TransactionRepositoryImpl(database, clock),
+            transactions = transactions,
             ai = AiRepositoryImpl(database, prefs, http, clock = clock::nowMillis),
             backup = BackupRepositoryImpl(database, prefs, clock = clock::nowMillis),
             debts = DebtRepositoryImpl(database, clock),
             incomePlans = IncomePlanRepositoryImpl(database, clock),
+            recurring = RecurringRepositoryImpl(database, clock, transactions),
         )
+        // Kejadian transaksi berulang yang sudah jatuh tempo dicatat saat app dibuka. Gagal di sini tidak boleh
+        // menggagalkan pembukaan, dan kejadian yang belum tercatat akan dicoba lagi lain kali.
+        appScope.launch { runCatching { scope.recurring.postDue(clock.today()) } }
+        return scope
     }
 
     /** Nama kategori bawaan dalam bahasa aplikasi, dari kunci sistemnya. */

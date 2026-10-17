@@ -116,6 +116,7 @@ Proyeksi dimulai dari **bulan ini** dan berakhir di **bulan B**, yaitu bulan akh
 | Riwayat pengeluaran | Transaksi `EXPENSE` per bulan, **tidak termasuk** transaksi pelunasan hutang | Maksimal 12 bulan penuh sebelum bulan ini |
 | Pengeluaran dan pemasukan bulan ini | Transaksi bulan ini yang sudah tercatat (`EXPENSE` dan `INCOME`) | Sudah ada di saldo sekarang; hanya dipakai untuk menghitung sisa bulan ini |
 | Kewajiban hutang | Hutang belum lunas (sekali dan cicilan) | Dimasukkan ke bulan jatuh tempo |
+| Transaksi berulang | Aturan pemasukan dan pengeluaran tetap (lihat 4) | Pemasukan ikut sebagai rencana pemasukan, pengeluaran sebagai arus keluar tetap |
 
 ### 2.3 Rencana pemasukan wajib (gerbang Future)
 
@@ -146,6 +147,7 @@ Diambil dari riwayat `EXPENSE` bulanan (bulan penuh, tanpa pelunasan hutang). Je
 
 - Setiap hutang belum lunas dengan jatuh tempo di bulan m ditambahkan sebagai pengeluaran bulan m.
 - Hutang yang sudah lewat jatuh tempo, atau jatuh tempo bulan ini dan belum lunas, dimasukkan ke **bulan 0** (bulan ini), karena saldo sekarang belum dikurangi.
+- Pengeluaran transaksi berulang dimasukkan sebagai arus keluar tetap per bulan, terpisah dari garis dasar. Lihat 4.3.
 
 ### 2.6 Proyeksi saldo
 
@@ -191,7 +193,7 @@ Catatan: ambang 30%, 40%, 3 kali pengeluaran, dan 20% berasal dari sumber di ata
 
 ---
 
-## 3. Data (skema versi 2)
+## 3. Data (skema versi 3)
 
 Tiga tabel baru (`income_plans`, `debt_plans`, `debts`). `AppDatabase.version` naik ke **2**. Migrasi `MIGRATION_1_2` hanya membuat tabel dan indeks baru, tanpa menyentuh data lama. Lihat `app/schemas/.../2.json`.
 
@@ -207,7 +209,41 @@ Tiga tabel baru (`income_plans`, `debt_plans`, `debts`). `AppDatabase.version` n
 - Lunas ditandai oleh `paidAt`. `paymentTransactionId` hanya terisi bila pelunasan lewat transaksi. Skema tidak berubah untuk fitur ini karena kedua kolom sudah nullable.
 - `TransactionRepository.delete/save` menolak transaksi yang tertaut ke hutang (lihat 1.4).
 
-## 4. Di luar cakupan versi ini
+Versi **3** menambah `recurring_rules` (aturan transaksi berulang, lihat 4) dan `recurring_postings` (kejadian yang sudah dicatat, unik per aturan dan bulan). `recurring_postings.ruleId` mengacu ke `recurring_rules` dengan CASCADE. Migrasi `MIGRATION_2_3` hanya membuat kedua tabel itu.
+
+## 4. Transaksi berulang
+
+Pemasukan atau pengeluaran tetap yang dicatat otomatis setiap bulan. Setiap kejadian dicatat sebagai transaksi sungguhan, sehingga saldo ikut berubah.
+
+### 4.1 Aturan
+
+- Jenis: pemasukan atau pengeluaran. Kategori wajib dan harus sejenis dengan jenisnya, sama seperti transaksi biasa.
+- Rentang: bulan mulai dan bulan akhir, keduanya termasuk. Bulan mulai tidak boleh setelah bulan akhir.
+- Tanggal: 1 sampai 31, sama setiap bulan.
+- Fallback: bila bulan tidak punya tanggal itu, dipakai tanggal terakhir bulan itu. Contoh: tanggal 31 di Februari dicatat tanggal 28 atau 29.
+- Nominal lebih dari nol dan tidak melebihi batas transaksi. Nama 1 sampai 40 karakter.
+
+### 4.2 Pencatatan
+
+- Kejadian sebuah bulan dicatat pada tanggal efektifnya, setelah tanggal itu tiba. Pencatatan dilakukan saat aturan disimpan dan saat kunci dibuka.
+- Setiap pasangan (aturan, bulan) dicatat tepat sekali, dijaga indeks unik di `recurring_postings`.
+- Kejadian bulan dalam rentang yang tanggalnya sudah lewat langsung dicatat saat aturan dibuat.
+- Bila dompet diarsipkan atau kategori tidak cocok, kejadian itu dilewati dan dicoba lagi saat app dibuka berikutnya.
+- Mengubah aturan hanya berlaku untuk kejadian yang belum tercatat. Menghapus aturan tidak menghapus transaksi yang sudah tercatat.
+- Transaksi hasil posting tidak dikaitkan dengan kunci asing, sehingga menghapus transaksi tidak mengubah catatan kejadian.
+
+### 4.3 Di Future
+
+- Pemasukan berulang ikut sebagai rencana pemasukan. Dengan demikian ikut memenuhi gerbang dan horizon.
+- Pengeluaran berulang menjadi arus keluar tetap per bulan. Garis dasar dan statistik pengeluaran tidak memuat kejadian berulang, supaya tidak terhitung dua kali.
+- Untuk bulan ini, hanya kejadian yang tanggalnya setelah hari ini yang dihitung sebagai arus keluar. Yang sudah tercatat sudah ada di saldo sekarang.
+
+### 4.4 Cadangan
+
+- Aturan dan kejadiannya ikut cadangan mulai format v3 (dokumen 04 §5.1). Berkas v3 yang kehilangan salah satu daftarnya ditolak.
+- Berkas v1 atau v2 dipulihkan dengan kedua daftar kosong, sesuai peringatan *Ganti semua data*.
+
+## 5. Di luar cakupan versi ini
 
 - **Cadangan dan pemulihan mencakup** `income_plans`, `debt_plans`, dan `debts` mulai format cadangan v2 (dokumen 04 §5.1). Cadangan v1 tidak memuat tabel ini. Memulihkannya mengosongkan rencana pemasukan dan hutang, sesuai peringatan *Ganti semua data*.
 - Ubah cicilan (mengubah pokok, bunga, jangka waktu, atau jadwal setelah dibuat). Keputusan pemilik: tidak didukung, termasuk untuk cicilan yang belum ada pembayarannya. Pengguna menghapus lalu membuat ulang.

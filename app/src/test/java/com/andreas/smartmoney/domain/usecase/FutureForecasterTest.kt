@@ -9,6 +9,8 @@ import com.andreas.smartmoney.domain.model.ExpenseSample
 import com.andreas.smartmoney.domain.model.ForecastInput
 import com.andreas.smartmoney.domain.model.FutureStatus
 import com.andreas.smartmoney.domain.model.IncomePlan
+import com.andreas.smartmoney.domain.model.RecurringRule
+import com.andreas.smartmoney.domain.model.TxType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -56,6 +58,7 @@ class FutureForecasterTest {
         first: YearMonth? = january,
         debts: List<Debt> = emptyList(),
         incomeReceivedThisMonth: Long = 0L,
+        recurringExpenses: List<RecurringRule> = emptyList(),
     ) = ForecastInput(
         today = today,
         startBalance = Money(startBalance),
@@ -64,6 +67,19 @@ class FutureForecasterTest {
         firstTransactionMonth = first,
         unpaidDebts = debts,
         incomeReceivedThisMonth = Money(incomeReceivedThisMonth),
+        recurringExpenses = recurringExpenses,
+    )
+
+    private fun rutin(amount: Long, day: Int, start: YearMonth, end: YearMonth) = RecurringRule(
+        id = 7L,
+        type = TxType.EXPENSE,
+        title = "Listrik",
+        amount = Money(amount),
+        walletId = 1L,
+        categoryId = 2L,
+        startMonth = start,
+        endMonth = end,
+        dayOfMonth = day,
     )
 
     @Test
@@ -257,6 +273,57 @@ class FutureForecasterTest {
         val low = result.advice.single { it.msg.key == MsgKey.FUTURE_SAVINGS_LOW }
         assertEquals(8L, low.msg.args[0])
         assertEquals(20L, low.msg.args[1])
+    }
+
+    @Test
+    fun `pengeluaran rutin dijadwalkan tiap bulan dan kejadian yang sudah tercatat tidak dihitung lagi`() {
+        val result = FutureForecaster.forecast(
+            input(
+                startBalance = 10_000_000L,
+                plans = listOf(plan(6_000_000L, october, december)),
+                expenses = constantExpense(1_000_000L),
+                // Tanggal 5 Oktober sudah lewat, jadi sudah tercatat dan sudah ada di saldo sekarang.
+                recurringExpenses = listOf(rutin(500_000L, 5, october, december)),
+            ),
+        )
+        assertEquals(listOf(0L, 500_000L, 500_000L), result.months.map { it.fixedOut.minor })
+        // Okt: 10 + 6 - 1. Nov: + 6 - 1 - 0,5. Des: + 6 - 1 - 0,5.
+        assertEquals(listOf(15_000_000L, 19_500_000L, 24_000_000L), result.months.map { it.balance.minor })
+        // Selisih November: 6 juta pemasukan dikurangi 1 juta dasar dan 0,5 juta rutin.
+        assertEquals(4_500_000L, result.months[1].net.minor)
+    }
+
+    @Test
+    fun `kejadian bulan ini yang belum tercatat masuk pengeluaran bulan ini`() {
+        val result = FutureForecaster.forecast(
+            input(
+                startBalance = 10_000_000L,
+                plans = listOf(plan(6_000_000L, october, december)),
+                expenses = constantExpense(1_000_000L),
+                // Tanggal 25 Oktober belum tiba pada 15 Oktober.
+                recurringExpenses = listOf(rutin(500_000L, 25, october, december)),
+            ),
+        )
+        assertEquals(500_000L, result.months.first().fixedOut.minor)
+        assertEquals(14_500_000L, result.months.first().balance.minor)
+    }
+
+    @Test
+    fun `rincian rutin per bulan dan perkiraan pengeluaran dari bulan lalu`() {
+        val result = FutureForecaster.forecast(
+            input(
+                startBalance = 10_000_000L,
+                plans = listOf(plan(6_000_000L, october, december)),
+                expenses = constantExpense(1_000_000L),
+                recurringExpenses = listOf(rutin(500_000L, 25, october, december)),
+            ),
+        )
+        // Oktober: tanggal 25 belum tiba, jadi dihitung. Rincian memuat tanggal kejadiannya.
+        assertEquals(listOf(LocalDate.of(2026, 10, 25)), result.months[0].fixedItems.map { it.date })
+        assertEquals(listOf("Listrik"), result.months[1].fixedItems.map { it.title })
+        assertEquals(500_000L, result.months[1].fixedItems.single().amount.minor)
+        // Perkiraan pengeluaran bulan ini sama dengan pengeluaran September: 1 juta, tanpa rutin.
+        assertEquals(Money(1_000_000L), result.lastMonthSpend)
     }
 
     @Test

@@ -11,9 +11,10 @@ import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 /**
  * Versi skema Room. Naik setiap tabel atau kolom berubah, dan wajib ada migrasi serta berkas skema JSON di folder `app/schemas/`.
  * Riwayat: 1 = tabel awal (dompet, kategori, transaksi, kredensial dan konfigurasi AI);
- * 2 = tambah income_plans, debt_plans, debts. Bukan versi format cadangan (dokumen 04 §5.3).
+ * 2 = tambah income_plans, debt_plans, debts; 3 = tambah recurring_rules dan recurring_postings.
+ * Bukan versi format cadangan (dokumen 04 §5.3).
  */
-const val DB_SCHEMA_VERSION = 2
+const val DB_SCHEMA_VERSION = 3
 
 @Database(
     entities = [
@@ -25,6 +26,8 @@ const val DB_SCHEMA_VERSION = 2
         IncomePlanEntity::class,
         DebtPlanEntity::class,
         DebtEntity::class,
+        RecurringRuleEntity::class,
+        RecurringPostingEntity::class,
     ],
     version = DB_SCHEMA_VERSION,
     exportSchema = true,
@@ -37,6 +40,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun incomePlanDao(): IncomePlanDao
     abstract fun debtPlanDao(): DebtPlanDao
     abstract fun debtDao(): DebtDao
+    abstract fun recurringDao(): RecurringDao
 }
 
 /**
@@ -77,6 +81,31 @@ val MIGRATION_1_2: Migration = object : Migration(1, 2) {
 }
 
 /**
+ * v2 -> v3: menambah transaksi berulang (aturan dan kejadian yang sudah dicatat). Data lama tidak disentuh.
+ */
+val MIGRATION_2_3: Migration = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        // SQL di sini harus sama dengan yang dihasilkan Room (app/schemas/.../3.json).
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `recurring_rules` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`type` TEXT NOT NULL, `title` TEXT NOT NULL, `amount` INTEGER NOT NULL, " +
+                "`walletId` INTEGER NOT NULL, `categoryId` INTEGER, `startMonth` INTEGER NOT NULL, " +
+                "`endMonth` INTEGER NOT NULL, `dayOfMonth` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL)",
+        )
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `recurring_postings` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`ruleId` INTEGER NOT NULL, `period` INTEGER NOT NULL, `transactionId` INTEGER, " +
+                "`postedAt` INTEGER NOT NULL, " +
+                "FOREIGN KEY(`ruleId`) REFERENCES `recurring_rules`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE)",
+        )
+        db.execSQL(
+            "CREATE UNIQUE INDEX IF NOT EXISTS `index_recurring_postings_ruleId_period` " +
+                "ON `recurring_postings` (`ruleId`, `period`)",
+        )
+    }
+}
+
+/**
  * Membuka database terenkripsi SQLCipher dengan DEK sebagai raw key (ADR-002, ADR-003).
  * Raw key `x'<64 hex>'` melewati PBKDF2 bawaan SQLCipher (≈ 1,7 detik vs ≈ 0,1 detik).
  */
@@ -101,7 +130,7 @@ object DatabaseFactory {
         ensureNativeLoaded()
         return Room.databaseBuilder(context, AppDatabase::class.java, FILE_NAME)
             .openHelperFactory(SupportOpenHelperFactory(rawKeyPassphrase(dek)))
-            .addMigrations(MIGRATION_1_2)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
             .build()
     }
 

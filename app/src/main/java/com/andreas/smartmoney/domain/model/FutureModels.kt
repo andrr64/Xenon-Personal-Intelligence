@@ -42,6 +42,8 @@ data class ForecastInput(
     val unpaidDebts: List<Debt>,
     /** Pemasukan yang sudah tercatat bulan ini. Sudah ada di saldo sekarang, jadi dikurangkan dari rencana bulan ini. */
     val incomeReceivedThisMonth: Money = Money.ZERO,
+    /** Aturan transaksi berulang berjenis pengeluaran. Dimodelkan sebagai arus keluar tetap per bulan. */
+    val recurringExpenses: List<RecurringRule> = emptyList(),
 )
 
 enum class FutureStatus {
@@ -76,9 +78,16 @@ data class MonthForecast(
      * Hutang yang dibayar di bulan ini. Bulan pertama (bulan ini) juga memuat tunggakan yang sudah lewat jatuh tempo.
      */
     val debts: List<Debt> = emptyList(),
+    /** Pengeluaran transaksi berulang pada bulan ini. Untuk bulan ini hanya kejadian yang belum tercatat. */
+    val fixedOut: Money = Money.ZERO,
+    /** Rincian [fixedOut], satu baris per kejadian yang dihitung, diurutkan menurut tanggal. */
+    val fixedItems: List<FixedOutItem> = emptyList(),
 ) {
-    val net: Money get() = income - baseline - debt
+    val net: Money get() = income - baseline - debt - fixedOut
 }
+
+/** Satu kejadian transaksi berulang yang dihitung sebagai pengeluaran rutin pada bulan proyeksi. */
+data class FixedOutItem(val title: String, val amount: Money, val date: LocalDate)
 
 data class FutureResult(
     val status: FutureStatus,
@@ -92,6 +101,8 @@ data class FutureResult(
     /** Jumlah bulan riwayat yang dipakai untuk statistik. */
     val historyMonths: Int,
     val advice: List<Advice>,
+    /** Pengeluaran bulan lalu tanpa transaksi berulang dan hutang. Dipakai sebagai perkiraan pengeluaran bulan ini. */
+    val lastMonthSpend: Money = Money.ZERO,
 ) {
     val lowestBalance: MonthForecast? get() = months.minByOrNull { it.balance }
     val endBalance: MonthForecast? get() = months.lastOrNull()
