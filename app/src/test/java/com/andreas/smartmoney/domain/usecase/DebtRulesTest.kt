@@ -38,6 +38,8 @@ class DebtRulesTest {
         paymentTransactionId = paymentTransactionId,
     )
 
+    private fun angsuran(no: Int, amount: Long) = debt(no.toLong(), today, amount).copy(planId = 9L, installmentNo = no)
+
     private fun classic(title: String = "Pinjaman", creditor: String = "Teman", amount: Long = 500_000L) =
         ClassicDebtDraft(
             title = title,
@@ -251,6 +253,17 @@ class DebtRulesTest {
     fun `saran kreditur digabung tanpa membedakan huruf dan diurutkan dari yang paling sering dipakai`() {
         val names = listOf("BCA", " Budi ", "bca", "", "Shopee", "budi", "budi")
         assertEquals(listOf("Budi", "BCA", "Shopee"), DebtRules.creditorSuggestions(names))
+    }
+
+    @Test
+    fun `biaya per bulan adalah angsuran ke-1, bukan angsuran terakhir yang menyerap pembulatan`() {
+        val rows = listOf(angsuran(3, 112_004L), angsuran(1, 112_000L), angsuran(2, 112_000L))
+        assertEquals(Money(112_000L), DebtRules.monthlyCost(rows))
+    }
+
+    @Test
+    fun `biaya per bulan kosong bila belum ada angsuran`() {
+        assertNull(DebtRules.monthlyCost(emptyList()))
     }
 
     private fun editDraft(
