@@ -125,6 +125,13 @@ object DebtRules {
     fun outstanding(debts: List<Debt>): Money = Money.sum(debts.filter { !it.isPaid }.map { it.amount })
 
     /**
+     * Biaya per bulan dari angsuran ke-1. Angsuran terakhir bisa sedikit berbeda karena menyerap selisih
+     * pembulatan. Null bila belum ada angsuran.
+     */
+    fun monthlyCost(installments: List<Debt>): Money? =
+        installments.minByOrNull { it.installmentNo ?: Int.MAX_VALUE }?.amount
+
+    /**
      * Dompet untuk melunasi. Bila pengguna sudah memilih, pilihan itu dipakai. Bila hanya ada satu
      * dompet aktif, dompet itu dipakai otomatis. Selain itu null: pengguna wajib memilih.
      */

@@ -642,6 +642,7 @@
     <string name="hutang_badge_due">Jatuh tempo %1$s</string>
     <string name="hutang_badge_plan">Cicilan</string>
     <string name="hutang_badge_remaining">Sisa %1$d dari %2$d</string>
+    <string name="hutang_badge_monthly">%1$s per bulan</string>
     <string name="hutang_summary_none">Tidak ada</string>
     <string name="hutang_status_paid">Lunas</string>
     <string name="hutang_status_overdue">Lewat tempo</string>
@@ -702,6 +703,7 @@
     <string name="hutang_kv_interest">Bunga per bulan</string>
     <string name="hutang_kv_total_interest">Total bunga</string>
     <string name="hutang_kv_total_payable">Total bayar</string>
+    <string name="hutang_kv_monthly_cost">Biaya per bulan</string>
     <string name="hutang_kv_each_installment">Setiap cicilan</string>
     <string name="hutang_kv_last_installment">Cicilan terakhir</string>
     <string name="hutang_kv_remaining">Sisa harus dibayar</string>

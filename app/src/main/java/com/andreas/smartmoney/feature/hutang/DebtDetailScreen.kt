@@ -272,6 +272,9 @@ private fun PlanCard(plan: DebtPlan, installments: List<Debt>, today: LocalDate)
         KeyValueRow(stringResource(R.string.hutang_kv_interest), plan.interestBps.percentLabel())
         KeyValueRow(stringResource(R.string.hutang_kv_total_interest), interest.formatRupiah())
         KeyValueRow(stringResource(R.string.hutang_kv_total_payable), payable.formatRupiah())
+        DebtRules.monthlyCost(installments)?.let { monthly ->
+            KeyValueRow(stringResource(R.string.hutang_kv_monthly_cost), monthly.formatRupiah())
+        }
         KeyValueRow(stringResource(R.string.hutang_kv_remaining), remaining.formatRupiah())
         KeyValueRow(stringResource(R.string.hutang_kv_tenor), stringResource(R.string.hutang_months_value, plan.tenor))
         KeyValueRow(stringResource(R.string.hutang_kv_remaining_tenor), stringResource(R.string.hutang_times_value, unpaidCount))

@@ -315,6 +315,9 @@ private fun PlanRow(item: HutangItem.Plan, today: LocalDate, onClick: () -> Unit
             BadgeRow {
                 StatusPill(stringResource(R.string.hutang_badge_plan), tone = Tone.Lavender)
                 StatusPill(stringResource(R.string.hutang_badge_remaining, item.installments.size - item.paidCount, item.installments.size))
+                DebtRules.monthlyCost(item.installments)?.let { monthly ->
+                    StatusPill(stringResource(R.string.hutang_badge_monthly, monthly.formatRupiah()))
+                }
             }
         },
         leading = { IconBadge(Icons.Rounded.CreditCard, if (item.isPaid) Tone.Mint else item.urgency.tone()) },
