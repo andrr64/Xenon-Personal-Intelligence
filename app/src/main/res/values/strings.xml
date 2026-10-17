@@ -796,6 +796,7 @@
     <string name="future_advice_title">Peringatan dan saran</string>
     <string name="future_month_title">Rincian per bulan</string>
     <string name="future_badge_in">Masuk %1$s</string>
+    <string name="future_badge_this_month">Bulan ini</string>
     <string name="future_badge_out">Keluar %1$s</string>
     <string name="future_badge_debt">Hutang %1$s</string>
     <string name="future_income_title">Rencana pemasukan</string>
@@ -832,6 +833,7 @@
     <string name="future_month_debts_title">Hutang yang jatuh tempo</string>
     <string name="future_month_debts_empty_title">Tidak ada hutang jatuh tempo</string>
     <string name="future_month_debts_empty_message">Bulan ini tidak ada cicilan atau hutang yang harus dibayar. Hutang baru bisa dicatat di menu Hutang.</string>
+    <string name="future_month_current_note">Bulan ini hanya memproyeksikan sisanya. Pemasukan dan pengeluaran yang sudah tercatat bulan ini sudah ada di saldo sekarang.</string>
     <string name="future_month_overdue_note">Hutang yang sudah lewat jatuh tempo ikut dihitung di bulan pertama proyeksi.</string>
     <string name="future_month_detail_note">Pengeluaran dasar dihitung dari riwayat pengeluaranmu. Angkanya perkiraan, bukan kepastian.</string>
     <string name="future_month_out_title">Bulan ini di luar proyeksi</string>

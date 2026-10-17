@@ -110,7 +110,7 @@ fun FutureScreen(
                             }
                         }
                     }
-                    MonthList(result.months, onOpenMonth)
+                    MonthList(result.months, result.currentMonth, onOpenMonth)
                 }
                 IncomeSection(ui.plans, onAddPlan, onOpenPlan)
                 InfoNote(stringResource(R.string.future_note))
@@ -128,7 +128,7 @@ private fun StatusBlock(result: FutureResult, noPlans: Boolean, onAddPlan: () ->
             title = stringResource(R.string.future_status_needs_plan_title),
             message = stringResource(
                 R.string.future_status_needs_plan_message,
-                result.firstUncovered?.label() ?: result.currentMonth.plusMonths(1).label(),
+                result.firstUncovered?.label() ?: result.currentMonth.label(),
             ),
             icon = Icons.Rounded.Warning,
             tone = Tone.Peach,
@@ -168,7 +168,7 @@ private fun SummaryCard(result: FutureResult, netWorth: Money) {
 }
 
 @Composable
-private fun MonthList(months: List<MonthForecast>, onOpenMonth: (YearMonth) -> Unit) {
+private fun MonthList(months: List<MonthForecast>, currentMonth: YearMonth, onOpenMonth: (YearMonth) -> Unit) {
     val money = LocalMoneyColors.current
     Column {
         SectionLabel(stringResource(R.string.future_month_title), Modifier.padding(horizontal = Spacing.xs))
@@ -179,6 +179,9 @@ private fun MonthList(months: List<MonthForecast>, onOpenMonth: (YearMonth) -> U
                     title = item.month.label(),
                     subtitleContent = {
                         BadgeRow {
+                            if (item.month == currentMonth) {
+                                StatusPill(stringResource(R.string.future_badge_this_month))
+                            }
                             StatusPill(stringResource(R.string.future_badge_in, item.income.formatCompact()), tone = Tone.Mint)
                             StatusPill(stringResource(R.string.future_badge_out, item.baseline.formatCompact()), tone = Tone.Rose)
                             if (item.debt.minor > 0L) {

@@ -38,27 +38,31 @@ object FutureForecaster {
 
     fun forecast(input: ForecastInput): FutureResult {
         val current = YearMonth.from(input.today)
-        val next = current.plusMonths(1)
         val horizonEnd = input.incomePlans.maxOfOrNull { it.endMonth }
-            ?: return blocked(FutureStatus.NEEDS_PLAN, input, current, firstUncovered = next, horizonEnd = null)
-        if (!horizonEnd.isAfter(current)) {
+            ?: return blocked(FutureStatus.NEEDS_PLAN, input, current, firstUncovered = current, horizonEnd = null)
+        if (horizonEnd.isBefore(current)) {
             return blocked(FutureStatus.EXPIRED, input, current, firstUncovered = null, horizonEnd = horizonEnd)
         }
-        IncomePlanRules.firstUncovered(input.incomePlans, next, horizonEnd)?.let { gap ->
+        IncomePlanRules.firstUncovered(input.incomePlans, current, horizonEnd)?.let { gap ->
             return blocked(FutureStatus.NEEDS_PLAN, input, current, firstUncovered = gap, horizonEnd = horizonEnd)
         }
 
         val history = buildHistory(input, current)
         val model = Model.fit(history.values)
         val dueByMonth = dueDebtsByMonth(input.unpaidDebts, current, horizonEnd)
+        val spentThisMonth = input.expenses.filter { it.month == current }.sumOf { it.amount.minor }
 
         var balance = input.startBalance
         var balanceHigh = input.startBalance
-        val months = (1..monthsBetween(current, horizonEnd)).map { k ->
+        // Proyeksi dimulai dari bulan ini. Saldo sekarang sudah memuat pemasukan dan pengeluaran yang tercatat
+        // bulan ini, jadi bulan ini hanya memproyeksikan sisanya (tidak boleh dihitung dua kali).
+        val months = (0..monthsBetween(current, horizonEnd)).map { k ->
             val month = current.plusMonths(k.toLong())
-            val income = IncomePlanRules.incomeIn(input.incomePlans, month)
-            val baseline = Money(model.baseline(k))
-            val high = Money(model.high(k))
+            val spent = if (k == 0) spentThisMonth else 0L
+            val received = if (k == 0) input.incomeReceivedThisMonth.minor else 0L
+            val income = Money(max(0L, IncomePlanRules.incomeIn(input.incomePlans, month).minor - received))
+            val baseline = Money(max(0L, model.baseline(k) - spent))
+            val high = Money(max(0L, model.high(k) - spent))
             val dueDebts = dueByMonth[month].orEmpty()
             val debt = Money.sum(dueDebts.map { it.amount })
             balance = balance + income - baseline - debt
@@ -71,7 +75,7 @@ object FutureForecaster {
                 add(Advice(AdviceSeverity.CRITICAL, userMsg(MsgKey.FUTURE_NEGATIVE_BALANCE, label(it.month))))
             }
             debtRatioAdvice(months)?.let { add(it) }
-            emergencyAdvice(months, input.startBalance)?.let { add(it) }
+            emergencyAdvice(months, input.startBalance, model.baseline(1))?.let { add(it) }
             savingsAdvice(months)?.let { add(it) }
             topCategoryAdvice(history)?.let { add(it) }
             if (input.unpaidDebts.any { DebtRules.isOverdue(it, input.today) }) {
@@ -117,18 +121,17 @@ object FutureForecaster {
         advice = emptyList(),
     )
 
-    /** Pengeluaran hutang per bulan. Yang jatuh tempo bulan ini atau sudah lewat masuk bulan depan. */
+    /** Pengeluaran hutang per bulan. Yang jatuh tempo bulan ini atau sudah lewat masuk bulan ini (bulan pertama). */
     internal fun dueDebtsByMonth(
         unpaid: List<Debt>,
         current: YearMonth,
         horizonEnd: YearMonth,
     ): Map<YearMonth, List<Debt>> {
-        val next = current.plusMonths(1)
         return unpaid
             .filter { !it.isPaid }
             .groupBy { debt ->
                 val due = YearMonth.from(debt.dueDate)
-                if (due.isAfter(current)) due else next
+                if (due.isAfter(current)) due else current
             }
             .filterKeys { !it.isAfter(horizonEnd) }
             .mapValues { (_, items) -> items.sortedWith(compareBy({ it.dueDate }, { it.id })) }
@@ -167,9 +170,10 @@ object FutureForecaster {
         }
     }
 
-    private fun emergencyAdvice(months: List<MonthForecast>, startBalance: Money): Advice? {
+    /** Dana darurat dibandingkan dengan pengeluaran dasar satu bulan penuh, bukan sisa bulan ini. */
+    private fun emergencyAdvice(months: List<MonthForecast>, startBalance: Money, typicalBaseline: Long): Advice? {
         val first = months.firstOrNull() ?: return null
-        val essential = first.baseline.minor + first.debt.minor
+        val essential = typicalBaseline + first.debt.minor
         if (essential <= 0L) return null
         if (startBalance.minor >= EMERGENCY_MONTHS * essential) return null
         val covered = max(0L, startBalance.minor / essential)
