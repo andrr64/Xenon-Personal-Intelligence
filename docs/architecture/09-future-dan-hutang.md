@@ -105,7 +105,7 @@ Ubah memakai form yang sama dengan buat baru. Keputusan pemilik: **judul, deskri
 
 Menjawab: *"Dengan kondisi sekarang, saldoku sebulan dan beberapa bulan lagi kira-kira berapa, dan apa yang perlu kuperhatikan?"*
 
-Future hanya memproyeksikan **sampai bulan B**, yaitu bulan akhir dari rencana gaji. Jadi `n` = jarak dari bulan ini ke bulan B.
+Proyeksi dimulai dari **bulan ini** dan berakhir di **bulan B**, yaitu bulan akhir dari rencana gaji. Bulan ini adalah bulan ke-0, jadi bulan proyeksi berjumlah `n + 1` dengan `n` = jarak dari bulan ini ke bulan B.
 
 ### 2.2 Masukan
 
@@ -114,12 +114,13 @@ Future hanya memproyeksikan **sampai bulan B**, yaitu bulan akhir dari rencana g
 | Saldo awal `S0` | Total Kekayaan saat ini (saldo semua dompet tidak diarsipkan) | |
 | Rencana pemasukan | Tabel `income_plans`: label, jumlah per bulan, bulan mulai, bulan akhir | Wajib (lihat 2.3) |
 | Riwayat pengeluaran | Transaksi `EXPENSE` per bulan, **tidak termasuk** transaksi pelunasan hutang | Maksimal 12 bulan penuh sebelum bulan ini |
+| Pengeluaran dan pemasukan bulan ini | Transaksi bulan ini yang sudah tercatat (`EXPENSE` dan `INCOME`) | Sudah ada di saldo sekarang; hanya dipakai untuk menghitung sisa bulan ini |
 | Kewajiban hutang | Hutang belum lunas (sekali dan cicilan) | Dimasukkan ke bulan jatuh tempo |
 
 ### 2.3 Rencana pemasukan wajib (gerbang Future)
 
-- Setiap bulan dari **bulan depan sampai bulan B** harus tercakup oleh minimal satu rencana pemasukan. Bila ada bulan yang tidak tercakup, Future berstatus `NEEDS_PLAN` dan menampilkan bulan pertama yang kosong.
-- Bila B ≤ bulan ini, status `EXPIRED`: pengguna harus memperbarui rencana gaji. Future tidak bisa dipakai tanpa pembaruan.
+- Setiap bulan dari **bulan ini sampai bulan B** harus tercakup oleh minimal satu rencana pemasukan. Bila ada bulan yang tidak tercakup, Future berstatus `NEEDS_PLAN` dan menampilkan bulan pertama yang kosong.
+- Bila B < bulan ini, status `EXPIRED`: pengguna harus memperbarui rencana gaji. Future tidak bisa dipakai tanpa pembaruan. Rencana yang berakhir bulan ini masih berlaku (proyeksinya hanya bulan ini).
 - Rencana pemasukan boleh tumpang-tindih (mis. gaji plus pendapatan lain) dan jumlahnya dijumlahkan per bulan.
 - Validasi rencana: jumlah > 0; bulan mulai ≤ bulan akhir; label 1–40 karakter (default "Gaji").
 
@@ -135,21 +136,25 @@ Diambil dari riwayat `EXPENSE` bulanan (bulan penuh, tanpa pelunasan hutang). Je
 | Sebaran | `σ = 1,4826 × MAD` dari residu. Skenario pengeluaran *rendah* = persentil ke-10 (`−1,2816σ`), *tinggi* = persentil ke-90 (`+1,2816σ`), dibatasi ≥ 0 | Simpangan median absolut (MAD) tahan terhadap nilai ekstrem |
 
 - Jumlah bulan < 3: estimasi ditandai **data terbatas**, dan saran menyebutkannya. Bila 0 bulan, garis dasar = 0 dan diberi peringatan.
-- Bulan proyeksi dihitung dari awal bulan depan. Sisa pengeluaran bulan ini tidak diproyeksikan (saldo sekarang sudah mencerminkan yang sudah terjadi).
+- Bulan ini (bulan ke-0) hanya memproyeksikan **sisanya**, karena saldo sekarang sudah mencerminkan yang sudah tercatat:
+  - Pengeluaran dasar bulan ini = `max(0, garis dasar − pengeluaran bulan ini yang sudah tercatat)`, dengan skenario tinggi memakai cara yang sama.
+  - Pemasukan bulan ini = `max(0, rencana bulan ini − pemasukan bulan ini yang sudah tercatat)`, agar gaji yang sudah masuk tidak dihitung dua kali.
+- Bulan berikutnya memakai garis dasar dan rencana penuh.
+- Dana darurat dibandingkan dengan garis dasar bulan depan penuh (bukan sisa bulan ini).
 
 ### 2.5 Hutang dalam proyeksi
 
 - Setiap hutang belum lunas dengan jatuh tempo di bulan m ditambahkan sebagai pengeluaran bulan m.
-- Hutang yang sudah lewat jatuh tempo, atau jatuh tempo bulan ini dan belum lunas, dimasukkan ke **bulan 1** (bulan depan), karena saldo sekarang belum dikurangi.
+- Hutang yang sudah lewat jatuh tempo, atau jatuh tempo bulan ini dan belum lunas, dimasukkan ke **bulan 0** (bulan ini), karena saldo sekarang belum dikurangi.
 
 ### 2.6 Proyeksi saldo
 
 ```
-S_0 = saldo sekarang
-for m in 1..n:
-    pemasukan_m   = Σ rencana yang mencakup bulan m
-    dasar_m       = garis dasar (skenario dipilih: normal / pengeluaran tinggi)
-    hutang_m      = Σ kewajiban hutang di bulan m (termasuk tunggakan di bulan 1)
+S_{−1} = saldo sekarang
+for m in 0..n:                      (m = 0 adalah bulan ini)
+    pemasukan_m   = Σ rencana yang mencakup bulan m (m = 0: dikurangi yang sudah tercatat)
+    dasar_m       = garis dasar (skenario dipilih: normal / pengeluaran tinggi; m = 0: dikurangi yang sudah tercatat)
+    hutang_m      = Σ kewajiban hutang di bulan m (termasuk tunggakan di bulan 0)
     pengeluaran_m = dasar_m + hutang_m
     selisih_m     = pemasukan_m − pengeluaran_m
     S_m           = S_{m−1} + selisih_m

@@ -66,15 +66,16 @@ fun FutureMonthScreen(
                     title = stringResource(R.string.future_month_out_title),
                     message = stringResource(R.string.future_month_out_message),
                 )
-                else -> MonthContent(forecast, ui.today, onOpenDebt)
+                else -> MonthContent(forecast, ui.today, isCurrent = ui.result?.currentMonth == month, onOpenDebt = onOpenDebt)
             }
         }
     }
 }
 
 @Composable
-private fun MonthContent(forecast: MonthForecast, today: LocalDate, onOpenDebt: (Long) -> Unit) {
+private fun MonthContent(forecast: MonthForecast, today: LocalDate, isCurrent: Boolean, onOpenDebt: (Long) -> Unit) {
     val total = forecast.baseline + forecast.debt
+    if (isCurrent) InfoNote(stringResource(R.string.future_month_current_note))
     AppCard {
         KeyValueRow(stringResource(R.string.future_month_income), forecast.income.formatRupiah())
         KeyValueRow(stringResource(R.string.future_month_baseline), forecast.baseline.formatRupiah())

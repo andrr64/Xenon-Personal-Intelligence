@@ -18,11 +18,13 @@ import java.time.LocalDate
 import java.time.YearMonth
 
 class FutureForecasterTest {
-    // Hari ini 15 Okt 2026: bulan ini Oktober, bulan depan November.
+    // Hari ini 15 Okt 2026: bulan ini Oktober, proyeksi dimulai dari Oktober.
     private val today = LocalDate.of(2026, 10, 15)
+    private val october = YearMonth.of(2026, 10)
     private val november = YearMonth.of(2026, 11)
     private val december = YearMonth.of(2026, 12)
     private val january = YearMonth.of(2026, 1)
+    private val september = YearMonth.of(2026, 9)
 
     /** Sembilan bulan riwayat: Januari sampai September 2026. */
     private val history = (0 until 9).map { january.plusMonths(it.toLong()) }
@@ -53,6 +55,7 @@ class FutureForecasterTest {
         expenses: List<ExpenseSample> = emptyList(),
         first: YearMonth? = january,
         debts: List<Debt> = emptyList(),
+        incomeReceivedThisMonth: Long = 0L,
     ) = ForecastInput(
         today = today,
         startBalance = Money(startBalance),
@@ -60,50 +63,61 @@ class FutureForecasterTest {
         expenses = expenses,
         firstTransactionMonth = first,
         unpaidDebts = debts,
+        incomeReceivedThisMonth = Money(incomeReceivedThisMonth),
     )
 
     @Test
-    fun `tanpa rencana gaji status perlu rencana dan bulan kosong pertama adalah bulan depan`() {
+    fun `tanpa rencana gaji status perlu rencana dan bulan kosong pertama adalah bulan ini`() {
         val result = FutureForecaster.forecast(input())
         assertEquals(FutureStatus.NEEDS_PLAN, result.status)
-        assertEquals(november, result.firstUncovered)
+        assertEquals(october, result.firstUncovered)
     }
 
     @Test
-    fun `rencana yang berakhir bulan ini membuat future kedaluwarsa`() {
-        val result = FutureForecaster.forecast(input(plans = listOf(plan(6_000_000L, january, YearMonth.of(2026, 10)))))
+    fun `rencana yang berakhir sebelum bulan ini membuat future kedaluwarsa`() {
+        val result = FutureForecaster.forecast(input(plans = listOf(plan(6_000_000L, january, september))))
         assertEquals(FutureStatus.EXPIRED, result.status)
+    }
+
+    @Test
+    fun `rencana yang berakhir bulan ini tetap berlaku dan proyeksinya hanya bulan ini`() {
+        val result = FutureForecaster.forecast(
+            input(startBalance = 0L, plans = listOf(plan(6_000_000L, october, october)), expenses = constantExpense(1_000_000L)),
+        )
+        assertEquals(FutureStatus.READY, result.status)
+        assertEquals(listOf(october), result.months.map { it.month })
+        assertEquals(listOf(5_000_000L), result.months.map { it.balance.minor })
     }
 
     @Test
     fun `celah di tengah rencana menunjuk bulan pertama yang kosong`() {
         val plans = listOf(
-            plan(6_000_000L, november, november),
+            plan(6_000_000L, october, october),
             plan(6_000_000L, YearMonth.of(2027, 1), YearMonth.of(2027, 3)),
         )
         val result = FutureForecaster.forecast(input(plans = plans))
         assertEquals(FutureStatus.NEEDS_PLAN, result.status)
-        assertEquals(december, result.firstUncovered)
+        assertEquals(november, result.firstUncovered)
         assertEquals(YearMonth.of(2027, 3), result.horizonEnd)
     }
 
     @Test
     fun `tanpa riwayat proyeksi hanya dari gaji dan saldo dan diberi peringatan`() {
         val result = FutureForecaster.forecast(
-            input(startBalance = 500_000L, plans = listOf(plan(6_000_000L, november, december)), first = null),
+            input(startBalance = 500_000L, plans = listOf(plan(6_000_000L, october, december)), first = null),
         )
         assertEquals(FutureStatus.READY, result.status)
-        assertEquals(listOf(6_500_000L, 12_500_000L), result.months.map { it.balance.minor })
+        assertEquals(listOf(6_500_000L, 12_500_000L, 18_500_000L), result.months.map { it.balance.minor })
         assertEquals(0, result.historyMonths)
         assertTrue(result.advice.any { it.msg.key == MsgKey.FUTURE_NO_HISTORY && it.severity == AdviceSeverity.WARNING })
     }
 
     @Test
-    fun `pengeluaran dasar memakai median dan saldo akhir benar`() {
+    fun `proyeksi dimulai dari bulan ini dan pengeluaran dasar memakai median`() {
         val result = FutureForecaster.forecast(
             input(
                 startBalance = 10_000_000L,
-                plans = listOf(plan(6_000_000L, november, december)),
+                plans = listOf(plan(6_000_000L, october, december)),
                 expenses = history.flatMap { m ->
                     listOf(
                         ExpenseSample(m, Money(700_000L), 1L, "Makan"),
@@ -114,10 +128,11 @@ class FutureForecasterTest {
         )
         assertEquals(FutureStatus.READY, result.status)
         assertEquals(9, result.historyMonths)
-        assertEquals(listOf(1_000_000L, 1_000_000L), result.months.map { it.baseline.minor })
-        assertEquals(listOf(15_000_000L, 20_000_000L), result.months.map { it.balance.minor })
-        assertEquals(november, result.lowestBalance?.month)
-        assertEquals(20_000_000L, result.endBalance?.balance?.minor)
+        assertEquals(listOf(october, november, december), result.months.map { it.month })
+        assertEquals(listOf(1_000_000L, 1_000_000L, 1_000_000L), result.months.map { it.baseline.minor })
+        assertEquals(listOf(15_000_000L, 20_000_000L, 25_000_000L), result.months.map { it.balance.minor })
+        assertEquals(october, result.lowestBalance?.month)
+        assertEquals(25_000_000L, result.endBalance?.balance?.minor)
     }
 
     @Test
@@ -125,7 +140,7 @@ class FutureForecasterTest {
         val result = FutureForecaster.forecast(
             input(
                 startBalance = 10_000_000L,
-                plans = listOf(plan(6_000_000L, november, december)),
+                plans = listOf(plan(6_000_000L, october, december)),
                 expenses = history.flatMap { m ->
                     listOf(
                         ExpenseSample(m, Money(700_000L), 1L, "Makan"),
@@ -144,19 +159,47 @@ class FutureForecasterTest {
         // Pengeluaran naik Rp 100.000 per bulan: Jan 1,0 juta, Feb 1,1 juta, ..., Sep 1,8 juta.
         val rising = history.mapIndexed { i, m -> ExpenseSample(m, Money(1_000_000L + 100_000L * i), 1L, "Makan") }
         val result = FutureForecaster.forecast(
-            input(plans = listOf(plan(5_000_000L, november, december)), expenses = rising),
+            input(plans = listOf(plan(5_000_000L, october, december)), expenses = rising),
         )
-        // Bulan ke-1 (Nov) berindeks n + 1 = 10: 1,0 juta + 100.000 × 10 = 2,0 juta.
-        // Bulan ke-2 (Des) berindeks 11: 2,1 juta.
-        assertEquals(listOf(2_000_000L, 2_100_000L), result.months.map { it.baseline.minor })
+        // Bulan ini (Okt) berindeks n = 9: 1,0 juta + 100.000 × 9 = 1,9 juta.
+        // Nov berindeks 10: 2,0 juta. Des berindeks 11: 2,1 juta.
+        assertEquals(listOf(1_900_000L, 2_000_000L, 2_100_000L), result.months.map { it.baseline.minor })
     }
 
     @Test
-    fun `hutang lewat jatuh tempo masuk bulan depan dan memicu peringatan rasio`() {
+    fun `sisa pengeluaran bulan ini hanya selisih dari garis dasar dan yang sudah tercatat`() {
         val result = FutureForecaster.forecast(
             input(
                 startBalance = 10_000_000L,
-                plans = listOf(plan(6_000_000L, november, december)),
+                plans = listOf(plan(6_000_000L, october, october)),
+                expenses = constantExpense(1_000_000L) + ExpenseSample(october, Money(400_000L), 1L, "Makan"),
+            ),
+        )
+        // Garis dasar 1 juta, sudah tercatat 400.000, sisanya 600.000.
+        assertEquals(600_000L, result.months.single().baseline.minor)
+        assertEquals(15_400_000L, result.months.single().balance.minor)
+    }
+
+    @Test
+    fun `pemasukan bulan ini yang sudah tercatat tidak dihitung dua kali`() {
+        val result = FutureForecaster.forecast(
+            input(
+                startBalance = 10_000_000L,
+                plans = listOf(plan(6_000_000L, october, october)),
+                expenses = constantExpense(1_000_000L),
+                incomeReceivedThisMonth = 6_000_000L,
+            ),
+        )
+        assertEquals(0L, result.months.single().income.minor)
+        assertEquals(9_000_000L, result.months.single().balance.minor)
+    }
+
+    @Test
+    fun `hutang lewat jatuh tempo dan jatuh tempo bulan ini masuk bulan ini, hutang bulan depan tetap di tempatnya`() {
+        val result = FutureForecaster.forecast(
+            input(
+                startBalance = 10_000_000L,
+                plans = listOf(plan(6_000_000L, october, december)),
                 expenses = constantExpense(1_000_000L),
                 debts = listOf(
                     debt(1, LocalDate.of(2026, 10, 10), 2_000_000L),
@@ -164,11 +207,12 @@ class FutureForecasterTest {
                 ),
             ),
         )
-        assertEquals(listOf(2_000_000L, 1_000_000L), result.months.map { it.debt.minor })
-        // Bulan pertama memuat tunggakan (id 1), bulan kedua memuat hutang Desember (id 2).
+        assertEquals(listOf(2_000_000L, 0L, 1_000_000L), result.months.map { it.debt.minor })
+        // Bulan pertama memuat tunggakan (id 1), bulan ketiga memuat hutang Desember (id 2).
         assertEquals(listOf(1L), result.months[0].debts.map { it.id })
-        assertEquals(listOf(2L), result.months[1].debts.map { it.id })
-        assertEquals(listOf(13_000_000L, 17_000_000L), result.months.map { it.balance.minor })
+        assertTrue(result.months[1].debts.isEmpty())
+        assertEquals(listOf(2L), result.months[2].debts.map { it.id })
+        assertEquals(listOf(13_000_000L, 18_000_000L, 22_000_000L), result.months.map { it.balance.minor })
 
         val overdue = result.advice.single { it.msg.key == MsgKey.FUTURE_DEBT_OVERDUE }
         assertEquals(AdviceSeverity.CRITICAL, overdue.severity)
@@ -185,12 +229,13 @@ class FutureForecasterTest {
         val result = FutureForecaster.forecast(
             input(
                 startBalance = 1_000_000L,
-                plans = listOf(plan(2_000_000L, november, november)),
+                plans = listOf(plan(2_000_000L, october, november)),
                 expenses = constantExpense(1_000_000L),
                 debts = listOf(debt(1, LocalDate.of(2026, 11, 20), 5_000_000L)),
             ),
         )
-        assertEquals(-3_000_000L, result.months.single().balance.minor)
+        // Okt: 1 juta + 2 juta - 1 juta = 2 juta. Nov: 2 juta + 2 juta - 1 juta - 5 juta = -2 juta.
+        assertEquals(-2_000_000L, result.months.last().balance.minor)
         val negative = result.advice.first()
         assertEquals(MsgKey.FUTURE_NEGATIVE_BALANCE, negative.msg.key)
         assertEquals(AdviceSeverity.CRITICAL, negative.severity)
@@ -201,12 +246,12 @@ class FutureForecasterTest {
 
     @Test
     fun `tabungan di bawah 20 persen diberi peringatan dengan persentase`() {
-        // Pemasukan 6 juta, pengeluaran 1 juta, cicilan 4,5 juta: sisa 0,5 juta atau 8 persen.
+        // Bulan ini saja: pemasukan 6 juta, pengeluaran 1 juta, cicilan 4,5 juta: sisa 0,5 juta atau 8 persen.
         val result = FutureForecaster.forecast(
             input(
-                plans = listOf(plan(6_000_000L, november, november)),
+                plans = listOf(plan(6_000_000L, october, october)),
                 expenses = constantExpense(1_000_000L),
-                debts = listOf(debt(1, LocalDate.of(2026, 11, 20), 4_500_000L)),
+                debts = listOf(debt(1, LocalDate.of(2026, 10, 20), 4_500_000L)),
             ),
         )
         val low = result.advice.single { it.msg.key == MsgKey.FUTURE_SAVINGS_LOW }

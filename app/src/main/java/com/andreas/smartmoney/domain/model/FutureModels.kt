@@ -29,7 +29,10 @@ data class ExpenseSample(
     val categoryName: String?,
 )
 
-/** Semua masukan proyeksi. Diisi dari repository, dihitung oleh FutureForecaster (dokumen 09 §2). */
+/**
+ * Semua masukan proyeksi. Diisi dari repository, dihitung oleh FutureForecaster (dokumen 09 §2).
+ * [expenses] memuat bulan ini juga; pengeluaran bulan ini dipakai untuk menghitung sisanya.
+ */
 data class ForecastInput(
     val today: LocalDate,
     val startBalance: Money,
@@ -37,13 +40,15 @@ data class ForecastInput(
     val expenses: List<ExpenseSample>,
     val firstTransactionMonth: YearMonth?,
     val unpaidDebts: List<Debt>,
+    /** Pemasukan yang sudah tercatat bulan ini. Sudah ada di saldo sekarang, jadi dikurangkan dari rencana bulan ini. */
+    val incomeReceivedThisMonth: Money = Money.ZERO,
 )
 
 enum class FutureStatus {
-    /** Rencana gaji mencakup bulan depan sampai bulan B. Proyeksi tersedia. */
+    /** Rencana gaji mencakup bulan ini sampai bulan B. Proyeksi tersedia. */
     READY,
 
-    /** Ada bulan antara bulan depan dan bulan B yang belum ada rencana gajinya. */
+    /** Ada bulan antara bulan ini dan bulan B yang belum ada rencana gajinya. */
     NEEDS_PLAN,
 
     /** Bulan B sudah lewat. Pengguna harus memperbarui rencana gaji. */
@@ -55,7 +60,10 @@ enum class AdviceSeverity { INFO, WARNING, CRITICAL }
 /** Saran atau peringatan. [msg] berisi kunci dan argumen, teksnya ada di strings.xml. */
 data class Advice(val severity: AdviceSeverity, val msg: UserMsg)
 
-/** Proyeksi satu bulan. Skenario normal memakai garis dasar; skenario pengeluaran tinggi memakai persentil ke-90. */
+/**
+ * Proyeksi satu bulan. Skenario normal memakai garis dasar; skenario pengeluaran tinggi memakai persentil ke-90.
+ * Untuk bulan ini (bulan pertama), pemasukan dan pengeluaran dasar berisi sisanya saja.
+ */
 data class MonthForecast(
     val month: YearMonth,
     val income: Money,
@@ -64,7 +72,9 @@ data class MonthForecast(
     val debt: Money,
     val balance: Money,
     val balanceHigh: Money,
-    /** Hutang yang dibayar di bulan ini. Bulan pertama juga memuat tunggakan yang sudah lewat jatuh tempo. */
+    /**
+     * Hutang yang dibayar di bulan ini. Bulan pertama (bulan ini) juga memuat tunggakan yang sudah lewat jatuh tempo.
+     */
     val debts: List<Debt> = emptyList(),
 ) {
     val net: Money get() = income - baseline - debt
