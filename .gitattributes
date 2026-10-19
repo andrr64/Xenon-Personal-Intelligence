@@ -1,0 +1,6 @@
+# Normalisasi line ending: git menyimpan LF, tiap OS checkout sesuai platformnya.
+* text=auto
+
+# Script Windows harus CRLF agar cmd.exe menjalankannya dengan benar.
+*.bat text eol=crlf
+*.cmd text eol=crlf
