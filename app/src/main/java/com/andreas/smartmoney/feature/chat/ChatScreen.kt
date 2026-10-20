@@ -281,7 +281,8 @@ private fun Notices(ui: ChatViewModel.Ui, onOpenSettings: () -> Unit) {
     }
 }
 
-private fun SpeechError.messageRes(): Int = when (this) {
+/** Teks galat pengenal suara. Dipakai juga oleh form transaksi. */
+internal fun SpeechError.messageRes(): Int = when (this) {
     SpeechError.NO_SPEECH -> R.string.voice_error_no_speech
     SpeechError.BUSY -> R.string.voice_error_busy
     SpeechError.LANGUAGE_UNAVAILABLE -> R.string.voice_error_language

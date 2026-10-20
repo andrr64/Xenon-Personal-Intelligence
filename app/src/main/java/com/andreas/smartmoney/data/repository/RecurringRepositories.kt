@@ -10,6 +10,7 @@ import com.andreas.smartmoney.core.time.Periods
 import com.andreas.smartmoney.data.db.AppDatabase
 import com.andreas.smartmoney.data.db.RecurringPostingEntity
 import com.andreas.smartmoney.data.db.RecurringRuleEntity
+import com.andreas.smartmoney.domain.model.RecurringBill
 import com.andreas.smartmoney.domain.model.RecurringDraft
 import com.andreas.smartmoney.domain.model.RecurringRule
 import com.andreas.smartmoney.domain.model.TransactionDraft
@@ -18,8 +19,10 @@ import com.andreas.smartmoney.domain.repository.RecurringRepository
 import com.andreas.smartmoney.domain.repository.TransactionRepository
 import com.andreas.smartmoney.domain.usecase.RecurringRules
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import java.time.LocalDate
+import java.time.YearMonth
 
 class RecurringRepositoryImpl(
     private val db: AppDatabase,
@@ -58,41 +61,43 @@ class RecurringRepositoryImpl(
         dao.deleteRule(id)
     }
 
-    override suspend fun postDue(today: LocalDate): Int = db.withTransaction {
-        val posted = dao.postedKeys().mapTo(HashSet()) { it.ruleId to it.period }
-        val zone = Periods.zone()
-        var created = 0
-        for (rule in dao.all().map { it.toDomain() }) {
-            for (occurrence in RecurringRules.dueOccurrences(rule, today)) {
-                val period = occurrence.period.toKey()
-                if ((rule.id to period) in posted) continue
-                val draft = TransactionDraft(
+    override fun observePending(today: LocalDate): Flow<List<RecurringBill>> =
+        combine(dao.observeAll(), dao.observePostedKeys()) { rows, posted ->
+            val paid = posted.mapTo(HashSet()) { it.ruleId to it.period }
+            rows.map { it.toDomain() }
+                .flatMap { rule ->
+                    RecurringRules.dueOccurrences(rule, today)
+                        .filter { (rule.id to it.period.toKey()) !in paid }
+                        .map { RecurringBill(rule, it.period, it.date) }
+                }
+                .sortedWith(compareBy<RecurringBill>({ it.period }, { it.rule.id }))
+        }
+
+    override suspend fun pay(ruleId: Long, period: YearMonth) {
+        db.withTransaction {
+            val rule = dao.byId(ruleId)?.toDomain() ?: throw UserMessageException(userMsg(MsgKey.RECURRING_NOT_FOUND))
+            val occurrence = RecurringRules.dueOccurrences(rule, clock.today()).firstOrNull { it.period == period }
+                ?: throw UserMessageException(userMsg(MsgKey.RECURRING_NOT_DUE))
+            val key = period.toKey()
+            if (dao.postedKeys().any { it.ruleId == ruleId && it.period == key }) {
+                throw UserMessageException(userMsg(MsgKey.RECURRING_ALREADY_PAID))
+            }
+            val txId = transactions.save(
+                null,
+                TransactionDraft(
                     type = rule.type,
                     amount = rule.amount,
                     walletId = rule.walletId,
                     toWalletId = null,
                     categoryId = rule.categoryId,
                     note = rule.title,
-                    occurredAt = occurrence.date.atStartOfDay(zone).toInstant().toEpochMilli(),
-                )
-                // Dompet diarsipkan atau kategori tidak cocok: dilewati, dan dicoba lagi saat app dibuka berikutnya.
-                val txId = try {
-                    transactions.save(null, draft)
-                } catch (e: UserMessageException) {
-                    null
-                } ?: continue
-                dao.insertPosting(
-                    RecurringPostingEntity(
-                        ruleId = rule.id,
-                        period = period,
-                        transactionId = txId,
-                        postedAt = clock.nowMillis(),
-                    ),
-                )
-                created++
-            }
+                    occurredAt = occurrence.date.atStartOfDay(Periods.zone()).toInstant().toEpochMilli(),
+                ),
+            )
+            dao.insertPosting(
+                RecurringPostingEntity(ruleId = ruleId, period = key, transactionId = txId, postedAt = clock.nowMillis()),
+            )
         }
-        created
     }
 }
 

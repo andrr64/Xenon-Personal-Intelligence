@@ -67,8 +67,13 @@ data class ForecastInput(
     val incomeReceivedThisMonth: Money = Money.ZERO,
     /** Aturan transaksi berulang berjenis pengeluaran. Dimodelkan sebagai arus keluar tetap per bulan. */
     val recurringExpenses: List<RecurringRule> = emptyList(),
-    /** Rencana pengeluaran. Dijumlahkan di setiap bulan aktifnya, terpisah dari garis dasar (dokumen 09 §2.3b). */
+    /** Rencana pengeluaran. Dijumlahkan di setiap bulan aktifnya, terpisah dari prediksi pengeluaran (dokumen 09 §2.3b). */
     val expensePlans: List<ExpensePlan> = emptyList(),
+    /**
+     * Tagihan berulang yang sudah jatuh tempo bulan ini tetapi belum dibayar. Belum ada di saldo sekarang, jadi
+     * dihitung sebagai pengeluaran bulan ini. Hanya yang berjenis pengeluaran dan berperiode bulan ini yang dipakai.
+     */
+    val unpaidRecurring: List<RecurringBill> = emptyList(),
 )
 
 enum class FutureStatus {
@@ -111,14 +116,28 @@ data class MonthForecast(
     val planned: Money = Money.ZERO,
     /** Rincian [planned], satu baris per rencana yang aktif pada bulan ini. */
     val plannedItems: List<ExpensePlan> = emptyList(),
+    /** Rincian [baseline] per kategori. Jumlahnya sama dengan [baseline]. */
+    val baselineItems: List<PredictedCategory> = emptyList(),
 ) {
-    /** Pengeluaran tanpa hutang: garis dasar, rencana pengeluaran, dan transaksi berulang. */
+    /** Pengeluaran tanpa hutang: prediksi pengeluaran, rencana pengeluaran, dan transaksi berulang. */
     val spending: Money get() = baseline + planned + fixedOut
     val net: Money get() = income - spending - debt
 }
 
 /** Satu kejadian transaksi berulang yang dihitung sebagai pengeluaran rutin pada bulan proyeksi. */
 data class FixedOutItem(val title: String, val amount: Money, val date: LocalDate)
+
+/**
+ * Prediksi pengeluaran satu kategori untuk satu bulan. [amount] adalah sisa prediksi untuk bulan ini (prediksi dikurangi
+ * yang sudah dibayar), atau prediksi penuh untuk bulan lain. [spent] hanya terisi untuk bulan ini.
+ */
+data class PredictedCategory(
+    val categoryId: Long?,
+    val name: String?,
+    val amount: Money,
+    val spent: Money = Money.ZERO,
+    val confident: Boolean = true,
+)
 
 data class FutureResult(
     val status: FutureStatus,

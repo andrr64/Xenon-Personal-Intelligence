@@ -23,12 +23,15 @@ import com.andreas.smartmoney.domain.model.ExpensePlanDraft
 import com.andreas.smartmoney.domain.model.InstallmentPlanDraft
 import com.andreas.smartmoney.domain.model.OpenedBackup
 import com.andreas.smartmoney.domain.model.QuarterTotals
+import com.andreas.smartmoney.domain.model.RecurringBill
 import com.andreas.smartmoney.domain.model.RecurringDraft
 import com.andreas.smartmoney.domain.model.RecurringRule
 import com.andreas.smartmoney.domain.model.StatRow
 import com.andreas.smartmoney.domain.model.TransactionDraft
 import com.andreas.smartmoney.domain.model.TransactionItem
+import com.andreas.smartmoney.domain.model.TransactionAttachment
 import com.andreas.smartmoney.domain.model.TransactionRecord
+import com.andreas.smartmoney.domain.model.AttachmentFile
 import com.andreas.smartmoney.domain.model.TxFilter
 import com.andreas.smartmoney.domain.model.Wallet
 import com.andreas.smartmoney.domain.model.WalletDraft
@@ -75,7 +78,16 @@ interface TransactionRepository {
     /** Bulan transaksi pertama dari semua jenis, atau null bila belum ada transaksi. */
     fun observeFirstTransactionMonth(): Flow<YearMonth?>
     suspend fun get(id: Long): TransactionRecord?
+    /**
+     * Menyimpan transaksi beserta lampirannya dalam satu transaksi database: lampiran baru ditambahkan dan lampiran
+     * yang ditandai dihapus dibuang. Bila salah satu gagal, tidak ada perubahan yang tersimpan.
+     */
     suspend fun save(id: Long?, draft: TransactionDraft): Long
+    /** Metadata lampiran satu transaksi, tanpa isi file. */
+    fun observeAttachments(transactionId: Long): Flow<List<TransactionAttachment>>
+    /** Isi satu lampiran untuk dibuka atau dibagikan, atau null bila sudah tidak ada. */
+    suspend fun attachmentFile(id: Long): AttachmentFile?
+    /** Menghapus transaksi beserta lampirannya. Lampiran ikut dikembalikan lewat [TransactionRecord.attachments]. */
     suspend fun delete(id: Long): TransactionRecord
     suspend fun restore(record: TransactionRecord)
 }
@@ -130,15 +142,23 @@ interface ExpensePlanRepository {
     suspend fun delete(id: Long)
 }
 
-/** Transaksi berulang (lihat [RecurringRule]). Kejadian yang sudah jatuh tempo dicatat lewat [postDue]. */
+/**
+ * Transaksi berulang (lihat [RecurringRule]). Aturannya hanya pengingat tagihan: kejadian yang sudah jatuh tempo muncul
+ * sebagai [RecurringBill] sampai dibayar, dan baru menjadi transaksi lewat [pay].
+ */
 interface RecurringRepository {
     fun observe(): Flow<List<RecurringRule>>
     suspend fun get(id: Long): RecurringRule?
     suspend fun save(id: Long?, draft: RecurringDraft): Long
     /** Hapus aturannya saja. Transaksi yang sudah dicatat tetap ada. */
     suspend fun delete(id: Long)
-    /** Mencatat transaksi untuk setiap kejadian sampai [today] yang belum pernah dicatat. Mengembalikan jumlahnya. */
-    suspend fun postDue(today: LocalDate): Int
+    /** Tagihan yang sudah jatuh tempo pada [today] dan belum dibayar, diurutkan dari periode terlama. */
+    fun observePending(today: LocalDate): Flow<List<RecurringBill>>
+    /**
+     * Membayar satu periode: membuat transaksi pemasukan atau pengeluaran sesuai aturan, dengan tanggal jatuh tempo.
+     * Gagal bila periodenya belum jatuh tempo atau sudah pernah dibayar.
+     */
+    suspend fun pay(ruleId: Long, period: YearMonth)
 }
 
 interface AiRepository {

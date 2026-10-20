@@ -30,6 +30,9 @@ interface RecurringDao {
     @Query("SELECT ruleId, period FROM recurring_postings")
     suspend fun postedKeys(): List<RecurringPostedKey>
 
+    @Query("SELECT ruleId, period FROM recurring_postings")
+    fun observePostedKeys(): Flow<List<RecurringPostedKey>>
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertPosting(entity: RecurringPostingEntity): Long
 

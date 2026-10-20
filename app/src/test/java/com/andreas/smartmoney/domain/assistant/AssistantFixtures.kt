@@ -3,8 +3,10 @@ package com.andreas.smartmoney.domain.assistant
 import com.andreas.smartmoney.core.money.Money
 import com.andreas.smartmoney.core.time.AppClock
 import com.andreas.smartmoney.core.time.TimeRange
+import com.andreas.smartmoney.domain.model.AttachmentFile
 import com.andreas.smartmoney.domain.model.Category
 import com.andreas.smartmoney.domain.model.ExpenseSample
+import com.andreas.smartmoney.domain.model.TransactionAttachment
 import com.andreas.smartmoney.domain.model.CategoryKind
 import com.andreas.smartmoney.domain.model.QuarterTotals
 import com.andreas.smartmoney.domain.model.StatRow
@@ -68,6 +70,9 @@ internal class FakeTransactions(var rows: List<StatRow> = emptyList()) : Transac
         saved += draft
         return saved.size.toLong()
     }
+
+    override fun observeAttachments(transactionId: Long): Flow<List<TransactionAttachment>> = flowOf(emptyList())
+    override suspend fun attachmentFile(id: Long): AttachmentFile? = null
 
     override suspend fun delete(id: Long): TransactionRecord = error("tidak dipakai")
     override suspend fun restore(record: TransactionRecord) = error("tidak dipakai")

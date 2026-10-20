@@ -178,8 +178,6 @@ class RecurringFormViewModel(
                     dayOfMonth = current.day,
                 )
                 recurring.save(current.editId, draft)
-                // Kejadian yang sudah jatuh tempo langsung dicatat, tidak menunggu app dibuka lagi.
-                recurring.postDue(clock.today())
                 state.update { it.copy(saved = true) }
             } catch (e: UserMessageException) {
                 state.update { it.copy(error = e.toUiText()) }

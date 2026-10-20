@@ -20,6 +20,7 @@ import com.andreas.smartmoney.domain.repository.TransactionRepository
 import com.andreas.smartmoney.domain.repository.WalletRepository
 import com.andreas.smartmoney.domain.usecase.FutureForecaster
 import com.andreas.smartmoney.domain.usecase.RecurringRules
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -48,27 +49,26 @@ private data class Sources(
 )
 
 /**
- * Menggabungkan saldo, riwayat pengeluaran, hutang, dan rencana pemasukan serta pengeluaran menjadi satu proyeksi
- * (dokumen 09 §2). Proyeksi dimulai dari bulan ini. Perhitungannya ada di FutureForecaster; ViewModel hanya menyiapkan
- * masukan dan menghitung ulang bila data berubah.
+ * Proyeksi Masa depan: saldo, riwayat pengeluaran, hutang, rencana pemasukan dan pengeluaran, serta pengingat berulang
+ * digabung menjadi satu hasil (dokumen 09 §2). Proyeksi dimulai dari bulan [today]. Perhitungannya ada di
+ * FutureForecaster. Dipakai layar Masa depan dan kartu di Beranda, supaya angkanya selalu sama.
  */
-class FutureViewModel(
+fun observeFutureUi(
     wallets: WalletRepository,
     transactions: TransactionRepository,
     debts: DebtRepository,
     incomePlans: IncomePlanRepository,
     expensePlans: ExpensePlanRepository,
     recurring: RecurringRepository,
-    clock: AppClock,
-) : ViewModel() {
-    private val today = clock.today()
-    private val currentMonth = YearMonth.from(today)
+    today: LocalDate,
+): Flow<FutureUi> {
+    val currentMonth = YearMonth.from(today)
 
-    private val planFlows = combine(incomePlans.observe(), expensePlans.observe()) { income, expense ->
+    val planFlows = combine(incomePlans.observe(), expensePlans.observe()) { income, expense ->
         income to expense
     }
 
-    private val sources = combine(
+    val sources = combine(
         wallets.observeNetWorth(),
         // Sampai bulan ini ikut dimuat: pengeluaran bulan ini dipakai untuk menghitung sisanya.
         transactions.observeExpenseSamples(
@@ -82,11 +82,11 @@ class FutureViewModel(
         Sources(netWorth, expenses, first, rows, income, expense)
     }
 
-    private val receivedThisMonth = transactions
+    val receivedThisMonth = transactions
         .observeStatRows(Periods.monthRange(today.year, today.monthValue, Periods.zone()))
         .map { rows -> Money.sum(rows.filter { it.type == TxType.INCOME }.map { it.amount }) }
 
-    val ui: StateFlow<FutureUi> = combine(sources, receivedThisMonth, recurring.observe()) { src, received, rules ->
+    return combine(sources, receivedThisMonth, recurring.observe(), recurring.observePending(today)) { src, received, rules, pending ->
         val result = FutureForecaster.forecast(
             ForecastInput(
                 today = today,
@@ -99,6 +99,7 @@ class FutureViewModel(
                 incomeReceivedThisMonth = received,
                 recurringExpenses = rules.filter { it.type == TxType.EXPENSE },
                 expensePlans = src.expensePlans,
+                unpaidRecurring = pending,
             ),
         )
         FutureUi(
@@ -109,5 +110,20 @@ class FutureViewModel(
             expensePlans = src.expensePlans,
             result = result,
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FutureUi())
+    }
+}
+
+/** Layar Masa depan. Logika proyeksinya ada di [observeFutureUi] dan FutureForecaster; ViewModel ini hanya membungkusnya. */
+class FutureViewModel(
+    wallets: WalletRepository,
+    transactions: TransactionRepository,
+    debts: DebtRepository,
+    incomePlans: IncomePlanRepository,
+    expensePlans: ExpensePlanRepository,
+    recurring: RecurringRepository,
+    clock: AppClock,
+) : ViewModel() {
+    val ui: StateFlow<FutureUi> = observeFutureUi(
+        wallets, transactions, debts, incomePlans, expensePlans, recurring, clock.today(),
+    ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FutureUi())
 }

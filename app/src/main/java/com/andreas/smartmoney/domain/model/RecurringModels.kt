@@ -32,5 +32,10 @@ data class RecurringDraft(
     val dayOfMonth: Int,
 )
 
-/** Satu kejadian transaksi berulang: bulan periodenya dan tanggal yang sebenarnya dicatat. */
+/** Satu kejadian transaksi berulang: bulan periodenya dan tanggal jatuh temponya. */
 data class RecurringOccurrence(val period: YearMonth, val date: LocalDate)
+
+/**
+ * Pengingat yang sudah jatuh tempo tetapi belum dibayar. Baru menjadi transaksi saat pengguna menekan Bayar.
+ */
+data class RecurringBill(val rule: RecurringRule, val period: YearMonth, val date: LocalDate)

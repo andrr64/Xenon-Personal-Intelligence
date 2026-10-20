@@ -12,10 +12,10 @@ import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
  * Versi skema Room. Naik setiap tabel atau kolom berubah, dan wajib ada migrasi serta berkas skema JSON di folder `app/schemas/`.
  * Riwayat: 1 = tabel awal (dompet, kategori, transaksi, kredensial dan konfigurasi AI);
  * 2 = tambah income_plans, debt_plans, debts; 3 = tambah recurring_rules dan recurring_postings;
- * 4 = tambah expense_plans dan plan_off_months.
+ * 4 = tambah expense_plans dan plan_off_months; 5 = tambah transaction_attachments (lampiran transaksi).
  * Bukan versi format cadangan (dokumen 04 §5.3).
  */
-const val DB_SCHEMA_VERSION = 4
+const val DB_SCHEMA_VERSION = 5
 
 @Database(
     entities = [
@@ -31,6 +31,7 @@ const val DB_SCHEMA_VERSION = 4
         RecurringPostingEntity::class,
         ExpensePlanEntity::class,
         PlanOffMonthEntity::class,
+        TransactionAttachmentEntity::class,
     ],
     version = DB_SCHEMA_VERSION,
     exportSchema = true,
@@ -39,6 +40,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun walletDao(): WalletDao
     abstract fun categoryDao(): CategoryDao
     abstract fun transactionDao(): TransactionDao
+    abstract fun transactionAttachmentDao(): TransactionAttachmentDao
     abstract fun aiDao(): AiDao
     abstract fun incomePlanDao(): IncomePlanDao
     abstract fun expensePlanDao(): ExpensePlanDao
@@ -129,6 +131,25 @@ val MIGRATION_3_4: Migration = object : Migration(3, 4) {
 }
 
 /**
+ * v4 -> v5: menambah lampiran transaksi. Data lama tidak disentuh. SQL harus sama dengan yang dihasilkan Room
+ * (app/schemas/.../5.json).
+ */
+val MIGRATION_4_5: Migration = object : Migration(4, 5) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `transaction_attachments` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`transactionId` INTEGER NOT NULL, `fileName` TEXT NOT NULL, `mimeType` TEXT NOT NULL, " +
+                "`sizeBytes` INTEGER NOT NULL, `data` BLOB NOT NULL, `createdAt` INTEGER NOT NULL, " +
+                "FOREIGN KEY(`transactionId`) REFERENCES `transactions`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_transaction_attachments_transactionId` " +
+                "ON `transaction_attachments` (`transactionId`)",
+        )
+    }
+}
+
+/**
  * Membuka database terenkripsi SQLCipher dengan DEK sebagai raw key (ADR-002, ADR-003).
  * Raw key `x'<64 hex>'` melewati PBKDF2 bawaan SQLCipher (≈ 1,7 detik vs ≈ 0,1 detik).
  */
@@ -153,7 +174,7 @@ object DatabaseFactory {
         ensureNativeLoaded()
         return Room.databaseBuilder(context, AppDatabase::class.java, FILE_NAME)
             .openHelperFactory(SupportOpenHelperFactory(rawKeyPassphrase(dek)))
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
             .build()
     }
 

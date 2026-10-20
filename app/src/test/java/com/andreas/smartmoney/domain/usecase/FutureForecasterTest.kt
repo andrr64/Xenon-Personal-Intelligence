@@ -10,6 +10,7 @@ import com.andreas.smartmoney.domain.model.ExpenseSample
 import com.andreas.smartmoney.domain.model.ForecastInput
 import com.andreas.smartmoney.domain.model.FutureStatus
 import com.andreas.smartmoney.domain.model.IncomePlan
+import com.andreas.smartmoney.domain.model.RecurringBill
 import com.andreas.smartmoney.domain.model.RecurringRule
 import com.andreas.smartmoney.domain.model.TxType
 import org.junit.Assert.assertEquals
@@ -191,14 +192,56 @@ class FutureForecasterTest {
     }
 
     @Test
-    fun `pengeluaran dasar memakai rata-rata riwayat tanpa tren`() {
+    fun `prediksi pengeluaran mengikuti tren riwayat dan sama untuk setiap bulan proyeksi`() {
         // Pengeluaran naik Rp 100.000 per bulan: Jan 1,0 juta, Feb 1,1 juta, ..., Sep 1,8 juta. Rata-ratanya 1,4 juta.
+        // Algoritma memilih peramal yang paling tepat di riwayat ini, jadi prediksinya di atas rata-rata.
         val rising = history.mapIndexed { i, m -> ExpenseSample(m, Money(1_000_000L + 100_000L * i), 1L, "Makan") }
         val result = FutureForecaster.forecast(
             input(plans = listOf(plan(5_000_000L, october, december)), expenses = rising),
         )
-        // Tanpa tren, setiap bulan proyeksi memakai rata-rata yang sama.
-        assertEquals(listOf(1_400_000L, 1_400_000L, 1_400_000L), result.months.map { it.baseline.minor })
+        val baselines = result.months.map { it.baseline.minor }
+        assertEquals(baselines.first(), baselines.last())
+        assertTrue(baselines.first() in 1_401_000L..1_800_000L)
+    }
+
+    @Test
+    fun `tagihan berulang yang belum dibayar bulan ini menjadi pengeluaran bulan ini saja`() {
+        val listrik = rutin(300_000L, day = 5, start = october, end = december)
+        val base = input(
+            startBalance = 10_000_000L,
+            plans = listOf(plan(6_000_000L, october, december)),
+            expenses = constantExpense(1_000_000L),
+        )
+        val without = FutureForecaster.forecast(base)
+        val with = FutureForecaster.forecast(
+            base.copy(unpaidRecurring = listOf(RecurringBill(listrik, october, LocalDate.of(2026, 10, 5)))),
+        )
+        assertEquals(300_000L, with.months.first().fixedOut.minor)
+        assertEquals(without.months.first().balance.minor - 300_000L, with.months.first().balance.minor)
+        // Saldo bersifat kumulatif, jadi selisihnya ikut ke bulan depan. Tapi tagihan itu tidak muncul lagi di sana.
+        assertEquals(0L, with.months[1].fixedOut.minor)
+        assertEquals(without.months[1].balance.minor - 300_000L, with.months[1].balance.minor)
+    }
+
+    @Test
+    fun `prediksi per kategori dijumlahkan dan bulan ini dikurangi yang sudah dibayar per kategori`() {
+        val result = FutureForecaster.forecast(
+            input(
+                startBalance = 10_000_000L,
+                plans = listOf(plan(6_000_000L, october, december)),
+                expenses = constantExpense(1_000_000L) +
+                    history.map { ExpenseSample(it, Money(400_000L), 2L, "Transport") } +
+                    ExpenseSample(october, Money(200_000L), 1L, "Makan"),
+            ),
+        )
+        val oct = result.months.first()
+        // Makan: prediksi 1 juta, sudah 200 ribu, sisa 800 ribu. Transport: prediksi 400 ribu, belum ada, sisa 400 ribu.
+        assertEquals(listOf("Makan", "Transport"), oct.baselineItems.map { it.name })
+        assertEquals(listOf(800_000L, 400_000L), oct.baselineItems.map { it.amount.minor })
+        assertEquals(Money(200_000L), oct.baselineItems.first().spent)
+        assertEquals(1_200_000L, oct.baseline.minor)
+        // Bulan lain memakai prediksi penuh per kategori.
+        assertEquals(1_400_000L, result.months[1].baseline.minor)
     }
 
     @Test

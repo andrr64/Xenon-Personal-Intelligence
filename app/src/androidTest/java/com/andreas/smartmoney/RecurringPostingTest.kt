@@ -4,6 +4,8 @@ import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.andreas.smartmoney.core.money.Money
+import com.andreas.smartmoney.core.result.MsgKey
+import com.andreas.smartmoney.core.result.UserMessageException
 import com.andreas.smartmoney.core.time.SystemAppClock
 import com.andreas.smartmoney.data.db.AppDatabase
 import com.andreas.smartmoney.data.repository.CategoryRepositoryImpl
@@ -20,6 +22,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -28,9 +31,8 @@ import java.time.YearMonth
 import java.time.ZoneId
 
 /**
- * Tes transaksi berulang di perangkat: posting ke database in-memory yang sebenarnya.
- * Memastikan setiap kejadian tercatat sekali, tanggal 31 jatuh ke akhir bulan, dan aturan yang dihapus
- * tidak menghapus transaksi yang sudah tercatat.
+ * Tes transaksi berulang di perangkat. Aturannya hanya pengingat: tagihan tetap muncul sampai dibayar, dan pembayaran
+ * menjadi transaksi tepat satu kali. Aturan yang dihapus tidak menghapus transaksi yang sudah dibayar.
  */
 @RunWith(AndroidJUnit4::class)
 class RecurringPostingTest {
@@ -75,41 +77,66 @@ class RecurringPostingTest {
             .map { java.time.Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).toLocalDate() }
             .sorted()
 
+    private suspend fun pendingPeriods(today: LocalDate): List<YearMonth> =
+        recurring.observePending(today).first().map { it.period }
+
+    private suspend fun balanceOf(walletId: Long): Money =
+        wallets.observeWallets().first().single { it.wallet.id == walletId }.balance
+
     @Test
-    fun kejadianTercatatSekaliDanTidakDuplikat() = runBlocking {
+    fun tagihanTetapPengingatSampaiDibayar() = runBlocking {
         categories.seedDefaults { it }
         val walletId = tunai()
         recurring.save(null, incomeDraft(walletId, 5, YearMonth.of(2026, 1), YearMonth.of(2026, 12)))
 
-        val first = recurring.postDue(LocalDate.of(2026, 3, 10))
-        val second = recurring.postDue(LocalDate.of(2026, 3, 10))
+        val today = LocalDate.of(2026, 3, 10)
+        assertEquals(listOf(YearMonth.of(2026, 1), YearMonth.of(2026, 2), YearMonth.of(2026, 3)), pendingPeriods(today))
+        assertTrue(postedDates().isEmpty())
+        assertEquals(Money.ZERO, balanceOf(walletId))
+    }
 
-        assertEquals(3, first)
-        assertEquals(0, second)
-        assertEquals(
-            listOf(LocalDate.of(2026, 1, 5), LocalDate.of(2026, 2, 5), LocalDate.of(2026, 3, 5)),
-            postedDates(),
-        )
-        val balance = wallets.observeWallets().first().single { it.wallet.id == walletId }.balance
-        assertEquals(Money(1_500_000L), balance)
+    @Test
+    fun bayarMembuatTransaksiSekaliDanMenghapusDariPengingat() = runBlocking {
+        categories.seedDefaults { it }
+        val walletId = tunai()
+        val ruleId = recurring.save(null, incomeDraft(walletId, 5, YearMonth.of(2026, 1), YearMonth.of(2026, 12)))
+
+        recurring.pay(ruleId, YearMonth.of(2026, 2))
+
+        assertEquals(listOf(LocalDate.of(2026, 2, 5)), postedDates())
+        assertEquals(Money(500_000L), balanceOf(walletId))
+        assertEquals(listOf(YearMonth.of(2026, 1), YearMonth.of(2026, 3)), pendingPeriods(LocalDate.of(2026, 3, 10)))
+        assertEquals(MsgKey.RECURRING_ALREADY_PAID, errorOf { recurring.pay(ruleId, YearMonth.of(2026, 2)) })
+        assertEquals(1, postedDates().size)
+    }
+
+    @Test
+    fun tagihanBelumJatuhTempoTidakBisaDibayar() = runBlocking {
+        categories.seedDefaults { it }
+        val walletId = tunai()
+        val ruleId = recurring.save(null, incomeDraft(walletId, 5, YearMonth.of(2099, 1), YearMonth.of(2099, 3)))
+
+        assertEquals(MsgKey.RECURRING_NOT_DUE, errorOf { recurring.pay(ruleId, YearMonth.of(2099, 2)) })
+        assertTrue(postedDates().isEmpty())
     }
 
     @Test
     fun tanggal31JatuhKeAkhirFebruari() = runBlocking {
         categories.seedDefaults { it }
         val walletId = tunai()
-        recurring.save(null, incomeDraft(walletId, 31, YearMonth.of(2027, 2), YearMonth.of(2027, 2)))
+        val ruleId = recurring.save(null, incomeDraft(walletId, 31, YearMonth.of(2026, 2), YearMonth.of(2026, 2)))
 
-        assertEquals(1, recurring.postDue(LocalDate.of(2027, 3, 1)))
-        assertEquals(listOf(LocalDate.of(2027, 2, 28)), postedDates())
+        assertEquals(listOf(YearMonth.of(2026, 2)), pendingPeriods(LocalDate.of(2026, 3, 1)))
+        recurring.pay(ruleId, YearMonth.of(2026, 2))
+        assertEquals(listOf(LocalDate.of(2026, 2, 28)), postedDates())
     }
 
     @Test
-    fun kejadianDenganDompetTidakAdaDilewatiDanTidakDicatat() = runBlocking {
+    fun pembayaranDenganDompetTidakAdaGagalDanTidakMencatat() = runBlocking {
         categories.seedDefaults { it }
-        recurring.save(null, incomeDraft(walletId = 999L, day = 5, start = YearMonth.of(2026, 1), end = YearMonth.of(2026, 1)))
+        val ruleId = recurring.save(null, incomeDraft(walletId = 999L, day = 5, start = YearMonth.of(2026, 1), end = YearMonth.of(2026, 1)))
 
-        assertEquals(0, recurring.postDue(LocalDate.of(2026, 3, 10)))
+        assertEquals(MsgKey.WALLET_NOT_FOUND, errorOf { recurring.pay(ruleId, YearMonth.of(2026, 1)) })
         assertTrue(postedDates().isEmpty())
     }
 
@@ -119,7 +146,7 @@ class RecurringPostingTest {
         val walletId = wallets.create(WalletDraft("Tunai", WalletType.CASH, Money(1_000_000L), null))
         val food = categories.all().first { it.systemKey == "expense_food" }.id
         val bills = categories.all().first { it.systemKey == "expense_bills" }.id
-        recurring.save(
+        val ruleId = recurring.save(
             null,
             RecurringDraft(
                 type = TxType.EXPENSE,
@@ -132,7 +159,7 @@ class RecurringPostingTest {
                 dayOfMonth = 5,
             ),
         )
-        recurring.postDue(LocalDate.of(2026, 3, 10))
+        recurring.pay(ruleId, YearMonth.of(2026, 2))
         val february = LocalDate.of(2026, 2, 10).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
         transactions.save(null, TransactionDraft(TxType.EXPENSE, Money(70_000L), walletId, null, food, "", february))
 
@@ -142,15 +169,24 @@ class RecurringPostingTest {
     }
 
     @Test
-    fun menghapusAturanTidakMenghapusTransaksiYangSudahTercatat() = runBlocking {
+    fun menghapusAturanTidakMenghapusTransaksiYangSudahDibayar() = runBlocking {
         categories.seedDefaults { it }
         val walletId = tunai()
         val id = recurring.save(null, incomeDraft(walletId, 5, YearMonth.of(2026, 1), YearMonth.of(2026, 1)))
-        recurring.postDue(LocalDate.of(2026, 3, 10))
+        recurring.pay(id, YearMonth.of(2026, 1))
 
         recurring.delete(id)
 
         assertEquals(1, postedDates().size)
-        assertEquals(0, recurring.postDue(LocalDate.of(2026, 3, 10)))
+        assertTrue(pendingPeriods(LocalDate.of(2026, 3, 10)).isEmpty())
+    }
+
+    /** Pesan galat domain dari blok yang diharapkan gagal, atau null bila tidak gagal. */
+    private suspend fun errorOf(block: suspend () -> Unit): MsgKey? = try {
+        block()
+        fail("Seharusnya gagal")
+        null
+    } catch (e: UserMessageException) {
+        e.msg.key
     }
 }

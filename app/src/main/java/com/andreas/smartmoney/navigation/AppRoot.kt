@@ -249,7 +249,17 @@ private fun MainScaffold(scope: UnlockedScope, container: AppContainer) {
             popExitTransition = { fadeOut(tween(80)) },
         ) {
             composable<DashboardRoute> {
-                val vm = viewModelFor(scope) { DashboardViewModel(scope.wallets, scope.transactions, container.clock) }
+                val vm = viewModelFor(scope) {
+                    DashboardViewModel(
+                        wallets = scope.wallets,
+                        transactions = scope.transactions,
+                        debts = scope.debts,
+                        incomePlans = scope.incomePlans,
+                        expensePlans = scope.expensePlans,
+                        recurring = scope.recurring,
+                        clock = container.clock,
+                    )
+                }
                 DashboardScreen(
                     vm = vm,
                     onAddTransaction = { nav.navigate(TransactionFormRoute()) },
@@ -301,12 +311,14 @@ private fun MainScaffold(scope: UnlockedScope, container: AppContainer) {
                 val route = backStack.toRoute<TransactionFormRoute>()
                 // Kunci per pembukaan (id entri back stack), bukan per argumen: form baru tidak boleh berbagi
                 // ViewModel dengan form sebelumnya, karena `done` dan isian lama ikut terbawa.
+                val appContext = LocalContext.current.applicationContext
                 val vm = viewModelFor(scope, key = "tx-${backStack.id}") {
                     TransactionFormViewModel(
                         transactions = scope.transactions,
                         wallets = scope.wallets,
                         categories = scope.categories,
                         clock = container.clock,
+                        speech = AndroidSpeechToText(appContext),
                         txId = route.txId.takeIf { it > 0 },
                         initialWalletId = route.walletId.takeIf { it > 0 },
                         initialType = TxType.valueOf(route.type),
@@ -442,7 +454,7 @@ private fun MainScaffold(scope: UnlockedScope, container: AppContainer) {
                 ExpensePlanFormScreen(vm = vm, onBack = { nav.popBackStack() })
             }
             composable<RecurringRoute> {
-                val vm = viewModelFor(scope) { RecurringListViewModel(scope.recurring) }
+                val vm = viewModelFor(scope) { RecurringListViewModel(scope.recurring, container.clock) }
                 RecurringListScreen(
                     vm = vm,
                     onBack = { nav.popBackStack() },

@@ -19,6 +19,7 @@ import com.andreas.smartmoney.data.db.PlanKind
 import com.andreas.smartmoney.data.db.PlanOffMonthEntity
 import com.andreas.smartmoney.data.db.RecurringPostingEntity
 import com.andreas.smartmoney.data.db.RecurringRuleEntity
+import com.andreas.smartmoney.data.db.TransactionAttachmentEntity
 import com.andreas.smartmoney.data.db.TransactionEntity
 import com.andreas.smartmoney.data.db.WalletEntity
 import com.andreas.smartmoney.data.prefs.AppPreferences
@@ -35,6 +36,7 @@ import com.andreas.smartmoney.domain.usecase.DebtRules
 import com.andreas.smartmoney.domain.usecase.ExpensePlanRules
 import com.andreas.smartmoney.domain.usecase.IncomePlanRules
 import com.andreas.smartmoney.domain.usecase.RecurringRules
+import com.andreas.smartmoney.domain.usecase.TransactionRules
 import com.lambdapioneer.argon2kt.Argon2Kt
 import com.lambdapioneer.argon2kt.Argon2Mode
 import kotlinx.coroutines.Dispatchers
@@ -49,6 +51,7 @@ import java.nio.ByteBuffer
 import java.security.SecureRandom
 import java.time.LocalDate
 import java.time.YearMonth
+import java.util.Base64
 import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
 import javax.crypto.AEADBadTagException
@@ -65,9 +68,9 @@ private const val FORMAT = "smartmoney-backup"
 
 /**
  * Versi isi JSON. Naik saat ada tabel atau kolom baru di berkas. v2 menambah income_plans, debt_plans, debts;
- * v4 menambah expense_plans dan inactiveMonths pada rencana pemasukan.
+ * v4 menambah expense_plans dan inactiveMonths pada rencana pemasukan; v5 menambah lampiran transaksi.
  */
-private const val BACKUP_JSON_VERSION = 4
+private const val BACKUP_JSON_VERSION = 5
 
 /** Versi JSON terendah yang masih bisa dibuka. Berkas yang lebih lama ditolak. */
 private const val MIN_SUPPORTED_JSON_VERSION = 1
@@ -76,6 +79,7 @@ private const val MIN_SUPPORTED_JSON_VERSION = 1
 private const val JSON_VERSION_WITH_DEBT = 2
 private const val JSON_VERSION_WITH_RECURRING = 3
 private const val JSON_VERSION_WITH_EXPENSE_PLANS = 4
+private const val JSON_VERSION_WITH_ATTACHMENTS = 5
 
 /** Versi kontainer biner .smbk (dokumen 04 §5.2). Naik hanya bila cara bungkus atau enkripsinya berubah. */
 private const val CONTAINER_VERSION = 1
@@ -84,6 +88,7 @@ private val APP_VERSION = BuildConfig.VERSION_NAME
 private const val MAX_FILE_BYTES = 64 * 1024 * 1024
 private const val MAX_PLAIN_BYTES = 256 * 1024 * 1024
 private const val MAX_ROWS = 1_000_000
+private const val MAX_MIME = 120
 private const val MAX_NOTE = 200
 private const val MAX_WALLET_NAME = 40
 private const val MAX_CATEGORY_NAME = 30
@@ -113,7 +118,21 @@ data class BackupData(
     val recurringPostings: List<RecurringPostingDto>? = null,
     /** Null di berkas sebelum v4. Berkas v4 wajib memuatnya; lihat [BackupValidator]. */
     val expensePlans: List<ExpensePlanDto>? = null,
+    /** Null di berkas sebelum v5. Berkas v5 wajib memuatnya; lihat [BackupValidator]. */
+    val attachments: List<AttachmentDto>? = null,
     val credentials: List<CredentialDto>? = null,
+)
+
+/** Lampiran transaksi. Isi file disimpan sebagai base64 karena JSON tidak punya tipe biner. */
+@Serializable
+data class AttachmentDto(
+    val id: Long,
+    val transactionId: Long,
+    val fileName: String,
+    val mimeType: String,
+    val sizeBytes: Long,
+    val dataBase64: String,
+    val createdAt: Long,
 )
 
 @Serializable
@@ -250,7 +269,8 @@ class BackupPayload(
 
 /** Tabel yang ikut cadangan (dokumen 04 §8, 09 §4). */
 internal enum class BackupTable {
-    WALLETS, CATEGORIES, TRANSACTIONS, INCOME_PLANS, EXPENSE_PLANS, DEBT_PLANS, DEBTS, RECURRING_RULES, RECURRING_POSTINGS,
+    WALLETS, CATEGORIES, TRANSACTIONS, TRANSACTION_ATTACHMENTS, INCOME_PLANS, EXPENSE_PLANS, DEBT_PLANS, DEBTS,
+    RECURRING_RULES, RECURRING_POSTINGS,
 }
 
 /**
@@ -262,6 +282,8 @@ internal val RESTORE_INSERT_ORDER: List<BackupTable> = listOf(
     BackupTable.WALLETS,
     BackupTable.CATEGORIES,
     BackupTable.TRANSACTIONS,
+    // Lampiran mengacu ke transaksi, jadi harus diisi sesudahnya.
+    BackupTable.TRANSACTION_ATTACHMENTS,
     BackupTable.INCOME_PLANS,
     BackupTable.EXPENSE_PLANS,
     BackupTable.DEBT_PLANS,
@@ -462,6 +484,7 @@ class BackupRepositoryImpl(
                 wallets = db.walletDao().all().map { it.toDto() },
                 categories = db.categoryDao().all().map { it.toDto() },
                 transactions = db.transactionDao().all().map { it.toDto() },
+                attachments = db.transactionAttachmentDao().all().map { it.toDto() },
                 incomePlans = db.incomePlanDao().all().map { plan ->
                     plan.toDto(offMonths.keysFor(PlanKind.INCOME, plan.id))
                 },
@@ -548,6 +571,7 @@ class BackupRepositoryImpl(
             BackupTable.WALLETS -> db.walletDao().deleteAll()
             BackupTable.CATEGORIES -> db.categoryDao().deleteAll()
             BackupTable.TRANSACTIONS -> db.transactionDao().deleteAll()
+            BackupTable.TRANSACTION_ATTACHMENTS -> db.transactionAttachmentDao().deleteAll()
             BackupTable.INCOME_PLANS -> {
                 db.incomePlanDao().deleteAll()
                 db.planOffMonthDao().deleteKind(PlanKind.INCOME)
@@ -568,6 +592,8 @@ class BackupRepositoryImpl(
             BackupTable.WALLETS -> data.wallets.forEach { db.walletDao().insert(it.toEntity()) }
             BackupTable.CATEGORIES -> data.categories.forEach { db.categoryDao().insert(it.toEntity()) }
             BackupTable.TRANSACTIONS -> data.transactions.forEach { db.transactionDao().insert(it.toEntity()) }
+            BackupTable.TRANSACTION_ATTACHMENTS ->
+                data.attachments.orEmpty().forEach { db.transactionAttachmentDao().insert(it.toEntity()) }
             BackupTable.INCOME_PLANS -> data.incomePlans.orEmpty().forEach { plan ->
                 db.incomePlanDao().insert(plan.toEntity())
                 db.planOffMonthDao().insertAll(plan.inactiveMonths.map { PlanOffMonthEntity(PlanKind.INCOME, plan.id, it) })
@@ -628,6 +654,10 @@ object BackupValidator {
         if (file.version >= JSON_VERSION_WITH_EXPENSE_PLANS && data.expensePlans == null) {
             throw UserMessageException(userMsg(MsgKey.BACKUP_FILE_INVALID))
         }
+        // Berkas v5 yang tidak memuat lampiran dianggap tidak lengkap, seperti tabel di versi sebelumnya.
+        if (file.version >= JSON_VERSION_WITH_ATTACHMENTS && data.attachments == null) {
+            throw UserMessageException(userMsg(MsgKey.BACKUP_FILE_INVALID))
+        }
         val incomePlans = data.incomePlans.orEmpty()
         val expensePlans = data.expensePlans.orEmpty()
         val debtPlans = data.debtPlans.orEmpty()
@@ -636,7 +666,7 @@ object BackupValidator {
         val recurringPostings = data.recurringPostings.orEmpty()
         if (data.wallets.size > MAX_ROWS || data.categories.size > MAX_ROWS || data.transactions.size > MAX_ROWS ||
             incomePlans.size > MAX_ROWS || expensePlans.size > MAX_ROWS ||
-            debtPlans.size > MAX_ROWS || debts.size > MAX_ROWS
+            debtPlans.size > MAX_ROWS || debts.size > MAX_ROWS || data.attachments.orEmpty().size > MAX_ROWS
         ) {
             throw UserMessageException(userMsg(MsgKey.BACKUP_FILE_TOO_LARGE))
         }
@@ -709,6 +739,7 @@ object BackupValidator {
             categories = categoryById,
             transactionIds = data.transactions.map { it.id }.toSet(),
         )
+        validateAttachments(data.attachments.orEmpty(), data.transactions.map { it.id }.toSet())
         data.credentials.orEmpty().forEach { dto ->
             if (runCatching { AiProviderId.valueOf(dto.provider) }.isFailure) {
                 throw UserMessageException(userMsg(MsgKey.BACKUP_PROVIDER_INVALID))
@@ -737,6 +768,25 @@ object BackupValidator {
      * disimpan, kategori harus sejenis dengan jenisnya, dan kejadian yang tercatat harus mengacu ke aturan dan
      * transaksi yang ada di berkas.
      */
+    /**
+     * Lampiran harus mengacu ke transaksi yang ada di berkas, dan namanya, tipenya, serta ukurannya harus sesuai batas.
+     * Isi base64 harus bisa didekode dan panjangnya harus sama dengan [AttachmentDto.sizeBytes].
+     */
+    private fun validateAttachments(attachments: List<AttachmentDto>, transactionIds: Set<Long>) {
+        val ids = attachments.map { it.id }
+        if (ids.size != ids.toSet().size) throw UserMessageException(userMsg(MsgKey.BACKUP_ID_DUPLICATE))
+        attachments.forEach { dto ->
+            val invalid = dto.transactionId !in transactionIds ||
+                dto.fileName.isBlank() || dto.fileName.length > TransactionRules.MAX_ATTACHMENT_NAME ||
+                dto.mimeType.isBlank() || dto.mimeType.length > MAX_MIME ||
+                dto.sizeBytes <= 0L || dto.sizeBytes > TransactionRules.MAX_ATTACHMENT_BYTES
+            if (invalid) throw UserMessageException(userMsg(MsgKey.BACKUP_ATTACHMENT_INVALID))
+            val decoded = runCatching { Base64.getDecoder().decode(dto.dataBase64) }.getOrNull()
+                ?: throw UserMessageException(userMsg(MsgKey.BACKUP_ATTACHMENT_INVALID))
+            if (decoded.size.toLong() != dto.sizeBytes) throw UserMessageException(userMsg(MsgKey.BACKUP_ATTACHMENT_INVALID))
+        }
+    }
+
     private fun validateRecurring(
         rules: List<RecurringRuleDto>,
         postings: List<RecurringPostingDto>,
@@ -902,6 +952,20 @@ private fun WalletEntity.toDto() = WalletDto(id, name, type, initialBalance, cur
 
 private fun CategoryEntity.toDto() =
     CategoryDto(id, name, kind, iconKey, colorHex, systemKey, isArchived, sortOrder, createdAt)
+
+private fun TransactionAttachmentEntity.toDto() = AttachmentDto(
+    id, transactionId, fileName, mimeType, sizeBytes, Base64.getEncoder().encodeToString(data), createdAt,
+)
+
+private fun AttachmentDto.toEntity() = TransactionAttachmentEntity(
+    id = id,
+    transactionId = transactionId,
+    fileName = fileName,
+    mimeType = mimeType,
+    sizeBytes = sizeBytes,
+    data = Base64.getDecoder().decode(dataBase64),
+    createdAt = createdAt,
+)
 
 private fun TransactionEntity.toDto() = TransactionDto(
     id, type, amount, walletId, toWalletId, categoryId, note, occurredAt, createdAt, updatedAt, source,
