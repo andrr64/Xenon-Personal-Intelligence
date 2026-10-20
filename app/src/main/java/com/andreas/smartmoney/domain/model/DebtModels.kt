@@ -30,6 +30,9 @@ data class Debt(
     val isInstallment: Boolean get() = planId != null
 }
 
+/** Satu pelunasan dalam [com.andreas.smartmoney.domain.repository.DebtRepository.payAll]: hutang mana, dari dompet mana. */
+data class DebtPayment(val debtId: Long, val walletId: Long)
+
 /** Induk cicilan: data kredit yang tidak dimiliki satu cicilan. Jadwal dihitung di DebtRules. */
 data class DebtPlan(
     val id: Long,

@@ -4,13 +4,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Status proyek
 
-Aplikasi **Smart Money** (`com.andreas.smartmoney`), versi **0.4.6** (`versionCode` 13), skema database Room **versi 4**. Tag `v0.1.0` sampai `v0.4.6` sudah ada (termasuk `v0.1.1`, `v0.1.2`, `v0.2.0`, `v0.3.0`). Fitur yang sudah ada: wallet, transaksi, kategori, hutang (sekali bayar dan cicilan, dengan input JSON, filter, grafik, dan statistik), transaksi berulang (pemasukan atau pengeluaran tetap yang dicatat otomatis per bulan), Future (proyeksi saldo mulai dari bulan ini, rencana pemasukan dan pengeluaran dengan bulan aktif, dan pengeluaran rutin), chat asisten (suara dan teks), cadangan terenkripsi format v4, dan API key AI dengan failover.
+Aplikasi **Smart Money** (`com.andreas.smartmoney`), versi **0.4.7** (`versionCode` 14), skema database Room **versi 4**. Tag `v0.1.0` sampai `v0.4.7` sudah ada (termasuk `v0.1.1`, `v0.1.2`, `v0.2.0`, `v0.3.0`). Fitur yang sudah ada: wallet, transaksi, kategori, hutang (sekali bayar dan cicilan, dengan input JSON, filter, grafik, statistik, dan lunasi bulan ini per kreditur dengan sumber dana campuran), transaksi berulang (pemasukan atau pengeluaran tetap yang dicatat otomatis per bulan), Future (proyeksi saldo mulai dari bulan ini, rencana pemasukan dan pengeluaran dengan bulan aktif, dan pengeluaran rutin), chat asisten (suara dan teks), cadangan terenkripsi format v4, dan API key AI dengan failover.
 
 Mulai dari `docs/architecture/00-baca-ini-dulu.md`; keputusan dicatat di `docs/adr/`. Bila dokumen dan kode berbeda, ikuti kode lalu catat selisihnya. Contoh selisih yang sudah ada: pohon folder di `docs/architecture/01` §3 tidak literal (kode memakai `data/db/Daos.kt`, `Entities.kt`, dan `data/repository/Repositories.kt`), dan model galat (ADR-005 menyebut `AppResult`, kode memakai `UserMessageException`).
 
 Yang masih berlaku: nama proyek konsisten (`rootProject.name = "SmartMoney"`, namespace dan applicationId `com.andreas.smartmoney`, tema `Theme.SmartMoney`). Bouncy Castle hanya dipakai di tes. Spike kripto ada di `src/test` dan `src/androidTest` (paket `spike`) dan tidak dirujuk dari kode produksi.
 
-Dokumen tambahan: cara versi dan rilis ada di `docs/versioning.md` (empat angka versi yang berbeda, langkah rilis, format catatan rilis). Cara debug dan tes di emulator ada di `docs/debug-avd.md`.
+Dokumen tambahan: cara versi dan rilis ada di `docs/versioning.md` (empat angka versi yang berbeda, langkah rilis, format catatan rilis). Cara debug dan tes di emulator ada di `docs/debug-avd.md`. Alur menambah fitur dan tes otomatis di AVD ada di `docs/feature-workflow.md`.
 
 ## Perintah
 
@@ -22,6 +22,7 @@ Gradle wrapper (Gradle 9.3.1, AGP 9.1.1). Di PowerShell/Windows gunakan `.\gradl
 - Satu kelas test: `.\gradlew.bat :app:testDebugUnitTest --tests "com.andreas.smartmoney.domain.usecase.StatsTest"`
 - Instrumented test (perlu device/emulator): `.\gradlew.bat :app:connectedDebugAndroidTest`
 - Lint: `.\gradlew.bat :app:lintDebug`
+- Semua tes (unit + instrumented di AVD) dengan PASS/FAIL: `.\scripts\test-avd.ps1` (`-Filter NamaKelas` untuk satu kelas, `-UnitOnly` tanpa perangkat)
 
 ## Arsitektur (gambaran besar)
 

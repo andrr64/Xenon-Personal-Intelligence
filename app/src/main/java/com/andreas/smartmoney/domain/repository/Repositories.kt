@@ -13,6 +13,7 @@ import com.andreas.smartmoney.domain.model.CategoryKind
 import com.andreas.smartmoney.domain.model.ClassicDebtDraft
 import com.andreas.smartmoney.domain.model.Debt
 import com.andreas.smartmoney.domain.model.DebtEditDraft
+import com.andreas.smartmoney.domain.model.DebtPayment
 import com.andreas.smartmoney.domain.model.DebtPlan
 import com.andreas.smartmoney.domain.model.ExpenseSample
 import com.andreas.smartmoney.domain.model.IncomePlan
@@ -105,6 +106,11 @@ interface DebtRepository {
     suspend fun deletePlan(planId: Long)
     /** Membuat transaksi pengeluaran dari [walletId] dan menandai hutang lunas. */
     suspend fun pay(debtId: Long, walletId: Long)
+    /**
+     * Melunasi beberapa hutang dalam satu transaksi. Tiap hutang memakai dompetnya sendiri, jadi boleh campuran.
+     * Bila satu gagal, tidak ada yang tersimpan.
+     */
+    suspend fun payAll(payments: List<DebtPayment>)
     /** Menghapus transaksi pelunasan dan mengosongkan tanda lunas. */
     suspend fun unpay(debtId: Long)
 }
