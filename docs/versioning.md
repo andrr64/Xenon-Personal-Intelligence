@@ -6,18 +6,18 @@
 
 | Angka | Lokasi | Nilai saat ini | Fungsi |
 |-------|--------|----------------|--------|
-| `versionName` | `app/build.gradle.kts` | 0.4.7 | Versi yang dilihat pengguna |
-| `versionCode` | `app/build.gradle.kts` | 14 | Angka pembaruan Android. Harus naik setiap rilis |
-| `DB_SCHEMA_VERSION` | `data/db/AppDatabase.kt` | 4 | Versi skema Room. Naik saat tabel atau kolom berubah |
-| `BACKUP_JSON_VERSION` | `data/backup/Backup.kt` | 4 | Versi format berkas cadangan. Naik saat isi berkas berubah |
+| `versionName` | `app/build.gradle.kts` | 0.4.8 | Versi yang dilihat pengguna |
+| `versionCode` | `app/build.gradle.kts` | 15 | Angka pembaruan Android. Harus naik setiap rilis |
+| `DB_SCHEMA_VERSION` | `data/db/AppDatabase.kt` | 5 | Versi skema Room. Naik saat tabel atau kolom berubah |
+| `BACKUP_JSON_VERSION` | `data/backup/Backup.kt` | 5 | Versi format berkas cadangan. Naik saat isi berkas berubah |
 
-Keempatnya **tidak terkait** dan naik sendiri-sendiri. `DB_SCHEMA_VERSION` dan `BACKUP_JSON_VERSION` kebetulan sama-sama 4, tetapi jangan menaikkannya bersamaan karena alasan itu. Menaikkan `versionName` tidak otomatis menaikkan skema atau format cadangan.
+Keempatnya **tidak terkait** dan naik sendiri-sendiri. `DB_SCHEMA_VERSION` dan `BACKUP_JSON_VERSION` kebetulan sama-sama 5, tetapi jangan menaikkannya bersamaan karena alasan itu. Menaikkan `versionName` tidak otomatis menaikkan skema atau format cadangan.
 
 ## 2. Aturan bump
 
 - **`versionName`:** pola di riwayat: rilis biasa naik patch (0.4.5 → 0.4.6), dan naik minor saat versi berganti seri (0.2.1 → 0.3.0, 0.3.0 → 0.4.0). Belum ada aturan tertulis di repo; ikuti pola ini sampai ada keputusan lain.
 - **`versionCode`:** naik setiap rilis dan harus lebih besar dari rilis sebelumnya. Android menolak pembaruan dengan `versionCode` yang lebih kecil.
-- **Tag:** `vX.Y.Z` ditempel pada commit bump versi. Tag yang sudah ada: `v0.1.0`, `v0.1.1`, `v0.1.2`, `v0.2.0`, `v0.2.1`, `v0.3.0`, `v0.4.0` sampai `v0.4.7`. Jangan memakai ulang tag yang sudah dipush.
+- **Tag:** `vX.Y.Z` ditempel pada commit bump versi. Tag yang sudah ada: `v0.1.0`, `v0.1.1`, `v0.1.2`, `v0.2.0`, `v0.2.1`, `v0.3.0`, `v0.4.0` sampai `v0.4.8`. Jangan memakai ulang tag yang sudah dipush.
 - **Pesan commit:** `Naikkan versi ke X.Y.Z (versionCode N)`.
 
 ## 3. Langkah rilis
