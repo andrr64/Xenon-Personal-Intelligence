@@ -10,6 +10,8 @@ Mulai dari `docs/architecture/00-baca-ini-dulu.md`; keputusan dicatat di `docs/a
 
 Yang masih berlaku: nama proyek konsisten (`rootProject.name = "SmartMoney"`, namespace dan applicationId `com.andreas.smartmoney`, tema `Theme.SmartMoney`). Bouncy Castle hanya dipakai di tes. Spike kripto ada di `src/test` dan `src/androidTest` (paket `spike`) dan tidak dirujuk dari kode produksi.
 
+Dokumen tambahan: cara versi dan rilis ada di `docs/versioning.md` (empat angka versi yang berbeda, langkah rilis, format catatan rilis). Cara debug dan tes di emulator ada di `docs/debug-avd.md`.
+
 ## Perintah
 
 Gradle wrapper (Gradle 9.3.1, AGP 9.1.1). Di PowerShell/Windows gunakan `.\gradlew.bat`:

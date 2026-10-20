@@ -1,0 +1,54 @@
+# Versioning dan Rilis
+
+> Dokumen ini adalah cara kerja versi dan rilis Smart Money. Sumber kebenaran ada di `app/build.gradle.kts` (`versionCode`, `versionName`) dan di git tag. Jangan menebak nilai dari ingatan; baca file itu.
+
+## 1. Empat angka yang berbeda
+
+| Angka | Lokasi | Nilai saat ini | Fungsi |
+|-------|--------|----------------|--------|
+| `versionName` | `app/build.gradle.kts` | 0.4.6 | Versi yang dilihat pengguna |
+| `versionCode` | `app/build.gradle.kts` | 13 | Angka pembaruan Android. Harus naik setiap rilis |
+| `DB_SCHEMA_VERSION` | `data/db/AppDatabase.kt` | 4 | Versi skema Room. Naik saat tabel atau kolom berubah |
+| `BACKUP_JSON_VERSION` | `data/backup/Backup.kt` | 4 | Versi format berkas cadangan. Naik saat isi berkas berubah |
+
+Keempatnya **tidak terkait** dan naik sendiri-sendiri. `DB_SCHEMA_VERSION` dan `BACKUP_JSON_VERSION` kebetulan sama-sama 4, tetapi jangan menaikkannya bersamaan karena alasan itu. Menaikkan `versionName` tidak otomatis menaikkan skema atau format cadangan.
+
+## 2. Aturan bump
+
+- **`versionName`:** pola di riwayat: rilis biasa naik patch (0.4.5 → 0.4.6), dan naik minor saat versi berganti seri (0.2.1 → 0.3.0, 0.3.0 → 0.4.0). Belum ada aturan tertulis di repo; ikuti pola ini sampai ada keputusan lain.
+- **`versionCode`:** naik setiap rilis dan harus lebih besar dari rilis sebelumnya. Android menolak pembaruan dengan `versionCode` yang lebih kecil.
+- **Tag:** `vX.Y.Z` ditempel pada commit bump versi. Tag yang sudah ada: `v0.1.0`, `v0.1.1`, `v0.1.2`, `v0.2.0`, `v0.2.1`, `v0.3.0`, `v0.4.0` sampai `v0.4.6`. Jangan memakai ulang tag yang sudah dipush.
+- **Pesan commit:** `Naikkan versi ke X.Y.Z (versionCode N)`.
+
+## 3. Langkah rilis
+
+1. **Branch.** `master` adalah branch default, jadi jangan commit rilis langsung ke sana. Buat `release/X.Y.Z` dari `master`.
+2. **Ubah versi.** Ubah `versionCode` dan `versionName` di `app/build.gradle.kts`. Perbarui baris "Status proyek" di `CLAUDE.md`.
+3. **Tes.** Jalankan `.\gradlew.bat :app:assembleDebug :app:testDebugUnitTest`. Untuk instrumented test, lihat [debug-avd.md](debug-avd.md).
+4. **Commit dan tag.** `git commit`, lalu `git tag vX.Y.Z`.
+5. **APK rilis.** Jalankan `.\gradlew.bat :app:assembleRelease`. Hasilnya `app/build/outputs/apk/release/app-release.apk`. Perintah ini butuh `keystore.properties`, yang tidak di-commit.
+6. **Cek sertifikat.** Bandingkan sertifikat APK baru dengan APK rilis sebelumnya:
+   ```bash
+   "<SDK>/build-tools/<versi>/apksigner.bat" verify --print-certs app/build/outputs/apk/release/app-release.apk
+   ```
+   `apksigner` ada di `<SDK>\build-tools\<versi>\`, tidak di PATH. Di mesin ini versinya 37.0.0.
+   Bandingkan `SHA-256 digest`-nya. Sertifikat rilis saat ini adalah `CN=Smart Money Release, O=andrr64, C=ID` dengan SHA-256 `b6ff2f7a056363c945020810ceaf09276fa8e571eb94e03bcb95ca806c4f08bd`. Kalau sertifikat berubah, pengguna tidak bisa menimpa tanpa uninstall. Tulis itu di catatan rilis.
+7. **Push.** `git push -u origin release/X.Y.Z`, lalu `git push origin vX.Y.Z`.
+8. **GitHub pre-release.** APK diberi nama `smart-money-X.Y.Z.apk` agar pola unduhan sama dengan rilis sebelumnya:
+   ```bash
+   gh release create vX.Y.Z smart-money-X.Y.Z.apk --target release/X.Y.Z --prerelease --title "Smart Money X.Y.Z" --notes-file catatan.md
+   ```
+
+## 4. Format catatan rilis
+
+Ikuti rilis 0.4.5 dan 0.4.6:
+
+1. Baris pembuka: `Rilis uji (versionCode N, skema database versi M)`, lalu instruksi unduh APK.
+2. **Catatan instalasi:** apakah sertifikat sama dengan rilis sebelumnya, apakah pembaruan bisa langsung menimpa, dan apakah cadangan dari versi ini bisa dipulihkan di versi sebelumnya. Cadangan format baru tidak bisa dipulihkan di versi yang hanya membaca format lama.
+3. **Perubahan:** daftar dalam bahasa Indonesia. Sebutkan perubahan skema database dan format cadangan bila ada.
+
+## 5. Riwayat yang perlu diketahui
+
+- Rilis 0.4.1 sampai 0.4.5 semua pre-release (dilihat dari `gh release list`).
+- Keystore berganti antara 0.4.3 dan 0.4.4. Rilis 0.4.5 menyebut bahwa ia tidak bisa menimpa 0.4.3 atau yang lebih lama. Rilis 0.4.4 dan seterusnya memakai keystore yang sama.
+- Tag `v0.3.0` ada. Versi ini sempat keliru ditulis di `CLAUDE.md` sebagai "tidak punya tag".
