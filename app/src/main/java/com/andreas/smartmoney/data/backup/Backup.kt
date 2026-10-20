@@ -13,7 +13,10 @@ import com.andreas.smartmoney.data.db.AppDatabase
 import com.andreas.smartmoney.data.db.CategoryEntity
 import com.andreas.smartmoney.data.db.DebtEntity
 import com.andreas.smartmoney.data.db.DebtPlanEntity
+import com.andreas.smartmoney.data.db.ExpensePlanEntity
 import com.andreas.smartmoney.data.db.IncomePlanEntity
+import com.andreas.smartmoney.data.db.PlanKind
+import com.andreas.smartmoney.data.db.PlanOffMonthEntity
 import com.andreas.smartmoney.data.db.RecurringPostingEntity
 import com.andreas.smartmoney.data.db.RecurringRuleEntity
 import com.andreas.smartmoney.data.db.TransactionEntity
@@ -29,6 +32,7 @@ import com.andreas.smartmoney.domain.model.RecurringDraft
 import com.andreas.smartmoney.domain.model.TxType
 import com.andreas.smartmoney.domain.repository.BackupRepository
 import com.andreas.smartmoney.domain.usecase.DebtRules
+import com.andreas.smartmoney.domain.usecase.ExpensePlanRules
 import com.andreas.smartmoney.domain.usecase.IncomePlanRules
 import com.andreas.smartmoney.domain.usecase.RecurringRules
 import com.lambdapioneer.argon2kt.Argon2Kt
@@ -59,8 +63,11 @@ private const val FORMAT = "smartmoney-backup"
  * (`DB_SCHEMA_VERSION`) adalah hal keempat dan tidak terkait dengan angka di sini.
  */
 
-/** Versi isi JSON. Naik saat ada tabel atau kolom baru di berkas. v2 menambah income_plans, debt_plans, debts. */
-private const val BACKUP_JSON_VERSION = 3
+/**
+ * Versi isi JSON. Naik saat ada tabel atau kolom baru di berkas. v2 menambah income_plans, debt_plans, debts;
+ * v4 menambah expense_plans dan inactiveMonths pada rencana pemasukan.
+ */
+private const val BACKUP_JSON_VERSION = 4
 
 /** Versi JSON terendah yang masih bisa dibuka. Berkas yang lebih lama ditolak. */
 private const val MIN_SUPPORTED_JSON_VERSION = 1
@@ -68,6 +75,7 @@ private const val MIN_SUPPORTED_JSON_VERSION = 1
 /** Versi JSON pertama yang memuat tabel Future dan Hutang. Berkas yang lebih lama tidak memuatnya. */
 private const val JSON_VERSION_WITH_DEBT = 2
 private const val JSON_VERSION_WITH_RECURRING = 3
+private const val JSON_VERSION_WITH_EXPENSE_PLANS = 4
 
 /** Versi kontainer biner .smbk (dokumen 04 §5.2). Naik hanya bila cara bungkus atau enkripsinya berubah. */
 private const val CONTAINER_VERSION = 1
@@ -103,6 +111,8 @@ data class BackupData(
     /** Null di berkas v1 dan v2. Berkas v3 wajib memuatnya. */
     val recurringRules: List<RecurringRuleDto>? = null,
     val recurringPostings: List<RecurringPostingDto>? = null,
+    /** Null di berkas sebelum v4. Berkas v4 wajib memuatnya; lihat [BackupValidator]. */
+    val expensePlans: List<ExpensePlanDto>? = null,
     val credentials: List<CredentialDto>? = null,
 )
 
@@ -154,6 +164,19 @@ data class IncomePlanDto(
     val startMonth: Int,
     val endMonth: Int,
     val createdAt: Long,
+    /** Bulan nonaktif dalam bentuk yyyyMM. Kosong di berkas sebelum v4. */
+    val inactiveMonths: List<Int> = emptyList(),
+)
+
+@Serializable
+data class ExpensePlanDto(
+    val id: Long,
+    val label: String,
+    val amount: Long,
+    val startMonth: Int,
+    val endMonth: Int,
+    val createdAt: Long,
+    val inactiveMonths: List<Int> = emptyList(),
 )
 
 @Serializable
@@ -227,7 +250,7 @@ class BackupPayload(
 
 /** Tabel yang ikut cadangan (dokumen 04 §8, 09 §4). */
 internal enum class BackupTable {
-    WALLETS, CATEGORIES, TRANSACTIONS, INCOME_PLANS, DEBT_PLANS, DEBTS, RECURRING_RULES, RECURRING_POSTINGS,
+    WALLETS, CATEGORIES, TRANSACTIONS, INCOME_PLANS, EXPENSE_PLANS, DEBT_PLANS, DEBTS, RECURRING_RULES, RECURRING_POSTINGS,
 }
 
 /**
@@ -240,6 +263,7 @@ internal val RESTORE_INSERT_ORDER: List<BackupTable> = listOf(
     BackupTable.CATEGORIES,
     BackupTable.TRANSACTIONS,
     BackupTable.INCOME_PLANS,
+    BackupTable.EXPENSE_PLANS,
     BackupTable.DEBT_PLANS,
     BackupTable.DEBTS,
     // Aturan sebelum kejadiannya, karena kejadian mengacu ke aturan.
@@ -433,11 +457,17 @@ class BackupRepositoryImpl(
         val now = clock()
         // Satu transaksi agar tautan pelunasan hutang selalu mengacu ke transaksi yang ikut tersimpan.
         val data = db.withTransaction {
+            val offMonths = db.planOffMonthDao().all()
             BackupData(
                 wallets = db.walletDao().all().map { it.toDto() },
                 categories = db.categoryDao().all().map { it.toDto() },
                 transactions = db.transactionDao().all().map { it.toDto() },
-                incomePlans = db.incomePlanDao().all().map { it.toDto() },
+                incomePlans = db.incomePlanDao().all().map { plan ->
+                    plan.toDto(offMonths.keysFor(PlanKind.INCOME, plan.id))
+                },
+                expensePlans = db.expensePlanDao().all().map { plan ->
+                    plan.toDto(offMonths.keysFor(PlanKind.EXPENSE, plan.id))
+                },
                 debtPlans = db.debtPlanDao().all().map { it.toDto() },
                 debts = db.debtDao().all().map { it.toDto() },
                 recurringRules = db.recurringDao().all().map { it.toDto() },
@@ -518,7 +548,14 @@ class BackupRepositoryImpl(
             BackupTable.WALLETS -> db.walletDao().deleteAll()
             BackupTable.CATEGORIES -> db.categoryDao().deleteAll()
             BackupTable.TRANSACTIONS -> db.transactionDao().deleteAll()
-            BackupTable.INCOME_PLANS -> db.incomePlanDao().deleteAll()
+            BackupTable.INCOME_PLANS -> {
+                db.incomePlanDao().deleteAll()
+                db.planOffMonthDao().deleteKind(PlanKind.INCOME)
+            }
+            BackupTable.EXPENSE_PLANS -> {
+                db.expensePlanDao().deleteAll()
+                db.planOffMonthDao().deleteKind(PlanKind.EXPENSE)
+            }
             BackupTable.DEBT_PLANS -> db.debtPlanDao().deleteAll()
             BackupTable.DEBTS -> db.debtDao().deleteAll()
             BackupTable.RECURRING_RULES -> db.recurringDao().deleteAllRules()
@@ -531,7 +568,14 @@ class BackupRepositoryImpl(
             BackupTable.WALLETS -> data.wallets.forEach { db.walletDao().insert(it.toEntity()) }
             BackupTable.CATEGORIES -> data.categories.forEach { db.categoryDao().insert(it.toEntity()) }
             BackupTable.TRANSACTIONS -> data.transactions.forEach { db.transactionDao().insert(it.toEntity()) }
-            BackupTable.INCOME_PLANS -> data.incomePlans.orEmpty().forEach { db.incomePlanDao().insert(it.toEntity()) }
+            BackupTable.INCOME_PLANS -> data.incomePlans.orEmpty().forEach { plan ->
+                db.incomePlanDao().insert(plan.toEntity())
+                db.planOffMonthDao().insertAll(plan.inactiveMonths.map { PlanOffMonthEntity(PlanKind.INCOME, plan.id, it) })
+            }
+            BackupTable.EXPENSE_PLANS -> data.expensePlans.orEmpty().forEach { plan ->
+                db.expensePlanDao().insert(plan.toEntity())
+                db.planOffMonthDao().insertAll(plan.inactiveMonths.map { PlanOffMonthEntity(PlanKind.EXPENSE, plan.id, it) })
+            }
             BackupTable.DEBT_PLANS -> data.debtPlans.orEmpty().forEach { db.debtPlanDao().insert(it.toEntity()) }
             BackupTable.DEBTS -> data.debts.orEmpty().forEach { db.debtDao().insert(it.toEntity()) }
             BackupTable.RECURRING_RULES ->
@@ -580,13 +624,19 @@ object BackupValidator {
         ) {
             throw UserMessageException(userMsg(MsgKey.BACKUP_FILE_INVALID))
         }
+        // Berkas v4 yang tidak memuat rencana pengeluaran dianggap tidak lengkap, seperti tabel di versi sebelumnya.
+        if (file.version >= JSON_VERSION_WITH_EXPENSE_PLANS && data.expensePlans == null) {
+            throw UserMessageException(userMsg(MsgKey.BACKUP_FILE_INVALID))
+        }
         val incomePlans = data.incomePlans.orEmpty()
+        val expensePlans = data.expensePlans.orEmpty()
         val debtPlans = data.debtPlans.orEmpty()
         val debts = data.debts.orEmpty()
         val recurringRules = data.recurringRules.orEmpty()
         val recurringPostings = data.recurringPostings.orEmpty()
         if (data.wallets.size > MAX_ROWS || data.categories.size > MAX_ROWS || data.transactions.size > MAX_ROWS ||
-            incomePlans.size > MAX_ROWS || debtPlans.size > MAX_ROWS || debts.size > MAX_ROWS
+            incomePlans.size > MAX_ROWS || expensePlans.size > MAX_ROWS ||
+            debtPlans.size > MAX_ROWS || debts.size > MAX_ROWS
         ) {
             throw UserMessageException(userMsg(MsgKey.BACKUP_FILE_TOO_LARGE))
         }
@@ -650,6 +700,7 @@ object BackupValidator {
         }
         // Pelunasan hutang sudah termasuk di transaksi di atas, jadi total kekayaan tidak berubah oleh tabel hutang.
         validateIncomePlans(incomePlans)
+        validateExpensePlans(expensePlans)
         validateDebtTables(debtPlans, debts, data.transactions)
         validateRecurring(
             recurringRules,
@@ -721,17 +772,40 @@ object BackupValidator {
         }
     }
 
-    /** Rencana pemasukan (dokumen 09 §2.3): label, jumlah, dan rentang bulan sama dengan aturan saat disimpan. */
+    /** Rencana pemasukan (dokumen 09 §2.3): label, jumlah, rentang, dan bulan nonaktif sama dengan aturan saat disimpan. */
     private fun validateIncomePlans(plans: List<IncomePlanDto>) {
         requireUnique(plans.map { it.id })
         plans.forEach { p ->
-            val start = monthOrNull(p.startMonth)
-            val end = monthOrNull(p.endMonth)
-            val ok = textOk(p.label, IncomePlanRules.MAX_LABEL) &&
-                p.amount in 1L..Money.MAX_PER_TRANSACTION &&
-                start != null && end != null && !start.isAfter(end)
-            if (!ok) throw UserMessageException(userMsg(MsgKey.BACKUP_INCOME_INVALID))
+            if (!planOk(p.label, IncomePlanRules.MAX_LABEL, p.amount, p.startMonth, p.endMonth, p.inactiveMonths)) {
+                throw UserMessageException(userMsg(MsgKey.BACKUP_INCOME_INVALID))
+            }
         }
+    }
+
+    /** Rencana pengeluaran (dokumen 09 §2.3b): aturannya sama dengan rencana pemasukan. */
+    private fun validateExpensePlans(plans: List<ExpensePlanDto>) {
+        requireUnique(plans.map { it.id })
+        plans.forEach { p ->
+            if (!planOk(p.label, ExpensePlanRules.MAX_LABEL, p.amount, p.startMonth, p.endMonth, p.inactiveMonths)) {
+                throw UserMessageException(userMsg(MsgKey.BACKUP_EXPENSE_INVALID))
+            }
+        }
+    }
+
+    /** Bentuk bersama rencana: label, jumlah, rentang, dan bulan nonaktif yang unik serta berada di dalam rentang. */
+    private fun planOk(
+        label: String,
+        maxLabel: Int,
+        amount: Long,
+        startKey: Int,
+        endKey: Int,
+        inactiveKeys: List<Int>,
+    ): Boolean {
+        val start = monthOrNull(startKey) ?: return false
+        val end = monthOrNull(endKey) ?: return false
+        if (!textOk(label, maxLabel) || amount !in 1L..Money.MAX_PER_TRANSACTION || start.isAfter(end)) return false
+        val inactive = inactiveKeys.map { monthOrNull(it) ?: return false }
+        return inactive.toSet().size == inactive.size && inactive.all { !it.isBefore(start) && !it.isAfter(end) }
     }
 
     /**
@@ -833,7 +907,15 @@ private fun TransactionEntity.toDto() = TransactionDto(
     id, type, amount, walletId, toWalletId, categoryId, note, occurredAt, createdAt, updatedAt, source,
 )
 
-private fun IncomePlanEntity.toDto() = IncomePlanDto(id, label, amount, startMonth, endMonth, createdAt)
+private fun IncomePlanEntity.toDto(inactiveMonths: List<Int>) =
+    IncomePlanDto(id, label, amount, startMonth, endMonth, createdAt, inactiveMonths)
+
+private fun ExpensePlanEntity.toDto(inactiveMonths: List<Int>) =
+    ExpensePlanDto(id, label, amount, startMonth, endMonth, createdAt, inactiveMonths)
+
+/** Bulan nonaktif sebuah rencana dalam bentuk yyyyMM, diurutkan agar berkas stabil. */
+private fun List<PlanOffMonthEntity>.keysFor(kind: String, planId: Long): List<Int> =
+    filter { it.kind == kind && it.planId == planId }.map { it.month }.sorted()
 
 private fun DebtPlanEntity.toDto() = DebtPlanDto(
     id, title, description, creditor, category, urgency, principal, interestBps, tenor, firstDueEpochDay, createdAt,
@@ -856,6 +938,8 @@ private fun TransactionDto.toEntity() = TransactionEntity(
 )
 
 private fun IncomePlanDto.toEntity() = IncomePlanEntity(id, label, amount, startMonth, endMonth, createdAt)
+
+private fun ExpensePlanDto.toEntity() = ExpensePlanEntity(id, label, amount, startMonth, endMonth, createdAt)
 
 private fun RecurringRuleEntity.toDto() = RecurringRuleDto(
     id, type, title, amount, walletId, categoryId, startMonth, endMonth, dayOfMonth, createdAt,

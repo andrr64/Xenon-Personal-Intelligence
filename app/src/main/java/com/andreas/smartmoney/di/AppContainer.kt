@@ -12,6 +12,7 @@ import com.andreas.smartmoney.data.prefs.AppPreferences
 import com.andreas.smartmoney.data.prefs.appDataStore
 import com.andreas.smartmoney.data.repository.CategoryRepositoryImpl
 import com.andreas.smartmoney.data.repository.DebtRepositoryImpl
+import com.andreas.smartmoney.data.repository.ExpensePlanRepositoryImpl
 import com.andreas.smartmoney.data.repository.IncomePlanRepositoryImpl
 import com.andreas.smartmoney.data.repository.RecurringRepositoryImpl
 import com.andreas.smartmoney.data.repository.TransactionRepositoryImpl
@@ -99,6 +100,7 @@ class AppContainer(context: Context, private val appScope: CoroutineScope) {
             backup = BackupRepositoryImpl(database, prefs, clock = clock::nowMillis),
             debts = DebtRepositoryImpl(database, clock),
             incomePlans = IncomePlanRepositoryImpl(database, clock),
+            expensePlans = ExpensePlanRepositoryImpl(database, clock),
             recurring = RecurringRepositoryImpl(database, clock, transactions),
         )
         // Kejadian transaksi berulang yang sudah jatuh tempo dicatat saat app dibuka. Gagal di sini tidak boleh

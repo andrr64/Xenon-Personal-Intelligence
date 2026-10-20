@@ -3,6 +3,7 @@ package com.andreas.smartmoney.data.backup
 import com.andreas.smartmoney.data.backup.BackupTable.CATEGORIES
 import com.andreas.smartmoney.data.backup.BackupTable.DEBTS
 import com.andreas.smartmoney.data.backup.BackupTable.DEBT_PLANS
+import com.andreas.smartmoney.data.backup.BackupTable.EXPENSE_PLANS
 import com.andreas.smartmoney.data.backup.BackupTable.INCOME_PLANS
 import com.andreas.smartmoney.data.backup.BackupTable.RECURRING_POSTINGS
 import com.andreas.smartmoney.data.backup.BackupTable.RECURRING_RULES
@@ -23,7 +24,10 @@ class BackupRestoreOrderTest {
     @Test
     fun `urutan isi ulang sesuai dokumen`() {
         assertEquals(
-            listOf(WALLETS, CATEGORIES, TRANSACTIONS, INCOME_PLANS, DEBT_PLANS, DEBTS, RECURRING_RULES, RECURRING_POSTINGS),
+            listOf(
+                WALLETS, CATEGORIES, TRANSACTIONS, INCOME_PLANS, EXPENSE_PLANS, DEBT_PLANS, DEBTS, RECURRING_RULES,
+                RECURRING_POSTINGS,
+            ),
             RESTORE_INSERT_ORDER,
         )
     }

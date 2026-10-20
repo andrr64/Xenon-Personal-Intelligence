@@ -8,7 +8,7 @@ import com.andreas.smartmoney.domain.model.IncomePlan
 import com.andreas.smartmoney.domain.model.IncomePlanDraft
 import java.time.YearMonth
 
-/** Aturan rencana pemasukan: validasi dan cakupan bulan (dokumen 09 §2.3). */
+/** Aturan rencana pemasukan: validasi, cakupan bulan, dan bulan aktif (dokumen 09 §2.3). */
 object IncomePlanRules {
     const val MAX_LABEL = 40
 
@@ -21,12 +21,16 @@ object IncomePlanRules {
         return null
     }
 
+    /** Bulan [month] tercakup rentang rencana, terlepas dari bulan nonaktif. Dipakai untuk gerbang Future. */
     fun covers(plan: IncomePlan, month: YearMonth): Boolean =
         !month.isBefore(plan.startMonth) && !month.isAfter(plan.endMonth)
 
-    /** Jumlah pemasukan pada [month]: semua rencana yang mencakup bulan itu dijumlahkan. */
+    /** Rencana berlaku pada [month] bila bulan itu tercakup rentang dan tidak dinonaktifkan. */
+    fun isActive(plan: IncomePlan, month: YearMonth): Boolean = covers(plan, month) && month !in plan.inactiveMonths
+
+    /** Jumlah pemasukan pada [month]: semua rencana yang aktif pada bulan itu dijumlahkan. */
     fun incomeIn(plans: List<IncomePlan>, month: YearMonth): Money =
-        Money.sum(plans.filter { covers(it, month) }.map { it.amount })
+        Money.sum(plans.filter { isActive(it, month) }.map { it.amount })
 
     /** Bulan pertama dalam [from]..[to] (keduanya termasuk) yang tidak tercakup rencana, atau null. */
     fun firstUncovered(plans: List<IncomePlan>, from: YearMonth, to: YearMonth): YearMonth? {

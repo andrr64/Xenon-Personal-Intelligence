@@ -11,10 +11,11 @@ import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 /**
  * Versi skema Room. Naik setiap tabel atau kolom berubah, dan wajib ada migrasi serta berkas skema JSON di folder `app/schemas/`.
  * Riwayat: 1 = tabel awal (dompet, kategori, transaksi, kredensial dan konfigurasi AI);
- * 2 = tambah income_plans, debt_plans, debts; 3 = tambah recurring_rules dan recurring_postings.
+ * 2 = tambah income_plans, debt_plans, debts; 3 = tambah recurring_rules dan recurring_postings;
+ * 4 = tambah expense_plans dan plan_off_months.
  * Bukan versi format cadangan (dokumen 04 §5.3).
  */
-const val DB_SCHEMA_VERSION = 3
+const val DB_SCHEMA_VERSION = 4
 
 @Database(
     entities = [
@@ -28,6 +29,8 @@ const val DB_SCHEMA_VERSION = 3
         DebtEntity::class,
         RecurringRuleEntity::class,
         RecurringPostingEntity::class,
+        ExpensePlanEntity::class,
+        PlanOffMonthEntity::class,
     ],
     version = DB_SCHEMA_VERSION,
     exportSchema = true,
@@ -38,6 +41,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun transactionDao(): TransactionDao
     abstract fun aiDao(): AiDao
     abstract fun incomePlanDao(): IncomePlanDao
+    abstract fun expensePlanDao(): ExpensePlanDao
+    abstract fun planOffMonthDao(): PlanOffMonthDao
     abstract fun debtPlanDao(): DebtPlanDao
     abstract fun debtDao(): DebtDao
     abstract fun recurringDao(): RecurringDao
@@ -106,6 +111,24 @@ val MIGRATION_2_3: Migration = object : Migration(2, 3) {
 }
 
 /**
+ * v3 -> v4: menambah rencana pengeluaran dan bulan nonaktif rencana (dokumen 09 §3). Data lama tidak disentuh.
+ */
+val MIGRATION_3_4: Migration = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        // SQL di sini harus sama dengan yang dihasilkan Room (app/schemas/.../4.json).
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `expense_plans` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`label` TEXT NOT NULL, `amount` INTEGER NOT NULL, `startMonth` INTEGER NOT NULL, " +
+                "`endMonth` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL)",
+        )
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `plan_off_months` (`kind` TEXT NOT NULL, `planId` INTEGER NOT NULL, " +
+                "`month` INTEGER NOT NULL, PRIMARY KEY(`kind`, `planId`, `month`))",
+        )
+    }
+}
+
+/**
  * Membuka database terenkripsi SQLCipher dengan DEK sebagai raw key (ADR-002, ADR-003).
  * Raw key `x'<64 hex>'` melewati PBKDF2 bawaan SQLCipher (≈ 1,7 detik vs ≈ 0,1 detik).
  */
@@ -130,7 +153,7 @@ object DatabaseFactory {
         ensureNativeLoaded()
         return Room.databaseBuilder(context, AppDatabase::class.java, FILE_NAME)
             .openHelperFactory(SupportOpenHelperFactory(rawKeyPassphrase(dek)))
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
             .build()
     }
 

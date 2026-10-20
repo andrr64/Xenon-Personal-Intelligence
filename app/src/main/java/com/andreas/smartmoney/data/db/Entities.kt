@@ -115,6 +115,35 @@ data class IncomePlanEntity(
     val createdAt: Long,
 )
 
+/** Rencana pengeluaran (dokumen 09 §2.3b). Bentuknya sama dengan [IncomePlanEntity]. */
+@Entity(tableName = "expense_plans")
+data class ExpensePlanEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val label: String,
+    val amount: Long,
+    val startMonth: Int,
+    val endMonth: Int,
+    val createdAt: Long,
+)
+
+/** Jenis rencana untuk [PlanOffMonthEntity.kind]. */
+object PlanKind {
+    const val INCOME = "INCOME"
+    const val EXPENSE = "EXPENSE"
+}
+
+/**
+ * Bulan nonaktif sebuah rencana pemasukan atau pengeluaran (dokumen 09 §2.3a). Tanpa baris, bulan itu berlaku.
+ * Tidak ada kunci asing karena induknya dua tabel berbeda; penghapusan rencana membersihkannya di repositori.
+ */
+@Entity(tableName = "plan_off_months", primaryKeys = ["kind", "planId", "month"])
+data class PlanOffMonthEntity(
+    val kind: String,
+    val planId: Long,
+    /** Bulan disimpan sebagai yyyyMM, sama seperti kolom bulan lainnya. */
+    val month: Int,
+)
+
 /** Induk cicilan (dokumen 09 §1.1). Setiap cicilan adalah baris [DebtEntity]. */
 @Entity(tableName = "debt_plans")
 data class DebtPlanEntity(

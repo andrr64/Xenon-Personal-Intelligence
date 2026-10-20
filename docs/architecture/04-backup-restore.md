@@ -79,6 +79,7 @@ Nama berkas bawaan: `smartmoney-AAAA-MM-DD.smbk` (atau `.json`).
 
 - `id` **dipertahankan** supaya hubungan antar tabel tetap benar.
 - `version` 3 menambah `recurringRules` dan `recurringPostings` (dokumen 09 §4). Berkas v3 yang tidak memuat keduanya ditolak. Berkas v1 atau v2 dibuka dengan kedua daftar itu dianggap kosong.
+- `version` 4 menambah `expensePlans` dan `inactiveMonths` pada `incomePlans` (dokumen 09 §2.3a, §2.3b). Berkas v4 yang tidak memuat `expensePlans` ditolak. Berkas v3 atau lebih lama dibuka dengan rencana pengeluaran kosong dan bulan nonaktif kosong.
 - `version` 2 menambah `incomePlans`, `debtPlans`, dan `debts` (dokumen 09 §4). Berkas v1 tetap dibuka dan ketiga tabel itu dianggap kosong. Berkas v2 yang tidak memuat salah satunya ditolak sebagai tidak lengkap. Berkas dengan versi lebih baru ditolak.
 - Tautan hutang ke data lain memakai ID dari berkas: `planId` ke `debtPlans`, dan `paymentTransactionId` ke `transactions`. Keduanya diperiksa saat validasi.
 - `credentials` berisi daftar hanya jika berkas terenkripsi dan pengguna memilihnya; selain itu `null`.
@@ -111,7 +112,7 @@ Ada empat angka versi yang berbeda. Jangan tertukar:
 
 | Yang diversi | Konstanta di kode | Nilai sekarang | Naik saat |
 |--------------|-------------------|----------------|-----------|
-| Skema database Room | `DB_SCHEMA_VERSION` (`AppDatabase.kt`) | 3 | Tabel atau kolom database berubah. Wajib ada `Migration` dan berkas `app/schemas/*.json` (dokumen 02 §8) |
+| Skema database Room | `DB_SCHEMA_VERSION` (`AppDatabase.kt`) | 4 | Tabel atau kolom database berubah. Wajib ada `Migration` dan berkas `app/schemas/*.json` (dokumen 02 §8) |
 | Isi cadangan JSON (§5.1) | `BACKUP_JSON_VERSION` (`Backup.kt`) | 3 | Ada tabel atau kolom baru di berkas cadangan |
 | Kontainer terenkripsi `.smbk` (§5.2) | `CONTAINER_VERSION` (`Backup.kt`) | 1 | Cara bungkus atau enkripsi berubah |
 | Versi aplikasi | `versionName` di `app/build.gradle.kts` | 0.2.1 (versionCode 5) | Setiap rilis. Hanya dicatat di berkas sebagai `appVersion`, tidak dipakai untuk memutuskan pembacaan |

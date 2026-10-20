@@ -17,6 +17,8 @@ import com.andreas.smartmoney.domain.model.DebtPlan
 import com.andreas.smartmoney.domain.model.ExpenseSample
 import com.andreas.smartmoney.domain.model.IncomePlan
 import com.andreas.smartmoney.domain.model.IncomePlanDraft
+import com.andreas.smartmoney.domain.model.ExpensePlan
+import com.andreas.smartmoney.domain.model.ExpensePlanDraft
 import com.andreas.smartmoney.domain.model.InstallmentPlanDraft
 import com.andreas.smartmoney.domain.model.OpenedBackup
 import com.andreas.smartmoney.domain.model.QuarterTotals
@@ -111,6 +113,14 @@ interface IncomePlanRepository {
     fun observe(): Flow<List<IncomePlan>>
     suspend fun get(id: Long): IncomePlan?
     suspend fun save(id: Long?, draft: IncomePlanDraft): Long
+    suspend fun delete(id: Long)
+}
+
+/** Rencana pengeluaran Future (dokumen 09 §2.3b). Bentuknya sama dengan [IncomePlanRepository]. */
+interface ExpensePlanRepository {
+    fun observe(): Flow<List<ExpensePlan>>
+    suspend fun get(id: Long): ExpensePlan?
+    suspend fun save(id: Long?, draft: ExpensePlanDraft): Long
     suspend fun delete(id: Long)
 }
 
