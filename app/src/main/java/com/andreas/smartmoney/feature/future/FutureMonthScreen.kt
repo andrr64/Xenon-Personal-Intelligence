@@ -116,6 +116,29 @@ private fun MonthContent(
         )
     }
 
+    if (forecast.baselineItems.isNotEmpty()) {
+        SectionLabel(stringResource(R.string.future_baseline_title), Modifier.padding(horizontal = Spacing.xs))
+        ListCard {
+            forecast.baselineItems.forEachIndexed { index, item ->
+                if (index > 0) ListDivider()
+                ListRow(
+                    title = item.name ?: stringResource(R.string.tx_uncategorized),
+                    subtitleContent = {
+                        BadgeRow {
+                            if (isCurrent) {
+                                StatusPill(stringResource(R.string.future_baseline_spent, item.spent.formatRupiah()))
+                            }
+                            if (!item.confident) {
+                                StatusPill(stringResource(R.string.future_baseline_unsure), tone = Tone.Peach)
+                            }
+                        }
+                    },
+                    leading = { IconBadge(Icons.Rounded.Receipt, Tone.Neutral) },
+                    trailing = { AmountText(item.amount) },
+                )
+            }
+        }
+    }
     if (forecast.fixedItems.isNotEmpty()) {
         SectionLabel(stringResource(R.string.future_month_fixed_title), Modifier.padding(horizontal = Spacing.xs))
         ListCard {

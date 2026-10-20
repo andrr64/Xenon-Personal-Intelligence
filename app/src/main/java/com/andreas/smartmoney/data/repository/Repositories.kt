@@ -12,15 +12,18 @@ import com.andreas.smartmoney.data.db.AppDatabase
 import com.andreas.smartmoney.data.db.CategoryEntity
 import com.andreas.smartmoney.data.db.CategorySeeds
 import com.andreas.smartmoney.data.db.StatDbRow
+import com.andreas.smartmoney.data.db.TransactionAttachmentEntity
 import com.andreas.smartmoney.data.db.TransactionEntity
 import com.andreas.smartmoney.data.db.TransactionRow
 import com.andreas.smartmoney.data.db.WalletBalanceRow
 import com.andreas.smartmoney.data.db.WalletEntity
+import com.andreas.smartmoney.domain.model.AttachmentFile
 import com.andreas.smartmoney.domain.model.Category
 import com.andreas.smartmoney.domain.model.CategoryKind
 import com.andreas.smartmoney.domain.model.ExpenseSample
 import com.andreas.smartmoney.domain.model.QuarterTotals
 import com.andreas.smartmoney.domain.model.StatRow
+import com.andreas.smartmoney.domain.model.TransactionAttachment
 import com.andreas.smartmoney.domain.model.TransactionDraft
 import com.andreas.smartmoney.domain.model.TransactionItem
 import com.andreas.smartmoney.domain.model.TransactionRecord
@@ -46,6 +49,9 @@ import java.time.YearMonth
  * Repository hanya menerjemahkan antara Room dan domain. Aturan bisnis (validasi, saldo, kategori)
  * ada di domain/usecase; di sini hanya dipanggil dan galatnya dilempar sebagai pesan pengguna.
  */
+/** Tipe untuk lampiran yang tidak memberi tipe. Berkas tetap bisa disimpan dan dibuka sebagai data biner. */
+private const val DEFAULT_MIME = "application/octet-stream"
+
 private fun validName(raw: String): String {
     val name = raw.trim()
     NameRules.error(name)?.let { throw UserMessageException(it) }
@@ -179,6 +185,7 @@ class CategoryRepositoryImpl(private val db: AppDatabase, private val clock: App
 
 class TransactionRepositoryImpl(private val db: AppDatabase, private val clock: AppClock) : TransactionRepository {
     private val dao = db.transactionDao()
+    private val attachments = db.transactionAttachmentDao()
 
     override fun observeRecent(limit: Int): Flow<List<TransactionItem>> =
         dao.observeRecent(limit).map { rows -> rows.map { it.toItem() } }
@@ -247,6 +254,8 @@ class TransactionRepositoryImpl(private val db: AppDatabase, private val clock: 
             if (id != null && db.transactionDao().linkedDebtCount(id) > 0) {
                 throw UserMessageException(userMsg(MsgKey.DEBT_TX_LINKED))
             }
+            val existing = if (id == null) emptyList() else attachments.ofTransaction(id)
+            TransactionRules.validateAttachments(clean, existing.map { it.id })?.let { throw UserMessageException(it) }
 
             val createdAt = if (id == null) now else (dao.byId(id)?.createdAt ?: now)
             val entity = TransactionEntity(
@@ -261,23 +270,48 @@ class TransactionRepositoryImpl(private val db: AppDatabase, private val clock: 
                 createdAt = createdAt,
                 updatedAt = now,
             )
-            if (id == null) {
+            val txId = if (id == null) {
                 dao.insert(entity)
             } else {
                 dao.update(entity)
                 id
             }
+            existing.filter { it.id in clean.removedAttachmentIds }.forEach { attachments.delete(it.id) }
+            clean.newAttachments.forEach { file ->
+                attachments.insert(
+                    TransactionAttachmentEntity(
+                        transactionId = txId,
+                        fileName = TransactionRules.cleanAttachmentName(file),
+                        mimeType = file.mimeType.ifBlank { DEFAULT_MIME },
+                        sizeBytes = file.bytes.size.toLong(),
+                        data = file.bytes,
+                        createdAt = now,
+                    ),
+                )
+            }
+            txId
         }
     }
+
+    override fun observeAttachments(transactionId: Long): Flow<List<TransactionAttachment>> =
+        attachments.observeMeta(transactionId).map { rows ->
+            rows.map { TransactionAttachment(it.id, it.transactionId, it.fileName, it.mimeType, it.sizeBytes, it.createdAt) }
+        }
+
+    override suspend fun attachmentFile(id: Long): AttachmentFile? =
+        attachments.byId(id)?.let { AttachmentFile(it.fileName, it.mimeType, it.data) }
 
     override suspend fun delete(id: Long): TransactionRecord = db.withTransaction {
         val entity = dao.byId(id) ?: throw UserMessageException(userMsg(MsgKey.TX_NOT_FOUND))
         if (dao.linkedDebtCount(id) > 0) throw UserMessageException(userMsg(MsgKey.DEBT_TX_LINKED))
+        // Lampiran dihapus eksplisit, tidak hanya lewat CASCADE, supaya simpanannya bisa dibawa ke record undo.
+        val removed = attachments.ofTransaction(id)
+        removed.forEach { attachments.delete(it.id) }
         dao.delete(id)
-        entity.toRecord()
+        entity.toRecord().copy(attachments = removed.map { AttachmentFile(it.fileName, it.mimeType, it.data) })
     }
 
-    override suspend fun restore(record: TransactionRecord) {
+    override suspend fun restore(record: TransactionRecord) = db.withTransaction {
         dao.insert(
             TransactionEntity(
                 id = record.id,
@@ -292,6 +326,19 @@ class TransactionRepositoryImpl(private val db: AppDatabase, private val clock: 
                 updatedAt = record.updatedAt,
             ),
         )
+        val now = clock.nowMillis()
+        record.attachments.forEach { file ->
+            attachments.insert(
+                TransactionAttachmentEntity(
+                    transactionId = record.id,
+                    fileName = file.fileName,
+                    mimeType = file.mimeType,
+                    sizeBytes = file.bytes.size.toLong(),
+                    data = file.bytes,
+                    createdAt = now,
+                ),
+            )
+        }
     }
 }
 

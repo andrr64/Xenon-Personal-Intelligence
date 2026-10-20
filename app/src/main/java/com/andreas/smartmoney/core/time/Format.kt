@@ -21,6 +21,7 @@ object DateFormat {
     private val locale = Locale.forLanguageTag("id-ID")
     private val day = DateTimeFormatter.ofPattern("d MMM yyyy", locale)
     private val dayTime = DateTimeFormatter.ofPattern("d MMM yyyy, HH:mm", locale)
+    private val time = DateTimeFormatter.ofPattern("HH:mm", locale)
     private val monthShort = DateTimeFormatter.ofPattern("MMM", locale)
     private val monthName = DateTimeFormatter.ofPattern("MMMM", locale)
     private val monthYear = DateTimeFormatter.ofPattern("MMMM yyyy", locale)
@@ -30,6 +31,10 @@ object DateFormat {
 
     fun dayTime(millis: Long, zone: ZoneId = Periods.zone()): String =
         dayTime.format(Instant.ofEpochMilli(millis).atZone(zone))
+
+    /** Jam dan menit saja, misalnya "09:00". */
+    fun time(millis: Long, zone: ZoneId = Periods.zone()): String =
+        time.format(Instant.ofEpochMilli(millis).atZone(zone))
 
     /** Label bulan singkat untuk grafik, misalnya "Jan". */
     fun monthShort(monthIndex: Int): String =

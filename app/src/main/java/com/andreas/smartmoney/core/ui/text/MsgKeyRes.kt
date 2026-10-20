@@ -31,6 +31,9 @@ fun MsgKey.resId(): Int = when (this) {
     MsgKey.AI_TRANSIENT -> R.string.msg_ai_transient
     MsgKey.AMOUNT_NOT_POSITIVE -> R.string.msg_amount_not_positive
     MsgKey.AMOUNT_TOO_LARGE -> R.string.msg_amount_too_large
+    MsgKey.ATTACHMENT_EMPTY -> R.string.msg_attachment_empty
+    MsgKey.ATTACHMENT_TOO_LARGE -> R.string.msg_attachment_too_large
+    MsgKey.ATTACHMENT_TOO_MANY -> R.string.msg_attachment_too_many
     MsgKey.BACKUP_API_KEY_INVALID -> R.string.msg_backup_api_key_invalid
     MsgKey.BACKUP_BALANCE_MISMATCH -> R.string.msg_backup_balance_mismatch
     MsgKey.BACKUP_CATEGORY_KIND_INVALID -> R.string.msg_backup_category_kind_invalid
@@ -46,6 +49,7 @@ fun MsgKey.resId(): Int = when (this) {
     MsgKey.BACKUP_FILE_CORRUPT -> R.string.msg_backup_file_corrupt
     MsgKey.BACKUP_FILE_INVALID -> R.string.msg_backup_file_invalid
     MsgKey.BACKUP_FILE_TOO_LARGE -> R.string.msg_backup_file_too_large
+    MsgKey.BACKUP_ATTACHMENT_INVALID -> R.string.msg_backup_attachment_invalid
     MsgKey.BACKUP_ID_DUPLICATE -> R.string.msg_backup_id_duplicate
     MsgKey.BACKUP_INCOME_INVALID -> R.string.msg_backup_income_invalid
     MsgKey.BACKUP_EXPENSE_INVALID -> R.string.msg_backup_expense_invalid
@@ -132,6 +136,8 @@ fun MsgKey.resId(): Int = when (this) {
     MsgKey.RECURRING_TITLE_INVALID -> R.string.msg_recurring_title_invalid
     MsgKey.RECURRING_DAY_INVALID -> R.string.msg_recurring_day_invalid
     MsgKey.RECURRING_TYPE_INVALID -> R.string.msg_recurring_type_invalid
+    MsgKey.RECURRING_ALREADY_PAID -> R.string.msg_recurring_already_paid
+    MsgKey.RECURRING_NOT_DUE -> R.string.msg_recurring_not_due
     MsgKey.RECURRING_NOT_FOUND -> R.string.msg_recurring_not_found
     MsgKey.FUTURE_NEGATIVE_BALANCE -> R.string.msg_future_negative_balance
     MsgKey.FUTURE_DEBT_RATIO_WARNING -> R.string.msg_future_debt_ratio_warning

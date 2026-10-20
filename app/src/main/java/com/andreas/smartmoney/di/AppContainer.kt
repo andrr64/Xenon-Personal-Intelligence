@@ -103,9 +103,6 @@ class AppContainer(context: Context, private val appScope: CoroutineScope) {
             expensePlans = ExpensePlanRepositoryImpl(database, clock),
             recurring = RecurringRepositoryImpl(database, clock, transactions),
         )
-        // Kejadian transaksi berulang yang sudah jatuh tempo dicatat saat app dibuka. Gagal di sini tidak boleh
-        // menggagalkan pembukaan, dan kejadian yang belum tercatat akan dicoba lagi lain kali.
-        appScope.launch { runCatching { scope.recurring.postDue(clock.today()) } }
         return scope
     }
 

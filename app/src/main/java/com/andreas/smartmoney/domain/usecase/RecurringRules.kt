@@ -58,4 +58,11 @@ object RecurringRules {
             .filter { !it.date.isAfter(today) }
             .toList()
     }
+
+    /**
+     * Pengingat yang belum dibayar: kejadian yang sudah jatuh tempo pada [today], tanpa periode yang sudah dibayar
+     * ([paid] berisi periode yang sudah menjadi transaksi).
+     */
+    fun pending(rule: RecurringRule, today: LocalDate, paid: Set<YearMonth>): List<RecurringOccurrence> =
+        dueOccurrences(rule, today).filter { it.period !in paid }
 }

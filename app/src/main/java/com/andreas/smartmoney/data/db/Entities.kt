@@ -81,6 +81,32 @@ data class TransactionEntity(
     val source: String = "USER",
 )
 
+/**
+ * Lampiran satu transaksi: file apa pun, disimpan di dalam database terenkripsi. Ikut terhapus bersama transaksinya.
+ * Batas ukuran dan jumlah ada di TransactionRules.
+ */
+@Entity(
+    tableName = "transaction_attachments",
+    foreignKeys = [
+        ForeignKey(
+            entity = TransactionEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["transactionId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+    indices = [Index(value = ["transactionId"])],
+)
+data class TransactionAttachmentEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val transactionId: Long,
+    val fileName: String,
+    val mimeType: String,
+    val sizeBytes: Long,
+    val data: ByteArray,
+    val createdAt: Long,
+)
+
 @Entity(tableName = "ai_credentials", indices = [Index(value = ["provider", "priority"])])
 data class AiCredentialEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,

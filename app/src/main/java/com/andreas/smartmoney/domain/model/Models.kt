@@ -48,6 +48,8 @@ data class TransactionRecord(
     val occurredAt: Long,
     val createdAt: Long,
     val updatedAt: Long,
+    /** Lampiran ikut disimpan saat transaksi dihapus, supaya bisa dipulihkan lewat Batalkan. */
+    val attachments: List<AttachmentFile> = emptyList(),
 )
 
 data class TransactionDraft(
@@ -58,6 +60,23 @@ data class TransactionDraft(
     val categoryId: Long?,
     val note: String,
     val occurredAt: Long,
+    /** Lampiran baru yang dipilih di form. Disimpan bersama transaksi dalam satu transaksi database. */
+    val newAttachments: List<AttachmentFile> = emptyList(),
+    /** Lampiran lama yang dihapus di form. Baru benar-benar hilang saat disimpan. */
+    val removedAttachmentIds: Set<Long> = emptySet(),
+)
+
+/** Isi satu lampiran. Bisa berupa berkas yang baru dipilih, atau yang dibaca dari database. */
+class AttachmentFile(val fileName: String, val mimeType: String, val bytes: ByteArray)
+
+/** Metadata lampiran untuk daftar, tanpa isi file. */
+data class TransactionAttachment(
+    val id: Long,
+    val transactionId: Long,
+    val fileName: String,
+    val mimeType: String,
+    val sizeBytes: Long,
+    val createdAt: Long,
 )
 
 /** Baris daftar transaksi, sudah digabung dengan nama wallet dan kategori. */
