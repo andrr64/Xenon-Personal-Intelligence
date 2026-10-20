@@ -63,6 +63,8 @@ import com.andreas.smartmoney.feature.dashboard.DashboardScreen
 import com.andreas.smartmoney.feature.future.FutureMonthScreen
 import com.andreas.smartmoney.feature.future.FutureScreen
 import com.andreas.smartmoney.feature.future.FutureViewModel
+import com.andreas.smartmoney.feature.future.ExpensePlanFormScreen
+import com.andreas.smartmoney.feature.future.ExpensePlanFormViewModel
 import com.andreas.smartmoney.feature.future.IncomePlanFormScreen
 import com.andreas.smartmoney.feature.future.IncomePlanFormViewModel
 import com.andreas.smartmoney.feature.recurring.RecurringFormScreen
@@ -385,20 +387,38 @@ private fun MainScaffold(scope: UnlockedScope, container: AppContainer) {
             }
             composable<FutureRoute> {
                 val vm = viewModelFor(scope) {
-                    FutureViewModel(scope.wallets, scope.transactions, scope.debts, scope.incomePlans, scope.recurring, container.clock)
+                    FutureViewModel(
+                        scope.wallets,
+                        scope.transactions,
+                        scope.debts,
+                        scope.incomePlans,
+                        scope.expensePlans,
+                        scope.recurring,
+                        container.clock,
+                    )
                 }
                 FutureScreen(
                     vm = vm,
                     onBack = { nav.popBackStack() },
                     onAddPlan = { nav.navigate(IncomePlanFormRoute()) },
                     onOpenPlan = { nav.navigate(IncomePlanFormRoute(planId = it)) },
+                    onAddExpensePlan = { nav.navigate(ExpensePlanFormRoute()) },
+                    onOpenExpensePlan = { nav.navigate(ExpensePlanFormRoute(planId = it)) },
                     onOpenMonth = { nav.navigate(FutureMonthRoute(it.year, it.monthValue)) },
                 )
             }
             composable<FutureMonthRoute> { backStack ->
                 val route = backStack.toRoute<FutureMonthRoute>()
                 val vm = viewModelFor(scope) {
-                    FutureViewModel(scope.wallets, scope.transactions, scope.debts, scope.incomePlans, scope.recurring, container.clock)
+                    FutureViewModel(
+                        scope.wallets,
+                        scope.transactions,
+                        scope.debts,
+                        scope.incomePlans,
+                        scope.expensePlans,
+                        scope.recurring,
+                        container.clock,
+                    )
                 }
                 FutureMonthScreen(
                     vm = vm,
@@ -413,6 +433,13 @@ private fun MainScaffold(scope: UnlockedScope, container: AppContainer) {
                     IncomePlanFormViewModel(scope.incomePlans, container.clock, route.planId.takeIf { it > 0 })
                 }
                 IncomePlanFormScreen(vm = vm, onBack = { nav.popBackStack() })
+            }
+            composable<ExpensePlanFormRoute> { backStack ->
+                val route = backStack.toRoute<ExpensePlanFormRoute>()
+                val vm = viewModelFor(scope, key = "expense-form-${backStack.id}") {
+                    ExpensePlanFormViewModel(scope.expensePlans, container.clock, route.planId.takeIf { it > 0 })
+                }
+                ExpensePlanFormScreen(vm = vm, onBack = { nav.popBackStack() })
             }
             composable<RecurringRoute> {
                 val vm = viewModelFor(scope) { RecurringListViewModel(scope.recurring) }

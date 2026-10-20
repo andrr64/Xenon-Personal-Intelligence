@@ -18,7 +18,6 @@ import java.time.LocalDate
 import java.time.YearMonth
 import kotlin.math.abs
 import kotlin.math.max
-import kotlin.math.min
 import kotlin.math.roundToLong
 
 /**
@@ -27,9 +26,7 @@ import kotlin.math.roundToLong
  */
 object FutureForecaster {
     const val HISTORY_MONTHS = 12
-    const val MIN_TREND_MONTHS = 6
     const val MIN_CONFIDENT_MONTHS = 3
-    const val TREND_CAP_MONTHS = 12
 
     private const val Z_P90 = 1.2816
     private const val MAD_TO_SIGMA = 1.4826
@@ -59,20 +56,36 @@ object FutureForecaster {
         var balanceHigh = input.startBalance
         // Proyeksi dimulai dari bulan ini. Saldo sekarang sudah memuat pemasukan dan pengeluaran yang tercatat
         // bulan ini, jadi bulan ini hanya memproyeksikan sisanya (tidak boleh dihitung dua kali).
+        // Setiap bulan: saldo = saldo bulan lalu + pemasukan - (rata-rata + rencana + rutin) - hutang.
         val months = (0..monthsBetween(current, horizonEnd)).map { k ->
             val month = current.plusMonths(k.toLong())
             val spent = if (k == 0) spentThisMonth else 0L
             val received = if (k == 0) input.incomeReceivedThisMonth.minor else 0L
             val income = Money(max(0L, IncomePlanRules.incomeIn(input.incomePlans, month).minor - received))
-            val baseline = Money(max(0L, model.baseline(k) - spent))
-            val high = Money(max(0L, model.high(k) - spent))
+            val baseline = Money(max(0L, model.average - spent))
+            val high = Money(max(0L, model.high - spent))
             val dueDebts = dueByMonth[month].orEmpty()
             val debt = Money.sum(dueDebts.map { it.amount })
             val fixedItems = fixedItemsIn(input.recurringExpenses, month, current, input.today)
             val fixed = Money.sum(fixedItems.map { it.amount })
-            balance = balance + income - baseline - debt - fixed
-            balanceHigh = balanceHigh + income - high - debt - fixed
-            MonthForecast(month, income, baseline, high, debt, balance, balanceHigh, dueDebts, fixed, fixedItems)
+            val plannedItems = ExpensePlanRules.activeIn(input.expensePlans, month)
+            val planned = Money.sum(plannedItems.map { it.amount })
+            balance = balance + income - baseline - planned - debt - fixed
+            balanceHigh = balanceHigh + income - high - planned - debt - fixed
+            MonthForecast(
+                month = month,
+                income = income,
+                baseline = baseline,
+                baselineHigh = high,
+                debt = debt,
+                balance = balance,
+                balanceHigh = balanceHigh,
+                debts = dueDebts,
+                fixedOut = fixed,
+                fixedItems = fixedItems,
+                planned = planned,
+                plannedItems = plannedItems,
+            )
         }
 
         val advice = buildList {
@@ -80,8 +93,11 @@ object FutureForecaster {
                 add(Advice(AdviceSeverity.CRITICAL, userMsg(MsgKey.FUTURE_NEGATIVE_BALANCE, label(it.month))))
             }
             debtRatioAdvice(months)?.let { add(it) }
-            val typicalFixed = fixedFullIn(input.recurringExpenses, current.plusMonths(1))
-            emergencyAdvice(months, input.startBalance, model.baseline(1) + typicalFixed.minor)?.let { add(it) }
+            val nextMonth = current.plusMonths(1)
+            val typicalOutflow = model.average +
+                fixedFullIn(input.recurringExpenses, nextMonth).minor +
+                ExpensePlanRules.activeIn(input.expensePlans, nextMonth).sumOf { it.amount.minor }
+            emergencyAdvice(months, input.startBalance, typicalOutflow)?.let { add(it) }
             savingsAdvice(months)?.let { add(it) }
             topCategoryAdvice(history)?.let { add(it) }
             if (input.unpaidDebts.any { DebtRules.isOverdue(it, input.today) }) {
@@ -197,10 +213,12 @@ object FutureForecaster {
         }
     }
 
-    /** Dana darurat dibandingkan dengan pengeluaran dasar satu bulan penuh, bukan sisa bulan ini. */
-    private fun emergencyAdvice(months: List<MonthForecast>, startBalance: Money, typicalBaseline: Long): Advice? {
-        val first = months.firstOrNull() ?: return null
-        val essential = typicalBaseline + first.debt.minor
+    /**
+     * Dana darurat dibandingkan dengan pengeluaran bulan depan penuh (bukan sisa bulan ini), yaitu garis dasar,
+     * rencana, dan rutin, ditambah hutang bulan depan (dokumen 09 §2.7).
+     */
+    private fun emergencyAdvice(months: List<MonthForecast>, startBalance: Money, typicalOutflow: Long): Advice? {
+        val essential = typicalOutflow + (months.getOrNull(1)?.debt?.minor ?: 0L)
         if (essential <= 0L) return null
         if (startBalance.minor >= EMERGENCY_MONTHS * essential) return null
         val covered = max(0L, startBalance.minor / essential)
@@ -255,33 +273,21 @@ object FutureForecaster {
     }
 
     /**
-     * Model garis dasar: kecenderungan dengan penduga Theil–Sen (bila ≥ 6 bulan) ditambah nilai tengah (median),
-     * dan sebaran dari simpangan median absolut (MAD).
-     * Indeks deret: 0 = bulan terlama. Bulan ke-k ke depan berada di indeks n + k.
+     * Model garis dasar (dokumen 09 §2.4): rata-rata pengeluaran bulanan dari riwayat, tanpa tren. Sebarannya dari
+     * simpangan median absolut (MAD), dipakai untuk skenario pengeluaran tinggi (persentil ke-90).
      */
-    private class Model(val intercept: Double, val slope: Double, val sigma: Double, val n: Int) {
-        private fun raw(k: Int): Double = intercept + slope * (n + min(k, TREND_CAP_MONTHS))
-
-        fun baseline(k: Int): Long = max(0.0, raw(k)).roundToLong()
-
-        fun high(k: Int): Long = max(0.0, raw(k) + Z_P90 * sigma).roundToLong()
-
+    private class Model(val average: Long, val high: Long) {
         companion object {
             fun fit(values: List<Long>): Model {
-                if (values.isEmpty()) return Model(0.0, 0.0, 0.0, 0)
+                if (values.isEmpty()) return Model(0L, 0L)
                 val y = values.map { it.toDouble() }
-                val slope = if (y.size >= MIN_TREND_MONTHS) theilSen(y) else 0.0
-                val intercept = median(y.indices.map { y[it] - slope * it })
-                val residuals = y.indices.map { y[it] - (intercept + slope * it) }
-                val center = median(residuals)
-                val sigma = MAD_TO_SIGMA * median(residuals.map { abs(it - center) })
-                return Model(intercept, slope, sigma, y.size)
-            }
-
-            private fun theilSen(y: List<Double>): Double {
-                val slopes = mutableListOf<Double>()
-                for (i in y.indices) for (j in i + 1 until y.size) slopes += (y[j] - y[i]) / (j - i)
-                return median(slopes)
+                val mean = y.average()
+                val center = median(y)
+                val sigma = MAD_TO_SIGMA * median(y.map { abs(it - center) })
+                return Model(
+                    average = max(0.0, mean).roundToLong(),
+                    high = max(0.0, mean + Z_P90 * sigma).roundToLong(),
+                )
             }
 
             private fun median(values: List<Double>): Double {

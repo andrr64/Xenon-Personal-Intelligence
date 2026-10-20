@@ -35,6 +35,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable data object FutureRoute
 @Serializable data class IncomePlanFormRoute(val planId: Long = -1L)
+@Serializable data class ExpensePlanFormRoute(val planId: Long = -1L)
 /** Rincian satu bulan proyeksi Future. */
 @Serializable data class FutureMonthRoute(val year: Int, val month: Int)
 

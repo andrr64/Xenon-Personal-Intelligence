@@ -5,13 +5,17 @@ import com.andreas.smartmoney.core.result.UserMsg
 import java.time.LocalDate
 import java.time.YearMonth
 
-/** Rencana pemasukan per bulan. Berlaku dari [startMonth] sampai [endMonth] (keduanya termasuk). */
+/**
+ * Rencana pemasukan per bulan. Berlaku dari [startMonth] sampai [endMonth] (keduanya termasuk).
+ * [inactiveMonths] adalah bulan di dalam rentang yang tidak berlaku (dokumen 09 §2.3a).
+ */
 data class IncomePlan(
     val id: Long,
     val label: String,
     val amount: Money,
     val startMonth: YearMonth,
     val endMonth: YearMonth,
+    val inactiveMonths: Set<YearMonth> = emptySet(),
 )
 
 data class IncomePlanDraft(
@@ -19,6 +23,25 @@ data class IncomePlanDraft(
     val amount: Money,
     val startMonth: YearMonth,
     val endMonth: YearMonth,
+    val inactiveMonths: Set<YearMonth> = emptySet(),
+)
+
+/** Rencana pengeluaran per bulan (dokumen 09 §2.3b). Bentuknya sama dengan [IncomePlan]. */
+data class ExpensePlan(
+    val id: Long,
+    val label: String,
+    val amount: Money,
+    val startMonth: YearMonth,
+    val endMonth: YearMonth,
+    val inactiveMonths: Set<YearMonth> = emptySet(),
+)
+
+data class ExpensePlanDraft(
+    val label: String,
+    val amount: Money,
+    val startMonth: YearMonth,
+    val endMonth: YearMonth,
+    val inactiveMonths: Set<YearMonth> = emptySet(),
 )
 
 /** Satu pengeluaran untuk statistik. Pelunasan hutang sudah dikeluarkan sebelum sampai ke sini. */
@@ -44,6 +67,8 @@ data class ForecastInput(
     val incomeReceivedThisMonth: Money = Money.ZERO,
     /** Aturan transaksi berulang berjenis pengeluaran. Dimodelkan sebagai arus keluar tetap per bulan. */
     val recurringExpenses: List<RecurringRule> = emptyList(),
+    /** Rencana pengeluaran. Dijumlahkan di setiap bulan aktifnya, terpisah dari garis dasar (dokumen 09 §2.3b). */
+    val expensePlans: List<ExpensePlan> = emptyList(),
 )
 
 enum class FutureStatus {
@@ -63,7 +88,7 @@ enum class AdviceSeverity { INFO, WARNING, CRITICAL }
 data class Advice(val severity: AdviceSeverity, val msg: UserMsg)
 
 /**
- * Proyeksi satu bulan. Skenario normal memakai garis dasar; skenario pengeluaran tinggi memakai persentil ke-90.
+ * Proyeksi satu bulan. Skenario normal memakai rata-rata pengeluaran; skenario pengeluaran tinggi memakai persentil ke-90.
  * Untuk bulan ini (bulan pertama), pemasukan dan pengeluaran dasar berisi sisanya saja.
  */
 data class MonthForecast(
@@ -82,8 +107,14 @@ data class MonthForecast(
     val fixedOut: Money = Money.ZERO,
     /** Rincian [fixedOut], satu baris per kejadian yang dihitung, diurutkan menurut tanggal. */
     val fixedItems: List<FixedOutItem> = emptyList(),
+    /** Rencana pengeluaran yang aktif pada bulan ini. Bulan ini memakai jumlah penuh, karena rencana tidak tercatat otomatis. */
+    val planned: Money = Money.ZERO,
+    /** Rincian [planned], satu baris per rencana yang aktif pada bulan ini. */
+    val plannedItems: List<ExpensePlan> = emptyList(),
 ) {
-    val net: Money get() = income - baseline - debt - fixedOut
+    /** Pengeluaran tanpa hutang: garis dasar, rencana pengeluaran, dan transaksi berulang. */
+    val spending: Money get() = baseline + planned + fixedOut
+    val net: Money get() = income - spending - debt
 }
 
 /** Satu kejadian transaksi berulang yang dihitung sebagai pengeluaran rutin pada bulan proyeksi. */

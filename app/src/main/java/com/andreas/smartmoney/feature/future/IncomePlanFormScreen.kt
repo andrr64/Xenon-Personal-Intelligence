@@ -56,6 +56,7 @@ data class IncomeFormUi(
     val amountDigits: String = "",
     val start: YearMonth,
     val end: YearMonth,
+    val inactive: Set<YearMonth> = emptySet(),
     val busy: Boolean = false,
     val error: UiText? = null,
     val saved: Boolean = false,
@@ -96,6 +97,7 @@ class IncomePlanFormViewModel(
                             amountDigits = existing.amount.minor.toString(),
                             start = existing.startMonth,
                             end = existing.endMonth,
+                            inactive = existing.inactiveMonths,
                         )
                     }
                 }
@@ -107,6 +109,9 @@ class IncomePlanFormViewModel(
     fun onAmount(digits: String) = state.update { it.copy(amountDigits = digits) }
     fun onStart(month: YearMonth) = state.update { it.copy(start = month) }
     fun onEnd(month: YearMonth) = state.update { it.copy(end = month) }
+    fun onToggleMonth(month: YearMonth) = state.update {
+        it.copy(inactive = if (month in it.inactive) it.inactive - month else it.inactive + month)
+    }
     fun askDelete(value: Boolean) = state.update { it.copy(confirmDelete = value) }
 
     fun save() {
@@ -121,6 +126,7 @@ class IncomePlanFormViewModel(
                         amount = MoneyInput.parse(current.amountDigits) ?: Money.ZERO,
                         startMonth = current.start,
                         endMonth = current.end,
+                        inactiveMonths = current.inactive,
                     ),
                 )
                 state.update { it.copy(saved = true) }
@@ -218,6 +224,11 @@ fun IncomePlanFormScreen(
                     onSelect = vm::onEnd,
                 )
             }
+            PlanMonthToggles(
+                months = monthRange(ui.start, ui.end),
+                inactive = ui.inactive,
+                onToggle = vm::onToggleMonth,
+            )
             InfoNote(stringResource(R.string.income_form_note))
             if (ui.end.isBefore(ui.start)) {
                 InfoNote(stringResource(R.string.income_form_months_hint), kind = NoteKind.Warning)

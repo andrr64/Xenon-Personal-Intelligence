@@ -87,11 +87,12 @@ private fun MonthContent(
     lastMonthSpend: Money,
     onOpenDebt: (Long) -> Unit,
 ) {
-    val total = forecast.baseline + forecast.debt + forecast.fixedOut
+    val total = forecast.spending + forecast.debt
     if (isCurrent) InfoNote(stringResource(R.string.future_month_current_note))
     AppCard {
         KeyValueRow(stringResource(R.string.future_month_income), forecast.income.formatRupiah())
         KeyValueRow(stringResource(R.string.future_month_baseline), forecast.baseline.formatRupiah())
+        KeyValueRow(stringResource(R.string.future_month_planned), forecast.planned.formatRupiah())
         KeyValueRow(stringResource(R.string.future_month_debt_total), forecast.debt.formatRupiah())
         KeyValueRow(stringResource(R.string.future_month_fixed), forecast.fixedOut.formatRupiah())
         KeyValueRow(stringResource(R.string.future_month_total_out), total.formatRupiah())
@@ -126,6 +127,19 @@ private fun MonthContent(
                         BadgeRow { StatusPill(stringResource(R.string.recurring_badge_day, item.date.dayOfMonth)) }
                     },
                     leading = { IconBadge(Icons.Rounded.Repeat, Tone.Neutral) },
+                    trailing = { AmountText(item.amount) },
+                )
+            }
+        }
+    }
+    if (forecast.plannedItems.isNotEmpty()) {
+        SectionLabel(stringResource(R.string.future_month_planned_title), Modifier.padding(horizontal = Spacing.xs))
+        ListCard {
+            forecast.plannedItems.forEachIndexed { index, item ->
+                if (index > 0) ListDivider()
+                ListRow(
+                    title = item.label,
+                    leading = { IconBadge(Icons.Rounded.Receipt, Tone.Neutral) },
                     trailing = { AmountText(item.amount) },
                 )
             }

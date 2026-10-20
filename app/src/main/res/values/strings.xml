@@ -434,6 +434,7 @@
     <string name="msg_backup_file_too_large">Berkas terlalu besar.</string>
     <string name="msg_backup_id_duplicate">Data bentrok karena ada ID yang sama.</string>
     <string name="msg_backup_income_invalid">Data rencana pemasukan tidak valid.</string>
+    <string name="msg_backup_expense_invalid">Data rencana pengeluaran tidak valid.</string>
     <string name="msg_backup_note_too_long">Catatan terlalu panjang. Maksimal %1$d karakter.</string>
     <string name="msg_backup_not_backup_file">Bukan berkas cadangan Smart Money.</string>
     <string name="msg_backup_password_digits_only">Kata sandi tidak boleh hanya berisi angka.</string>
@@ -612,6 +613,8 @@
     <string name="msg_income_label_invalid">Nama pemasukan wajib diisi, maksimal %1$d karakter.</string>
     <string name="msg_income_range_invalid">Bulan mulai tidak boleh setelah bulan akhir.</string>
     <string name="msg_income_not_found">Rencana pemasukan tidak ditemukan.</string>
+    <string name="msg_expense_label_invalid">Nama pengeluaran wajib diisi, maksimal %1$d karakter.</string>
+    <string name="msg_expense_not_found">Rencana pengeluaran tidak ditemukan.</string>
     <string name="msg_recurring_title_invalid">Nama transaksi berulang wajib diisi, maksimal %1$d karakter.</string>
     <string name="msg_recurring_day_invalid">Tanggal harus antara 1 dan 31.</string>
     <string name="msg_recurring_type_invalid">Transaksi berulang hanya boleh pemasukan atau pengeluaran.</string>
@@ -804,7 +807,7 @@
     <string name="future_month_title">Rincian per bulan</string>
     <string name="future_badge_in">Masuk %1$s</string>
     <string name="future_badge_this_month">Bulan ini</string>
-    <string name="future_badge_fixed">Rutin %1$s</string>
+    <string name="future_badge_inactive">Nonaktif %1$d bulan</string>
     <string name="future_badge_out">Keluar %1$s</string>
     <string name="future_badge_debt">Hutang %1$s</string>
     <string name="future_income_title">Rencana pemasukan</string>
@@ -812,7 +815,27 @@
     <string name="future_income_empty_title">Belum ada rencana pemasukan</string>
     <string name="future_income_empty_message">Future butuh perkiraan gaji per bulan, dari bulan mulai sampai bulan akhir.</string>
     <string name="future_badge_until">Sampai %1$s</string>
-    <string name="future_note">Perkiraan ini berasal dari riwayat pengeluaranmu. Perhitungannya memakai nilai tengah (median) dan kecenderungan (tren), bukan rata-rata biasa. Hasilnya bukan jaminan.</string>
+    <string name="future_expense_title">Rencana pengeluaran</string>
+    <string name="future_expense_add">Tambah rencana pengeluaran</string>
+    <string name="future_expense_empty_title">Belum ada rencana pengeluaran</string>
+    <string name="future_expense_empty_message">Pengeluaran tetap per bulan yang tidak ada di riwayat, misalnya iuran atau langganan. Dihitung di setiap bulan yang aktif.</string>
+    <string name="expense_form_new_title">Rencana pengeluaran baru</string>
+    <string name="expense_form_edit_title">Ubah rencana pengeluaran</string>
+    <string name="expense_form_label">Nama</string>
+    <string name="expense_form_label_placeholder">Misalnya: Iuran RT</string>
+    <string name="expense_form_amount">Perkiraan per bulan</string>
+    <string name="expense_form_start">Bulan mulai</string>
+    <string name="expense_form_end">Bulan akhir</string>
+    <string name="expense_form_note">Rencana ini ditambahkan sebagai pengeluaran di setiap bulan yang aktif. Bila pengeluaran itu sudah tercatat sebagai transaksi di bulan tersebut, nonaktifkan bulannya supaya tidak terhitung dua kali.</string>
+    <string name="expense_form_delete">Hapus rencana</string>
+    <string name="expense_form_delete_title">Hapus rencana pengeluaran?</string>
+    <string name="expense_form_delete_text">Pengeluaran dari rencana ini tidak lagi dihitung di Future.</string>
+    <string name="expense_form_months_hint">Bulan akhir tidak boleh sebelum bulan mulai.</string>
+    <string name="plan_months_title">Bulan aktif</string>
+    <string name="plan_months_note">Matikan bulan yang tidak berlaku. Bulan nonaktif dihitung nol, dan rentang rencana tidak berubah.</string>
+    <string name="plan_month_on">Aktif</string>
+    <string name="plan_month_off">Nonaktif</string>
+    <string name="future_note">Perkiraan ini berasal dari rata-rata pengeluaranmu per bulan di riwayat. Rencana pemasukan dan pengeluaran hanya dihitung di bulan yang aktif. Hasilnya bukan jaminan.</string>
     <string name="income_form_new_title">Rencana pemasukan baru</string>
     <string name="income_form_edit_title">Ubah rencana pemasukan</string>
     <string name="income_form_label">Nama</string>
@@ -834,7 +857,9 @@
     <string name="future_month_fixed_title">Pengeluaran rutin bulan ini dan seterusnya</string>
     <string name="future_month_last_spend">Perkiraan pengeluaran bulan ini (sama dengan bulan lalu)</string>
     <string name="future_month_debt_total">Hutang jatuh tempo</string>
-    <string name="future_month_total_out">Total pengeluaran</string>
+    <string name="future_month_total_out">Total keluar (termasuk hutang)</string>
+    <string name="future_month_planned">Rencana pengeluaran</string>
+    <string name="future_month_planned_title">Rencana pengeluaran bulan ini</string>
     <string name="future_month_net">Selisih</string>
     <string name="future_month_balance">Saldo akhir</string>
     <string name="future_month_balance_high">Saldo akhir (pengeluaran tinggi)</string>
@@ -846,7 +871,7 @@
     <string name="future_month_debts_empty_message">Bulan ini tidak ada cicilan atau hutang yang harus dibayar. Hutang baru bisa dicatat di menu Hutang.</string>
     <string name="future_month_current_note">Bulan ini hanya memproyeksikan sisanya. Pemasukan dan pengeluaran yang sudah tercatat bulan ini sudah ada di saldo sekarang.</string>
     <string name="future_month_overdue_note">Hutang yang sudah lewat jatuh tempo ikut dihitung di bulan pertama proyeksi.</string>
-    <string name="future_month_detail_note">Pengeluaran dasar dihitung dari riwayat pengeluaranmu. Angkanya perkiraan, bukan kepastian.</string>
+    <string name="future_month_detail_note">Pengeluaran dasar adalah rata-rata pengeluaran bulananmu dari riwayat. Angkanya perkiraan, bukan kepastian.</string>
     <string name="future_month_out_title">Bulan ini di luar proyeksi</string>
     <string name="future_month_out_message">Future hanya memproyeksikan sampai bulan akhir rencana gaji.</string>
 

@@ -1,10 +1,5 @@
 package com.andreas.smartmoney.feature.future
 
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.andreas.smartmoney.core.money.formatCompact
-import com.andreas.smartmoney.core.ui.components.BadgeRow
-import com.andreas.smartmoney.core.ui.components.StatusPill
-import com.andreas.smartmoney.core.ui.text.asString
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,22 +8,27 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Receipt
 import androidx.compose.material.icons.rounded.Savings
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.andreas.smartmoney.R
+import com.andreas.smartmoney.core.money.Money
+import com.andreas.smartmoney.core.money.formatCompact
 import com.andreas.smartmoney.core.money.formatRupiah
 import com.andreas.smartmoney.core.time.DateFormat
 import com.andreas.smartmoney.core.ui.components.ActionIcon
 import com.andreas.smartmoney.core.ui.components.AmountText
 import com.andreas.smartmoney.core.ui.components.AppCard
+import com.andreas.smartmoney.core.ui.components.BadgeRow
 import com.andreas.smartmoney.core.ui.components.BalanceChart
 import com.andreas.smartmoney.core.ui.components.Chevron
 import com.andreas.smartmoney.core.ui.components.DetailScaffold
@@ -43,15 +43,15 @@ import com.andreas.smartmoney.core.ui.components.LoadingBox
 import com.andreas.smartmoney.core.ui.components.NoteKind
 import com.andreas.smartmoney.core.ui.components.SectionCard
 import com.andreas.smartmoney.core.ui.components.SectionLabel
+import com.andreas.smartmoney.core.ui.components.StatusPill
 import com.andreas.smartmoney.core.ui.components.Tone
-import com.andreas.smartmoney.core.money.Money
+import com.andreas.smartmoney.core.ui.text.asString
 import com.andreas.smartmoney.core.ui.text.toUiText
 import com.andreas.smartmoney.core.ui.theme.LocalMoneyColors
 import com.andreas.smartmoney.core.ui.theme.Spacing
 import com.andreas.smartmoney.domain.model.AdviceSeverity
 import com.andreas.smartmoney.domain.model.FutureResult
 import com.andreas.smartmoney.domain.model.FutureStatus
-import com.andreas.smartmoney.domain.model.IncomePlan
 import com.andreas.smartmoney.domain.model.MonthForecast
 import com.andreas.smartmoney.domain.model.TxType
 import java.time.YearMonth
@@ -60,13 +60,15 @@ internal fun YearMonth.label(): String = "${DateFormat.monthName(monthValue - 1)
 
 internal fun YearMonth.shortLabel(): String = DateFormat.monthShort(monthValue - 1)
 
-/** Layar Future: ringkasan saldo, grafik, peringatan, rincian bulan, dan rencana pemasukan. */
+/** Layar Future: ringkasan saldo, grafik, peringatan, rincian bulan, dan rencana pemasukan serta pengeluaran. */
 @Composable
 fun FutureScreen(
     vm: FutureViewModel,
     onBack: () -> Unit,
     onAddPlan: () -> Unit,
     onOpenPlan: (Long) -> Unit,
+    onAddExpensePlan: () -> Unit,
+    onOpenExpensePlan: (Long) -> Unit,
     onOpenMonth: (YearMonth) -> Unit,
 ) {
     val ui by vm.ui.collectAsStateWithLifecycle()
@@ -112,7 +114,30 @@ fun FutureScreen(
                     }
                     MonthList(result.months, result.currentMonth, onOpenMonth)
                 }
-                IncomeSection(ui.plans, onAddPlan, onOpenPlan)
+                PlanSection(
+                    title = stringResource(R.string.future_income_title),
+                    addLabel = stringResource(R.string.future_income_add),
+                    emptyTitle = stringResource(R.string.future_income_empty_title),
+                    emptyMessage = stringResource(R.string.future_income_empty_message),
+                    emptyIcon = Icons.Rounded.Savings,
+                    rows = ui.plans.map { PlanRowUi(it.id, it.label, it.amount, it.startMonth, it.endMonth, it.inactiveMonths.size) },
+                    type = TxType.INCOME,
+                    onAdd = onAddPlan,
+                    onOpen = onOpenPlan,
+                )
+                PlanSection(
+                    title = stringResource(R.string.future_expense_title),
+                    addLabel = stringResource(R.string.future_expense_add),
+                    emptyTitle = stringResource(R.string.future_expense_empty_title),
+                    emptyMessage = stringResource(R.string.future_expense_empty_message),
+                    emptyIcon = Icons.Rounded.Receipt,
+                    rows = ui.expensePlans.map {
+                        PlanRowUi(it.id, it.label, it.amount, it.startMonth, it.endMonth, it.inactiveMonths.size)
+                    },
+                    type = TxType.EXPENSE,
+                    onAdd = onAddExpensePlan,
+                    onOpen = onOpenExpensePlan,
+                )
                 InfoNote(stringResource(R.string.future_note))
             }
         }
@@ -178,15 +203,13 @@ private fun MonthList(months: List<MonthForecast>, currentMonth: YearMonth, onOp
                 ListRow(
                     title = item.month.label(),
                     subtitleContent = {
+                        // Keluar sama dengan garis dasar + rencana + rutin, jadi saldo = masuk - keluar - hutang.
                         BadgeRow {
                             if (item.month == currentMonth) {
                                 StatusPill(stringResource(R.string.future_badge_this_month))
                             }
                             StatusPill(stringResource(R.string.future_badge_in, item.income.formatCompact()), tone = Tone.Mint)
-                            StatusPill(stringResource(R.string.future_badge_out, item.baseline.formatCompact()), tone = Tone.Rose)
-                            if (item.fixedOut.minor > 0L) {
-                                StatusPill(stringResource(R.string.future_badge_fixed, item.fixedOut.formatCompact()))
-                            }
+                            StatusPill(stringResource(R.string.future_badge_out, item.spending.formatCompact()), tone = Tone.Rose)
                             if (item.debt.minor > 0L) {
                                 StatusPill(stringResource(R.string.future_badge_debt, item.debt.formatCompact()), tone = Tone.Peach)
                             }
@@ -203,45 +226,68 @@ private fun MonthList(months: List<MonthForecast>, currentMonth: YearMonth, onOp
     }
 }
 
+/** Baris rencana di daftar Future. Dipakai bersama oleh rencana pemasukan dan rencana pengeluaran. */
+private data class PlanRowUi(
+    val id: Long,
+    val label: String,
+    val amount: Money,
+    val startMonth: YearMonth,
+    val endMonth: YearMonth,
+    val inactiveCount: Int,
+)
+
 @Composable
-private fun IncomeSection(plans: List<IncomePlan>, onAddPlan: () -> Unit, onOpenPlan: (Long) -> Unit) {
+private fun PlanSection(
+    title: String,
+    addLabel: String,
+    emptyTitle: String,
+    emptyMessage: String,
+    emptyIcon: ImageVector,
+    rows: List<PlanRowUi>,
+    type: TxType,
+    onAdd: () -> Unit,
+    onOpen: (Long) -> Unit,
+) {
     Column {
         SectionLabel(
-            stringResource(R.string.future_income_title),
+            title,
             Modifier.padding(horizontal = Spacing.xs),
             trailing = {
                 ActionIcon(
                     icon = Icons.Rounded.Add,
-                    contentDescription = stringResource(R.string.future_income_add),
-                    onClick = onAddPlan,
+                    contentDescription = addLabel,
+                    onClick = onAdd,
                     tonal = true,
                 )
             },
         )
-        if (plans.isEmpty()) {
+        if (rows.isEmpty()) {
             EmptyHint(
-                title = stringResource(R.string.future_income_empty_title),
-                message = stringResource(R.string.future_income_empty_message),
-                icon = Icons.Rounded.Savings,
-                action = EmptyAction(stringResource(R.string.future_income_add), onAddPlan, Icons.Rounded.Add),
+                title = emptyTitle,
+                message = emptyMessage,
+                icon = emptyIcon,
+                action = EmptyAction(addLabel, onAdd, Icons.Rounded.Add),
             )
         } else {
             ListCard {
-                plans.forEachIndexed { index, plan ->
+                rows.forEachIndexed { index, row ->
                     if (index > 0) ListDivider()
                     ListRow(
-                        title = plan.label,
+                        title = row.label,
                         subtitleContent = {
                             BadgeRow {
-                                StatusPill(plan.startMonth.label())
-                                StatusPill(stringResource(R.string.future_badge_until, plan.endMonth.label()))
+                                StatusPill(row.startMonth.label())
+                                StatusPill(stringResource(R.string.future_badge_until, row.endMonth.label()))
+                                if (row.inactiveCount > 0) {
+                                    StatusPill(stringResource(R.string.future_badge_inactive, row.inactiveCount))
+                                }
                             }
                         },
                         trailing = {
-                            AmountText(plan.amount, type = TxType.INCOME)
+                            AmountText(row.amount, type = type)
                             Chevron()
                         },
-                        onClick = { onOpenPlan(plan.id) },
+                        onClick = { onOpen(row.id) },
                     )
                 }
             }

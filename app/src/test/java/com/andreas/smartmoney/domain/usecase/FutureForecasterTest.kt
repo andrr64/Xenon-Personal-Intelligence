@@ -5,6 +5,7 @@ import com.andreas.smartmoney.core.result.MsgKey
 import com.andreas.smartmoney.domain.model.AdviceSeverity
 import com.andreas.smartmoney.domain.model.Debt
 import com.andreas.smartmoney.domain.model.DebtUrgency
+import com.andreas.smartmoney.domain.model.ExpensePlan
 import com.andreas.smartmoney.domain.model.ExpenseSample
 import com.andreas.smartmoney.domain.model.ForecastInput
 import com.andreas.smartmoney.domain.model.FutureStatus
@@ -31,8 +32,25 @@ class FutureForecasterTest {
     /** Sembilan bulan riwayat: Januari sampai September 2026. */
     private val history = (0 until 9).map { january.plusMonths(it.toLong()) }
 
-    private fun plan(amount: Long, start: YearMonth, end: YearMonth) =
-        IncomePlan(id = 1L, label = "Gaji", amount = Money(amount), startMonth = start, endMonth = end)
+    private fun plan(amount: Long, start: YearMonth, end: YearMonth, inactive: Set<YearMonth> = emptySet()) =
+        IncomePlan(
+            id = 1L,
+            label = "Gaji",
+            amount = Money(amount),
+            startMonth = start,
+            endMonth = end,
+            inactiveMonths = inactive,
+        )
+
+    private fun expensePlan(amount: Long, start: YearMonth, end: YearMonth, inactive: Set<YearMonth> = emptySet()) =
+        ExpensePlan(
+            id = 2L,
+            label = "Iuran",
+            amount = Money(amount),
+            startMonth = start,
+            endMonth = end,
+            inactiveMonths = inactive,
+        )
 
     private fun constantExpense(amount: Long, category: String? = "Makan") =
         history.map { ExpenseSample(it, Money(amount), 1L, category) }
@@ -59,6 +77,7 @@ class FutureForecasterTest {
         debts: List<Debt> = emptyList(),
         incomeReceivedThisMonth: Long = 0L,
         recurringExpenses: List<RecurringRule> = emptyList(),
+        expensePlans: List<ExpensePlan> = emptyList(),
     ) = ForecastInput(
         today = today,
         startBalance = Money(startBalance),
@@ -68,6 +87,7 @@ class FutureForecasterTest {
         unpaidDebts = debts,
         incomeReceivedThisMonth = Money(incomeReceivedThisMonth),
         recurringExpenses = recurringExpenses,
+        expensePlans = expensePlans,
     )
 
     private fun rutin(amount: Long, day: Int, start: YearMonth, end: YearMonth) = RecurringRule(
@@ -129,7 +149,7 @@ class FutureForecasterTest {
     }
 
     @Test
-    fun `proyeksi dimulai dari bulan ini dan pengeluaran dasar memakai median`() {
+    fun `proyeksi dimulai dari bulan ini dan pengeluaran dasar memakai rata-rata`() {
         val result = FutureForecaster.forecast(
             input(
                 startBalance = 10_000_000L,
@@ -171,15 +191,49 @@ class FutureForecasterTest {
     }
 
     @Test
-    fun `tren theil sen dipakai bila riwayat cukup panjang`() {
-        // Pengeluaran naik Rp 100.000 per bulan: Jan 1,0 juta, Feb 1,1 juta, ..., Sep 1,8 juta.
+    fun `pengeluaran dasar memakai rata-rata riwayat tanpa tren`() {
+        // Pengeluaran naik Rp 100.000 per bulan: Jan 1,0 juta, Feb 1,1 juta, ..., Sep 1,8 juta. Rata-ratanya 1,4 juta.
         val rising = history.mapIndexed { i, m -> ExpenseSample(m, Money(1_000_000L + 100_000L * i), 1L, "Makan") }
         val result = FutureForecaster.forecast(
             input(plans = listOf(plan(5_000_000L, october, december)), expenses = rising),
         )
-        // Bulan ini (Okt) berindeks n = 9: 1,0 juta + 100.000 × 9 = 1,9 juta.
-        // Nov berindeks 10: 2,0 juta. Des berindeks 11: 2,1 juta.
-        assertEquals(listOf(1_900_000L, 2_000_000L, 2_100_000L), result.months.map { it.baseline.minor })
+        // Tanpa tren, setiap bulan proyeksi memakai rata-rata yang sama.
+        assertEquals(listOf(1_400_000L, 1_400_000L, 1_400_000L), result.months.map { it.baseline.minor })
+    }
+
+    @Test
+    fun `rencana pengeluaran aktif mengurangi saldo dan masuk pengeluaran bulan itu`() {
+        val result = FutureForecaster.forecast(
+            input(
+                startBalance = 10_000_000L,
+                plans = listOf(plan(6_000_000L, october, december)),
+                expenses = constantExpense(1_000_000L),
+                expensePlans = listOf(expensePlan(2_000_000L, october, november)),
+            ),
+        )
+        assertEquals(listOf(2_000_000L, 2_000_000L, 0L), result.months.map { it.planned.minor })
+        // Okt: 10 + 6 - 1 - 2 = 13. Nov: 13 + 6 - 1 - 2 = 16. Des: 16 + 6 - 1 = 21.
+        assertEquals(listOf(13_000_000L, 16_000_000L, 21_000_000L), result.months.map { it.balance.minor })
+        // Pengeluaran Oktober: garis dasar 1 juta ditambah rencana 2 juta.
+        assertEquals(3_000_000L, result.months.first().spending.minor)
+    }
+
+    @Test
+    fun `bulan nonaktif membuat pemasukan dan rencana pengeluaran nol di bulan itu saja`() {
+        val result = FutureForecaster.forecast(
+            input(
+                startBalance = 10_000_000L,
+                plans = listOf(plan(6_000_000L, october, december, inactive = setOf(november))),
+                expenses = constantExpense(1_000_000L),
+                expensePlans = listOf(expensePlan(2_000_000L, october, december, inactive = setOf(november, december))),
+            ),
+        )
+        // Bulan nonaktif tidak membuat gerbang rencana gagal: rentang rencananya tetap utuh.
+        assertEquals(FutureStatus.READY, result.status)
+        assertEquals(listOf(6_000_000L, 0L, 6_000_000L), result.months.map { it.income.minor })
+        assertEquals(listOf(2_000_000L, 0L, 0L), result.months.map { it.planned.minor })
+        // Okt: 10 + 6 - 1 - 2 = 13. Nov: 13 + 0 - 1 - 0 = 12. Des: 12 + 6 - 1 - 0 = 17.
+        assertEquals(listOf(13_000_000L, 12_000_000L, 17_000_000L), result.months.map { it.balance.minor })
     }
 
     @Test

@@ -48,6 +48,7 @@ fun MsgKey.resId(): Int = when (this) {
     MsgKey.BACKUP_FILE_TOO_LARGE -> R.string.msg_backup_file_too_large
     MsgKey.BACKUP_ID_DUPLICATE -> R.string.msg_backup_id_duplicate
     MsgKey.BACKUP_INCOME_INVALID -> R.string.msg_backup_income_invalid
+    MsgKey.BACKUP_EXPENSE_INVALID -> R.string.msg_backup_expense_invalid
     MsgKey.BACKUP_RECURRING_INVALID -> R.string.msg_backup_recurring_invalid
     MsgKey.BACKUP_NOTE_TOO_LONG -> R.string.msg_backup_note_too_long
     MsgKey.BACKUP_NOT_BACKUP_FILE -> R.string.msg_backup_not_backup_file
@@ -126,6 +127,8 @@ fun MsgKey.resId(): Int = when (this) {
     MsgKey.INCOME_LABEL_INVALID -> R.string.msg_income_label_invalid
     MsgKey.INCOME_RANGE_INVALID -> R.string.msg_income_range_invalid
     MsgKey.INCOME_NOT_FOUND -> R.string.msg_income_not_found
+    MsgKey.EXPENSE_LABEL_INVALID -> R.string.msg_expense_label_invalid
+    MsgKey.EXPENSE_NOT_FOUND -> R.string.msg_expense_not_found
     MsgKey.RECURRING_TITLE_INVALID -> R.string.msg_recurring_title_invalid
     MsgKey.RECURRING_DAY_INVALID -> R.string.msg_recurring_day_invalid
     MsgKey.RECURRING_TYPE_INVALID -> R.string.msg_recurring_type_invalid
