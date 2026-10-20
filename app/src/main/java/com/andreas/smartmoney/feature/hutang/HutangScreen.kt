@@ -4,20 +4,32 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CreditCard
 import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.Receipt
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.andreas.smartmoney.R
 import com.andreas.smartmoney.core.icons.CategoryPalette
@@ -26,6 +38,7 @@ import com.andreas.smartmoney.core.money.formatRupiah
 import com.andreas.smartmoney.core.time.DateFormat
 import com.andreas.smartmoney.core.ui.components.AddFab
 import com.andreas.smartmoney.core.ui.components.AmountText
+import com.andreas.smartmoney.core.ui.components.AppBottomSheet
 import com.andreas.smartmoney.core.ui.components.AppButton
 import com.andreas.smartmoney.core.ui.components.AppCard
 import com.andreas.smartmoney.core.ui.components.BadgeRow
@@ -37,11 +50,13 @@ import com.andreas.smartmoney.core.ui.components.EmptyAction
 import com.andreas.smartmoney.core.ui.components.EmptyHint
 import com.andreas.smartmoney.core.ui.components.FormSection
 import com.andreas.smartmoney.core.ui.components.IconBadge
+import com.andreas.smartmoney.core.ui.components.InfoNote
 import com.andreas.smartmoney.core.ui.components.KeyValueRow
 import com.andreas.smartmoney.core.ui.components.ListCard
 import com.andreas.smartmoney.core.ui.components.ListDivider
 import com.andreas.smartmoney.core.ui.components.ListRow
 import com.andreas.smartmoney.core.ui.components.LoadingBox
+import com.andreas.smartmoney.core.ui.components.NoteKind
 import com.andreas.smartmoney.core.ui.components.PillChip
 import com.andreas.smartmoney.core.ui.components.SectionCard
 import com.andreas.smartmoney.core.ui.components.SectionLabel
@@ -49,8 +64,11 @@ import com.andreas.smartmoney.core.ui.components.SegmentedChoice
 import com.andreas.smartmoney.core.ui.components.StatusPill
 import com.andreas.smartmoney.core.ui.components.Tone
 import com.andreas.smartmoney.core.ui.components.toComposeColor
+import com.andreas.smartmoney.core.ui.text.resolve
 import com.andreas.smartmoney.core.ui.theme.Spacing
+import com.andreas.smartmoney.domain.model.Debt
 import com.andreas.smartmoney.domain.model.DebtUrgency
+import com.andreas.smartmoney.domain.model.Wallet
 import com.andreas.smartmoney.domain.usecase.DebtRules
 import java.time.LocalDate
 
@@ -68,9 +86,16 @@ fun HutangScreen(
     onOpenPlan: (Long) -> Unit,
 ) {
     val ui by vm.ui.collectAsStateWithLifecycle()
+    val pay by vm.payMonth.collectAsStateWithLifecycle()
+    val snackbar = remember { SnackbarHostState() }
+    val context = LocalContext.current
+
+    LaunchedEffect(Unit) { vm.messages.collect { snackbar.showSnackbar(it.resolve(context)) } }
+
     DetailScaffold(
         title = stringResource(R.string.hutang_title),
         onBack = onBack,
+        snackbar = snackbar,
         floatingActionButton = { AddFab(stringResource(R.string.hutang_add), onAdd) },
     ) { padding ->
         Column(
@@ -105,6 +130,7 @@ fun HutangScreen(
                         action = EmptyAction(stringResource(R.string.hutang_empty_action), onAdd, Icons.Rounded.Add),
                     )
                 } else {
+                    PayMonthButton(count = ui.monthlyPayable.size, creditor = ui.filter.creditor, onClick = vm::openPayMonth)
                     ui.stats?.let { StatsSection(it) }
                     FilterSection(
                         ui = ui,
@@ -138,6 +164,43 @@ fun HutangScreen(
                     }
                 }
             }
+        }
+    }
+
+    if (pay.open) {
+        PayMonthSheet(
+            sheet = pay,
+            candidates = ui.monthlyPayable,
+            onToggle = vm::toggleChecked,
+            onSourceAll = vm::setSourceForChecked,
+            onSource = vm::setSource,
+            onDismiss = vm::dismissPayMonth,
+            onConfirm = vm::confirmPayMonth,
+        )
+    }
+}
+
+/** Tombol "lunasi bulan ini". Bila filter kreditur aktif, catatan di bawahnya menyebut kreditur itu. */
+@Composable
+private fun PayMonthButton(count: Int, creditor: String?, onClick: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+        AppButton(
+            text = if (count == 0) {
+                stringResource(R.string.hutang_pay_month_none)
+            } else {
+                stringResource(R.string.hutang_pay_month_action, count)
+            },
+            onClick = onClick,
+            enabled = count > 0,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        creditor?.let {
+            Text(
+                stringResource(R.string.hutang_pay_month_scope, it),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = Spacing.xs),
+            )
         }
     }
 }
@@ -338,4 +401,130 @@ internal fun debtStatus(isPaid: Boolean, overdue: Boolean): Pair<String, Tone> =
     isPaid -> stringResource(R.string.hutang_status_paid) to Tone.Mint
     overdue -> stringResource(R.string.hutang_status_overdue) to Tone.Rose
     else -> stringResource(R.string.hutang_status_unpaid) to Tone.Neutral
+}
+
+/**
+ * Sheet "lunasi bulan ini". Semua hutang yang jatuh tempo sampai bulan ini sudah tercentang. Sumber dana bisa dipilih
+ * sekaligus untuk yang tercentang, lalu diubah per hutang (pembayaran campuran). Konfirmasi baru aktif bila setiap
+ * hutang yang tercentang sudah punya sumber.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PayMonthSheet(
+    sheet: PayMonthUi,
+    candidates: List<Debt>,
+    onToggle: (Long) -> Unit,
+    onSourceAll: (Long) -> Unit,
+    onSource: (Long, Long) -> Unit,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    val checked = candidates.filter { it.id in sheet.checked }
+    val missingSource = checked.any { sheet.sources[it.id] == null }
+    val sharedSource = checked.map { sheet.sources[it.id] }.distinct().singleOrNull()
+
+    AppBottomSheet(
+        title = stringResource(R.string.hutang_pay_month_title),
+        onDismissRequest = onDismiss,
+        confirmLabel = if (checked.isEmpty()) {
+            stringResource(R.string.hutang_pay_month_confirm_none)
+        } else {
+            stringResource(R.string.hutang_pay_month_confirm, checked.size)
+        },
+        onConfirm = onConfirm,
+        confirmEnabled = checked.isNotEmpty() && !missingSource && !sheet.busy,
+    ) {
+        InfoNote(stringResource(R.string.hutang_pay_month_text))
+        if (sheet.wallets.size > 1) {
+            FormSection(stringResource(R.string.hutang_pay_month_source_all)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+                ) {
+                    sheet.wallets.forEach { wallet ->
+                        PillChip(
+                            label = wallet.name,
+                            selected = sharedSource == wallet.id,
+                            onClick = { onSourceAll(wallet.id) },
+                        )
+                    }
+                }
+            }
+        }
+        ListCard {
+            candidates.forEachIndexed { index, debt ->
+                if (index > 0) ListDivider()
+                PayRow(
+                    debt = debt,
+                    checked = debt.id in sheet.checked,
+                    source = sheet.sources[debt.id],
+                    wallets = sheet.wallets,
+                    onToggle = { onToggle(debt.id) },
+                    onSource = { onSource(debt.id, it) },
+                )
+            }
+        }
+        if (checked.isNotEmpty()) {
+            Text(
+                stringResource(R.string.hutang_pay_month_summary, checked.size, DebtRules.outstanding(checked).formatRupiah()),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (missingSource) {
+            InfoNote(stringResource(R.string.hutang_pay_month_source_missing), kind = NoteKind.Warning)
+        }
+    }
+}
+
+/**
+ * Satu hutang di sheet. Baris bisa diketuk untuk mencentang. Pilihan dompet sumber muncul saat tercentang dan
+ * dompet aktifnya lebih dari satu.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PayRow(
+    debt: Debt,
+    checked: Boolean,
+    source: Long?,
+    wallets: List<Wallet>,
+    onToggle: () -> Unit,
+    onSource: (Long) -> Unit,
+) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Spacing.lg, vertical = Spacing.md),
+        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+    ) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clip(MaterialTheme.shapes.small)
+                .toggleable(value = checked, role = Role.Checkbox, onValueChange = { onToggle() }),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+        ) {
+            Checkbox(checked = checked, onCheckedChange = null)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
+                Text(debt.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                BadgeRow {
+                    StatusPill(debt.creditor, tone = Tone.Lavender)
+                    StatusPill(stringResource(R.string.hutang_badge_due, debt.dueDate.shortLabel()))
+                    debt.installmentNo?.let { StatusPill(stringResource(R.string.hutang_pay_month_installment, it)) }
+                }
+            }
+            AmountText(debt.amount)
+        }
+        if (checked && wallets.size > 1) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+            ) {
+                wallets.forEach { wallet ->
+                    PillChip(label = wallet.name, selected = source == wallet.id, onClick = { onSource(wallet.id) })
+                }
+            }
+        }
+    }
 }

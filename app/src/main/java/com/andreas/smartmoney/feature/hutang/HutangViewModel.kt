@@ -2,19 +2,31 @@ package com.andreas.smartmoney.feature.hutang
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.andreas.smartmoney.R
 import com.andreas.smartmoney.core.money.Money
+import com.andreas.smartmoney.core.result.UserMessageException
 import com.andreas.smartmoney.core.time.AppClock
+import com.andreas.smartmoney.core.ui.text.UiText
+import com.andreas.smartmoney.core.ui.text.toUiText
+import com.andreas.smartmoney.core.ui.text.uiText
 import com.andreas.smartmoney.domain.model.Debt
+import com.andreas.smartmoney.domain.model.DebtPayment
 import com.andreas.smartmoney.domain.model.DebtPlan
 import com.andreas.smartmoney.domain.model.DebtUrgency
+import com.andreas.smartmoney.domain.model.Wallet
 import com.andreas.smartmoney.domain.repository.DebtRepository
+import com.andreas.smartmoney.domain.repository.WalletRepository
 import com.andreas.smartmoney.domain.usecase.DebtRules
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.time.YearMonth
 
 /** Satu baris di daftar: hutang sekali bayar, atau satu kredit cicilan beserta semua cicilannya. */
 sealed interface HutangItem {
@@ -55,6 +67,8 @@ data class HutangUi(
     val creditorShares: List<CreditorShare> = emptyList(),
     /** Data grafik jatuh tempo per bulan, mengikuti hasil filter. */
     val monthlyDue: List<MonthDue> = emptyList(),
+    /** Hutang yang ikut "lunasi bulan ini", mengikuti filter kreditur. Dalam urutan pelunasan. */
+    val monthlyPayable: List<Debt> = emptyList(),
     /** Ringkasan di atas selalu untuk semua hutang, tidak mengikuti filter. */
     val outstanding: Money = Money.ZERO,
     val overdueCount: Int = 0,
@@ -63,8 +77,31 @@ data class HutangUi(
     val stats: HutangStats? = null,
 )
 
-class HutangViewModel(private val debts: DebtRepository, private val clock: AppClock) : ViewModel() {
+/**
+ * Sheet "lunasi bulan ini". [checked] dan [sources] hanya hidup selama sheet terbuka. Setiap hutang yang dicentang
+ * harus sudah punya dompet sumber sebelum bisa dikonfirmasi.
+ */
+data class PayMonthUi(
+    val open: Boolean = false,
+    val busy: Boolean = false,
+    val wallets: List<Wallet> = emptyList(),
+    /** Hutang yang dicentang. Saat dibuka semuanya tercentang, dan pengguna bisa mengurangi. */
+    val checked: Set<Long> = emptySet(),
+    /** Dompet sumber per hutang. Bisa beda-beda untuk pembayaran campuran. */
+    val sources: Map<Long, Long> = emptyMap(),
+)
+
+class HutangViewModel(
+    private val debts: DebtRepository,
+    private val wallets: WalletRepository,
+    private val clock: AppClock,
+) : ViewModel() {
     private val filter = MutableStateFlow(HutangFilter())
+    private val paySheet = MutableStateFlow(PayMonthUi())
+
+    val messages = MutableSharedFlow<UiText>(extraBufferCapacity = 4)
+
+    val payMonth: StateFlow<PayMonthUi> = paySheet.asStateFlow()
 
     val ui: StateFlow<HutangUi> = combine(debts.observeDebts(), debts.observePlans(), filter) { rows, plans, current ->
         build(rows, plans, current)
@@ -75,6 +112,61 @@ class HutangViewModel(private val debts: DebtRepository, private val clock: AppC
     fun onCreditor(value: String?) = filter.update { it.copy(creditor = value) }
     fun onUrgency(value: DebtUrgency?) = filter.update { it.copy(urgency = value) }
     fun clearFilter() = filter.update { HutangFilter() }
+
+    /** Membuka sheet dengan semua hutang bulan ini tercentang. Bila hanya ada satu dompet aktif, dompet itu dipakai. */
+    fun openPayMonth() {
+        val candidates = ui.value.monthlyPayable
+        if (candidates.isEmpty()) return
+        viewModelScope.launch {
+            val active = wallets.wallets().filter { !it.isArchived }
+            val only = DebtRules.payerWallet(active.map { it.id }, chosen = null)
+            paySheet.value = PayMonthUi(
+                open = true,
+                wallets = active,
+                checked = candidates.map { it.id }.toSet(),
+                sources = only?.let { id -> candidates.associate { it.id to id } }.orEmpty(),
+            )
+        }
+    }
+
+    fun dismissPayMonth() {
+        if (!paySheet.value.busy) paySheet.update { PayMonthUi() }
+    }
+
+    fun toggleChecked(debtId: Long) = paySheet.update { sheet ->
+        sheet.copy(checked = if (debtId in sheet.checked) sheet.checked - debtId else sheet.checked + debtId)
+    }
+
+    /** Dompet sumber untuk semua hutang yang sedang tercentang. */
+    fun setSourceForChecked(walletId: Long) = paySheet.update { sheet ->
+        sheet.copy(sources = sheet.sources + sheet.checked.associateWith { walletId })
+    }
+
+    /** Dompet sumber untuk satu hutang, untuk pembayaran campuran. */
+    fun setSource(debtId: Long, walletId: Long) = paySheet.update { sheet ->
+        sheet.copy(sources = sheet.sources + (debtId to walletId))
+    }
+
+    /** Melunasi semua hutang yang tercentang, masing-masing dari dompet sumbernya, dalam satu transaksi. */
+    fun confirmPayMonth() {
+        val sheet = paySheet.value
+        if (sheet.busy) return
+        val selected = ui.value.monthlyPayable.filter { it.id in sheet.checked }
+        val payments = selected.mapNotNull { debt -> sheet.sources[debt.id]?.let { DebtPayment(debt.id, it) } }
+        if (selected.isEmpty() || payments.size != selected.size) return
+        viewModelScope.launch {
+            paySheet.update { it.copy(busy = true) }
+            try {
+                debts.payAll(payments)
+                paySheet.value = PayMonthUi()
+                messages.emit(uiText(R.string.hutang_paid_month_message, payments.size))
+            } catch (e: UserMessageException) {
+                messages.emit(e.toUiText())
+            } finally {
+                paySheet.update { it.copy(busy = false) }
+            }
+        }
+    }
 
     private fun build(rows: List<Debt>, plans: List<DebtPlan>, current: HutangFilter): HutangUi {
         val today = clock.today()
@@ -99,6 +191,7 @@ class HutangViewModel(private val debts: DebtRepository, private val clock: AppC
             creditors = HutangOverview.creditors(items),
             creditorShares = HutangOverview.outstandingByCreditor(visible),
             monthlyDue = HutangOverview.dueByMonth(visible, today),
+            monthlyPayable = DebtRules.monthlyPayable(rows, YearMonth.from(today), current.creditor),
             outstanding = DebtRules.outstanding(unpaid),
             overdueCount = unpaid.count { DebtRules.isOverdue(it, today) },
             nextDue = unpaid.minOfOrNull { it.dueDate },

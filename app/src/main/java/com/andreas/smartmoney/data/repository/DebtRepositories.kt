@@ -15,6 +15,7 @@ import com.andreas.smartmoney.data.db.TransactionEntity
 import com.andreas.smartmoney.domain.model.ClassicDebtDraft
 import com.andreas.smartmoney.domain.model.Debt
 import com.andreas.smartmoney.domain.model.DebtEditDraft
+import com.andreas.smartmoney.domain.model.DebtPayment
 import com.andreas.smartmoney.domain.model.DebtPlan
 import com.andreas.smartmoney.domain.model.DebtUrgency
 import com.andreas.smartmoney.domain.model.IncomePlan
@@ -171,6 +172,15 @@ class DebtRepositoryImpl(private val db: AppDatabase, private val clock: AppCloc
     }
 
     override suspend fun pay(debtId: Long, walletId: Long) = db.withTransaction {
+        payOne(debtId, walletId)
+    }
+
+    override suspend fun payAll(payments: List<DebtPayment>) = db.withTransaction {
+        for (payment in payments) payOne(payment.debtId, payment.walletId)
+    }
+
+    /** Dipanggil di dalam transaksi. Bila satu hutang gagal, seluruh transaksi ikut batal. */
+    private suspend fun payOne(debtId: Long, walletId: Long) {
         val debt = requireDebt(debtId)
         if (debt.paidAt != null) throw UserMessageException(userMsg(MsgKey.DEBT_ALREADY_PAID))
         val wallet = db.walletDao().byId(walletId) ?: throw UserMessageException(userMsg(MsgKey.WALLET_NOT_FOUND))

@@ -12,6 +12,7 @@ import com.andreas.smartmoney.domain.model.InstallmentPlanDraft
 import com.andreas.smartmoney.domain.model.InstallmentSchedule
 import java.math.BigDecimal
 import java.time.LocalDate
+import java.time.YearMonth
 
 /** Aturan hutang: validasi, jadwal cicilan, dan urutan pelunasan (dokumen 09 §1). */
 object DebtRules {
@@ -123,6 +124,18 @@ object DebtRules {
     )
 
     fun outstanding(debts: List<Debt>): Money = Money.sum(debts.filter { !it.isPaid }.map { it.amount })
+
+    /**
+     * Hutang yang ikut "lunasi bulan ini": belum lunas dan jatuh tempo sampai [month], termasuk yang sudah lewat (sama
+     * seperti "dueThisMonth" di statistik). Bila [creditor] diisi, hanya kreditur itu. Urutannya urutan pelunasan.
+     */
+    fun monthlyPayable(debts: List<Debt>, month: YearMonth, creditor: String?): List<Debt> = paymentOrder(
+        debts.filter { debt ->
+            !debt.isPaid &&
+                YearMonth.from(debt.dueDate) <= month &&
+                (creditor == null || debt.creditor.equals(creditor, ignoreCase = true))
+        },
+    )
 
     /**
      * Biaya per bulan dari angsuran ke-1. Angsuran terakhir bisa sedikit berbeda karena menyerap selisih

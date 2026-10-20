@@ -62,6 +62,7 @@ class DebtFormViewModelTest {
         override suspend fun deleteDebt(id: Long) = Unit
         override suspend fun deletePlan(planId: Long) = Unit
         override suspend fun pay(debtId: Long, walletId: Long) = Unit
+        override suspend fun payAll(payments: List<com.andreas.smartmoney.domain.model.DebtPayment>) = Unit
         override suspend fun unpay(debtId: Long) = Unit
     }
 

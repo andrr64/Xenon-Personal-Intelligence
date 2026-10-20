@@ -464,7 +464,7 @@ private fun MainScaffold(scope: UnlockedScope, container: AppContainer) {
                 RecurringFormScreen(vm = vm, onBack = { nav.popBackStack() })
             }
             composable<HutangRoute> {
-                val vm = viewModelFor(scope) { HutangViewModel(scope.debts, container.clock) }
+                val vm = viewModelFor(scope) { HutangViewModel(scope.debts, scope.wallets, container.clock) }
                 HutangScreen(
                     vm = vm,
                     onBack = { nav.popBackStack() },

@@ -14,6 +14,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
+import java.time.YearMonth
 
 class DebtRulesTest {
     private val today = LocalDate.of(2026, 10, 15)
@@ -264,6 +265,26 @@ class DebtRulesTest {
     @Test
     fun `biaya per bulan kosong bila belum ada angsuran`() {
         assertNull(DebtRules.monthlyCost(emptyList()))
+    }
+
+    @Test
+    fun `lunasi bulan ini mengambil yang belum lunas dan jatuh tempo sampai bulan ini, termasuk yang sudah lewat`() {
+        val october = YearMonth.of(2026, 10)
+        val lewat = debt(1, LocalDate.of(2026, 9, 5))
+        val bulanIni = debt(2, LocalDate.of(2026, 10, 28))
+        val lunas = debt(3, LocalDate.of(2026, 10, 2), paymentTransactionId = 7L)
+        val bulanDepan = debt(4, LocalDate.of(2026, 11, 1))
+        val result = DebtRules.monthlyPayable(listOf(bulanDepan, lunas, bulanIni, lewat), october, creditor = null)
+        assertEquals(listOf(1L, 2L), result.map { it.id })
+    }
+
+    @Test
+    fun `lunasi bulan ini mengikuti kreditur tanpa membedakan huruf besar-kecil`() {
+        val october = YearMonth.of(2026, 10)
+        val kredivo = debt(1, LocalDate.of(2026, 10, 10)).copy(creditor = "Kredivo")
+        val lainnya = debt(2, LocalDate.of(2026, 10, 10)).copy(creditor = "BCA")
+        val result = DebtRules.monthlyPayable(listOf(lainnya, kredivo), october, creditor = "KREDIVO")
+        assertEquals(listOf(1L), result.map { it.id })
     }
 
     private fun editDraft(
