@@ -271,7 +271,7 @@ fun DonutChart(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Canvas(Modifier.size(10.dp)) { drawCircle(colors[i % colors.size]) }
                     Spacer(Modifier.width(8.dp))
-                    Text(name, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(name, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                     val percent = if (total > 0L) (money.minor * 100 / total).toInt() else 0
                     BadgeRow {
                         StatusPill(money.formatCompact())

@@ -16,7 +16,7 @@ import com.andreas.smartmoney.domain.repository.WalletRepository
 import com.andreas.smartmoney.domain.usecase.DebtRules
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
+import com.andreas.smartmoney.core.ui.state.stateInUi
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
@@ -58,7 +58,7 @@ class DebtDetailViewModel(
             plan = plan,
             installments = installments,
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DebtDetailUi())
+    }.stateInUi(viewModelScope, DebtDetailUi())
 
     init {
         viewModelScope.launch {

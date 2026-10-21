@@ -9,17 +9,11 @@ import com.andreas.smartmoney.core.time.AppClock
 import com.andreas.smartmoney.core.time.Periods
 import com.andreas.smartmoney.core.time.TimeRange
 import com.andreas.smartmoney.data.db.AppDatabase
-import com.andreas.smartmoney.data.db.CategoryEntity
-import com.andreas.smartmoney.data.db.CategorySeeds
 import com.andreas.smartmoney.data.db.StatDbRow
 import com.andreas.smartmoney.data.db.TransactionAttachmentEntity
 import com.andreas.smartmoney.data.db.TransactionEntity
 import com.andreas.smartmoney.data.db.TransactionRow
-import com.andreas.smartmoney.data.db.WalletBalanceRow
-import com.andreas.smartmoney.data.db.WalletEntity
 import com.andreas.smartmoney.domain.model.AttachmentFile
-import com.andreas.smartmoney.domain.model.Category
-import com.andreas.smartmoney.domain.model.CategoryKind
 import com.andreas.smartmoney.domain.model.ExpenseSample
 import com.andreas.smartmoney.domain.model.QuarterTotals
 import com.andreas.smartmoney.domain.model.StatRow
@@ -29,159 +23,12 @@ import com.andreas.smartmoney.domain.model.TransactionItem
 import com.andreas.smartmoney.domain.model.TransactionRecord
 import com.andreas.smartmoney.domain.model.TxFilter
 import com.andreas.smartmoney.domain.model.TxType
-import com.andreas.smartmoney.domain.model.Wallet
-import com.andreas.smartmoney.domain.model.WalletDraft
-import com.andreas.smartmoney.domain.model.WalletType
-import com.andreas.smartmoney.domain.model.WalletWithBalance
-import com.andreas.smartmoney.domain.repository.CategoryRepository
 import com.andreas.smartmoney.domain.repository.TransactionRepository
-import com.andreas.smartmoney.domain.repository.WalletRepository
-import com.andreas.smartmoney.domain.usecase.CategoryRules
-import com.andreas.smartmoney.domain.usecase.NameRules
 import com.andreas.smartmoney.domain.usecase.TransactionRules
-import com.andreas.smartmoney.domain.usecase.WalletRules
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.time.Instant
 import java.time.YearMonth
-
-/**
- * Repository hanya menerjemahkan antara Room dan domain. Aturan bisnis (validasi, saldo, kategori)
- * ada di domain/usecase; di sini hanya dipanggil dan galatnya dilempar sebagai pesan pengguna.
- */
-/** Tipe untuk lampiran yang tidak memberi tipe. Berkas tetap bisa disimpan dan dibuka sebagai data biner. */
-private const val DEFAULT_MIME = "application/octet-stream"
-
-private fun validName(raw: String): String {
-    val name = raw.trim()
-    NameRules.error(name)?.let { throw UserMessageException(it) }
-    return name
-}
-
-class WalletRepositoryImpl(private val db: AppDatabase, private val clock: AppClock) : WalletRepository {
-    private val dao = db.walletDao()
-
-    override fun observeWallets(): Flow<List<WalletWithBalance>> =
-        dao.observeBalances().map { rows -> rows.map { it.toDomain() } }
-
-    override fun observeWallet(id: Long): Flow<WalletWithBalance?> =
-        observeWallets().map { list -> list.firstOrNull { it.wallet.id == id } }
-
-    override fun observeNetWorth(): Flow<Money> = observeWallets().map { WalletRules.netWorth(it) }
-
-    override suspend fun wallets(): List<Wallet> = dao.all().map { it.toWallet() }
-
-    override suspend fun create(draft: WalletDraft): Long =
-        dao.insert(
-            WalletEntity(
-                name = validName(draft.name),
-                type = draft.type.name,
-                initialBalance = draft.initialBalance.minor,
-                colorHex = draft.colorHex,
-                createdAt = clock.nowMillis(),
-            ),
-        )
-
-    override suspend fun update(id: Long, draft: WalletDraft) {
-        val existing = dao.byId(id) ?: throw UserMessageException(userMsg(MsgKey.WALLET_NOT_FOUND))
-        dao.update(
-            existing.copy(
-                name = validName(draft.name),
-                type = draft.type.name,
-                initialBalance = draft.initialBalance.minor,
-                colorHex = draft.colorHex,
-            ),
-        )
-    }
-
-    override suspend fun archive(id: Long) {
-        val existing = dao.byId(id) ?: throw UserMessageException(userMsg(MsgKey.WALLET_NOT_FOUND))
-        val balance = Money(dao.balanceOf(id)?.balance ?: 0L)
-        WalletRules.archiveError(balance)?.let { throw UserMessageException(it) }
-        dao.update(existing.copy(isArchived = true))
-    }
-}
-
-class CategoryRepositoryImpl(private val db: AppDatabase, private val clock: AppClock) : CategoryRepository {
-    private val dao = db.categoryDao()
-
-    override fun observe(kind: CategoryKind?): Flow<List<Category>> =
-        dao.observeAll().map { list ->
-            list.filter { kind == null || it.kind == kind.name }.map { it.toDomain() }
-        }
-
-    override suspend fun all(): List<Category> = dao.all().map { it.toDomain() }
-
-    override suspend fun create(name: String, kind: CategoryKind, iconKey: String, colorHex: String?): Long {
-        val clean = validName(name)
-        if (dao.nameTakenCount(kind.name, clean, excludeId = 0L) > 0) {
-            throw UserMessageException(userMsg(MsgKey.CATEGORY_NAME_TAKEN))
-        }
-        return dao.insert(
-            CategoryEntity(
-                name = clean,
-                kind = kind.name,
-                iconKey = iconKey,
-                colorHex = colorHex,
-                systemKey = null,
-                sortOrder = CUSTOM_SORT_ORDER,
-                createdAt = clock.nowMillis(),
-            ),
-        )
-    }
-
-    override suspend fun update(id: Long, name: String, iconKey: String, colorHex: String?) {
-        val existing = dao.byId(id) ?: throw UserMessageException(userMsg(MsgKey.CATEGORY_NOT_FOUND))
-        val clean = validName(name)
-        if (dao.nameTakenCount(existing.kind, clean, excludeId = id) > 0) {
-            throw UserMessageException(userMsg(MsgKey.CATEGORY_NAME_TAKEN))
-        }
-        dao.update(existing.copy(name = clean, iconKey = iconKey, colorHex = colorHex))
-    }
-
-    override suspend fun setArchived(id: Long, archived: Boolean) {
-        dao.setArchived(id, archived)
-    }
-
-    override suspend fun usageCount(id: Long): Int = dao.usageCount(id)
-
-    override suspend fun delete(id: Long, moveTransactionsTo: Long?) {
-        val category = dao.byId(id)?.toDomain() ?: throw UserMessageException(userMsg(MsgKey.CATEGORY_NOT_FOUND))
-        CategoryRules.deleteError(category)?.let { throw UserMessageException(it) }
-        db.withTransaction {
-            val used = dao.usageCount(id)
-            if (used > 0) {
-                val target = moveTransactionsTo
-                    ?: throw UserMessageException(CategoryRules.transferRequiredError(used))
-                val targetCategory = dao.byId(target)?.toDomain()
-                    ?: throw UserMessageException(userMsg(MsgKey.CATEGORY_TARGET_NOT_FOUND))
-                CategoryRules.transferError(category, targetCategory)?.let { throw UserMessageException(it) }
-                dao.moveTransactions(fromId = id, toId = target)
-            }
-            dao.delete(id)
-        }
-    }
-
-    override suspend fun seedDefaults(nameOf: (systemKey: String) -> String) {
-        CategorySeeds.all.forEach { seed ->
-            dao.insertIgnore(
-                CategoryEntity(
-                    name = nameOf(seed.systemKey),
-                    kind = seed.kind,
-                    iconKey = seed.iconKey,
-                    colorHex = null,
-                    systemKey = seed.systemKey,
-                    sortOrder = seed.order,
-                    createdAt = clock.nowMillis(),
-                ),
-            )
-        }
-    }
-
-    private companion object {
-        const val CUSTOM_SORT_ORDER = 100
-    }
-}
 
 class TransactionRepositoryImpl(private val db: AppDatabase, private val clock: AppClock) : TransactionRepository {
     private val dao = db.transactionDao()
@@ -341,35 +188,6 @@ class TransactionRepositoryImpl(private val db: AppDatabase, private val clock: 
         }
     }
 }
-
-private fun WalletBalanceRow.toDomain(): WalletWithBalance = WalletWithBalance(
-    wallet = Wallet(
-        id = id,
-        name = name,
-        type = WalletType.valueOf(type),
-        colorHex = colorHex,
-        isArchived = isArchived,
-    ),
-    balance = Money(balance),
-)
-
-private fun WalletEntity.toWallet(): Wallet = Wallet(
-    id = id,
-    name = name,
-    type = WalletType.valueOf(type),
-    colorHex = colorHex,
-    isArchived = isArchived,
-)
-
-private fun CategoryEntity.toDomain(): Category = Category(
-    id = id,
-    name = name,
-    kind = CategoryKind.valueOf(kind),
-    iconKey = iconKey,
-    colorHex = colorHex,
-    systemKey = systemKey,
-    isArchived = isArchived,
-)
 
 private fun TransactionEntity.toRecord(): TransactionRecord = TransactionRecord(
     id = id,

@@ -4,7 +4,6 @@ package com.andreas.smartmoney.feature.wallets
 
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.andreas.smartmoney.core.ui.components.BadgeRow
-import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -40,20 +39,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
 import com.andreas.smartmoney.core.ui.text.resolve
-import com.andreas.smartmoney.domain.repository.WalletRepository
-import com.andreas.smartmoney.domain.repository.TransactionRepository
-import com.andreas.smartmoney.core.money.MoneyInput
 import com.andreas.smartmoney.core.ui.labels.labelRes
-import com.andreas.smartmoney.core.money.Money
 import com.andreas.smartmoney.R
-import com.andreas.smartmoney.core.result.UserMessageException
 import com.andreas.smartmoney.core.ui.text.UiText
 import com.andreas.smartmoney.core.ui.text.asString
-import com.andreas.smartmoney.core.ui.text.toUiText
-import com.andreas.smartmoney.core.ui.text.uiText
 import com.andreas.smartmoney.core.ui.components.ActionIcon
 import com.andreas.smartmoney.core.ui.components.AmountText
 import com.andreas.smartmoney.core.ui.components.AppButton
@@ -89,58 +79,13 @@ import com.andreas.smartmoney.core.ui.components.transactionGroups
 import com.andreas.smartmoney.core.ui.theme.BadgeSize
 import com.andreas.smartmoney.core.ui.theme.LocalMoneyColors
 import com.andreas.smartmoney.core.ui.theme.Spacing
-import com.andreas.smartmoney.core.time.TimeRange
-import com.andreas.smartmoney.domain.model.TransactionItem
 import com.andreas.smartmoney.domain.model.TransactionRecord
-import com.andreas.smartmoney.domain.model.TxFilter
-import com.andreas.smartmoney.domain.model.TxType
-import com.andreas.smartmoney.domain.model.WalletDraft
 import com.andreas.smartmoney.domain.model.WalletType
 import com.andreas.smartmoney.domain.model.WalletWithBalance
-import com.andreas.smartmoney.domain.usecase.Stats
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** Pesan singkat untuk snackbar, termasuk aksi undo bila ada. */
 data class UiEvent(val message: UiText, val undo: TransactionRecord? = null)
-
-/** Snackbar dibaca di LaunchedEffect (bukan Composable), jadi teksnya diambil lewat Context. */
-class WalletsViewModel(
-    private val wallets: WalletRepository,
-    private val transactions: TransactionRepository,
-) : ViewModel() {
-    data class Ui(
-        val wallets: List<WalletWithBalance> = emptyList(),
-        val netWorth: Money = Money.ZERO,
-        val totalIncome: Money = Money.ZERO,
-        val totalExpense: Money = Money.ZERO,
-        val loaded: Boolean = false,
-    )
-
-    val ui: StateFlow<Ui> = combine(
-        wallets.observeWallets(),
-        wallets.observeNetWorth(),
-        transactions.observeStatRows(TimeRange.ALL),
-    ) { list, netWorth, rows ->
-        val totals = Stats.totals(rows)
-        Ui(
-            wallets = list,
-            netWorth = netWorth,
-            totalIncome = totals.income,
-            totalExpense = totals.expense,
-            loaded = true,
-        )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Ui())
-}
 
 @Composable
 fun WalletsScreen(
@@ -229,66 +174,6 @@ private fun WalletRow(item: WalletWithBalance, onClick: () -> Unit) {
             AmountText(item.balance, color = if (item.balance.minor < 0) expense else Color.Unspecified)
         },
     )
-}
-
-class WalletDetailViewModel(
-    private val wallets: WalletRepository,
-    private val transactions: TransactionRepository,
-    private val walletId: Long,
-) : ViewModel() {
-    data class Ui(
-        val wallet: WalletWithBalance? = null,
-        val income: Money = Money.ZERO,
-        val expense: Money = Money.ZERO,
-        val transactions: List<TransactionItem> = emptyList(),
-        val loaded: Boolean = false,
-    )
-
-    private val _events = MutableSharedFlow<UiEvent>(extraBufferCapacity = 4)
-    val events: SharedFlow<UiEvent> = _events.asSharedFlow()
-
-    val ui: StateFlow<Ui> = combine(
-        wallets.observeWallet(walletId),
-        transactions.observeList(TxFilter(walletId = walletId)),
-    ) { wallet, items ->
-        val totals = Stats.walletTotals(items, walletId)
-        Ui(
-            wallet = wallet,
-            income = totals.income,
-            expense = totals.expense,
-            transactions = items,
-            loaded = true,
-        )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Ui())
-
-    fun archive() {
-        viewModelScope.launch {
-            try {
-                wallets.archive(walletId)
-                _events.emit(UiEvent(uiText(R.string.wallet_snack_archived)))
-            } catch (e: UserMessageException) {
-                _events.emit(UiEvent(e.toUiText()))
-            }
-        }
-    }
-
-    /** Hapus dengan undo: snackbar menawarkan "Urungkan" (dokumen 05 §5). */
-    fun delete(id: Long) {
-        viewModelScope.launch {
-            try {
-                val record = transactions.delete(id)
-                _events.emit(UiEvent(uiText(R.string.wallet_snack_tx_deleted), undo = record))
-            } catch (e: UserMessageException) {
-                _events.emit(UiEvent(e.toUiText()))
-            }
-        }
-    }
-
-    fun undo(record: TransactionRecord) {
-        viewModelScope.launch {
-            transactions.restore(record)
-        }
-    }
 }
 
 @Composable
@@ -403,54 +288,6 @@ fun WalletDetailScreen(
             },
             onDismiss = { confirmArchive = false },
         )
-    }
-}
-
-class WalletFormViewModel(
-    private val wallets: WalletRepository,
-    private val walletId: Long?,
-) : ViewModel() {
-    data class Ui(
-        val name: String = "",
-        val type: WalletType = WalletType.CASH,
-        val balanceDigits: String = "",
-        val colorHex: String? = null,
-        val isEdit: Boolean = false,
-        val error: UiText? = null,
-        val saved: Boolean = false,
-    )
-
-    private val _ui = MutableStateFlow(Ui(isEdit = walletId != null))
-    val ui: StateFlow<Ui> = _ui
-
-    init {
-        if (walletId != null) {
-            viewModelScope.launch {
-                val existing = wallets.observeWallet(walletId).first()?.wallet
-                if (existing != null) {
-                    _ui.update { it.copy(name = existing.name, type = existing.type, colorHex = existing.colorHex) }
-                }
-            }
-        }
-    }
-
-    fun onName(value: String) = _ui.update { it.copy(name = value, error = null) }
-    fun onType(value: WalletType) = _ui.update { it.copy(type = value) }
-    fun onBalance(digits: String) = _ui.update { it.copy(balanceDigits = digits, error = null) }
-    fun onColor(value: String?) = _ui.update { it.copy(colorHex = value) }
-
-    fun save() {
-        val state = _ui.value
-        val balance = MoneyInput.parse(state.balanceDigits) ?: Money.ZERO
-        viewModelScope.launch {
-            try {
-                val draft = WalletDraft(state.name, state.type, balance, state.colorHex)
-                if (walletId == null) wallets.create(draft) else wallets.update(walletId, draft)
-                _ui.update { it.copy(saved = true) }
-            } catch (e: UserMessageException) {
-                _ui.update { it.copy(error = e.toUiText()) }
-            }
-        }
     }
 }
 

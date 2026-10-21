@@ -1,0 +1,104 @@
+package com.andreas.smartmoney.data.backup
+
+import com.andreas.smartmoney.data.db.AiCredentialEntity
+import com.andreas.smartmoney.data.db.CategoryEntity
+import com.andreas.smartmoney.data.db.DebtEntity
+import com.andreas.smartmoney.data.db.DebtPlanEntity
+import com.andreas.smartmoney.data.db.ExpensePlanEntity
+import com.andreas.smartmoney.data.db.IncomePlanEntity
+import com.andreas.smartmoney.data.db.PlanOffMonthEntity
+import com.andreas.smartmoney.data.db.RecurringPostingEntity
+import com.andreas.smartmoney.data.db.RecurringRuleEntity
+import com.andreas.smartmoney.data.db.TransactionAttachmentEntity
+import com.andreas.smartmoney.data.db.TransactionEntity
+import com.andreas.smartmoney.data.db.WalletEntity
+import java.util.Base64
+
+internal fun WalletEntity.toDto() = WalletDto(id, name, type, initialBalance, currency, colorHex, isArchived, createdAt)
+
+internal fun CategoryEntity.toDto() =
+    CategoryDto(id, name, kind, iconKey, colorHex, systemKey, isArchived, sortOrder, createdAt)
+
+internal fun TransactionAttachmentEntity.toDto() = AttachmentDto(
+    id, transactionId, fileName, mimeType, sizeBytes, Base64.getEncoder().encodeToString(data), createdAt,
+)
+
+internal fun AttachmentDto.toEntity() = TransactionAttachmentEntity(
+    id = id,
+    transactionId = transactionId,
+    fileName = fileName,
+    mimeType = mimeType,
+    sizeBytes = sizeBytes,
+    data = Base64.getDecoder().decode(dataBase64),
+    createdAt = createdAt,
+)
+
+internal fun TransactionEntity.toDto() = TransactionDto(
+    id, type, amount, walletId, toWalletId, categoryId, note, occurredAt, createdAt, updatedAt, source,
+)
+
+internal fun IncomePlanEntity.toDto(inactiveMonths: List<Int>) =
+    IncomePlanDto(id, label, amount, startMonth, endMonth, createdAt, inactiveMonths)
+
+internal fun ExpensePlanEntity.toDto(inactiveMonths: List<Int>) =
+    ExpensePlanDto(id, label, amount, startMonth, endMonth, createdAt, inactiveMonths)
+
+/** Bulan nonaktif sebuah rencana dalam bentuk yyyyMM, diurutkan agar berkas stabil. */
+internal fun List<PlanOffMonthEntity>.keysFor(kind: String, planId: Long): List<Int> =
+    filter { it.kind == kind && it.planId == planId }.map { it.month }.sorted()
+
+internal fun DebtPlanEntity.toDto() = DebtPlanDto(
+    id, title, description, creditor, category, urgency, principal, interestBps, tenor, firstDueEpochDay, createdAt,
+)
+
+internal fun DebtEntity.toDto() = DebtDto(
+    id, planId, installmentNo, title, description, creditor, urgency, amount, dueEpochDay, paidAt,
+    paymentTransactionId, createdAt,
+)
+
+internal fun AiCredentialEntity.toDto() = CredentialDto(provider, label, apiKey, baseUrl, priority)
+
+internal fun WalletDto.toEntity() = WalletEntity(id, name, type, initialBalance, currency, colorHex, isArchived, createdAt)
+
+internal fun CategoryDto.toEntity() =
+    CategoryEntity(id, name, kind, iconKey, colorHex, systemKey, isArchived, sortOrder, createdAt)
+
+internal fun TransactionDto.toEntity() = TransactionEntity(
+    id, type, amount, walletId, toWalletId, categoryId, note, occurredAt, createdAt, updatedAt, source,
+)
+
+internal fun IncomePlanDto.toEntity() = IncomePlanEntity(id, label, amount, startMonth, endMonth, createdAt)
+
+internal fun ExpensePlanDto.toEntity() = ExpensePlanEntity(id, label, amount, startMonth, endMonth, createdAt)
+
+internal fun RecurringRuleEntity.toDto() = RecurringRuleDto(
+    id, type, title, amount, walletId, categoryId, startMonth, endMonth, dayOfMonth, createdAt,
+)
+
+internal fun RecurringRuleDto.toEntity() = RecurringRuleEntity(
+    id, type, title, amount, walletId, categoryId, startMonth, endMonth, dayOfMonth, createdAt,
+)
+
+internal fun RecurringPostingEntity.toDto() = RecurringPostingDto(id, ruleId, period, transactionId, postedAt)
+
+internal fun RecurringPostingDto.toEntity() = RecurringPostingEntity(id, ruleId, period, transactionId, postedAt)
+
+internal fun DebtPlanDto.toEntity() = DebtPlanEntity(
+    id, title, description, creditor, category, urgency, principal, interestBps, tenor, firstDueEpochDay, createdAt,
+)
+
+internal fun DebtDto.toEntity() = DebtEntity(
+    id, planId, installmentNo, title, description, creditor, urgency, amount, dueEpochDay, paidAt,
+    paymentTransactionId, createdAt,
+)
+
+internal fun CredentialDto.toEntity(now: Long) = AiCredentialEntity(
+    provider = provider,
+    label = label,
+    apiKey = apiKey,
+    baseUrl = baseUrl,
+    priority = priority,
+    enabled = false,
+    status = "ACTIVE",
+    createdAt = now,
+)

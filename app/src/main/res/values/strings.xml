@@ -321,6 +321,14 @@
     <string name="tx_attachment_size_kb">%1$d KB</string>
     <string name="tx_attachment_size_mb">%1$.1f MB</string>
     <string name="tx_attachment_no_app">Tidak ada aplikasi yang bisa membuka berkas ini.</string>
+    <string name="tx_attachment_source_title">Ambil lampiran dari</string>
+    <string name="tx_attachment_source_file">Pilih berkas</string>
+    <string name="tx_attachment_source_file_desc">PDF, dokumen, atau berkas lain dari penyimpanan</string>
+    <string name="tx_attachment_source_gallery">Pilih foto</string>
+    <string name="tx_attachment_source_gallery_desc">Dari galeri, bisa lebih dari satu</string>
+    <string name="tx_attachment_source_camera">Ambil foto</string>
+    <string name="tx_attachment_source_camera_desc">Potret langsung dengan kamera</string>
+    <string name="tx_attachment_no_camera">Tidak ada aplikasi kamera yang bisa dipakai.</string>
     <string name="tx_attachment_unreadable">Sebagian berkas tidak bisa dibaca.</string>
     <string name="tx_section_from_wallet">Dari dompet</string>
     <string name="tx_section_to_wallet">Ke dompet</string>
@@ -657,11 +665,6 @@
     <string name="dashboard_future_desc">Perkiraan saldo beberapa bulan ke depan</string>
     <string name="dashboard_debt_title">Hutang</string>
     <string name="dashboard_debt_desc">Hutang yang sudah pasti: catat, lalu lunasi dari dompet</string>
-    <string name="dashboard_badge_future">Bulan depan %1$s</string>
-    <string name="dashboard_badge_debt_left">Sisa %1$s</string>
-    <string name="dashboard_badge_debt_due">%1$d jatuh tempo</string>
-    <string name="dashboard_badge_bills">%1$d belum dibayar</string>
-    <string name="dashboard_badge_bills_done">Semua lunas</string>
     <string name="hutang_title">Hutang</string>
     <string name="hutang_summary_outstanding">Total sisa hutang</string>
     <string name="hutang_summary_overdue">Lewat jatuh tempo</string>
@@ -837,7 +840,7 @@
     <string name="future_summary_end_high">Saldo akhir di %1$s (pengeluaran tinggi)</string>
     <string name="future_summary_lowest">Saldo terendah di %1$s</string>
     <string name="future_summary_history">Dihitung dari %1$d bulan riwayat</string>
-    <string name="future_chart_title">Proyeksi saldo akhir</string>
+    <string name="future_chart_title">Saldo akhir tiap bulan</string>
     <string name="future_chart_description">Grafik saldo akhir tiap bulan</string>
     <string name="future_chart_item">%1$s, saldo %2$s</string>
     <string name="future_advice_title">Peringatan dan saran</string>
