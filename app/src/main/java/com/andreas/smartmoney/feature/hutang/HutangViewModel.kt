@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.andreas.smartmoney.R
 import com.andreas.smartmoney.core.money.Money
+import com.andreas.smartmoney.core.money.MoneyInput
 import com.andreas.smartmoney.core.result.UserMessageException
 import com.andreas.smartmoney.core.time.AppClock
 import com.andreas.smartmoney.core.ui.text.UiText
@@ -89,6 +90,8 @@ data class PayMonthUi(
     val checked: Set<Long> = emptySet(),
     /** Dompet sumber per hutang. Bisa beda-beda untuk pembayaran campuran. */
     val sources: Map<Long, Long> = emptyMap(),
+    /** Nominal total yang dibagi rata ke hutang yang dicentang. Kosong berarti setiap hutang dilunasi penuh. */
+    val totalDigits: String = "",
 )
 
 class HutangViewModel(
@@ -147,13 +150,29 @@ class HutangViewModel(
         sheet.copy(sources = sheet.sources + (debtId to walletId))
     }
 
-    /** Melunasi semua hutang yang tercentang, masing-masing dari dompet sumbernya, dalam satu transaksi. */
+    fun setTotal(digits: String) = paySheet.update { it.copy(totalDigits = MoneyInput.normalize(digits)) }
+
+    /**
+     * Membayar hutang yang tercentang, masing-masing dari dompet sumbernya, dalam satu aksi bayar. Tanpa nominal total,
+     * setiap hutang dilunasi penuh. Dengan nominal total, nominal itu dibagi rata ke hutang yang tercentang.
+     */
     fun confirmPayMonth() {
         val sheet = paySheet.value
         if (sheet.busy) return
         val selected = ui.value.monthlyPayable.filter { it.id in sheet.checked }
-        val payments = selected.mapNotNull { debt -> sheet.sources[debt.id]?.let { DebtPayment(debt.id, it) } }
-        if (selected.isEmpty() || payments.size != selected.size) return
+        val walletOf = selected.mapNotNull { debt -> sheet.sources[debt.id]?.let { debt.id to it } }.toMap()
+        if (selected.isEmpty() || walletOf.size != selected.size) return
+        val total = MoneyInput.parse(sheet.totalDigits)
+        val payments = if (total == null) {
+            selected.map { DebtPayment(it.id, walletOf.getValue(it.id), it.remaining) }
+        } else {
+            val issue = DebtRules.partialIssue(total, DebtRules.outstanding(selected))
+            if (issue != null) {
+                viewModelScope.launch { messages.emit(UserMessageException(issue).toUiText()) }
+                return
+            }
+            DebtRules.splitEvenly(total, selected).map { (id, part) -> DebtPayment(id, walletOf.getValue(id), part) }
+        }
         viewModelScope.launch {
             paySheet.update { it.copy(busy = true) }
             try {

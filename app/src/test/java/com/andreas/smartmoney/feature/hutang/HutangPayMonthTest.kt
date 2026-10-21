@@ -6,6 +6,7 @@ import com.andreas.smartmoney.domain.model.ClassicDebtDraft
 import com.andreas.smartmoney.domain.model.Debt
 import com.andreas.smartmoney.domain.model.DebtEditDraft
 import com.andreas.smartmoney.domain.model.DebtPayment
+import com.andreas.smartmoney.domain.model.DebtPaymentRecord
 import com.andreas.smartmoney.domain.model.DebtPlan
 import com.andreas.smartmoney.domain.model.DebtUrgency
 import com.andreas.smartmoney.domain.model.InstallmentPlanDraft
@@ -58,7 +59,8 @@ class HutangPayMonthTest {
         override suspend fun importDebts(classic: List<ClassicDebtDraft>, plans: List<InstallmentPlanDraft>) = Unit
         override suspend fun deleteDebt(id: Long) = Unit
         override suspend fun deletePlan(planId: Long) = Unit
-        override suspend fun pay(debtId: Long, walletId: Long) = Unit
+        override fun observePayments(debtId: Long): Flow<List<DebtPaymentRecord>> = flowOf(emptyList())
+        override suspend fun pay(debtId: Long, walletId: Long, amount: Money) = Unit
         override suspend fun payAll(payments: List<DebtPayment>) {
             this.payments.addAll(payments)
         }
@@ -110,7 +112,10 @@ class HutangPayMonthTest {
         vm.setSource(3L, bca.id)
         vm.confirmPayMonth()
 
-        assertEquals(listOf(DebtPayment(1L, tunai.id), DebtPayment(3L, bca.id)), debts.payments)
+        assertEquals(
+            listOf(DebtPayment(1L, tunai.id, Money(100_000L)), DebtPayment(3L, bca.id, Money(100_000L))),
+            debts.payments,
+        )
         assertFalse(vm.payMonth.value.open)
     }
 
@@ -126,6 +131,23 @@ class HutangPayMonthTest {
 
         assertTrue(debts.payments.isEmpty())
         assertTrue(vm.payMonth.value.open)
+    }
+
+    @Test
+    fun nominalTotalDibagiRataKeHutangYangTercentang() = runTest {
+        val debts = FakeDebts(listOf(debt(1, oct(10)), debt(2, oct(20))))
+        val vm = HutangViewModel(debts, FakeWallets(listOf(tunai, bca)), clock)
+        subscribe(vm)
+
+        vm.openPayMonth()
+        vm.setSourceForChecked(tunai.id)
+        vm.setTotal("150000")
+        vm.confirmPayMonth()
+
+        assertEquals(
+            listOf(DebtPayment(1L, tunai.id, Money(75_000L)), DebtPayment(2L, tunai.id, Money(75_000L))),
+            debts.payments,
+        )
     }
 
     @Test
@@ -176,6 +198,5 @@ class HutangPayMonthTest {
         amount = Money(100_000L),
         dueDate = due,
         paidAt = null,
-        paymentTransactionId = null,
     )
 }

@@ -82,7 +82,7 @@ object FutureForecaster {
                 Money(highTotal)
             }
             val dueDebts = dueByMonth[month].orEmpty()
-            val debt = Money.sum(dueDebts.map { it.amount })
+            val debt = Money.sum(dueDebts.map { it.remaining })
             val fixedItems = (
                 fixedItemsIn(input.recurringExpenses, month, current, input.today) +
                     unpaidRecurringIn(input, month, current)
@@ -215,7 +215,7 @@ object FutureForecaster {
         Money.sum(rules.filter { RecurringRules.covers(it, month) }.map { it.amount })
 
     internal fun debtsByMonth(unpaid: List<Debt>, current: YearMonth, horizonEnd: YearMonth): Map<YearMonth, Long> =
-        dueDebtsByMonth(unpaid, current, horizonEnd).mapValues { (_, items) -> items.sumOf { it.amount.minor } }
+        dueDebtsByMonth(unpaid, current, horizonEnd).mapValues { (_, items) -> items.sumOf { it.remaining.minor } }
 
     private fun monthsBetween(from: YearMonth, to: YearMonth): Int =
         (to.year - from.year) * 12 + (to.monthValue - from.monthValue)

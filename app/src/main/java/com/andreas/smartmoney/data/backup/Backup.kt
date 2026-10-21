@@ -27,9 +27,10 @@ internal const val FORMAT = "smartmoney-backup"
 
 /**
  * Versi isi JSON. Naik saat ada tabel atau kolom baru di berkas. v2 menambah income_plans, debt_plans, debts;
- * v4 menambah expense_plans dan inactiveMonths pada rencana pemasukan; v5 menambah lampiran transaksi.
+ * v4 menambah expense_plans dan inactiveMonths pada rencana pemasukan; v5 menambah lampiran transaksi;
+ * v6 menambah aksi bayar dan bagian pembayaran hutang (pembayaran sebagian).
  */
-internal const val BACKUP_JSON_VERSION = 5
+internal const val BACKUP_JSON_VERSION = 6
 
 /** Versi JSON terendah yang masih bisa dibuka. Berkas yang lebih lama ditolak. */
 internal const val MIN_SUPPORTED_JSON_VERSION = 1
@@ -39,6 +40,7 @@ internal const val JSON_VERSION_WITH_DEBT = 2
 internal const val JSON_VERSION_WITH_RECURRING = 3
 internal const val JSON_VERSION_WITH_EXPENSE_PLANS = 4
 internal const val JSON_VERSION_WITH_ATTACHMENTS = 5
+internal const val JSON_VERSION_WITH_DEBT_PAYMENTS = 6
 
 /** Versi kontainer biner .smbk (dokumen 04 §5.2). Naik hanya bila cara bungkus atau enkripsinya berubah. */
 internal const val CONTAINER_VERSION = 1
@@ -82,6 +84,8 @@ class BackupRepositoryImpl(
                 },
                 debtPlans = db.debtPlanDao().all().map { it.toDto() },
                 debts = db.debtDao().all().map { it.toDto() },
+                debtPaymentBatches = db.debtPaymentBatchDao().all().map { it.toDto() },
+                debtPayments = db.debtPaymentDao().all().map { it.toDto() },
                 recurringRules = db.recurringDao().all().map { it.toDto() },
                 recurringPostings = db.recurringDao().allPostings().map { it.toDto() },
                 credentials = if (encrypt && includeCredentials) {
@@ -171,6 +175,8 @@ class BackupRepositoryImpl(
             }
             BackupTable.DEBT_PLANS -> db.debtPlanDao().deleteAll()
             BackupTable.DEBTS -> db.debtDao().deleteAll()
+            BackupTable.DEBT_PAYMENT_BATCHES -> db.debtPaymentBatchDao().deleteAll()
+            BackupTable.DEBT_PAYMENTS -> db.debtPaymentDao().deleteAll()
             BackupTable.RECURRING_RULES -> db.recurringDao().deleteAllRules()
             BackupTable.RECURRING_POSTINGS -> db.recurringDao().deleteAllPostings()
         }
@@ -193,6 +199,9 @@ class BackupRepositoryImpl(
             }
             BackupTable.DEBT_PLANS -> data.debtPlans.orEmpty().forEach { db.debtPlanDao().insert(it.toEntity()) }
             BackupTable.DEBTS -> data.debts.orEmpty().forEach { db.debtDao().insert(it.toEntity()) }
+            BackupTable.DEBT_PAYMENT_BATCHES ->
+                data.debtPaymentBatches.orEmpty().forEach { db.debtPaymentBatchDao().insert(it.toEntity()) }
+            BackupTable.DEBT_PAYMENTS -> data.debtPayments.orEmpty().forEach { db.debtPaymentDao().insert(it.toEntity()) }
             BackupTable.RECURRING_RULES ->
                 data.recurringRules.orEmpty().forEach { db.recurringDao().insertRule(it.toEntity()) }
             BackupTable.RECURRING_POSTINGS ->

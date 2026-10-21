@@ -123,7 +123,65 @@ object DebtRules {
             .thenBy { it.id },
     )
 
-    fun outstanding(debts: List<Debt>): Money = Money.sum(debts.filter { !it.isPaid }.map { it.amount })
+    fun outstanding(debts: List<Debt>): Money = Money.sum(debts.map { it.remaining })
+
+    /** Pesan galat untuk nominal pembayaran sebagian, atau null bila sah: lebih dari nol dan tidak melebihi sisa. */
+    fun partialIssue(amount: Money, remaining: Money): UserMsg? = when {
+        amount.minor <= 0L -> userMsg(MsgKey.DEBT_PARTIAL_NOT_POSITIVE)
+        amount > remaining -> userMsg(MsgKey.DEBT_PARTIAL_EXCEEDS_REMAINING)
+        else -> null
+    }
+
+    /**
+     * Pembagian merata satu nominal ke beberapa hutang. Hutang yang sisanya lebih kecil dari porsi rata dilunasi
+     * penuh, dan kelebihannya dibagi rata ke hutang lain. Sisa rupiah dari pembagian bulat diberikan ke hutang
+     * pertama dalam [debts]. Nominal harus tidak melebihi jumlah sisa; pemanggil memastikan itu.
+     */
+    fun splitEvenly(amount: Money, debts: List<Debt>): Map<Long, Money> {
+        require(amount <= outstanding(debts)) { "nominal melebihi sisa" }
+        val open = debts.filter { it.remaining > Money.ZERO }.toMutableList()
+        val parts = linkedMapOf<Long, Long>()
+        var left = amount.minor
+        while (open.isNotEmpty()) {
+            val share = left / open.size
+            val small = open.filter { it.remaining.minor <= share }
+            if (small.isEmpty()) break
+            small.forEach { parts[it.id] = it.remaining.minor; left -= it.remaining.minor }
+            open.removeAll(small.toSet())
+        }
+        if (open.isNotEmpty()) {
+            val share = left / open.size
+            var extra = left - share * open.size
+            open.forEach { debt ->
+                parts[debt.id] = share + if (extra > 0) 1L else 0L
+                if (extra > 0) extra--
+            }
+        }
+        return parts.filterValues { it > 0L }.mapValues { Money(it.value) }
+    }
+
+    /**
+     * Pengisian berurutan: nominal dihabiskan ke hutang pertama sampai sisanya habis, lalu ke hutang berikutnya.
+     * Dipakai untuk pembayaran cicilan yang melewati satu bulan. Null bila nominal melebihi jumlah sisa.
+     */
+    fun fillInOrder(amount: Money, debts: List<Debt>): Map<Long, Money>? {
+        if (amount > outstanding(debts)) return null
+        var left = amount.minor
+        val parts = linkedMapOf<Long, Money>()
+        for (debt in debts) {
+            if (left == 0L) break
+            val part = minOf(left, debt.remaining.minor)
+            if (part > 0L) {
+                parts[debt.id] = Money(part)
+                left -= part
+            }
+        }
+        return parts
+    }
+
+    /** Label satu aksi bayar dari judul hutangnya, dipotong agar tidak melebihi batas judul. */
+    fun batchLabel(titles: List<String>): String =
+        titles.map { it.trim() }.filter { it.isNotEmpty() }.distinct().joinToString(", ").take(MAX_TITLE)
 
     /**
      * Hutang yang ikut "lunasi bulan ini": belum lunas dan jatuh tempo sampai [month], termasuk yang sudah lewat (sama

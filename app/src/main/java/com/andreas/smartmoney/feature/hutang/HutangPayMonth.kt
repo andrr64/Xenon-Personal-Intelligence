@@ -28,6 +28,7 @@ import com.andreas.smartmoney.core.ui.components.FormSection
 import com.andreas.smartmoney.core.ui.components.InfoNote
 import com.andreas.smartmoney.core.ui.components.ListCard
 import com.andreas.smartmoney.core.ui.components.ListDivider
+import com.andreas.smartmoney.core.ui.components.MoneyField
 import com.andreas.smartmoney.core.ui.components.NoteKind
 import com.andreas.smartmoney.core.ui.components.PillChip
 import com.andreas.smartmoney.core.ui.components.StatusPill
@@ -75,6 +76,7 @@ internal fun PayMonthSheet(
     onToggle: (Long) -> Unit,
     onSourceAll: (Long) -> Unit,
     onSource: (Long, Long) -> Unit,
+    onTotal: (String) -> Unit,
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
 ) {
@@ -110,6 +112,12 @@ internal fun PayMonthSheet(
                 }
             }
         }
+        MoneyField(
+            label = stringResource(R.string.hutang_pay_month_total_label),
+            digits = sheet.totalDigits,
+            onDigitsChange = onTotal,
+        )
+        InfoNote(stringResource(R.string.hutang_pay_month_total_hint))
         ListCard {
             candidates.forEachIndexed { index, debt ->
                 if (index > 0) ListDivider()
@@ -173,7 +181,7 @@ internal fun PayRow(
                     debt.installmentNo?.let { StatusPill(stringResource(R.string.hutang_pay_month_installment, it)) }
                 }
             }
-            AmountText(debt.amount)
+            AmountText(debt.remaining)
         }
         if (checked && wallets.size > 1) {
             FlowRow(

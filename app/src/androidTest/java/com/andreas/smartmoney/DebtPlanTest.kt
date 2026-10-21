@@ -71,7 +71,7 @@ class DebtPlanTest {
         val planId = debts.createPlan(plan())
         val first = debts.installments(planId).first()
 
-        debts.pay(first.id, tunai)
+        debts.pay(first.id, tunai, first.amount)
         assertEquals(Money(900_000), balanceOf(tunai))
 
         debts.deletePlan(planId)

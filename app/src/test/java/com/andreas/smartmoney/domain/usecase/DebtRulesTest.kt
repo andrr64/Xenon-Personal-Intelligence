@@ -24,7 +24,8 @@ class DebtRulesTest {
         due: LocalDate,
         amount: Long = 100_000L,
         urgency: DebtUrgency = DebtUrgency.TERSIER,
-        paymentTransactionId: Long? = null,
+        paid: Boolean = false,
+        paidAmount: Long = 0L,
     ) = Debt(
         id = id,
         planId = null,
@@ -35,8 +36,8 @@ class DebtRulesTest {
         urgency = urgency,
         amount = Money(amount),
         dueDate = due,
-        paidAt = paymentTransactionId?.let { 1L },
-        paymentTransactionId = paymentTransactionId,
+        paidAt = if (paid) 1L else null,
+        paidAmount = Money(paidAmount),
     )
 
     private fun angsuran(no: Int, amount: Long) = debt(no.toLong(), today, amount).copy(planId = 9L, installmentNo = no)
@@ -190,7 +191,7 @@ class DebtRulesTest {
 
     @Test
     fun `urutan pelunasan belum lunas dulu, lalu urgensi, lalu jatuh tempo`() {
-        val paid = debt(1, LocalDate.of(2026, 1, 1), urgency = DebtUrgency.PRIMER, paymentTransactionId = 9)
+        val paid = debt(1, LocalDate.of(2026, 1, 1), urgency = DebtUrgency.PRIMER, paid = true)
         val sekunder = debt(2, LocalDate.of(2026, 10, 1), urgency = DebtUrgency.SEKUNDER)
         val primerLate = debt(3, LocalDate.of(2026, 12, 1), urgency = DebtUrgency.PRIMER)
         val primerEarly = debt(4, LocalDate.of(2026, 11, 1), urgency = DebtUrgency.PRIMER)
@@ -203,14 +204,14 @@ class DebtRulesTest {
     fun `hutang lewat jatuh tempo hanya yang belum lunas dan sudah lewat hari ini`() {
         assertTrue(DebtRules.isOverdue(debt(1, today.minusDays(1)), today))
         assertFalse(DebtRules.isOverdue(debt(2, today), today))
-        assertFalse(DebtRules.isOverdue(debt(3, today.minusDays(5), paymentTransactionId = 7), today))
+        assertFalse(DebtRules.isOverdue(debt(3, today.minusDays(5), paid = true), today))
     }
 
     @Test
     fun `sisa hutang tidak menghitung yang sudah lunas`() {
         val debts = listOf(
             debt(1, today, amount = 200_000L),
-            debt(2, today, amount = 300_000L, paymentTransactionId = 4),
+            debt(2, today, amount = 300_000L, paid = true),
         )
         assertEquals(200_000L, DebtRules.outstanding(debts).minor)
     }
@@ -272,7 +273,7 @@ class DebtRulesTest {
         val october = YearMonth.of(2026, 10)
         val lewat = debt(1, LocalDate.of(2026, 9, 5))
         val bulanIni = debt(2, LocalDate.of(2026, 10, 28))
-        val lunas = debt(3, LocalDate.of(2026, 10, 2), paymentTransactionId = 7L)
+        val lunas = debt(3, LocalDate.of(2026, 10, 2), paid = true)
         val bulanDepan = debt(4, LocalDate.of(2026, 11, 1))
         val result = DebtRules.monthlyPayable(listOf(bulanDepan, lunas, bulanIni, lewat), october, creditor = null)
         assertEquals(listOf(1L, 2L), result.map { it.id })
@@ -285,6 +286,52 @@ class DebtRulesTest {
         val lainnya = debt(2, LocalDate.of(2026, 10, 10)).copy(creditor = "BCA")
         val result = DebtRules.monthlyPayable(listOf(lainnya, kredivo), october, creditor = "KREDIVO")
         assertEquals(listOf(1L), result.map { it.id })
+    }
+
+    @Test
+    fun `pembagian rata membagi sama dan sisa rupiah masuk ke hutang pertama`() {
+        val parts = DebtRules.splitEvenly(Money(100L), listOf(debt(1, today), debt(2, today), debt(3, today)))
+        assertEquals(mapOf(1L to Money(34L), 2L to Money(33L), 3L to Money(33L)), parts)
+    }
+
+    @Test
+    fun `pembagian rata melunasi hutang kecil dan melimpahkan kelebihannya ke yang lain`() {
+        val small = debt(1, today, amount = 10_000L)
+        val big = debt(2, today, amount = 500_000L)
+        val parts = DebtRules.splitEvenly(Money(150_000L), listOf(small, big))
+        assertEquals(mapOf(1L to Money(10_000L), 2L to Money(140_000L)), parts)
+    }
+
+    @Test
+    fun `pembagian rata melewati hutang yang sudah lunas`() {
+        val paid = debt(1, today, paid = true)
+        val open = debt(2, today)
+        val parts = DebtRules.splitEvenly(Money(40_000L), listOf(paid, open))
+        assertEquals(mapOf(2L to Money(40_000L)), parts)
+    }
+
+    @Test
+    fun `sisa hutang berkurang oleh pembayaran sebagian`() {
+        val partial = debt(1, today, amount = 1_000_000L, paidAmount = 150_000L)
+        assertEquals(Money(850_000L), partial.remaining)
+        assertEquals(Money(850_000L), DebtRules.outstanding(listOf(partial)))
+        assertFalse(partial.isPaid)
+    }
+
+    @Test
+    fun `pengisian berurutan mengisi cicilan dari yang pertama lalu melanjutkan ke berikutnya`() {
+        val first = angsuran(1, 100_000L)
+        val second = angsuran(2, 100_000L)
+        val parts = DebtRules.fillInOrder(Money(150_000L), listOf(first, second))
+        assertEquals(mapOf(1L to Money(100_000L), 2L to Money(50_000L)), parts)
+        assertNull(DebtRules.fillInOrder(Money(300_000L), listOf(first, second)))
+    }
+
+    @Test
+    fun `nominal pembayaran sebagian harus lebih dari nol dan tidak melebihi sisa`() {
+        assertEquals(MsgKey.DEBT_PARTIAL_NOT_POSITIVE, DebtRules.partialIssue(Money.ZERO, Money(100L))?.key)
+        assertEquals(MsgKey.DEBT_PARTIAL_EXCEEDS_REMAINING, DebtRules.partialIssue(Money(101L), Money(100L))?.key)
+        assertNull(DebtRules.partialIssue(Money(100L), Money(100L)))
     }
 
     private fun editDraft(

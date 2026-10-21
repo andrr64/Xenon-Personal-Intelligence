@@ -125,6 +125,8 @@ fun MsgKey.resId(): Int = when (this) {
     MsgKey.DEBT_NOT_PAID -> R.string.msg_debt_not_paid
     MsgKey.DEBT_PAID_COUNT_INVALID -> R.string.msg_debt_paid_count_invalid
     MsgKey.DEBT_PAID_LOCKED -> R.string.msg_debt_paid_locked
+    MsgKey.DEBT_PARTIAL_NOT_POSITIVE -> R.string.msg_debt_partial_not_positive
+    MsgKey.DEBT_PARTIAL_EXCEEDS_REMAINING -> R.string.msg_debt_partial_exceeds_remaining
     MsgKey.DEBT_INSTALLMENT_INVALID -> R.string.msg_debt_installment_invalid
     MsgKey.DEBT_INSTALLMENT_NOT_EDITABLE -> R.string.msg_debt_installment_not_editable
     MsgKey.DEBT_TX_LINKED -> R.string.msg_debt_tx_linked

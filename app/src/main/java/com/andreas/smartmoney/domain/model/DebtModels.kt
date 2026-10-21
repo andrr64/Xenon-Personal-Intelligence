@@ -23,15 +23,34 @@ data class Debt(
     val amount: Money,
     val dueDate: LocalDate,
     val paidAt: Long?,
-    val paymentTransactionId: Long?,
+    /** Jumlah yang sudah dibayar lewat pembayaran sebagian. Hutang yang dicatat lunas saat input tidak punya ini. */
+    val paidAmount: Money = Money.ZERO,
 ) {
-    /** Lunas bila [paidAt] terisi: lewat transaksi pelunasan, atau dicatat saat input tanpa transaksi. */
+    /** Lunas bila [paidAt] terisi: lewat pembayaran (penuh atau bertahap), atau dicatat saat input. */
     val isPaid: Boolean get() = paidAt != null
     val isInstallment: Boolean get() = planId != null
+
+    /** Bagian hutang yang sudah terbayar: seluruhnya bila lunas, atau [paidAmount] bila belum. */
+    val settled: Money get() = if (isPaid) amount else paidAmount
+
+    /** Sisa yang belum terbayar. Nol bila lunas. */
+    val remaining: Money get() = amount - settled
 }
 
-/** Satu pelunasan dalam [com.andreas.smartmoney.domain.repository.DebtRepository.payAll]: hutang mana, dari dompet mana. */
-data class DebtPayment(val debtId: Long, val walletId: Long)
+/**
+ * Satu bagian pembayaran untuk satu hutang: hutang mana, dari dompet mana, dan berapa. Satu daftar berisi satu
+ * aksi bayar ([com.andreas.smartmoney.domain.repository.DebtRepository.payAll]).
+ */
+data class DebtPayment(val debtId: Long, val walletId: Long, val amount: Money)
+
+/** Satu bagian pembayaran yang sudah tercatat, untuk riwayat di detail hutang. */
+data class DebtPaymentRecord(
+    val id: Long,
+    val batchId: Long,
+    val debtId: Long,
+    val amount: Money,
+    val paidAt: Long,
+)
 
 /** Induk cicilan: data kredit yang tidak dimiliki satu cicilan. Jadwal dihitung di DebtRules. */
 data class DebtPlan(

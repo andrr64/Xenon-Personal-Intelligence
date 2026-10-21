@@ -74,7 +74,7 @@ object HutangOverview {
 
     /** Sisa yang belum dibayar satu baris. */
     fun outstandingOf(item: HutangItem): Money = when (item) {
-        is HutangItem.Single -> if (item.isPaid) Money.ZERO else item.debt.amount
+        is HutangItem.Single -> item.debt.remaining
         is HutangItem.Plan -> item.remaining
     }
 
@@ -106,8 +106,8 @@ object HutangOverview {
             val inMonth = debts.filter { bucketOf(it, start) == month }
             MonthDue(
                 month = month,
-                paid = Money.sum(inMonth.filter { it.isPaid }.map { it.amount }),
-                unpaid = Money.sum(inMonth.filter { !it.isPaid }.map { it.amount }),
+                paid = Money.sum(inMonth.map { it.settled }),
+                unpaid = Money.sum(inMonth.map { it.remaining }),
             )
         }
     }
@@ -140,12 +140,12 @@ object HutangOverview {
             principal = principal,
             interest = interest,
             totalPayable = totalPayable,
-            paid = Money.sum(rows.filter { it.isPaid }.map { it.amount }),
+            paid = Money.sum(rows.map { it.settled }),
             remainingInterest = remainingInterest,
-            overdue = Money.sum(unpaidRows.filter { it.dueDate.isBefore(today) }.map { it.amount }),
-            dueThisMonth = Money.sum(unpaidRows.filter { YearMonth.from(it.dueDate) <= currentMonth }.map { it.amount }),
+            overdue = Money.sum(unpaidRows.filter { it.dueDate.isBefore(today) }.map { it.remaining }),
+            dueThisMonth = Money.sum(unpaidRows.filter { YearMonth.from(it.dueDate) <= currentMonth }.map { it.remaining }),
             activeCount = classic.count { !it.isPaid } + installmentsByPlan.values.count { list -> list.any { !it.isPaid } },
-            percentPaid = percentOf(Money.sum(rows.filter { it.isPaid }.map { it.amount }), totalPayable),
+            percentPaid = percentOf(Money.sum(rows.map { it.settled }), totalPayable),
             interestPercent = percentOf(interest, planPrincipal),
         )
     }

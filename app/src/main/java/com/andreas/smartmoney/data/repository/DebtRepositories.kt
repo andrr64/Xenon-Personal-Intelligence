@@ -8,7 +8,10 @@ import com.andreas.smartmoney.core.result.userMsg
 import com.andreas.smartmoney.core.time.AppClock
 import com.andreas.smartmoney.data.db.AppDatabase
 import com.andreas.smartmoney.data.db.DebtEntity
+import com.andreas.smartmoney.data.db.DebtPaymentBatchEntity
+import com.andreas.smartmoney.data.db.DebtPaymentEntity
 import com.andreas.smartmoney.data.db.DebtPlanEntity
+import com.andreas.smartmoney.data.db.DebtWithPaid
 import com.andreas.smartmoney.data.db.IncomePlanEntity
 import com.andreas.smartmoney.data.db.PlanKind
 import com.andreas.smartmoney.data.db.TransactionEntity
@@ -16,6 +19,7 @@ import com.andreas.smartmoney.domain.model.ClassicDebtDraft
 import com.andreas.smartmoney.domain.model.Debt
 import com.andreas.smartmoney.domain.model.DebtEditDraft
 import com.andreas.smartmoney.domain.model.DebtPayment
+import com.andreas.smartmoney.domain.model.DebtPaymentRecord
 import com.andreas.smartmoney.domain.model.DebtPlan
 import com.andreas.smartmoney.domain.model.DebtUrgency
 import com.andreas.smartmoney.domain.model.IncomePlan
@@ -37,18 +41,23 @@ private const val TAGIHAN_KEY = "expense_bills"
 class DebtRepositoryImpl(private val db: AppDatabase, private val clock: AppClock) : DebtRepository {
     private val debts = db.debtDao()
     private val plans = db.debtPlanDao()
+    private val payments = db.debtPaymentDao()
+    private val batches = db.debtPaymentBatchDao()
 
     override fun observeDebts(): Flow<List<Debt>> =
-        debts.observeAll().map { rows -> rows.map { it.toDomain() } }
+        debts.observeAllWithPaid().map { rows -> rows.map { it.toDomain() } }
 
     override fun observePlans(): Flow<List<DebtPlan>> =
         plans.observeAll().map { rows -> rows.map { it.toDomain() } }
 
-    override suspend fun debt(id: Long): Debt? = debts.byId(id)?.toDomain()
+    override fun observePayments(debtId: Long): Flow<List<DebtPaymentRecord>> =
+        payments.observeByDebt(debtId).map { rows -> rows.map { it.toRecord() } }
+
+    override suspend fun debt(id: Long): Debt? = debts.byIdWithPaid(id)?.toDomain()
 
     override suspend fun plan(id: Long): DebtPlan? = plans.byId(id)?.toDomain()
 
-    override suspend fun installments(planId: Long): List<Debt> = debts.byPlan(planId).map { it.toDomain() }
+    override suspend fun installments(planId: Long): List<Debt> = debts.byPlanWithPaid(planId).map { it.toDomain() }
 
     override suspend fun createClassic(draft: ClassicDebtDraft): Long = db.withTransaction { insertClassic(draft) }
 
@@ -159,66 +168,131 @@ class DebtRepositoryImpl(private val db: AppDatabase, private val clock: AppCloc
      * dibatalkan: tautannya dilepas dulu, lalu transaksinya dihapus, sehingga saldo dompet kembali. Cicilan yang
      * lunas tanpa transaksi (dicatat saat input) tidak mengubah saldo apa pun.
      */
+    /**
+     * Menghapus kredit beserta seluruh cicilannya. Setiap aksi bayar yang memuat cicilannya dibatalkan dulu, jadi saldo
+     * dompet kembali dan tidak ada tautan yang tersisa.
+     */
     override suspend fun deletePlan(planId: Long) = db.withTransaction {
         plans.byId(planId) ?: throw UserMessageException(userMsg(MsgKey.DEBT_PLAN_NOT_FOUND))
         for (installment in debts.byPlan(planId)) {
-            val txId = installment.paymentTransactionId ?: continue
-            // Tautan dilepas dulu, karena kolom itu memakai aturan RESTRICT (sama seperti unpay).
-            debts.update(installment.copy(paidAt = null, paymentTransactionId = null))
-            db.transactionDao().delete(txId)
+            cancelBatchesOf(installment.id)
         }
         debts.deleteByPlan(planId)
         plans.delete(planId)
     }
 
-    override suspend fun pay(debtId: Long, walletId: Long) = db.withTransaction {
-        payOne(debtId, walletId)
+    override suspend fun pay(debtId: Long, walletId: Long, amount: Money) = db.withTransaction {
+        val chosen = requireDebtWithPaid(debtId)
+        if (chosen.debt.paidAt != null) throw UserMessageException(userMsg(MsgKey.DEBT_ALREADY_PAID))
+        val planId = chosen.debt.planId
+        // Cicilan yang melewati satu bulan: sisa di atas cicilan ini turun ke cicilan berikutnya dari rencana yang sama.
+        val chain = if (planId == null) {
+            listOf(chosen.toDomain())
+        } else {
+            debts.installmentsFrom(planId, chosen.debt.installmentNo ?: 0).map { it.toDomain() }
+        }
+        DebtRules.partialIssue(amount, DebtRules.outstanding(chain))?.let { throw UserMessageException(it) }
+        val parts = DebtRules.fillInOrder(amount, chain) ?: throw UserMessageException(userMsg(MsgKey.DEBT_PARTIAL_EXCEEDS_REMAINING))
+        writePayments(parts.map { (id, part) -> DebtPayment(id, walletId, part) })
     }
 
     override suspend fun payAll(payments: List<DebtPayment>) = db.withTransaction {
-        for (payment in payments) payOne(payment.debtId, payment.walletId)
+        writePayments(payments)
     }
 
-    /** Dipanggil di dalam transaksi. Bila satu hutang gagal, seluruh transaksi ikut batal. */
-    private suspend fun payOne(debtId: Long, walletId: Long) {
-        val debt = requireDebt(debtId)
-        if (debt.paidAt != null) throw UserMessageException(userMsg(MsgKey.DEBT_ALREADY_PAID))
-        val wallet = db.walletDao().byId(walletId) ?: throw UserMessageException(userMsg(MsgKey.WALLET_NOT_FOUND))
-        if (wallet.isArchived) throw UserMessageException(userMsg(MsgKey.WALLET_ARCHIVED))
+    /**
+     * Mencatat satu aksi bayar: satu batch, lalu satu transaksi dan satu bagian per hutang. Dipanggil di dalam transaksi,
+     * jadi bila satu bagian gagal, seluruh aksi ikut batal. Bagian untuk hutang yang sama boleh lebih dari satu.
+     */
+    private suspend fun writePayments(parts: List<DebtPayment>) {
+        if (parts.isEmpty()) throw UserMessageException(userMsg(MsgKey.DEBT_PARTIAL_NOT_POSITIVE))
         val now = clock.nowMillis()
-        val txId = db.transactionDao().insert(
-            TransactionEntity(
-                type = "EXPENSE",
-                amount = debt.amount,
-                walletId = walletId,
-                toWalletId = null,
-                categoryId = paymentCategoryId(),
-                note = debt.title + debt.installmentNo?.let { " (cicilan $it)" }.orEmpty(),
-                occurredAt = now,
-                createdAt = now,
-                updatedAt = now,
-            ),
-        )
-        debts.update(debt.copy(paidAt = now, paymentTransactionId = txId))
+        val titles = parts.map { requireDebtWithPaid(it.debtId).debt.title }
+        val batchId = batches.insert(DebtPaymentBatchEntity(label = DebtRules.batchLabel(titles), createdAt = now))
+        for (part in parts) {
+            // Dibaca ulang setiap bagian, supaya bagian sebelumnya dari batch yang sama ikut terhitung.
+            val current = requireDebtWithPaid(part.debtId)
+            if (current.debt.paidAt != null) throw UserMessageException(userMsg(MsgKey.DEBT_ALREADY_PAID))
+            DebtRules.partialIssue(part.amount, Money(current.debt.amount - current.paidAmount))
+                ?.let { throw UserMessageException(it) }
+            val wallet = db.walletDao().byId(part.walletId) ?: throw UserMessageException(userMsg(MsgKey.WALLET_NOT_FOUND))
+            if (wallet.isArchived) throw UserMessageException(userMsg(MsgKey.WALLET_ARCHIVED))
+            val txId = db.transactionDao().insert(
+                TransactionEntity(
+                    type = "EXPENSE",
+                    amount = part.amount.minor,
+                    walletId = part.walletId,
+                    toWalletId = null,
+                    categoryId = paymentCategoryId(),
+                    note = current.debt.title + current.debt.installmentNo?.let { " (cicilan $it)" }.orEmpty(),
+                    occurredAt = now,
+                    createdAt = now,
+                    updatedAt = now,
+                ),
+            )
+            payments.insert(
+                DebtPaymentEntity(
+                    batchId = batchId,
+                    debtId = current.debt.id,
+                    transactionId = txId,
+                    amount = part.amount.minor,
+                    paidAt = now,
+                ),
+            )
+            if (current.paidAmount + part.amount.minor == current.debt.amount) {
+                debts.update(current.debt.copy(paidAt = now))
+            }
+        }
     }
 
     override suspend fun unpay(debtId: Long) = db.withTransaction {
         val debt = requireDebt(debtId)
-        if (debt.paidAt == null) throw UserMessageException(userMsg(MsgKey.DEBT_NOT_PAID))
-        val txId = debt.paymentTransactionId
-        // Tautan dilepas dulu, baru transaksinya dihapus, karena kolom itu memakai aturan RESTRICT.
-        // Lunas yang dicatat saat input tidak punya transaksi, jadi cukup tandanya yang dilepas.
-        debts.update(debt.copy(paidAt = null, paymentTransactionId = null))
-        if (txId != null) db.transactionDao().delete(txId)
+        if (payments.countForDebt(debtId) == 0) {
+            // Lunas yang dicatat saat input tidak punya transaksi, jadi cukup tanda lunasnya yang dilepas.
+            if (debt.paidAt == null) throw UserMessageException(userMsg(MsgKey.DEBT_NOT_PAID))
+            debts.update(debt.copy(paidAt = null))
+            return@withTransaction
+        }
+        cancelBatchesOf(debtId)
+    }
+
+    /**
+     * Membatalkan setiap aksi bayar yang memuat [debtId]. Satu aksi membatalkan semua bagiannya beserta transaksinya,
+     * termasuk bagian untuk hutang lain di aksi yang sama. Setelah itu tanda lunas tiap hutang yang terdampak dihitung
+     * ulang dari sisa pembayarannya.
+     */
+    private suspend fun cancelBatchesOf(debtId: Long) {
+        val batchIds = payments.byDebt(debtId).map { it.batchId }.distinct()
+        if (batchIds.isEmpty()) return
+        val affected = linkedSetOf<Long>()
+        for (batchId in batchIds) {
+            val rows = payments.byBatch(batchId)
+            affected += rows.map { it.debtId }
+            // Bagian dihapus dulu, karena tautannya ke hutang dan transaksi memakai aturan RESTRICT.
+            rows.forEach { payments.delete(it.id) }
+            rows.forEach { db.transactionDao().delete(it.transactionId) }
+            batches.delete(batchId)
+        }
+        for (id in affected) {
+            val current = debts.byIdWithPaid(id) ?: continue
+            // Lunas tetap lunas bila sudah tertutup oleh aksi lain. Selain itu tandanya dilepas.
+            val full = current.paidAmount == current.debt.amount
+            debts.update(current.debt.copy(paidAt = if (full) current.debt.paidAt else null))
+        }
     }
 
     private suspend fun requireDebt(id: Long): DebtEntity =
         debts.byId(id) ?: throw UserMessageException(userMsg(MsgKey.DEBT_NOT_FOUND))
 
-    /** Hutang yang belum lunas. Yang sudah lunas harus dibatalkan pelunasannya dulu. */
+    private suspend fun requireDebtWithPaid(id: Long): DebtWithPaid =
+        debts.byIdWithPaid(id) ?: throw UserMessageException(userMsg(MsgKey.DEBT_NOT_FOUND))
+
+    /** Hutang yang belum dibayar sama sekali. Yang sudah lunas atau sudah dibayar sebagian harus dibatalkan dulu. */
     private suspend fun requireEditable(id: Long): DebtEntity {
         val entity = requireDebt(id)
-        if (entity.paidAt != null) throw UserMessageException(userMsg(MsgKey.DEBT_PAID_LOCKED))
+        if (entity.paidAt != null || payments.countForDebt(id) > 0) {
+            throw UserMessageException(userMsg(MsgKey.DEBT_PAID_LOCKED))
+        }
         return entity
     }
 
@@ -275,7 +349,7 @@ class IncomePlanRepositoryImpl(private val db: AppDatabase, private val clock: A
     }
 }
 
-private fun DebtEntity.toDomain(): Debt = Debt(
+private fun DebtEntity.toDomain(paidAmount: Long = 0L): Debt = Debt(
     id = id,
     planId = planId,
     installmentNo = installmentNo,
@@ -286,7 +360,17 @@ private fun DebtEntity.toDomain(): Debt = Debt(
     amount = Money(amount),
     dueDate = LocalDate.ofEpochDay(dueEpochDay),
     paidAt = paidAt,
-    paymentTransactionId = paymentTransactionId,
+    paidAmount = Money(paidAmount),
+)
+
+private fun DebtWithPaid.toDomain(): Debt = debt.toDomain(paidAmount)
+
+private fun DebtPaymentEntity.toRecord(): DebtPaymentRecord = DebtPaymentRecord(
+    id = id,
+    batchId = batchId,
+    debtId = debtId,
+    amount = Money(amount),
+    paidAt = paidAt,
 )
 
 private fun DebtPlanEntity.toDomain(): DebtPlan = DebtPlan(

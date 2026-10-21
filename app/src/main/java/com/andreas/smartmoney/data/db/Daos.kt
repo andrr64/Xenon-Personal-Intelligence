@@ -151,13 +151,13 @@ interface TransactionDao {
         FROM transactions t
         LEFT JOIN categories c ON c.id = t.categoryId
         WHERE t.type = 'EXPENSE' AND t.occurredAt >= :from AND t.occurredAt < :to
-          AND t.id NOT IN (SELECT paymentTransactionId FROM debts WHERE paymentTransactionId IS NOT NULL)
+          AND t.id NOT IN (SELECT transactionId FROM debt_payments)
           AND t.id NOT IN (SELECT transactionId FROM recurring_postings WHERE transactionId IS NOT NULL)
         """,
     )
     fun observeExpenseRows(from: Long, to: Long): Flow<List<ExpenseDbRow>>
 
-    @Query("SELECT COUNT(*) FROM debts WHERE paymentTransactionId = :id")
+    @Query("SELECT COUNT(*) FROM debt_payments WHERE transactionId = :id")
     suspend fun linkedDebtCount(id: Long): Int
 
     @Insert

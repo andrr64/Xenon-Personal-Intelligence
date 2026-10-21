@@ -130,7 +130,7 @@ class BackupCodecTest {
 
     @Test
     fun `versi berkas yang lebih baru ditolak`() {
-        val file = sampleFile().copy(version = 6)
+        val file = sampleFile().copy(version = 7)
 
         assertEquals(MsgKey.BACKUP_VERSION_NEWER, errorOf { validate(file) })
     }
@@ -279,6 +279,48 @@ class BackupCodecTest {
 
         assertEquals(MsgKey.BACKUP_RECURRING_INVALID, errorOf { validate(noCategory) })
         assertEquals(MsgKey.BACKUP_RECURRING_INVALID, errorOf { validate(badDay) })
+    }
+
+    /**
+     * Berkas v6 lengkap: setiap tabel yang diwajibkan versi sebelumnya juga ada (lampiran, rencana pengeluaran, dan
+     * transaksi berulang kosong). Pelunasan hutang 1 memakai satu aksi bayar, bukan tautan lama.
+     */
+    private fun v6WithPayments(): BackupFile = sampleFile().copy(version = 6).edit {
+        copy(
+            attachments = emptyList(),
+            expensePlans = emptyList(),
+            recurringRules = emptyList(),
+            recurringPostings = emptyList(),
+            debts = debts.orEmpty().map { if (it.id == 1L) it.copy(paymentTransactionId = null) else it },
+            debtPaymentBatches = listOf(DebtPaymentBatchDto(id = 1L, label = "Cicilan HP", createdAt = 1L)),
+            debtPayments = listOf(
+                DebtPaymentDto(id = 1L, batchId = 1L, debtId = 1L, transactionId = 2L, amount = 358_333L, paidAt = 1L),
+            ),
+        )
+    }
+
+    @Test
+    fun `berkas v6 dengan aksi bayar lolos validasi dan total kekayaan tetap`() {
+        assertEquals(Money(1_106_667L), validate(v6WithPayments()).preview.netWorth)
+    }
+
+    @Test
+    fun `berkas v6 yang tidak memuat aksi bayar ditolak`() {
+        val file = v6WithPayments().edit { copy(debtPayments = null) }
+
+        assertEquals(MsgKey.BACKUP_FILE_INVALID, errorOf { validate(file) })
+    }
+
+    @Test
+    fun `hutang lunas harus tertutup penuh oleh bagian pembayarannya`() {
+        val file = v6WithPayments().edit {
+            copy(
+                transactions = transactions.map { if (it.id == 2L) it.copy(amount = 100_000L) else it },
+                debtPayments = debtPayments.orEmpty().map { it.copy(amount = 100_000L) },
+            )
+        }
+
+        assertEquals(MsgKey.BACKUP_DEBT_PAYMENT_INVALID, errorOf { validate(file) })
     }
 
     private fun validate(file: BackupFile): BackupPayload = BackupValidator.validate(file, encrypted = false)
