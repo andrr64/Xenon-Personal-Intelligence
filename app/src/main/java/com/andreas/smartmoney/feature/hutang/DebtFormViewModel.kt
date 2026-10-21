@@ -20,7 +20,7 @@ import com.andreas.smartmoney.domain.repository.DebtRepository
 import com.andreas.smartmoney.domain.usecase.DebtJsonImport
 import com.andreas.smartmoney.domain.usecase.DebtRules
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
+import com.andreas.smartmoney.core.ui.state.stateInUi
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
@@ -127,7 +127,7 @@ class DebtFormViewModel(
      */
     val creditors: StateFlow<List<String>> = combine(debts.observeDebts(), debts.observePlans()) { rows, plans ->
         DebtRules.creditorSuggestions(rows.filter { !it.isInstallment }.map { it.creditor } + plans.map { it.creditor })
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    }.stateInUi(viewModelScope, emptyList())
 
     init {
         if (debtId != null) {

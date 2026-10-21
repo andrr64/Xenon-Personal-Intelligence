@@ -26,60 +26,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.andreas.smartmoney.R
-import com.andreas.smartmoney.core.result.UserMessageException
 import com.andreas.smartmoney.core.ui.text.UiText
 import com.andreas.smartmoney.core.ui.text.asString
-import com.andreas.smartmoney.core.ui.text.toUiText
 import com.andreas.smartmoney.core.ui.components.AppButton
 import com.andreas.smartmoney.core.ui.components.IconBadge
 import com.andreas.smartmoney.core.ui.components.SecretField
 import com.andreas.smartmoney.core.ui.components.Tone
 import com.andreas.smartmoney.core.ui.theme.BadgeSize
 import com.andreas.smartmoney.core.ui.theme.Spacing
-import com.andreas.smartmoney.domain.repository.AppLock
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 
 data class LockUi(val busy: Boolean = false, val error: UiText? = null, val attempt: Int = 0)
-
-class LockViewModel(private val lock: AppLock) : ViewModel() {
-    private val _ui = MutableStateFlow(LockUi())
-    val ui: StateFlow<LockUi> = _ui.asStateFlow()
-
-    /** Pengguna mengetik ulang: pesan galat lama dihapus. Teks PIN tidak disimpan di sini. */
-    fun onTyped() {
-        _ui.update { if (it.error == null) it else it.copy(error = null) }
-    }
-
-    /** PIN diterima sebagai CharArray dan diisi nol setelah dipakai (dokumen 03 §6). */
-    fun submit(pin: CharArray) {
-        if (pin.isEmpty() || _ui.value.busy) {
-            pin.fill('\u0000')
-            return
-        }
-        _ui.update { it.copy(busy = true) }
-        viewModelScope.launch {
-            try {
-                lock.unlock(pin)
-                _ui.update { LockUi() }
-            } catch (e: UserMessageException) {
-                _ui.update { it.copy(busy = false, error = e.toUiText(), attempt = it.attempt + 1) }
-            } finally {
-                pin.fill('\u0000')
-            }
-        }
-    }
-}
 
 @Composable
 fun LockScreen(viewModel: LockViewModel) {

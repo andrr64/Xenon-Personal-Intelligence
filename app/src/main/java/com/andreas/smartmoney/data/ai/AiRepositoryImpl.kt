@@ -3,6 +3,7 @@ package com.andreas.smartmoney.data.ai
 import com.andreas.smartmoney.core.result.MsgKey
 import com.andreas.smartmoney.core.result.UserMessageException
 import com.andreas.smartmoney.core.result.userMsg
+import com.andreas.smartmoney.core.time.DateFormat
 import com.andreas.smartmoney.data.db.AiCredentialEntity
 import com.andreas.smartmoney.data.db.AiProviderConfigEntity
 import com.andreas.smartmoney.data.db.AppDatabase
@@ -22,9 +23,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import okhttp3.OkHttpClient
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import kotlin.random.Random
 
 /**
@@ -179,7 +177,7 @@ class AiRepositoryImpl(
             )
             is Outcome.NoKey -> AiTestResult(
                 false,
-                outcome.retryAt?.let { userMsg(MsgKey.AI_POOL_COOLDOWN, formatTime(it)) }
+                outcome.retryAt?.let { userMsg(MsgKey.AI_POOL_COOLDOWN, DateFormat.time(it)) }
                     ?: userMsg(MsgKey.AI_POOL_NO_KEY),
                 model,
                 null,
@@ -200,7 +198,7 @@ class AiRepositoryImpl(
         }) {
             is Outcome.Success -> outcome.value
             is Outcome.NoKey -> throw UserMessageException(
-                outcome.retryAt?.let { userMsg(MsgKey.AI_POOL_COOLDOWN, formatTime(it)) } ?: userMsg(MsgKey.AI_POOL_NO_KEY),
+                outcome.retryAt?.let { userMsg(MsgKey.AI_POOL_COOLDOWN, DateFormat.time(it)) } ?: userMsg(MsgKey.AI_POOL_NO_KEY),
             )
             is Outcome.Stopped -> throw UserMessageException(outcome.failure.message)
             is Outcome.AllFailed -> throw UserMessageException(userMsg(MsgKey.AI_POOL_ALL_FAILED, outcome.tried))
@@ -311,9 +309,6 @@ class AiRepositoryImpl(
 
     private fun resolveBaseUrl(provider: AiProviderId, url: String?): String =
         url ?: ProviderEndpoints.defaultBaseUrl(provider) ?: throw UserMessageException(userMsg(MsgKey.AI_BASE_URL_REQUIRED))
-
-    private fun formatTime(millis: Long): String =
-        DateTimeFormatter.ofPattern("HH:mm").format(Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()))
 
     private sealed interface Outcome<out T> {
         data class Success<T>(val value: T, val latencyMs: Long, val label: String) : Outcome<T>

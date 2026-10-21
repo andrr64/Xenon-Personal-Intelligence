@@ -1,0 +1,206 @@
+package com.andreas.smartmoney.data.backup
+
+import com.andreas.smartmoney.domain.model.BackupPreview
+import com.andreas.smartmoney.domain.model.OpenedBackup
+import kotlinx.serialization.Serializable
+
+/** Format JSON berversi (dokumen 04 §5.1). Field tak dikenal diabaikan agar versi lama tahan terhadap field baru. */
+@Serializable
+data class BackupFile(
+    val format: String,
+    val version: Int,
+    val createdAt: Long,
+    val appVersion: String,
+    val data: BackupData,
+)
+
+@Serializable
+data class BackupData(
+    val wallets: List<WalletDto>,
+    val categories: List<CategoryDto>,
+    val transactions: List<TransactionDto>,
+    /** Null di berkas v1. Berkas v2 wajib memuatnya; lihat [BackupValidator]. */
+    val incomePlans: List<IncomePlanDto>? = null,
+    val debtPlans: List<DebtPlanDto>? = null,
+    val debts: List<DebtDto>? = null,
+    /** Null di berkas v1 dan v2. Berkas v3 wajib memuatnya. */
+    val recurringRules: List<RecurringRuleDto>? = null,
+    val recurringPostings: List<RecurringPostingDto>? = null,
+    /** Null di berkas sebelum v4. Berkas v4 wajib memuatnya; lihat [BackupValidator]. */
+    val expensePlans: List<ExpensePlanDto>? = null,
+    /** Null di berkas sebelum v5. Berkas v5 wajib memuatnya; lihat [BackupValidator]. */
+    val attachments: List<AttachmentDto>? = null,
+    val credentials: List<CredentialDto>? = null,
+)
+
+/** Lampiran transaksi. Isi file disimpan sebagai base64 karena JSON tidak punya tipe biner. */
+@Serializable
+data class AttachmentDto(
+    val id: Long,
+    val transactionId: Long,
+    val fileName: String,
+    val mimeType: String,
+    val sizeBytes: Long,
+    val dataBase64: String,
+    val createdAt: Long,
+)
+
+@Serializable
+data class WalletDto(
+    val id: Long,
+    val name: String,
+    val type: String,
+    val initialBalance: Long,
+    val currency: String = "IDR",
+    val colorHex: String? = null,
+    val isArchived: Boolean = false,
+    val createdAt: Long,
+)
+
+@Serializable
+data class CategoryDto(
+    val id: Long,
+    val name: String,
+    val kind: String,
+    val iconKey: String,
+    val colorHex: String? = null,
+    val systemKey: String? = null,
+    val isArchived: Boolean = false,
+    val sortOrder: Int = 0,
+    val createdAt: Long,
+)
+
+@Serializable
+data class TransactionDto(
+    val id: Long,
+    val type: String,
+    val amount: Long,
+    val walletId: Long,
+    val toWalletId: Long? = null,
+    val categoryId: Long? = null,
+    val note: String = "",
+    val occurredAt: Long,
+    val createdAt: Long,
+    val updatedAt: Long,
+    val source: String = "USER",
+)
+
+@Serializable
+data class IncomePlanDto(
+    val id: Long,
+    val label: String,
+    val amount: Long,
+    val startMonth: Int,
+    val endMonth: Int,
+    val createdAt: Long,
+    /** Bulan nonaktif dalam bentuk yyyyMM. Kosong di berkas sebelum v4. */
+    val inactiveMonths: List<Int> = emptyList(),
+)
+
+@Serializable
+data class ExpensePlanDto(
+    val id: Long,
+    val label: String,
+    val amount: Long,
+    val startMonth: Int,
+    val endMonth: Int,
+    val createdAt: Long,
+    val inactiveMonths: List<Int> = emptyList(),
+)
+
+@Serializable
+data class RecurringRuleDto(
+    val id: Long,
+    val type: String,
+    val title: String,
+    val amount: Long,
+    val walletId: Long,
+    val categoryId: Long?,
+    val startMonth: Int,
+    val endMonth: Int,
+    val dayOfMonth: Int,
+    val createdAt: Long,
+)
+
+@Serializable
+data class RecurringPostingDto(
+    val id: Long,
+    val ruleId: Long,
+    val period: Int,
+    val transactionId: Long?,
+    val postedAt: Long,
+)
+
+@Serializable
+data class DebtPlanDto(
+    val id: Long,
+    val title: String,
+    val description: String,
+    val creditor: String,
+    val category: String,
+    val urgency: String,
+    val principal: Long,
+    val interestBps: Int,
+    val tenor: Int,
+    val firstDueEpochDay: Long,
+    val createdAt: Long,
+)
+
+@Serializable
+data class DebtDto(
+    val id: Long,
+    val planId: Long? = null,
+    val installmentNo: Int? = null,
+    val title: String,
+    val description: String,
+    val creditor: String,
+    val urgency: String,
+    val amount: Long,
+    val dueEpochDay: Long,
+    val paidAt: Long? = null,
+    val paymentTransactionId: Long? = null,
+    val createdAt: Long,
+)
+
+@Serializable
+data class CredentialDto(
+    val provider: String,
+    val label: String,
+    val apiKey: String,
+    val baseUrl: String? = null,
+    val priority: Int,
+)
+
+/** Hasil pembukaan berkas yang sudah tervalidasi. Dipakai langsung oleh restore. */
+class BackupPayload(
+    val data: BackupData,
+    override val preview: BackupPreview,
+) : OpenedBackup
+
+/** Tabel yang ikut cadangan (dokumen 04 §8, 09 §4). */
+internal enum class BackupTable {
+    WALLETS, CATEGORIES, TRANSACTIONS, TRANSACTION_ATTACHMENTS, INCOME_PLANS, EXPENSE_PLANS, DEBT_PLANS, DEBTS,
+    RECURRING_RULES, RECURRING_POSTINGS,
+}
+
+/**
+ * Urutan isi ulang: induk sebelum anak, karena kolom FK memakai RESTRICT. Hutang mengacu ke rencana
+ * (planId) dan ke transaksi pelunasan (paymentTransactionId), sehingga keduanya harus sudah ada.
+ * Penghapusan memakai kebalikannya: anak dihapus dulu.
+ */
+internal val RESTORE_INSERT_ORDER: List<BackupTable> = listOf(
+    BackupTable.WALLETS,
+    BackupTable.CATEGORIES,
+    BackupTable.TRANSACTIONS,
+    // Lampiran mengacu ke transaksi, jadi harus diisi sesudahnya.
+    BackupTable.TRANSACTION_ATTACHMENTS,
+    BackupTable.INCOME_PLANS,
+    BackupTable.EXPENSE_PLANS,
+    BackupTable.DEBT_PLANS,
+    BackupTable.DEBTS,
+    // Aturan sebelum kejadiannya, karena kejadian mengacu ke aturan.
+    BackupTable.RECURRING_RULES,
+    BackupTable.RECURRING_POSTINGS,
+)
+
+internal val RESTORE_DELETE_ORDER: List<BackupTable> = RESTORE_INSERT_ORDER.reversed()

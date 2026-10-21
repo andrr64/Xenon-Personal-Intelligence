@@ -21,7 +21,7 @@ import com.andreas.smartmoney.domain.repository.WalletRepository
 import com.andreas.smartmoney.domain.usecase.FutureForecaster
 import com.andreas.smartmoney.domain.usecase.RecurringRules
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.SharingStarted
+import com.andreas.smartmoney.core.ui.state.stateInUi
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
@@ -125,5 +125,5 @@ class FutureViewModel(
 ) : ViewModel() {
     val ui: StateFlow<FutureUi> = observeFutureUi(
         wallets, transactions, debts, incomePlans, expensePlans, recurring, clock.today(),
-    ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FutureUi())
+    ).stateInUi(viewModelScope, FutureUi())
 }

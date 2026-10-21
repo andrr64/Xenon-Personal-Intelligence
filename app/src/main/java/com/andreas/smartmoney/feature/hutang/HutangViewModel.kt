@@ -19,7 +19,7 @@ import com.andreas.smartmoney.domain.repository.WalletRepository
 import com.andreas.smartmoney.domain.usecase.DebtRules
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
+import com.andreas.smartmoney.core.ui.state.stateInUi
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
@@ -105,7 +105,7 @@ class HutangViewModel(
 
     val ui: StateFlow<HutangUi> = combine(debts.observeDebts(), debts.observePlans(), filter) { rows, plans, current ->
         build(rows, plans, current)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HutangUi())
+    }.stateInUi(viewModelScope, HutangUi())
 
     fun onStatus(value: HutangStatusFilter) = filter.update { it.copy(status = value) }
     fun onKind(value: HutangKindFilter) = filter.update { it.copy(kind = value) }

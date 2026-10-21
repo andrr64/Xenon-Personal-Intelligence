@@ -29,7 +29,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.andreas.smartmoney.core.ui.theme.BadgeSize
@@ -165,8 +164,6 @@ fun ListRow(
                 title,
                 style = MaterialTheme.typography.titleMedium,
                 color = titleColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
             when {
                 subtitleContent != null -> subtitleContent()
@@ -174,8 +171,6 @@ fun ListRow(
                     subtitle,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -224,6 +219,6 @@ fun StatusPill(text: String, modifier: Modifier = Modifier, tone: Tone = Tone.Ne
         horizontalArrangement = Arrangement.spacedBy(Spacing.xs + Spacing.xxs),
     ) {
         if (dot) Dot(tone.onContainer())
-        Text(text, style = MaterialTheme.typography.labelSmall, color = tone.onContainer(), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(text, style = MaterialTheme.typography.labelSmall, color = tone.onContainer())
     }
 }

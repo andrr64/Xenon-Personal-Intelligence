@@ -78,8 +78,6 @@ internal fun CreditorBreakdown(
                         if (share.isOther) otherLabel else share.name,
                         modifier = Modifier.weight(1f),
                         style = MaterialTheme.typography.bodyMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
                     )
                     Text(share.amount.formatRupiah(), style = MaterialTheme.typography.titleSmall)
                     Text(stringResource(R.string.hutang_chart_percent, percent), style = MaterialTheme.typography.labelMedium, color = onVariant)
@@ -243,7 +241,7 @@ private fun StatCard(
 ) {
     AppCard(modifier = modifier, contentPadding = PaddingValues(Spacing.lg), spacing = Spacing.xs) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, style = MaterialTheme.typography.titleMedium, color = accent, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(value, style = MaterialTheme.typography.titleMedium, color = accent)
         if (note != null) {
             Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
