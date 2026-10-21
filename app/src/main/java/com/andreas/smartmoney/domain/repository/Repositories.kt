@@ -14,6 +14,7 @@ import com.andreas.smartmoney.domain.model.ClassicDebtDraft
 import com.andreas.smartmoney.domain.model.Debt
 import com.andreas.smartmoney.domain.model.DebtEditDraft
 import com.andreas.smartmoney.domain.model.DebtPayment
+import com.andreas.smartmoney.domain.model.DebtPaymentRecord
 import com.andreas.smartmoney.domain.model.DebtPlan
 import com.andreas.smartmoney.domain.model.ExpenseSample
 import com.andreas.smartmoney.domain.model.IncomePlan
@@ -116,14 +117,22 @@ interface DebtRepository {
      * Menghapus kredit dan seluruh cicilannya. Pelunasan yang dibayar dari dompet dibatalkan, jadi saldo dompet kembali.
      */
     suspend fun deletePlan(planId: Long)
-    /** Membuat transaksi pengeluaran dari [walletId] dan menandai hutang lunas. */
-    suspend fun pay(debtId: Long, walletId: Long)
+    /** Riwayat pembayaran satu hutang, dari yang paling lama. */
+    fun observePayments(debtId: Long): Flow<List<DebtPaymentRecord>>
     /**
-     * Melunasi beberapa hutang dalam satu transaksi. Tiap hutang memakai dompetnya sendiri, jadi boleh campuran.
+     * Membayar [amount] dari [walletId] untuk [debtId]. Untuk cicilan, kelebihan dari sisa cicilan itu turun ke cicilan
+     * berikutnya dari rencana yang sama, berurutan. Nominal yang melewati cicilan terakhir ditolak.
+     */
+    suspend fun pay(debtId: Long, walletId: Long, amount: Money)
+    /**
+     * Membayar beberapa hutang dalam satu aksi bayar. Tiap bagian memakai dompetnya sendiri, jadi boleh campuran.
      * Bila satu gagal, tidak ada yang tersimpan.
      */
     suspend fun payAll(payments: List<DebtPayment>)
-    /** Menghapus transaksi pelunasan dan mengosongkan tanda lunas. */
+    /**
+     * Membatalkan pelunasan hutang. Bila lewat pembayaran, seluruh aksi bayar yang memuat hutang ini dibatalkan beserta
+     * semua bagiannya dan transaksinya. Bila dicatat lunas saat input, tanda lunasnya saja yang dilepas.
+     */
     suspend fun unpay(debtId: Long)
 }
 

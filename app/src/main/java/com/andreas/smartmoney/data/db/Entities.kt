@@ -188,7 +188,8 @@ data class DebtPlanEntity(
 
 /**
  * Hutang sekali bayar ([planId] null) atau satu cicilan ([planId] terisi). Jatuh tempo disimpan sebagai
- * epochDay agar tidak bergantung zona waktu. [paymentTransactionId] terisi berarti sudah lunas.
+ * epochDay agar tidak bergantung zona waktu. Lunas ditandai [paidAt]; jumlah yang sudah dibayar sebagian ada di
+ * [DebtPaymentEntity]. [paymentTransactionId] adalah kolom lama (v5) dan tidak lagi diisi; baris baru selalu null.
  */
 @Entity(
     tableName = "debts",
@@ -225,6 +226,58 @@ data class DebtEntity(
     val paidAt: Long?,
     val paymentTransactionId: Long?,
     val createdAt: Long,
+)
+
+/**
+ * Satu aksi bayar: parsial ke satu hutang, atau merata ke beberapa hutang. Membatalkan aksi ini membatalkan semua
+ * anaknya ([DebtPaymentEntity]) beserta transaksinya.
+ */
+@Entity(tableName = "debt_payment_batches")
+data class DebtPaymentBatchEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val label: String,
+    val createdAt: Long,
+)
+
+/**
+ * Bagian pembayaran untuk satu hutang: satu transaksi pengeluaran dan jumlahnya. Jumlah yang sudah dibayar sebuah
+ * hutang adalah total [amount] barisnya. Hutang lunas ketika totalnya sama dengan jumlah hutang.
+ */
+@Entity(
+    tableName = "debt_payments",
+    foreignKeys = [
+        ForeignKey(
+            entity = DebtPaymentBatchEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["batchId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+        ForeignKey(
+            entity = DebtEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["debtId"],
+            onDelete = ForeignKey.RESTRICT,
+        ),
+        ForeignKey(
+            entity = TransactionEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["transactionId"],
+            onDelete = ForeignKey.RESTRICT,
+        ),
+    ],
+    indices = [
+        Index(value = ["batchId"]),
+        Index(value = ["debtId"]),
+        Index(value = ["transactionId"], unique = true),
+    ],
+)
+data class DebtPaymentEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val batchId: Long,
+    val debtId: Long,
+    val transactionId: Long,
+    val amount: Long,
+    val paidAt: Long,
 )
 
 /** Aturan transaksi berulang (dokumen 09 §4). Periode disimpan sebagai tahun*100+bulan, seperti rencana pemasukan. */

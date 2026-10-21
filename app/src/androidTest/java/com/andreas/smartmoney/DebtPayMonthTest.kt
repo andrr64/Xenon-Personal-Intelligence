@@ -74,7 +74,7 @@ class DebtPayMonthTest {
         val a = classic("A", 100_000)
         val b = classic("B", 200_000)
 
-        debts.payAll(listOf(DebtPayment(a, tunai), DebtPayment(b, bca)))
+        debts.payAll(listOf(DebtPayment(a, tunai, Money(100_000)), DebtPayment(b, bca, Money(200_000))))
 
         assertEquals(Money(900_000), balanceOf(tunai))
         assertEquals(Money(300_000), balanceOf(bca))
@@ -90,7 +90,7 @@ class DebtPayMonthTest {
 
         try {
             // Dompet 9999 tidak ada, jadi pelunasan kedua gagal setelah yang pertama sudah dicatat.
-            debts.payAll(listOf(DebtPayment(a, tunai), DebtPayment(b, 9999L)))
+            debts.payAll(listOf(DebtPayment(a, tunai, Money(100_000)), DebtPayment(b, 9999L, Money(200_000))))
             fail("Seharusnya gagal karena dompet tidak ditemukan")
         } catch (_: UserMessageException) {
             // diharapkan

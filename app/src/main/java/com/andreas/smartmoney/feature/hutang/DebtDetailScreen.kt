@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.andreas.smartmoney.R
+import com.andreas.smartmoney.core.money.Money
 import com.andreas.smartmoney.core.money.formatRupiah
 import com.andreas.smartmoney.core.time.DateFormat
 import com.andreas.smartmoney.core.ui.components.ActionIcon
@@ -47,6 +48,7 @@ import com.andreas.smartmoney.core.ui.components.ListCard
 import com.andreas.smartmoney.core.ui.components.ListDivider
 import com.andreas.smartmoney.core.ui.components.ListRow
 import com.andreas.smartmoney.core.ui.components.LoadingBox
+import com.andreas.smartmoney.core.ui.components.MoneyField
 import com.andreas.smartmoney.core.ui.components.SectionCard
 import com.andreas.smartmoney.core.ui.components.SectionLabel
 import com.andreas.smartmoney.core.ui.components.SoftDialog
@@ -83,7 +85,7 @@ fun DebtDetailScreen(
     val debt = ui.debt
     val plan = ui.plan
     val summaryOnly = debt == null && plan != null
-    val deletable = if (summaryOnly) true else debt != null && debt.planId == null && !debt.isPaid
+    val deletable = if (summaryOnly) true else debt != null && debt.planId == null && !debt.isPaid && debt.paidAmount == Money.ZERO
     // Ubah selalu bisa dibuka; form sendiri yang mengunci isian yang tidak boleh diubah.
     val editTarget = debt?.id ?: ui.installments.firstOrNull()?.id
     val title = when {
@@ -116,18 +118,27 @@ fun DebtDetailScreen(
         bottomBar = {
             if (debt != null) {
                 BottomActionBar {
-                    if (debt.isPaid) {
+                    if (!debt.isPaid) {
+                        AppButton(
+                            text = stringResource(R.string.hutang_pay_action),
+                            onClick = { vm.requestPay() },
+                            loading = ui.busy,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        AppButton(
+                            text = stringResource(R.string.hutang_partial_action),
+                            onClick = vm::openPartial,
+                            variant = ButtonVariant.Outline,
+                            enabled = !ui.busy,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                    // Pembayaran sebagian juga bisa dibatalkan, walaupun hutangnya belum lunas.
+                    if (debt.isPaid || debt.paidAmount > Money.ZERO) {
                         AppButton(
                             text = stringResource(R.string.hutang_unpay_action),
                             onClick = { confirmUnpay = true },
                             variant = ButtonVariant.Outline,
-                            loading = ui.busy,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    } else {
-                        AppButton(
-                            text = stringResource(R.string.hutang_pay_action),
-                            onClick = vm::requestPay,
                             loading = ui.busy,
                             modifier = Modifier.fillMaxWidth(),
                         )
@@ -153,6 +164,11 @@ fun DebtDetailScreen(
                     SectionLabel(stringResource(R.string.hutang_installment_title, debt.installmentNo ?: 0, plan.tenor))
                 }
                 DebtCard(debt, ui.today)
+                if (ui.payments.isNotEmpty()) {
+                    SectionCard(title = stringResource(R.string.hutang_history_title), icon = Icons.Rounded.Receipt) {
+                        ui.payments.forEach { KeyValueRow(DateFormat.day(it.paidAt), it.amount.formatRupiah()) }
+                    }
+                }
                 if (debt.isInstallment && plan != null) {
                     InfoNote(stringResource(R.string.hutang_installment_hint, plan.title))
                 }
@@ -208,11 +224,29 @@ fun DebtDetailScreen(
         )
     }
 
+    if (ui.partialOpen) {
+        SoftDialog(
+            title = stringResource(R.string.hutang_partial_title),
+            onDismissRequest = vm::dismissPartial,
+            icon = Icons.Rounded.AccountBalanceWallet,
+            tone = Tone.Lavender,
+            confirmLabel = stringResource(R.string.hutang_partial_confirm),
+            onConfirm = vm::confirmPartial,
+        ) {
+            DialogText(stringResource(R.string.hutang_partial_text))
+            MoneyField(
+                label = stringResource(R.string.hutang_partial_amount_label),
+                digits = ui.partialDigits,
+                onDigitsChange = vm::onPartialDigits,
+            )
+        }
+    }
+
     if (confirmUnpay) {
         ConfirmDialog(
             title = stringResource(R.string.hutang_unpay_title),
             text = stringResource(
-                if (debt?.paymentTransactionId != null) R.string.hutang_unpay_text else R.string.hutang_unpay_text_recorded,
+                if (ui.payments.isNotEmpty()) R.string.hutang_unpay_text else R.string.hutang_unpay_text_recorded,
             ),
             confirmLabel = stringResource(R.string.hutang_unpay_action),
             onConfirm = {
@@ -235,6 +269,10 @@ private fun DebtCard(debt: Debt, today: LocalDate) {
         trailing = { StatusPill(status.first, tone = status.second) },
     ) {
         KeyValueRow(stringResource(R.string.hutang_kv_amount), debt.amount.formatRupiah())
+        if (!debt.isPaid && debt.paidAmount > Money.ZERO) {
+            KeyValueRow(stringResource(R.string.hutang_kv_settled), debt.paidAmount.formatRupiah())
+            KeyValueRow(stringResource(R.string.hutang_kv_remaining), debt.remaining.formatRupiah())
+        }
         KeyValueRow(stringResource(R.string.hutang_kv_due), debt.dueDate.shortLabel())
         KeyValueRow(stringResource(R.string.hutang_kv_urgency), debt.urgency.label())
         debt.paidAt?.let {
@@ -245,7 +283,7 @@ private fun DebtCard(debt: Debt, today: LocalDate) {
     if (debt.isPaid) {
         InfoNote(
             stringResource(
-                if (debt.paymentTransactionId != null) R.string.hutang_paid_note else R.string.hutang_paid_note_recorded,
+                if (debt.paidAmount > Money.ZERO) R.string.hutang_paid_note else R.string.hutang_paid_note_recorded,
             ),
         )
     }

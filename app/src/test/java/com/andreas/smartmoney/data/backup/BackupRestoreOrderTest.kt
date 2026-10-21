@@ -2,6 +2,8 @@ package com.andreas.smartmoney.data.backup
 
 import com.andreas.smartmoney.data.backup.BackupTable.CATEGORIES
 import com.andreas.smartmoney.data.backup.BackupTable.DEBTS
+import com.andreas.smartmoney.data.backup.BackupTable.DEBT_PAYMENTS
+import com.andreas.smartmoney.data.backup.BackupTable.DEBT_PAYMENT_BATCHES
 import com.andreas.smartmoney.data.backup.BackupTable.DEBT_PLANS
 import com.andreas.smartmoney.data.backup.BackupTable.EXPENSE_PLANS
 import com.andreas.smartmoney.data.backup.BackupTable.INCOME_PLANS
@@ -19,7 +21,8 @@ class BackupRestoreOrderTest {
     private val parentsOf = mapOf(
         TRANSACTIONS to setOf(WALLETS, CATEGORIES), // walletId, toWalletId, categoryId
         TRANSACTION_ATTACHMENTS to setOf(TRANSACTIONS), // transactionId
-        DEBTS to setOf(DEBT_PLANS, TRANSACTIONS), // planId, paymentTransactionId
+        DEBTS to setOf(DEBT_PLANS, TRANSACTIONS), // planId, paymentTransactionId (kolom lama, selalu null)
+        DEBT_PAYMENTS to setOf(DEBTS, DEBT_PAYMENT_BATCHES, TRANSACTIONS), // debtId, batchId, transactionId
         RECURRING_POSTINGS to setOf(RECURRING_RULES), // ruleId
     )
 
@@ -28,7 +31,7 @@ class BackupRestoreOrderTest {
         assertEquals(
             listOf(
                 WALLETS, CATEGORIES, TRANSACTIONS, TRANSACTION_ATTACHMENTS, INCOME_PLANS, EXPENSE_PLANS, DEBT_PLANS,
-                DEBTS, RECURRING_RULES, RECURRING_POSTINGS,
+                DEBTS, DEBT_PAYMENT_BATCHES, DEBT_PAYMENTS, RECURRING_RULES, RECURRING_POSTINGS,
             ),
             RESTORE_INSERT_ORDER,
         )

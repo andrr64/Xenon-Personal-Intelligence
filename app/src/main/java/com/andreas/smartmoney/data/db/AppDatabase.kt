@@ -12,10 +12,11 @@ import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
  * Versi skema Room. Naik setiap tabel atau kolom berubah, dan wajib ada migrasi serta berkas skema JSON di folder `app/schemas/`.
  * Riwayat: 1 = tabel awal (dompet, kategori, transaksi, kredensial dan konfigurasi AI);
  * 2 = tambah income_plans, debt_plans, debts; 3 = tambah recurring_rules dan recurring_postings;
- * 4 = tambah expense_plans dan plan_off_months; 5 = tambah transaction_attachments (lampiran transaksi).
+ * 4 = tambah expense_plans dan plan_off_months; 5 = tambah transaction_attachments (lampiran transaksi);
+ * 6 = tambah debt_payment_batches dan debt_payments (pembayaran hutang sebagian).
  * Bukan versi format cadangan (dokumen 04 §5.3).
  */
-const val DB_SCHEMA_VERSION = 5
+const val DB_SCHEMA_VERSION = 6
 
 @Database(
     entities = [
@@ -27,6 +28,8 @@ const val DB_SCHEMA_VERSION = 5
         IncomePlanEntity::class,
         DebtPlanEntity::class,
         DebtEntity::class,
+        DebtPaymentBatchEntity::class,
+        DebtPaymentEntity::class,
         RecurringRuleEntity::class,
         RecurringPostingEntity::class,
         ExpensePlanEntity::class,
@@ -47,6 +50,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun planOffMonthDao(): PlanOffMonthDao
     abstract fun debtPlanDao(): DebtPlanDao
     abstract fun debtDao(): DebtDao
+    abstract fun debtPaymentDao(): DebtPaymentDao
+    abstract fun debtPaymentBatchDao(): DebtPaymentBatchDao
     abstract fun recurringDao(): RecurringDao
 }
 
@@ -150,6 +155,44 @@ val MIGRATION_4_5: Migration = object : Migration(4, 5) {
 }
 
 /**
+ * v5 -> v6: pembayaran hutang sebagian. Pelunasan lama (satu transaksi per hutang) dipindahkan menjadi satu aksi bayar
+ * dengan satu anak, sehingga hasilnya sama seperti sebelumnya. Kolom debts.paymentTransactionId dibiarkan dan dikosongkan,
+ * karena mengubah tabel debts (induk FK) berisiko di SQLite. SQL harus sama dengan yang dihasilkan Room (app/schemas/.../6.json).
+ */
+val MIGRATION_5_6: Migration = object : Migration(5, 6) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `debt_payment_batches` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`label` TEXT NOT NULL, `createdAt` INTEGER NOT NULL)",
+        )
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `debt_payments` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`batchId` INTEGER NOT NULL, `debtId` INTEGER NOT NULL, `transactionId` INTEGER NOT NULL, " +
+                "`amount` INTEGER NOT NULL, `paidAt` INTEGER NOT NULL, " +
+                "FOREIGN KEY(`batchId`) REFERENCES `debt_payment_batches`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , " +
+                "FOREIGN KEY(`debtId`) REFERENCES `debts`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT , " +
+                "FOREIGN KEY(`transactionId`) REFERENCES `transactions`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT )",
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_debt_payments_batchId` ON `debt_payments` (`batchId`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_debt_payments_debtId` ON `debt_payments` (`debtId`)")
+        db.execSQL(
+            "CREATE UNIQUE INDEX IF NOT EXISTS `index_debt_payments_transactionId` ON `debt_payments` (`transactionId`)",
+        )
+        // Satu pelunasan lama menjadi satu aksi bayar. Id-nya memakai id hutang, karena tiap hutang hanya punya satu.
+        db.execSQL(
+            "INSERT INTO `debt_payment_batches` (`id`, `label`, `createdAt`) " +
+                "SELECT `id`, `title`, `paidAt` FROM `debts` WHERE `paymentTransactionId` IS NOT NULL",
+        )
+        db.execSQL(
+            "INSERT INTO `debt_payments` (`id`, `batchId`, `debtId`, `transactionId`, `amount`, `paidAt`) " +
+                "SELECT `id`, `id`, `id`, `paymentTransactionId`, `amount`, `paidAt` FROM `debts` " +
+                "WHERE `paymentTransactionId` IS NOT NULL",
+        )
+        db.execSQL("UPDATE `debts` SET `paymentTransactionId` = NULL WHERE `paymentTransactionId` IS NOT NULL")
+    }
+}
+
+/**
  * Membuka database terenkripsi SQLCipher dengan DEK sebagai raw key (ADR-002, ADR-003).
  * Raw key `x'<64 hex>'` melewati PBKDF2 bawaan SQLCipher (≈ 1,7 detik vs ≈ 0,1 detik).
  */
@@ -174,7 +217,7 @@ object DatabaseFactory {
         ensureNativeLoaded()
         return Room.databaseBuilder(context, AppDatabase::class.java, FILE_NAME)
             .openHelperFactory(SupportOpenHelperFactory(rawKeyPassphrase(dek)))
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
             .build()
     }
 

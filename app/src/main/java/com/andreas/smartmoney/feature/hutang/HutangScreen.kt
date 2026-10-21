@@ -141,6 +141,7 @@ fun HutangScreen(
             onToggle = vm::toggleChecked,
             onSourceAll = vm::setSourceForChecked,
             onSource = vm::setSource,
+            onTotal = vm::setTotal,
             onDismiss = vm::dismissPayMonth,
             onConfirm = vm::confirmPayMonth,
         )

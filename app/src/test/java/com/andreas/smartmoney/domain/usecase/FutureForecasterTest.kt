@@ -67,7 +67,6 @@ class FutureForecasterTest {
         amount = Money(amount),
         dueDate = due,
         paidAt = null,
-        paymentTransactionId = null,
     )
 
     private fun input(
@@ -439,7 +438,6 @@ class FutureForecasterTest {
                 amount = Money(300L),
                 dueDate = LocalDate.of(2026, 11, 1),
                 paidAt = 1L,
-                paymentTransactionId = 9L,
             ),
         )
         val buckets = FutureForecaster.debtsByMonth(debts, YearMonth.of(2026, 10), december)

@@ -30,7 +30,29 @@ data class BackupData(
     val expensePlans: List<ExpensePlanDto>? = null,
     /** Null di berkas sebelum v5. Berkas v5 wajib memuatnya; lihat [BackupValidator]. */
     val attachments: List<AttachmentDto>? = null,
+    /** Null di berkas sebelum v6. Berkas v6 wajib memuatnya. Berkas lama diubah lewat [BackupValidator]. */
+    val debtPaymentBatches: List<DebtPaymentBatchDto>? = null,
+    val debtPayments: List<DebtPaymentDto>? = null,
     val credentials: List<CredentialDto>? = null,
+)
+
+/** Aksi bayar hutang (induk). Lihat [com.andreas.smartmoney.data.db.DebtPaymentBatchEntity]. */
+@Serializable
+data class DebtPaymentBatchDto(
+    val id: Long,
+    val label: String,
+    val createdAt: Long,
+)
+
+/** Bagian pembayaran satu hutang (anak aksi bayar). Lihat [com.andreas.smartmoney.data.db.DebtPaymentEntity]. */
+@Serializable
+data class DebtPaymentDto(
+    val id: Long,
+    val batchId: Long,
+    val debtId: Long,
+    val transactionId: Long,
+    val amount: Long,
+    val paidAt: Long,
 )
 
 /** Lampiran transaksi. Isi file disimpan sebagai base64 karena JSON tidak punya tipe biner. */
@@ -158,6 +180,10 @@ data class DebtDto(
     val amount: Long,
     val dueEpochDay: Long,
     val paidAt: Long? = null,
+    /**
+     * Hanya dibaca dari berkas v5 dan sebelumnya, lalu diubah menjadi [DebtPaymentDto] oleh [BackupValidator].
+     * Tidak pernah ditulis lagi; di berkas v6 nilainya selalu null.
+     */
     val paymentTransactionId: Long? = null,
     val createdAt: Long,
 )
@@ -180,12 +206,12 @@ class BackupPayload(
 /** Tabel yang ikut cadangan (dokumen 04 §8, 09 §4). */
 internal enum class BackupTable {
     WALLETS, CATEGORIES, TRANSACTIONS, TRANSACTION_ATTACHMENTS, INCOME_PLANS, EXPENSE_PLANS, DEBT_PLANS, DEBTS,
-    RECURRING_RULES, RECURRING_POSTINGS,
+    DEBT_PAYMENT_BATCHES, DEBT_PAYMENTS, RECURRING_RULES, RECURRING_POSTINGS,
 }
 
 /**
- * Urutan isi ulang: induk sebelum anak, karena kolom FK memakai RESTRICT. Hutang mengacu ke rencana
- * (planId) dan ke transaksi pelunasan (paymentTransactionId), sehingga keduanya harus sudah ada.
+ * Urutan isi ulang: induk sebelum anak, karena kolom FK memakai RESTRICT. Hutang mengacu ke rencana (planId).
+ * Bagian pembayaran mengacu ke aksi bayar, hutang, dan transaksi, jadi ditulis sesudah ketiganya.
  * Penghapusan memakai kebalikannya: anak dihapus dulu.
  */
 internal val RESTORE_INSERT_ORDER: List<BackupTable> = listOf(
@@ -198,6 +224,8 @@ internal val RESTORE_INSERT_ORDER: List<BackupTable> = listOf(
     BackupTable.EXPENSE_PLANS,
     BackupTable.DEBT_PLANS,
     BackupTable.DEBTS,
+    BackupTable.DEBT_PAYMENT_BATCHES,
+    BackupTable.DEBT_PAYMENTS,
     // Aturan sebelum kejadiannya, karena kejadian mengacu ke aturan.
     BackupTable.RECURRING_RULES,
     BackupTable.RECURRING_POSTINGS,

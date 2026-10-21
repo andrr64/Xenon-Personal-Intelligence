@@ -3,6 +3,8 @@ package com.andreas.smartmoney.data.backup
 import com.andreas.smartmoney.data.db.AiCredentialEntity
 import com.andreas.smartmoney.data.db.CategoryEntity
 import com.andreas.smartmoney.data.db.DebtEntity
+import com.andreas.smartmoney.data.db.DebtPaymentBatchEntity
+import com.andreas.smartmoney.data.db.DebtPaymentEntity
 import com.andreas.smartmoney.data.db.DebtPlanEntity
 import com.andreas.smartmoney.data.db.ExpensePlanEntity
 import com.andreas.smartmoney.data.db.IncomePlanEntity
@@ -51,10 +53,19 @@ internal fun DebtPlanEntity.toDto() = DebtPlanDto(
     id, title, description, creditor, category, urgency, principal, interestBps, tenor, firstDueEpochDay, createdAt,
 )
 
+/** Kolom tautan lama tidak ditulis lagi; pelunasan ditulis lewat [DebtPaymentDto]. */
 internal fun DebtEntity.toDto() = DebtDto(
     id, planId, installmentNo, title, description, creditor, urgency, amount, dueEpochDay, paidAt,
-    paymentTransactionId, createdAt,
+    paymentTransactionId = null, createdAt = createdAt,
 )
+
+internal fun DebtPaymentBatchEntity.toDto() = DebtPaymentBatchDto(id, label, createdAt)
+
+internal fun DebtPaymentEntity.toDto() = DebtPaymentDto(id, batchId, debtId, transactionId, amount, paidAt)
+
+internal fun DebtPaymentBatchDto.toEntity() = DebtPaymentBatchEntity(id, label, createdAt)
+
+internal fun DebtPaymentDto.toEntity() = DebtPaymentEntity(id, batchId, debtId, transactionId, amount, paidAt)
 
 internal fun AiCredentialEntity.toDto() = CredentialDto(provider, label, apiKey, baseUrl, priority)
 

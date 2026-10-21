@@ -382,6 +382,8 @@
     <string name="ui_wallet_type_ewallet">E-wallet</string>
     <string name="ui_wallet_type_savings">Tabungan</string>
     <string name="ui_year_picker_desc">Tahun %1$d, ganti tahun</string>
+    <string name="ui_month_picker_prev_year">Tahun sebelumnya</string>
+    <string name="ui_month_picker_next_year">Tahun berikutnya</string>
 
     <!-- Area: wallet -->
     <string name="wallet_archive_action">Arsipkan dompet</string>
@@ -632,7 +634,9 @@
     <string name="msg_debt_already_paid">Hutang ini sudah lunas.</string>
     <string name="msg_debt_not_paid">Hutang ini belum lunas.</string>
     <string name="msg_debt_paid_count_invalid">Jumlah cicilan yang sudah lunas harus dari 0 sampai jangka waktu.</string>
-    <string name="msg_debt_paid_locked">Hutang yang sudah lunas tidak bisa diubah. Batalkan pelunasannya dulu.</string>
+    <string name="msg_debt_paid_locked">Hutang yang sudah dibayar tidak bisa diubah atau dihapus. Batalkan pembayarannya dulu.</string>
+    <string name="msg_debt_partial_not_positive">Nominal pembayaran harus lebih dari nol.</string>
+    <string name="msg_debt_partial_exceeds_remaining">Nominal pembayaran melebihi sisa hutang.</string>
     <string name="msg_debt_installment_invalid">Cicilan per bulan tidak sesuai. Harus lebih besar dari pokok dibagi jangka waktu, dan bunga tidak boleh lebih dari 100% per bulan.</string>
     <string name="msg_debt_installment_not_editable">Cicilan tidak bisa diubah satu per satu. Hapus cicilannya lalu buat ulang.</string>
     <string name="msg_debt_tx_linked">Transaksi ini dipakai untuk melunasi hutang. Batalkan pelunasannya di menu Hutang dulu.</string>
@@ -754,6 +758,16 @@
     <string name="hutang_paid_note">Sudah lunas dan tercatat sebagai pengeluaran. Batalkan pelunasan untuk mengubahnya.</string>
     <string name="hutang_paid_note_recorded">Ditandai lunas tanpa transaksi, jadi saldo dompet tidak berubah. Batalkan tanda lunas untuk mengubahnya.</string>
     <string name="hutang_pay_action">Tandai lunas</string>
+    <string name="hutang_partial_action">Bayar sebagian</string>
+    <string name="hutang_partial_title">Bayar sebagian</string>
+    <string name="hutang_partial_text">Nominal dipotong dari sisa hutang. Untuk cicilan, kelebihan dari sisa cicilan ini turun ke cicilan berikutnya.</string>
+    <string name="hutang_partial_amount_label">Nominal dibayar</string>
+    <string name="hutang_partial_confirm">Bayar</string>
+    <string name="hutang_partial_message">Pembayaran sebagian dicatat. Sisanya tetap tercatat di hutang ini.</string>
+    <string name="hutang_history_title">Riwayat pembayaran</string>
+    <string name="hutang_kv_settled">Sudah dibayar</string>
+    <string name="hutang_pay_month_total_label">Nominal total (kosongkan untuk lunasi penuh)</string>
+    <string name="hutang_pay_month_total_hint">Bila diisi, nominal dibagi rata ke hutang yang dicentang. Hutang yang sisanya lebih kecil dilunasi penuh dan kelebihannya dibagi ke yang lain.</string>
     <string name="hutang_unpay_action">Batalkan pelunasan</string>
     <string name="hutang_delete_description">Hapus hutang</string>
     <string name="hutang_edit_description">Ubah hutang</string>
@@ -762,7 +776,7 @@
     <string name="hutang_plan_delete_title">Hapus cicilan?</string>
     <string name="hutang_plan_delete_text">Semua cicilan dari kredit ini akan dihapus, termasuk yang sudah lunas. Pelunasan yang dibayar dari dompet akan dibatalkan dan saldo dompet kembali. Tindakan ini tidak bisa dibatalkan.</string>
     <string name="hutang_unpay_title">Batalkan pelunasan?</string>
-    <string name="hutang_unpay_text">Transaksi pelunasan dihapus dan saldo dompet kembali seperti semula. Hutang kembali belum lunas.</string>
+    <string name="hutang_unpay_text">Pembayaran hutang ini dibatalkan beserta transaksinya, dan saldo dompet kembali seperti semula. Bila dibayar bersama hutang lain, pembayaran bersama itu ikut dibatalkan.</string>
     <string name="hutang_unpay_text_recorded">Tanda lunas dihapus dan hutang kembali belum lunas. Saldo dompet tidak berubah.</string>
     <string name="hutang_pay_wallet_title">Bayar lewat dompet mana?</string>
     <string name="hutang_pay_wallet_text">Saldo dompet yang dipilih akan dikurangi sebesar jumlah hutang ini.</string>
@@ -847,14 +861,12 @@
     <string name="future_month_title">Rincian per bulan</string>
     <string name="future_badge_in">Masuk %1$s</string>
     <string name="future_badge_this_month">Bulan ini</string>
-    <string name="future_badge_inactive">Nonaktif %1$d bulan</string>
     <string name="future_badge_out">Keluar %1$s</string>
     <string name="future_badge_debt">Hutang %1$s</string>
     <string name="future_income_title">Rencana pemasukan</string>
     <string name="future_income_add">Tambah rencana gaji</string>
     <string name="future_income_empty_title">Belum ada rencana pemasukan</string>
     <string name="future_income_empty_message">Masa depan butuh perkiraan gaji per bulan, dari bulan mulai sampai bulan akhir.</string>
-    <string name="future_badge_until">Sampai %1$s</string>
     <string name="future_expense_title">Rencana pengeluaran</string>
     <string name="future_expense_add">Tambah rencana pengeluaran</string>
     <string name="future_expense_empty_title">Belum ada rencana pengeluaran</string>
@@ -873,8 +885,12 @@
     <string name="expense_form_months_hint">Bulan akhir tidak boleh sebelum bulan mulai.</string>
     <string name="plan_months_title">Bulan aktif</string>
     <string name="plan_months_note">Matikan bulan yang tidak berlaku. Bulan nonaktif dihitung nol, dan rentang rencana tidak berubah.</string>
-    <string name="plan_month_on">Aktif</string>
-    <string name="plan_month_off">Nonaktif</string>
+    <string name="plan_months_summary">%1$d dari %2$d bulan aktif</string>
+    <string name="plan_pick_start">Pilih bulan mulai</string>
+    <string name="plan_pick_end">Pilih bulan akhir</string>
+    <string name="future_plan_range">%1$s – %2$s</string>
+    <string name="future_plan_range_off">%1$s – %2$s · %3$d bulan nonaktif</string>
+    <string name="future_plan_per_month">per bulan</string>
     <string name="future_note">Perkiraan ini berasal dari rata-rata pengeluaranmu per bulan di riwayat. Rencana pemasukan dan pengeluaran hanya dihitung di bulan yang aktif. Hasilnya bukan jaminan.</string>
     <string name="income_form_new_title">Rencana pemasukan baru</string>
     <string name="income_form_edit_title">Ubah rencana pemasukan</string>

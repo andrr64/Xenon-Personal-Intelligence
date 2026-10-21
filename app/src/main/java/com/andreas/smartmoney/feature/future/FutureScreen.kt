@@ -15,6 +15,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -274,17 +275,20 @@ private fun PlanSection(
                     if (index > 0) ListDivider()
                     ListRow(
                         title = row.label,
-                        subtitleContent = {
-                            BadgeRow {
-                                StatusPill(row.startMonth.label())
-                                StatusPill(stringResource(R.string.future_badge_until, row.endMonth.label()))
-                                if (row.inactiveCount > 0) {
-                                    StatusPill(stringResource(R.string.future_badge_inactive, row.inactiveCount))
-                                }
-                            }
+                        subtitle = if (row.inactiveCount > 0) {
+                            stringResource(R.string.future_plan_range_off, row.startMonth.label(), row.endMonth.label(), row.inactiveCount)
+                        } else {
+                            stringResource(R.string.future_plan_range, row.startMonth.label(), row.endMonth.label())
                         },
                         trailing = {
-                            AmountText(row.amount, type = type)
+                            Column(horizontalAlignment = Alignment.End) {
+                                AmountText(row.amount, type = type)
+                                Text(
+                                    stringResource(R.string.future_plan_per_month),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                             Chevron()
                         },
                         onClick = { onOpen(row.id) },

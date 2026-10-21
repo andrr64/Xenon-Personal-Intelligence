@@ -8,6 +8,7 @@ import com.andreas.smartmoney.core.time.AppClock
 import com.andreas.smartmoney.domain.model.ClassicDebtDraft
 import com.andreas.smartmoney.domain.model.Debt
 import com.andreas.smartmoney.domain.model.DebtEditDraft
+import com.andreas.smartmoney.domain.model.DebtPaymentRecord
 import com.andreas.smartmoney.domain.model.DebtPlan
 import com.andreas.smartmoney.domain.model.DebtUrgency
 import com.andreas.smartmoney.domain.model.InstallmentCategory
@@ -61,7 +62,8 @@ class DebtFormViewModelTest {
         }
         override suspend fun deleteDebt(id: Long) = Unit
         override suspend fun deletePlan(planId: Long) = Unit
-        override suspend fun pay(debtId: Long, walletId: Long) = Unit
+        override fun observePayments(debtId: Long): Flow<List<DebtPaymentRecord>> = flowOf(emptyList())
+        override suspend fun pay(debtId: Long, walletId: Long, amount: Money) = Unit
         override suspend fun payAll(payments: List<com.andreas.smartmoney.domain.model.DebtPayment>) = Unit
         override suspend fun unpay(debtId: Long) = Unit
     }
@@ -177,7 +179,6 @@ class DebtFormViewModelTest {
             amount = Money(100_000),
             dueDate = LocalDate.of(2026, 11, 5),
             paidAt = null,
-            paymentTransactionId = null,
         )
         val plan = DebtPlan(
             id = 10L,
@@ -218,7 +219,6 @@ class DebtFormViewModelTest {
             amount = Money(500_000),
             dueDate = LocalDate.of(2026, 11, 20),
             paidAt = null,
-            paymentTransactionId = null,
         )
         val debts = FakeDebts(rows = listOf(classic))
         val vm = vm(debts, debtId = 2L)

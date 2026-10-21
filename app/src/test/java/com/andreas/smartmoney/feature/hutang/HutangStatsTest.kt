@@ -30,7 +30,6 @@ class HutangStatsTest {
         amount = Money(amount),
         dueDate = due,
         paidAt = if (paid) 1L else null,
-        paymentTransactionId = null,
     )
 
     /** Kredit 600.000 selama 6 bulan dengan bunga 2% per bulan: bunga 72.000, total 672.000, angsuran 112.000. */

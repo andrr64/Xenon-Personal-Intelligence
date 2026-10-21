@@ -136,7 +136,7 @@ class DebtFormViewModel(
                 if (existing != null) {
                     // Satu cicilan pun yang lunas sudah berarti ada pembayaran, untuk seluruh kredit.
                     val siblings = existing.planId?.let { debts.installments(it) } ?: listOf(existing)
-                    val editable = DebtRules.editableFields(hasPayment = siblings.any { it.isPaid })
+                    val editable = DebtRules.editableFields(hasPayment = siblings.any { it.settled > Money.ZERO })
                     val planCategory = existing.planId?.let { debts.plan(it)?.category }
                     state.update {
                         it.copy(

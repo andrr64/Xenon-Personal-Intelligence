@@ -35,7 +35,6 @@ class HutangOverviewTest {
         amount = Money(amount),
         dueDate = due,
         paidAt = if (paid) 1L else null,
-        paymentTransactionId = null,
     )
 
     private fun single(
