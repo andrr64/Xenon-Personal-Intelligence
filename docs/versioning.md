@@ -51,4 +51,5 @@ Ikuti rilis 0.4.5 dan 0.4.6:
 
 - Rilis 0.4.1 sampai 0.4.5 semua pre-release (dilihat dari `gh release list`).
 - Keystore berganti antara 0.4.3 dan 0.4.4. Rilis 0.4.5 menyebut bahwa ia tidak bisa menimpa 0.4.3 atau yang lebih lama. Rilis 0.4.4 dan seterusnya memakai keystore yang sama.
+- Rilis 0.4.10 (versionCode 17) adalah rilis pertama dengan skema database v6 dan format cadangan v6. Versi 0.4.9 dan yang lebih lama tidak bisa membuka database atau memulihkan cadangan dari 0.4.10. Pre-release ini sudah dipasang di emulator (`emulator-5554`) dan bisa dibuka tanpa crash untuk pengecekan awal. Migrasi database dari data 0.4.9 belum diuji, karena emulator tidak punya data lama.
 - Tag `v0.3.0` ada. Versi ini sempat keliru ditulis di `CLAUDE.md` sebagai "tidak punya tag".
