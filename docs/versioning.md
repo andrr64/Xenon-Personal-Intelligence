@@ -8,10 +8,10 @@
 |-------|--------|----------------|--------|
 | `versionName` | `app/build.gradle.kts` | 0.4.9 | Versi yang dilihat pengguna |
 | `versionCode` | `app/build.gradle.kts` | 16 | Angka pembaruan Android. Harus naik setiap rilis |
-| `DB_SCHEMA_VERSION` | `data/db/AppDatabase.kt` | 5 | Versi skema Room. Naik saat tabel atau kolom berubah |
-| `BACKUP_JSON_VERSION` | `data/backup/Backup.kt` | 5 | Versi format berkas cadangan. Naik saat isi berkas berubah |
+| `DB_SCHEMA_VERSION` | `data/db/AppDatabase.kt` | 6 | Versi skema Room. Naik saat tabel atau kolom berubah |
+| `BACKUP_JSON_VERSION` | `data/backup/Backup.kt` | 6 | Versi format berkas cadangan. Naik saat isi berkas berubah |
 
-Keempatnya **tidak terkait** dan naik sendiri-sendiri. `DB_SCHEMA_VERSION` dan `BACKUP_JSON_VERSION` kebetulan sama-sama 5, tetapi jangan menaikkannya bersamaan karena alasan itu. Menaikkan `versionName` tidak otomatis menaikkan skema atau format cadangan.
+Keempatnya **tidak terkait** dan naik sendiri-sendiri. `DB_SCHEMA_VERSION` dan `BACKUP_JSON_VERSION` kebetulan sama-sama 6, tetapi jangan menaikkannya bersamaan karena alasan itu. Menaikkan `versionName` tidak otomatis menaikkan skema atau format cadangan.
 
 ## 2. Aturan bump
 

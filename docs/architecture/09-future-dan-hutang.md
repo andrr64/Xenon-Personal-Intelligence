@@ -61,17 +61,19 @@ persenPerBulanBps = round( (C × n − pokok) × 10_000 / (pokok × n) )   // bi
 
 ### 1.4 Melunasi
 
-- **Tandai lunas** membuat satu transaksi `EXPENSE` dengan:
-  - `amount` = jumlah hutang/cicilan,
+- Setiap pembayaran, penuh atau sebagian, dicatat sebagai **aksi bayar** (`debt_payment_batches`). Aksi bayar berisi satu **bagian** (`debt_payments`) per hutang, dan tiap bagian membuat satu transaksi `EXPENSE` dengan:
+  - `amount` = jumlah bagian (jumlah penuh bila tandai lunas),
   - `walletId` = dompet yang dipilih pengguna. Bila hanya ada **satu** dompet aktif, dompet itu dipakai otomatis; bila lebih dari satu, pengguna **wajib** memilih,
   - `categoryId` = kategori bawaan **Tagihan** (`expense_bills`). Bila kategori itu terarsip, dipakai kategori pengeluaran aktif pertama,
   - `note` = judul hutang (untuk cicilan ditambah ` · cicilan <nomor>`),
   - `occurredAt` = waktu sekarang.
-- Baris hutang menyimpan `paidAt` dan `paymentTransactionId`. Hutang dianggap lunas bila `paidAt` terisi. `paymentTransactionId` terisi hanya bila pelunasan dibuat lewat transaksi.
-- **Batalkan pelunasan** menghapus transaksi pelunasan dan mengosongkan tautan. Bila hutang lunas tanpa transaksi (dicatat saat input), yang dihapus hanya tanda lunasnya.
-- Transaksi pelunasan **tidak bisa** diubah atau dihapus dari layar transaksi. Pesan menyuruh pengguna membatalkan pelunasan di Hutang lebih dulu. (Ini menjaga `FOREIGN KEY ... RESTRICT`, sesuai dokumen 02 §7.)
-- **Lunas saat input:** hutang sekali bayar dapat dicatat lunas saat dibuat, dan cicilan ke 1 sampai X dapat dicatat lunas saat rencana cicilan dibuat. Pencatatan ini tidak membuat transaksi dan tidak mengubah saldo dompet, karena pembayaran terjadi sebelum data dimasukkan. Baris diberi `paidAt`, sedangkan `paymentTransactionId` tetap kosong.
-- Hutang yang sudah lunas hanya bisa diubah judul, deskripsi, dan krediturnya (lihat 1.5). Untuk menghapusnya, pelunasan harus dibatalkan dulu.
+- **Pembayaran sebagian:** nominal dipotong dari sisa hutang. Sisa = jumlah hutang dikurangi total bagiannya. Untuk cicilan, kelebihan dari sisa cicilan yang dipilih turun ke cicilan berikutnya dari rencana yang sama, berurutan menurut nomor. Kelebihan yang melewati cicilan terakhir ditolak. Jadwal dan jumlah cicilan lain tidak berubah.
+- **Lunasi bulan ini** dengan nominal total: nominal dibagi rata ke hutang yang dicentang. Hutang yang sisanya lebih kecil dari porsi rata dilunasi penuh, dan kelebihannya dibagi ke hutang lain. Sisa rupiah dari pembagian diberikan ke hutang pertama menurut urutan pelunasan. Tanpa nominal total, setiap hutang dilunasi penuh.
+- Baris hutang menyimpan `paidAt`. Hutang dianggap lunas bila `paidAt` terisi, yaitu saat total bagiannya sama dengan jumlah hutang, atau saat dicatat lunas tanpa transaksi. Kolom `paymentTransactionId` adalah sisa skema v5 dan selalu null.
+- **Batalkan pelunasan** membatalkan seluruh aksi bayar yang memuat hutang itu. Semua bagian dan transaksinya dihapus, sehingga saldo dompet kembali. Bagian untuk hutang lain di aksi yang sama ikut dibatalkan. Tanda lunas tiap hutang yang terdampak dihitung ulang dari sisa pembayarannya. Pembatalan per bagian tidak tersedia. Bila hutang dicatat lunas saat input, yang dihapus hanya tanda lunasnya.
+- Transaksi pembayaran **tidak bisa** diubah atau dihapus dari layar transaksi. Pesan menyuruh pengguna membatalkan pembayaran di Hutang lebih dulu. (Ini menjaga `FOREIGN KEY ... RESTRICT`, sesuai dokumen 02 §7.)
+- **Lunas saat input:** hutang sekali bayar dapat dicatat lunas saat dibuat, dan cicilan ke 1 sampai X dapat dicatat lunas saat rencana cicilan dibuat. Pencatatan ini tidak membuat transaksi dan tidak mengubah saldo dompet, karena pembayaran terjadi sebelum data dimasukkan. Baris diberi `paidAt`, dan tidak ada bagian pembayaran.
+- Hutang yang sudah dibayar, lunas atau sebagian, hanya bisa diubah judul, deskripsi, dan krediturnya (lihat 1.5). Untuk menghapusnya, pembayarannya harus dibatalkan dulu.
 - Dompet yang diarsipkan tidak bisa dipakai untuk melunasi.
 - Saldo dompet boleh minus setelah pelunasan (sama seperti pengeluaran biasa).
 
@@ -90,11 +92,11 @@ Ubah memakai form yang sama dengan buat baru. Keputusan pemilik: **judul, deskri
 
 - **Jumlah, jatuh tempo, dan urgensi dikunci**, karena jumlah dan jatuh tempo menjadi dasar transaksi pelunasan, dan urgensi menentukan urutan pelunasan. Mengubahnya setelah dibuat bisa membuat riwayat dan sisa tidak cocok.
 - **Sisa tidak bisa diubah langsung.** Sisa adalah jumlah hutang yang belum lunas (lihat 1.4), jadi ikut berubah bila pelunasan dibatalkan.
-- **Cicilan juga mengunci bunga, jangka waktu, dan jadwal**, karena jadwal dihitung dari pokok awal. Untuk mengubah jumlah atau jadwal, pengguna menghapus lalu membuat ulang (lihat 4). Hutang sekali yang sudah lunas harus dibatalkan pelunasannya dulu sebelum bisa dihapus.
+- **Cicilan juga mengunci bunga, jangka waktu, dan jadwal**, karena jadwal dihitung dari pokok awal. Untuk mengubah jumlah atau jadwal, pengguna menghapus lalu membuat ulang (lihat 4). Hutang yang sudah dibayar, lunas atau sebagian, harus dibatalkan pembayarannya dulu sebelum bisa dihapus.
 - Judul, deskripsi, dan kreditur cicilan berlaku pada induk dan semua cicilan, supaya tidak ada cicilan yang namanya berbeda.
-- Mengubah judul atau kreditur tidak mengubah transaksi pelunasan yang sudah tercatat. Catatannya tetap judul saat dibayar.
+- Mengubah judul atau kreditur tidak mengubah transaksi pembayaran yang sudah tercatat. Catatannya tetap judul saat dibayar.
 - Repositori hanya menulis judul, deskripsi, kreditur, dan (untuk cicilan) jenis cicilan. Nilai lain tetap seperti data tersimpan meskipun pemanggil mengirim nilai berbeda.
-- Hapus: hutang sekali yang belum lunas. Kredit cicilan bisa dihapus kapan saja, termasuk bila ada cicilan yang sudah lunas. Penghapusan menghapus semua baris cicilan dan induknya. Pelunasan yang dibayar dari dompet dibatalkan (tautannya dilepas, lalu transaksinya dihapus), sehingga saldo dompet kembali. Cicilan yang lunas tanpa transaksi (dicatat saat input) tidak mengubah saldo apa pun.
+- Hapus: hutang sekali yang belum dibayar sama sekali. Kredit cicilan bisa dihapus kapan saja, termasuk bila ada cicilan yang sudah dibayar. Penghapusan membatalkan dulu setiap aksi bayar yang memuat cicilannya, lalu menghapus semua baris cicilan dan induknya. Saldo dompet kembali. Cicilan yang lunas tanpa transaksi (dicatat saat input) tidak mengubah saldo apa pun.
 - Kreditur yang dimasukkan di form menampilkan saran dari kreditur yang sudah pernah dipakai (hutang sekali dan induk cicilan), diurutkan dari yang paling sering. Pengguna tetap bisa mengetik kreditur baru.
 
 ---
@@ -224,15 +226,17 @@ Tiga tabel dibuat di versi 2 (`income_plans`, `debt_plans`, `debts`). `AppDataba
 |-------|---------------|
 | `income_plans` | `id`, `label`, `amount` (Long), `startMonth` (Int `yyyyMM`), `endMonth` (Int `yyyyMM`), `createdAt` |
 | `debt_plans` | `id`, `title`, `description`, `creditor`, `category`, `urgency`, `principal` (Long), `interestBps` (Int), `tenor` (Int), `firstDueEpochDay` (Long), `createdAt` |
-| `debts` | `id`, `planId` (→ `debt_plans`, RESTRICT), `installmentNo` (Int?), `title`, `description`, `creditor`, `urgency`, `amount` (Long), `dueEpochDay` (Long), `paidAt` (Long?), `paymentTransactionId` (→ `transactions`, RESTRICT), `createdAt` |
+| `debts` | `id`, `planId` (→ `debt_plans`, RESTRICT), `installmentNo` (Int?), `title`, `description`, `creditor`, `urgency`, `amount` (Long), `dueEpochDay` (Long), `paidAt` (Long?), `paymentTransactionId` (kolom lama v2 sampai v5, selalu null sejak v6), `createdAt` |
 
 - Tanggal disimpan sebagai angka hari sejak 1 Januari 1970 (`epochDay`, Long) agar tidak bergantung zona waktu.
-- `debts` diberi indeks pada `planId`, `dueEpochDay`, dan `paymentTransactionId`.
+- `debts` diberi indeks pada `planId`, `dueEpochDay`, dan `paymentTransactionId` (indeks unik yang tersisa sejak v2).
 - Tidak ada `DEFAULT` di SQL (Room tidak memakai nilai default Kotlin di skema).
-- Lunas ditandai oleh `paidAt`. `paymentTransactionId` hanya terisi bila pelunasan lewat transaksi. Skema tidak berubah untuk fitur ini karena kedua kolom sudah nullable.
+- Lunas ditandai oleh `paidAt`. Pembayaran sekarang dicatat di tabel v6 (lihat di bawah), jadi tabel `debts` tidak berubah sejak v5.
 - `TransactionRepository.delete/save` menolak transaksi yang tertaut ke hutang (lihat 1.4).
 
 Versi **3** menambah `recurring_rules` (aturan transaksi berulang, lihat 4) dan `recurring_postings` (kejadian yang sudah dicatat, unik per aturan dan bulan). `recurring_postings.ruleId` mengacu ke `recurring_rules` dengan CASCADE. Migrasi `MIGRATION_2_3` hanya membuat kedua tabel itu.
+
+Versi **6** menambah pembayaran sebagian lewat dua tabel. `debt_payment_batches` (`id`, `label`, `createdAt`) adalah aksi bayar, dan `label` berisi judul hutang yang dibayar. `debt_payments` (`id`, `batchId` → `debt_payment_batches` CASCADE, `debtId` → `debts` RESTRICT, `transactionId` → `transactions` RESTRICT dan unik, `amount`, `paidAt`) adalah bagian per hutang. Migrasi `MIGRATION_5_6` membuat kedua tabel dan menyalin setiap pelunasan lama menjadi satu aksi bayar dengan satu bagian. Id aksi bayar dan bagian memakai id hutang, karena tiap hutang lama hanya punya satu pelunasan. Setelah itu `debts.paymentTransactionId` dikosongkan. Kolom itu dibiarkan agar tabel `debts` tidak perlu dibangun ulang.
 
 Versi **4** menambah `expense_plans` (bentuknya sama dengan `income_plans`, lihat 2.3b) dan `plan_off_months` (`kind` TEXT, `planId` INTEGER, `month` INTEGER yyyyMM, kunci gabungan ketiganya). `plan_off_months` tidak memakai kunci asing karena induknya dua tabel; penghapusan rencana membersihkan barisnya di repositori. Migrasi `MIGRATION_3_4` hanya membuat kedua tabel itu.
 
