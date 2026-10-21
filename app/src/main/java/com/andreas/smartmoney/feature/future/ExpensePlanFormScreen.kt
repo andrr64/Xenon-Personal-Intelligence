@@ -23,10 +23,10 @@ import com.andreas.smartmoney.core.ui.components.AppTextField
 import com.andreas.smartmoney.core.ui.components.BottomActionBar
 import com.andreas.smartmoney.core.ui.components.ConfirmDialog
 import com.andreas.smartmoney.core.ui.components.DetailScaffold
-import com.andreas.smartmoney.core.ui.components.Dropdown
 import com.andreas.smartmoney.core.ui.components.ErrorBanner
 import com.andreas.smartmoney.core.ui.components.InfoNote
 import com.andreas.smartmoney.core.ui.components.MoneyField
+import com.andreas.smartmoney.core.ui.components.MonthRangeFields
 import com.andreas.smartmoney.core.ui.components.NoteKind
 import com.andreas.smartmoney.core.ui.text.UiText
 import com.andreas.smartmoney.core.ui.text.asString
@@ -105,19 +105,15 @@ fun ExpensePlanFormScreen(
                     digits = ui.amountDigits,
                     onDigitsChange = vm::onAmount,
                 )
-                Dropdown(
-                    label = stringResource(R.string.expense_form_start),
-                    items = vm.months,
-                    selected = ui.start,
-                    itemLabel = { it.label() },
-                    onSelect = vm::onStart,
-                )
-                Dropdown(
-                    label = stringResource(R.string.expense_form_end),
-                    items = vm.months,
-                    selected = ui.end,
-                    itemLabel = { it.label() },
-                    onSelect = vm::onEnd,
+                MonthRangeFields(
+                    startLabel = stringResource(R.string.expense_form_start),
+                    endLabel = stringResource(R.string.expense_form_end),
+                    start = ui.start,
+                    end = ui.end,
+                    first = vm.firstMonth,
+                    last = vm.lastMonth,
+                    onStart = vm::onStart,
+                    onEnd = vm::onEnd,
                 )
             }
             PlanMonthToggles(

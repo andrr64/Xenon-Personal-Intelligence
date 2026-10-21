@@ -382,6 +382,8 @@
     <string name="ui_wallet_type_ewallet">E-wallet</string>
     <string name="ui_wallet_type_savings">Tabungan</string>
     <string name="ui_year_picker_desc">Tahun %1$d, ganti tahun</string>
+    <string name="ui_month_picker_prev_year">Tahun sebelumnya</string>
+    <string name="ui_month_picker_next_year">Tahun berikutnya</string>
 
     <!-- Area: wallet -->
     <string name="wallet_archive_action">Arsipkan dompet</string>
@@ -847,14 +849,12 @@
     <string name="future_month_title">Rincian per bulan</string>
     <string name="future_badge_in">Masuk %1$s</string>
     <string name="future_badge_this_month">Bulan ini</string>
-    <string name="future_badge_inactive">Nonaktif %1$d bulan</string>
     <string name="future_badge_out">Keluar %1$s</string>
     <string name="future_badge_debt">Hutang %1$s</string>
     <string name="future_income_title">Rencana pemasukan</string>
     <string name="future_income_add">Tambah rencana gaji</string>
     <string name="future_income_empty_title">Belum ada rencana pemasukan</string>
     <string name="future_income_empty_message">Masa depan butuh perkiraan gaji per bulan, dari bulan mulai sampai bulan akhir.</string>
-    <string name="future_badge_until">Sampai %1$s</string>
     <string name="future_expense_title">Rencana pengeluaran</string>
     <string name="future_expense_add">Tambah rencana pengeluaran</string>
     <string name="future_expense_empty_title">Belum ada rencana pengeluaran</string>
@@ -873,8 +873,12 @@
     <string name="expense_form_months_hint">Bulan akhir tidak boleh sebelum bulan mulai.</string>
     <string name="plan_months_title">Bulan aktif</string>
     <string name="plan_months_note">Matikan bulan yang tidak berlaku. Bulan nonaktif dihitung nol, dan rentang rencana tidak berubah.</string>
-    <string name="plan_month_on">Aktif</string>
-    <string name="plan_month_off">Nonaktif</string>
+    <string name="plan_months_summary">%1$d dari %2$d bulan aktif</string>
+    <string name="plan_pick_start">Pilih bulan mulai</string>
+    <string name="plan_pick_end">Pilih bulan akhir</string>
+    <string name="future_plan_range">%1$s – %2$s</string>
+    <string name="future_plan_range_off">%1$s – %2$s · %3$d bulan nonaktif</string>
+    <string name="future_plan_per_month">per bulan</string>
     <string name="future_note">Perkiraan ini berasal dari rata-rata pengeluaranmu per bulan di riwayat. Rencana pemasukan dan pengeluaran hanya dihitung di bulan yang aktif. Hasilnya bukan jaminan.</string>
     <string name="income_form_new_title">Rencana pemasukan baru</string>
     <string name="income_form_edit_title">Ubah rencana pemasukan</string>

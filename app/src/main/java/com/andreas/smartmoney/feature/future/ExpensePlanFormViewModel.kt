@@ -9,6 +9,7 @@ import com.andreas.smartmoney.core.result.MsgKey
 import com.andreas.smartmoney.core.result.UserMessageException
 import com.andreas.smartmoney.core.result.userMsg
 import com.andreas.smartmoney.core.time.AppClock
+import com.andreas.smartmoney.core.time.Periods
 import com.andreas.smartmoney.core.ui.text.toUiText
 import com.andreas.smartmoney.domain.model.ExpensePlanDraft
 import com.andreas.smartmoney.domain.repository.ExpensePlanRepository
@@ -26,8 +27,9 @@ class ExpensePlanFormViewModel(
 ) : ViewModel() {
     private val currentMonth = YearMonth.from(clock.today())
 
-    /** Bulan yang bisa dipilih: 12 bulan ke belakang sampai 5 tahun ke depan. */
-    val months: List<YearMonth> = (-12..60).map { currentMonth.plusMonths(it.toLong()) }
+    /** Rentang bulan yang bisa dipilih: dari bulan ini sampai 5 tahun ke depan. */
+    val firstMonth: YearMonth = currentMonth
+    val lastMonth: YearMonth = currentMonth.plusMonths(Periods.PICKER_HORIZON_MONTHS)
 
     private val state = MutableStateFlow(
         ExpenseFormUi(editId = planId, start = currentMonth, end = currentMonth.plusMonths(11)),

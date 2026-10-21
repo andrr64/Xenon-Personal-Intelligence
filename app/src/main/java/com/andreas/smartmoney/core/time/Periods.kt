@@ -7,6 +7,9 @@ import java.time.ZonedDateTime
 
 /** Periode kalender (Q1 = Jan–Mar, dst.) dalam zona waktu perangkat (dokumen 02 §5). */
 object Periods {
+    /** Pilihan bulan untuk rencana Future dan transaksi berulang: dari bulan ini sampai 5 tahun ke depan. */
+    const val PICKER_HORIZON_MONTHS = 60L
+
     fun zone(): ZoneId = ZoneId.systemDefault()
 
     fun currentYear(zone: ZoneId = zone()): Int = LocalDate.now(zone).year
