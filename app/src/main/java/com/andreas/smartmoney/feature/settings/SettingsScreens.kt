@@ -9,13 +9,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Category
+import androidx.compose.material.icons.rounded.CloudSync
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Language
-import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Palette
-import androidx.compose.material.icons.rounded.SmartToy
-import androidx.compose.material.icons.rounded.Storage
+import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -29,7 +29,6 @@ import androidx.compose.ui.unit.dp
 import com.andreas.smartmoney.R
 import com.andreas.smartmoney.core.ui.components.IconBadge
 import com.andreas.smartmoney.core.ui.components.ListCard
-import com.andreas.smartmoney.core.ui.components.ListDivider
 import com.andreas.smartmoney.core.ui.components.ListRow
 import com.andreas.smartmoney.core.ui.components.NavRow
 import com.andreas.smartmoney.core.ui.components.ScreenHeader
@@ -58,29 +57,25 @@ fun SettingsScreen(
             ScreenHeader(stringResource(R.string.common_settings), subtitle = stringResource(R.string.settings_subtitle))
             SectionLabel(stringResource(R.string.settings_section_general), Modifier.padding(horizontal = Spacing.textGutter).padding(top = 0.dp))
             ListCard(Modifier.padding(horizontal = Spacing.gutter)) {
-                SettingRow(Icons.Rounded.Lock, Tone.Lavender, R.string.settings_security_title, R.string.settings_security_subtitle, onSecurity)
-                ListDivider()
+                SettingRow(Icons.Rounded.Shield, Tone.Lavender, R.string.settings_security_title, R.string.settings_security_subtitle, onSecurity)
                 SettingRow(Icons.Rounded.Palette, Tone.Peach, R.string.settings_appearance_title, R.string.settings_appearance_subtitle, onAppearance)
-                ListDivider()
                 SettingRow(Icons.Rounded.Category, Tone.Mint, R.string.common_category, R.string.settings_categories_subtitle, onCategories)
-                ListDivider()
                 ListRow(
                     title = stringResource(R.string.settings_language_title),
                     subtitle = stringResource(R.string.settings_language_value),
                     enabled = false,
-                    leading = { IconBadge(Icons.Rounded.Language, Tone.Neutral) },
+                    leading = { IconBadge(Icons.Rounded.Language, Tone.Butter) },
                     trailing = { StatusPill(stringResource(R.string.settings_appearance_soon)) },
                 )
             }
             SectionLabel(stringResource(R.string.settings_section_advanced), Modifier.padding(horizontal = Spacing.textGutter))
             ListCard(Modifier.padding(horizontal = Spacing.gutter)) {
-                SettingRow(Icons.Rounded.SmartToy, Tone.Rose, R.string.settings_ai_title, R.string.settings_ai_subtitle, onAi)
-                ListDivider()
-                SettingRow(Icons.Rounded.Storage, Tone.Lavender, R.string.settings_data_title, R.string.settings_data_subtitle, onData)
+                SettingRow(Icons.Rounded.AutoAwesome, Tone.Rose, R.string.settings_ai_title, R.string.settings_ai_subtitle, onAi)
+                SettingRow(Icons.Rounded.CloudSync, Tone.Sky, R.string.settings_data_title, R.string.settings_data_subtitle, onData)
             }
             SectionLabel(stringResource(R.string.common_other), Modifier.padding(horizontal = Spacing.textGutter))
             ListCard(Modifier.padding(horizontal = Spacing.gutter)) {
-                SettingRow(Icons.Rounded.Info, Tone.Mint, R.string.settings_about_title, R.string.settings_about_subtitle, onAbout)
+                SettingRow(Icons.Rounded.Info, Tone.Lavender, R.string.settings_about_title, R.string.settings_about_subtitle, onAbout)
             }
         }
     }
@@ -104,4 +99,3 @@ private fun SettingRow(
 }
 
 /* ---------- Kategori ---------- */
-

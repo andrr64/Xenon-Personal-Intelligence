@@ -2,6 +2,7 @@ package com.andreas.smartmoney.feature.dashboard
 
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.annotation.StringRes
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -10,12 +11,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Insights
 import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.Payments
+import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -24,8 +29,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.andreas.smartmoney.R
 import com.andreas.smartmoney.core.money.Money
@@ -38,16 +43,13 @@ import com.andreas.smartmoney.core.ui.components.BarChart
 import com.andreas.smartmoney.core.ui.components.CatatButton
 import com.andreas.smartmoney.core.ui.components.EmptyAction
 import com.andreas.smartmoney.core.ui.components.EmptyHint
+import com.andreas.smartmoney.core.ui.components.ListCard
+import com.andreas.smartmoney.core.ui.components.ListDivider
 import com.andreas.smartmoney.core.ui.components.MetricTile
+import com.andreas.smartmoney.core.ui.components.NavRow
 import com.andreas.smartmoney.core.ui.components.QuarterColumns
 import com.andreas.smartmoney.core.ui.components.ScreenHeader
 import com.andreas.smartmoney.core.ui.components.SectionLabel
-import com.andreas.smartmoney.core.ui.components.ListCard
-import com.andreas.smartmoney.core.ui.components.ListDivider
-import com.andreas.smartmoney.core.ui.components.NavRow
-import androidx.compose.material.icons.rounded.Insights
-import androidx.compose.material.icons.rounded.Payments
-import androidx.compose.material.icons.rounded.Repeat
 import com.andreas.smartmoney.core.ui.components.SegmentedChoice
 import com.andreas.smartmoney.core.ui.components.StatusPill
 import com.andreas.smartmoney.core.ui.components.Tone
@@ -58,6 +60,7 @@ import com.andreas.smartmoney.core.ui.text.UiText
 import com.andreas.smartmoney.core.ui.text.asString
 import com.andreas.smartmoney.core.ui.text.uiText
 import com.andreas.smartmoney.core.ui.theme.Spacing
+import com.andreas.smartmoney.core.ui.theme.accentRingBrush
 import com.andreas.smartmoney.domain.model.TransactionItem
 import com.andreas.smartmoney.domain.model.TxType
 
@@ -118,7 +121,13 @@ fun DashboardScreen(
         ) {
             item {
                 ScreenHeader(stringResource(R.string.app_name), subtitle = stringResource(R.string.dashboard_subtitle)) {
-                    ActionIcon(Icons.Rounded.Mic, stringResource(R.string.chat_open_description), onChat, tonal = true)
+                    ActionIcon(
+                        icon = Icons.Rounded.Mic,
+                        contentDescription = stringResource(R.string.chat_open_description),
+                        onClick = onChat,
+                        tonal = true,
+                        modifier = Modifier.border(2.dp, MaterialTheme.colorScheme.accentRingBrush, CircleShape),
+                    )
                     YearPicker(ui.years, ui.year, vm::selectYear)
                 }
             }
@@ -158,7 +167,7 @@ fun DashboardScreen(
                         title = stringResource(R.string.dashboard_recurring_title),
                         subtitle = stringResource(R.string.dashboard_recurring_desc),
                         icon = Icons.Rounded.Repeat,
-                        tone = Tone.Peach,
+                        tone = Tone.Butter,
                         onClick = onRecurring,
                     )
                 }

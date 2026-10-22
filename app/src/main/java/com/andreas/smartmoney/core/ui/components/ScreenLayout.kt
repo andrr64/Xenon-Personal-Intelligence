@@ -12,31 +12,30 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import com.andreas.smartmoney.core.ui.theme.Spacing
 
-/** Judul bagian, kecil dan redup. Pemanggil menambah padding horizontal ([Spacing.textGutter]) bila perlu. */
+/** Judul bagian bergaya Google Play: kontras jelas di atas daftar terbuka. */
 @Composable
 fun SectionLabel(text: String, modifier: Modifier = Modifier, trailing: (@Composable RowScope.() -> Unit)? = null) {
     Row(
-        modifier.fillMaxWidth().padding(top = Spacing.xxl, bottom = Spacing.sm),
+        modifier = modifier.fillMaxWidth().padding(top = Spacing.xxl, bottom = Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = text,
             style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f),
         )
         trailing?.invoke(this)
     }
 }
 
-/** Judul layar untuk tab utama: besar, rata kiri, tanpa app bar. */
+/** Judul layar untuk tab utama: judul besar di atas, subjudul rapi di bawahnya. */
 @Composable
 fun ScreenHeader(
     title: String,
@@ -51,11 +50,14 @@ fun ScreenHeader(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {
-        Column(Modifier.weight(1f)) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(Spacing.xxs),
+        ) {
+            Text(title, style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface)
             subtitle?.let {
-                Text(it, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Text(title, style = MaterialTheme.typography.headlineMedium)
         }
         actions()
     }

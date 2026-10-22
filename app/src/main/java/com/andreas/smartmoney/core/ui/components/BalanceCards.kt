@@ -1,6 +1,7 @@
 package com.andreas.smartmoney.core.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -14,21 +15,16 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.text.style.TextAlign
-import com.andreas.smartmoney.core.ui.theme.ledgerHead
-import com.andreas.smartmoney.core.ui.theme.onLedgerHead
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.andreas.smartmoney.core.money.Money
@@ -36,25 +32,31 @@ import com.andreas.smartmoney.core.money.formatRupiah
 import com.andreas.smartmoney.core.ui.theme.BalanceAmountStyle
 import com.andreas.smartmoney.core.ui.theme.LocalMoneyColors
 import com.andreas.smartmoney.core.ui.theme.Spacing
+import com.andreas.smartmoney.core.ui.theme.heroBrush
+import com.andreas.smartmoney.core.ui.theme.isLight
+import com.andreas.smartmoney.core.ui.theme.onLedgerHead
 
 /**
- * Kartu besar bergaya pernyataan rekening untuk satu hal yang paling penting di layar (saldo): latar putih,
- * sudut paling besar. Kepala navy dibuat oleh [BalanceHero]; komponen ini hanya badan kartunya.
+ * Kartu besar bergaya featured card Google Play untuk satu hal yang paling penting di layar (saldo):
+ * sudut paling besar (24 dp), border tipis di mode gelap.
  */
 @Composable
 fun HeroCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    val scheme = MaterialTheme.colorScheme
     Column(
         modifier = modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.extraLarge)
-            .background(MaterialTheme.colorScheme.surfaceContainerLowest),
+            .background(scheme.surfaceContainerLowest)
+            .then(if (scheme.isLight) Modifier else Modifier.border(1.dp, scheme.outlineVariant, MaterialTheme.shapes.extraLarge)),
         content = content,
     )
 }
 
 /**
- * Kartu saldo bergaya pernyataan rekening: kepala navy berisi ikon dan judul, lalu satu angka besar di badan putih.
- * [footer] opsional untuk keterangan tambahan (mis. [FlowTiles] dengan `onHero = true`).
+ * Kartu saldo bergaya Google Play / Gemini: banner bergradien pastel lembut (Light) / indigo gelap (Dark),
+ * dengan ikon dan judul serta satu angka saldo besar.
+ * [footer] opsional untuk keterangan tambahan (mis. [FlowTiles]).
  */
 @Composable
 fun BalanceHero(
@@ -66,31 +68,40 @@ fun BalanceHero(
 ) {
     val scheme = MaterialTheme.colorScheme
     HeroCard(modifier) {
-        Row(
+        Column(
             Modifier
                 .fillMaxWidth()
-                .background(scheme.ledgerHead)
-                .padding(horizontal = Spacing.xl, vertical = Spacing.md),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                .background(scheme.heroBrush)
+                .padding(horizontal = Spacing.xl, vertical = Spacing.xl),
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
         ) {
-            Icon(icon, contentDescription = null, tint = scheme.onLedgerHead, modifier = Modifier.size(18.dp))
-            Text(
-                title,
-                style = MaterialTheme.typography.labelLarge,
-                color = scheme.onLedgerHead,
-            )
-        }
-        Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.xl, vertical = Spacing.lg)) {
-            // Angka sangat panjang (ratusan miliar ke atas) mengecil agar tidak terpotong.
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+            ) {
+                Icon(icon, contentDescription = null, tint = scheme.onLedgerHead, modifier = Modifier.size(18.dp))
+                Text(
+                    title,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = scheme.onLedgerHead,
+                )
+            }
             val long = amount.formatRupiah().length > 16
             AmountText(
                 money = amount,
                 style = if (long) BalanceAmountStyle.copy(fontSize = 28.sp, lineHeight = 36.sp) else BalanceAmountStyle,
-                color = scheme.onSurface,
+                color = scheme.onLedgerHead,
                 fontWeight = null,
             )
-            footer?.invoke(this)
+        }
+        if (footer != null) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .background(scheme.surfaceContainerLowest)
+                    .padding(horizontal = Spacing.xl, vertical = Spacing.md),
+                content = footer,
+            )
         }
     }
 }
@@ -108,7 +119,7 @@ fun BalanceSummary(
     icon: ImageVector = Icons.Rounded.AccountBalanceWallet,
 ) {
     BalanceHero(title, amount, modifier, icon) {
-        FlowTiles(incomeLabel, income, expenseLabel, expense, Modifier.padding(top = Spacing.md), onHero = true)
+        FlowTiles(incomeLabel, income, expenseLabel, expense, onHero = false)
     }
 }
 

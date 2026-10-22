@@ -1,5 +1,6 @@
 package com.andreas.smartmoney.core.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -17,7 +18,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -30,6 +30,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.andreas.smartmoney.core.money.Money
@@ -40,10 +41,6 @@ import com.andreas.smartmoney.core.ui.theme.Spacing
 import com.andreas.smartmoney.core.ui.theme.isLight
 import com.andreas.smartmoney.domain.model.TxType
 
-/**
- * Kartu dasar: latar putih lembut, sudut besar, tanpa bayangan. Isi diberi padding standar dan jarak antar
- * elemen yang sama. Untuk kartu berisi baris daftar (tanpa padding), pakai [ListCard].
- */
 @Composable
 fun AppCard(
     modifier: Modifier = Modifier,
@@ -52,45 +49,40 @@ fun AppCard(
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val scheme = MaterialTheme.colorScheme
     val shape = MaterialTheme.shapes.large
-    val color = MaterialTheme.colorScheme.surfaceContainerLowest
+    val color = scheme.surfaceContainerLowest
+    val border = if (scheme.isLight) null else BorderStroke(1.dp, scheme.outlineVariant)
     val inner: @Composable () -> Unit = {
         Column(Modifier.padding(contentPadding), verticalArrangement = Arrangement.spacedBy(spacing), content = content)
     }
     if (onClick != null) {
-        Surface(onClick = onClick, modifier = modifier.fillMaxWidth(), shape = shape, color = color, content = inner)
+        Surface(onClick = onClick, modifier = modifier.fillMaxWidth(), shape = shape, color = color, border = border, content = inner)
     } else {
-        Surface(modifier = modifier.fillMaxWidth(), shape = shape, color = color, content = inner)
+        Surface(modifier = modifier.fillMaxWidth(), shape = shape, color = color, border = border, content = inner)
     }
 }
 
-/** Kartu pembungkus baris-baris [ListRow]. Baris sudah punya padding sendiri, jadi kartu ini tanpa padding. */
+/**
+ * Wadah baris daftar bergaya Open List (Google Play & Gemini): transparan tanpa kotak pembungkus,
+ * memberi jarak vertikal halus antar baris.
+ */
 @Composable
 fun ListCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Surface(
+    Column(
         modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-    ) {
-        Column(Modifier.padding(vertical = Spacing.sm), content = content)
-    }
-}
-
-/** Garis pemisah tipis di dalam [ListCard], menjorok sejajar teks (setelah lencana ikon). */
-@Composable
-fun ListDivider(modifier: Modifier = Modifier, inset: Boolean = true) {
-    HorizontalDivider(
-        modifier = modifier.padding(start = if (inset) Spacing.lg + BadgeSize.Medium.box + Spacing.md + Spacing.xxs else Spacing.lg, end = Spacing.lg),
-        thickness = 1.dp,
-        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+        verticalArrangement = Arrangement.spacedBy(Spacing.xxs),
+        content = content,
     )
 }
 
 /**
- * Kartu bertopik bergaya pernyataan rekening: kepala abu tipis berisi lencana ikon, judul, subjudul, dan elemen
- * kanan opsional ([trailing], mis. [StatusPill]), lalu badan putih berisi [content].
- * Tanpa [content], kartu hanya berisi kepalanya di atas latar putih.
+ * Dalam pendekatan Open List modern, baris tidak dipisah garis melintang.
+ * Fungsi ini dipertahankan sebagai no-op agar seluruh pemanggil tetap kompatibel tanpa garis pembatas.
  */
+@Composable
+fun ListDivider(modifier: Modifier = Modifier, inset: Boolean = true) = Unit
+
 @Composable
 fun SectionCard(
     title: String,
@@ -102,7 +94,13 @@ fun SectionCard(
     content: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
-    Surface(modifier = modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = scheme.surfaceContainerLowest) {
+    val border = if (scheme.isLight) null else BorderStroke(1.dp, scheme.outlineVariant)
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = scheme.surfaceContainerLowest,
+        border = border,
+    ) {
         Column {
             Row(
                 Modifier
@@ -136,10 +134,6 @@ fun SectionCard(
     }
 }
 
-/**
- * Baris daftar standar: [leading] (biasanya lencana ikon), judul + subjudul, dan [trailing].
- * Tinggi minimum, padding, dan jarak sama di semua daftar (transaksi, wallet, kategori, pengaturan).
- */
 @Composable
 fun ListRow(
     title: String,
@@ -156,9 +150,10 @@ fun ListRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .clip(MaterialTheme.shapes.medium)
             .then(if (onClick != null) Modifier.clickable(enabled = enabled, role = role, onClick = onClick) else Modifier)
             .heightIn(min = Sizes.listRowMin)
-            .padding(horizontal = Spacing.lg, vertical = Spacing.md)
+            .padding(horizontal = Spacing.sm, vertical = Spacing.sm + Spacing.xxs)
             .then(if (enabled) Modifier else Modifier.alpha(0.5f)),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.md + Spacing.xxs),
@@ -183,7 +178,6 @@ fun ListRow(
     }
 }
 
-/** Panah kanan untuk baris yang membuka layar lain. */
 @Composable
 fun Chevron() {
     Icon(
@@ -193,45 +187,37 @@ fun Chevron() {
     )
 }
 
-/**
- * Deretan badge ([StatusPill]) berjarak rapat, sebagai ganti subjudul yang disambung titik pemisah
- * ("BCA" lalu "Makan siang" sebagai dua badge). Biasanya dipakai di `ListRow(subtitleContent = { BadgeRow { ... } })`.
- * Badge yang tidak muat pindah ke baris berikutnya, jadi tidak terpotong. Hanya satu badge yang lebih lebar dari
- * seluruh baris yang terpotong dengan elipsis di dalam [StatusPill].
- */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun BadgeRow(modifier: Modifier = Modifier, content: @Composable FlowRowScope.() -> Unit) {
     FlowRow(
         modifier,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.xs + Spacing.xxs),
         verticalArrangement = Arrangement.spacedBy(Spacing.xs),
         content = content,
     )
 }
 
-/**
- * Badge kecil berbentuk pil: status (Aktif, Diarsipkan, Segera) sekaligus keterangan ringkas (tanggal, wallet,
- * catatan, jumlah). Pakai beberapa badge berjajar sebagai ganti kalimat yang disambung dengan titik pemisah.
- */
 @Composable
 fun StatusPill(text: String, modifier: Modifier = Modifier, tone: Tone = Tone.Neutral, dot: Boolean = false) {
     Row(
         modifier
             .background(tone.container(), PillShape)
-            .padding(horizontal = Spacing.sm + Spacing.xxs, vertical = Spacing.xxs + 1.dp),
+            .padding(horizontal = Spacing.sm + Spacing.xs, vertical = Spacing.xxs + 1.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.xs + Spacing.xxs),
     ) {
         if (dot) Dot(tone.onContainer())
-        Text(text, style = MaterialTheme.typography.labelSmall, color = tone.onContainer())
+        Text(
+            text,
+            style = MaterialTheme.typography.labelSmall,
+            color = tone.onContainer(),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
-/**
- * Ubin angka untuk mosaik beranda: label kecil dan satu nominal bertanda ([type]). Di mode terang berlatar pastel
- * sesuai jenisnya (masuk mint, keluar rose); di mode gelap berlatar kartu netral dengan garis tipis.
- */
 @Composable
 fun MetricTile(label: String, amount: Money, type: TxType, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
@@ -240,11 +226,11 @@ fun MetricTile(label: String, amount: Money, type: TxType, modifier: Modifier = 
     val textColor = if (light) tone.onContainer() else Color.Unspecified
     Column(
         modifier
-            .clip(MaterialTheme.shapes.medium)
+            .clip(MaterialTheme.shapes.large)
             .background(if (light) tone.container() else scheme.surfaceContainerLowest)
-            .then(if (light) Modifier else Modifier.border(1.dp, scheme.outlineVariant, MaterialTheme.shapes.medium))
-            .padding(Spacing.md),
-        verticalArrangement = Arrangement.spacedBy(Spacing.xxs),
+            .then(if (light) Modifier else Modifier.border(1.dp, scheme.outlineVariant, MaterialTheme.shapes.large))
+            .padding(Spacing.lg),
+        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
     ) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = if (light) textColor else scheme.onSurfaceVariant)
         AmountText(amount, type = type, style = MaterialTheme.typography.titleMedium, color = textColor)

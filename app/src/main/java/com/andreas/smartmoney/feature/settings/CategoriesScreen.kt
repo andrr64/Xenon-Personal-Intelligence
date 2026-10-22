@@ -131,7 +131,6 @@ fun CategoriesScreen(vm: CategoriesViewModel, onBack: () -> Unit) {
                 }
             }
             itemsIndexed(visible, key = { _, it -> it.id }) { index, category ->
-                // Baris digabung menjadi satu kartu: sudut atas di baris pertama, sudut bawah di baris terakhir.
                 CategoryCardRow(
                     category = category,
                     first = index == 0,
@@ -215,20 +214,7 @@ private fun CategoryCardRow(
     onToggleArchived: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    val corner = MaterialTheme.shapes.large.topStart
-    val none = androidx.compose.foundation.shape.CornerSize(0.dp)
-    val shape = androidx.compose.foundation.shape.RoundedCornerShape(
-        topStart = if (first) corner else none,
-        topEnd = if (first) corner else none,
-        bottomStart = if (last) corner else none,
-        bottomEnd = if (last) corner else none,
-    )
-    androidx.compose.material3.Surface(shape = shape, color = MaterialTheme.colorScheme.surfaceContainerLowest) {
-        Column {
-            if (!first) ListDivider()
-            CategoryRow(category, onEdit, onToggleArchived, onDelete)
-        }
-    }
+    CategoryRow(category, onEdit, onToggleArchived, onDelete)
 }
 
 @Composable

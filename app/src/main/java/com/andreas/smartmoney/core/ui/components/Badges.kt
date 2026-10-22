@@ -31,18 +31,19 @@ import com.andreas.smartmoney.domain.model.WalletType
 
 /**
  * Pasangan warna (latar, isi) untuk lencana ikon dan badge.
- * [Lavender] adalah warna utama: sage di mode terang, abu netral di mode gelap. Namanya dipertahankan supaya pemanggil tidak berubah.
- * Badge identitas (nama bank, dompet, kreditur, jenis) memakai [Neutral], bukan warna hijau, agar tidak tertukar dengan pemasukan.
+ * Multi-Pastel Colorful Soft di Light Mode dan tinta halus redup di Dark Mode.
  */
-enum class Tone { Lavender, Mint, Peach, Rose, Neutral }
+enum class Tone { Lavender, Sky, Mint, Peach, Rose, Butter, Neutral }
 
 @Composable
 fun Tone.container(): Color = with(MaterialTheme.colorScheme) {
     when (this@container) {
-        Tone.Lavender -> if (isLight) primaryContainer else surfaceContainerHigh
+        Tone.Lavender -> if (isLight) Color(0xFFE6DEFF) else Color(0xFF232038)
+        Tone.Sky -> if (isLight) primaryContainer else Color(0xFF162947)
         Tone.Mint -> secondaryContainer
         Tone.Peach -> tertiaryContainer
         Tone.Rose -> errorContainer
+        Tone.Butter -> if (isLight) Color(0xFFFFF2C2) else Color(0xFF332B12)
         Tone.Neutral -> surfaceContainerHigh
     }
 }
@@ -50,16 +51,18 @@ fun Tone.container(): Color = with(MaterialTheme.colorScheme) {
 @Composable
 fun Tone.onContainer(): Color = with(MaterialTheme.colorScheme) {
     when (this@onContainer) {
-        Tone.Lavender -> if (isLight) onPrimaryContainer else onSurface
+        Tone.Lavender -> if (isLight) Color(0xFF2E1A6E) else Color(0xFFD3C4FF)
+        Tone.Sky -> if (isLight) onPrimaryContainer else Color(0xFFA8C7FA)
         Tone.Mint -> onSecondaryContainer
         Tone.Peach -> onTertiaryContainer
         Tone.Rose -> onErrorContainer
+        Tone.Butter -> if (isLight) Color(0xFF523C00) else Color(0xFFF7DF8B)
         Tone.Neutral -> onSurfaceVariant
     }
 }
 
 /**
- * Satu-satunya cara menampilkan ikon berlatar di aplikasi: kotak membulat dengan ukuran dari [BadgeSize].
+ * Satu-satunya cara menampilkan ikon berlatar di aplikasi: squircle dengan ukuran dari [BadgeSize].
  * Kategori, wallet, baris pengaturan, dialog, dan keadaan kosong semuanya memakai bentuk ini.
  */
 @Composable
@@ -126,8 +129,8 @@ fun WalletAvatar(type: WalletType?, colorHex: String?, modifier: Modifier = Modi
     TintedBadge(type?.icon() ?: Icons.Rounded.AccountBalanceWallet, colorHex, modifier, size, fallback = Tone.Neutral)
 }
 
-/** Lencana transfer antar wallet: selalu warna utama agar tidak tertukar dengan kategori. */
+/** Lencana transfer antar wallet: selalu warna aksen utama Sky agar tidak tertukar dengan kategori. */
 @Composable
 fun TransferAvatar(modifier: Modifier = Modifier, size: BadgeSize = BadgeSize.Medium) {
-    IconBadge(Icons.Rounded.SwapHoriz, Tone.Lavender, modifier, size)
+    IconBadge(Icons.Rounded.SwapHoriz, Tone.Sky, modifier, size)
 }
