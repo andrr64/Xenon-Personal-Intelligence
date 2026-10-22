@@ -41,16 +41,12 @@ import com.andreas.smartmoney.core.ui.components.ListCard
 import com.andreas.smartmoney.core.ui.components.ListDivider
 import com.andreas.smartmoney.core.ui.components.ListRow
 import com.andreas.smartmoney.core.ui.components.LoadingBox
-import com.andreas.smartmoney.core.ui.components.NoteKind
 import com.andreas.smartmoney.core.ui.components.SectionCard
 import com.andreas.smartmoney.core.ui.components.SectionLabel
 import com.andreas.smartmoney.core.ui.components.StatusPill
 import com.andreas.smartmoney.core.ui.components.Tone
-import com.andreas.smartmoney.core.ui.text.asString
-import com.andreas.smartmoney.core.ui.text.toUiText
 import com.andreas.smartmoney.core.ui.theme.LocalMoneyColors
 import com.andreas.smartmoney.core.ui.theme.Spacing
-import com.andreas.smartmoney.domain.model.AdviceSeverity
 import com.andreas.smartmoney.domain.model.FutureResult
 import com.andreas.smartmoney.domain.model.FutureStatus
 import com.andreas.smartmoney.domain.model.MonthForecast
@@ -98,21 +94,7 @@ fun FutureScreen(
                             )
                         },
                     )
-                    if (result.advice.isNotEmpty()) {
-                        Column {
-                            SectionLabel(stringResource(R.string.future_advice_title), Modifier.padding(horizontal = Spacing.xs))
-                            result.advice.forEach { advice ->
-                                InfoNote(
-                                    text = advice.msg.toUiText().asString(),
-                                    kind = when (advice.severity) {
-                                        AdviceSeverity.CRITICAL -> NoteKind.Error
-                                        AdviceSeverity.WARNING -> NoteKind.Warning
-                                        AdviceSeverity.INFO -> NoteKind.Info
-                                    },
-                                )
-                            }
-                        }
-                    }
+                    if (result.advice.isNotEmpty()) AdviceGrid(result.advice)
                     MonthList(result.months, result.currentMonth, onOpenMonth)
                 }
                 PlanSection(
