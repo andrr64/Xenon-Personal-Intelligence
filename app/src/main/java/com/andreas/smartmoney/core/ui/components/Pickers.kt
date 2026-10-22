@@ -101,7 +101,8 @@ fun <T> SegmentedChoice(
 }
 
 /**
- * Chip standar berbentuk pil. Terpilih = latar lavender tanpa garis; tidak terpilih = latar putih bergaris tipis.
+ * Chip standar berbentuk pil bergaya Google Play: permukaan tonal lembut (surfaceContainer) saat tidak terpilih,
+ * dan primaryContainer beraksen saat terpilih.
  * [leading] opsional (mis. lencana kategori kecil).
  */
 @Composable
@@ -115,17 +116,19 @@ fun PillChip(
     contentDescription: String? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val container by animateColorAsState(if (selected) scheme.primaryContainer else scheme.surfaceContainerLowest, label = "chip")
+    val container by animateColorAsState(
+        if (selected) scheme.primaryContainer else scheme.surfaceContainer,
+        label = "chip",
+    )
     val content = if (selected) scheme.onPrimaryContainer else scheme.onSurface
     Row(
         modifier
             .heightIn(min = 40.dp)
             .clip(ControlShape)
             .background(container, ControlShape)
-            .then(if (selected) Modifier else Modifier.border(1.dp, scheme.outlineVariant, ControlShape))
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .then(if (contentDescription != null) Modifier.semantics { this.contentDescription = contentDescription } else Modifier)
-            .padding(start = if (leading != null) Spacing.xs + Spacing.xxs else Spacing.lg, end = if (trailingIcon != null) Spacing.md else Spacing.lg),
+            .padding(start = if (leading != null) Spacing.sm else Spacing.lg, end = if (trailingIcon != null) Spacing.md else Spacing.lg),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {

@@ -1,26 +1,22 @@
 package com.andreas.smartmoney.core.ui.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.shape.CornerSize
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.andreas.smartmoney.R
 import com.andreas.smartmoney.core.money.Money
@@ -59,8 +55,8 @@ fun groupByDay(
 }
 
 /**
- * Kepala kartu satu hari: nama hari di kiri dan badge arus bersih hari itu di kanan, di atas latar abu tipis.
- * Sudut atas membulat karena kepala ini adalah bagian atas kartu harian; dipanggil oleh [transactionGroups].
+ * Kepala kelompok satu hari: nama hari di kiri dan badge arus bersih hari itu di kanan.
+ * Bersih tanpa kotak pembungkus abu-abu bergaya Google Play / Gemini.
  */
 @Composable
 fun DayHeader(group: DayGroup, modifier: Modifier = Modifier) {
@@ -69,20 +65,17 @@ fun DayHeader(group: DayGroup, modifier: Modifier = Modifier) {
         DayLabel.Yesterday -> stringResource(R.string.common_yesterday)
         is DayLabel.Date -> label.text
     }
-    val corner = MaterialTheme.shapes.large.topStart
-    val shape = remember(corner) { RoundedCornerShape(topStart = corner, topEnd = corner, bottomStart = CornerSize(0.dp), bottomEnd = CornerSize(0.dp)) }
     Row(
         modifier
             .fillMaxWidth()
-            .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceContainerLow)
-            .padding(horizontal = Spacing.lg, vertical = Spacing.sm + Spacing.xxs),
+            .padding(horizontal = Spacing.xs, vertical = Spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {
         Text(
             dayTitle,
             style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f),
         )
@@ -116,7 +109,6 @@ fun TransactionRow(item: TransactionItem, onClick: () -> Unit, modifier: Modifie
             BadgeRow {
                 StatusPill(item.walletName, tone = Tone.Neutral)
                 if (isTransfer) {
-                    // Wallet tujuan bisa kosong (mis. data lama); tetap tampilkan badge, jangan panah menggantung.
                     Icon(
                         Icons.AutoMirrored.Rounded.ArrowForward,
                         contentDescription = null,
@@ -135,8 +127,8 @@ fun TransactionRow(item: TransactionItem, onClick: () -> Unit, modifier: Modifie
 }
 
 /**
- * Daftar transaksi per hari di dalam LazyColumn. Satu hari = satu kartu: kepala abu ([DayHeader]) lalu baris-baris
- * transaksi; sudut bawah membulat di baris terakhir. Bila [onDelete] diisi, baris bisa digeser untuk menghapus.
+ * Daftar transaksi per hari di dalam LazyColumn bergaya Open List:
+ * Tampil langsung di atas latar layar tanpa kotak kartu putih pembungkus dan tanpa garis melintang.
  */
 fun LazyListScope.transactionGroups(
     groups: List<DayGroup>,
@@ -147,21 +139,12 @@ fun LazyListScope.transactionGroups(
         item(key = "day-${group.date}", contentType = "day") {
             DayHeader(group, Modifier.padding(horizontal = Spacing.gutter).padding(top = Spacing.lg))
         }
-        val last = group.items.lastIndex
-        group.items.forEachIndexed { index, tx ->
+        group.items.forEach { tx ->
             item(key = tx.id, contentType = "tx") {
-                val card = MaterialTheme.colorScheme.surfaceContainerLowest
-                val corner = if (index == last) MaterialTheme.shapes.large.bottomStart else CornerSize(0.dp)
-                val shape = remember(corner) { RoundedCornerShape(topStart = CornerSize(0.dp), topEnd = CornerSize(0.dp), bottomStart = corner, bottomEnd = corner) }
-                Column(
-                    Modifier
-                        .padding(horizontal = Spacing.gutter)
-                        .clip(shape)
-                        .background(card),
-                ) {
-                    if (index > 0) ListDivider()
+                val bg = MaterialTheme.colorScheme.background
+                Column(Modifier.padding(horizontal = Spacing.gutter)) {
                     if (onDelete != null) {
-                        SwipeToDeleteRow(onDelete = { onDelete(tx.id) }, background = card) {
+                        SwipeToDeleteRow(onDelete = { onDelete(tx.id) }, background = bg) {
                             TransactionRow(tx, onClick = { onOpen(tx.id) })
                         }
                     } else {

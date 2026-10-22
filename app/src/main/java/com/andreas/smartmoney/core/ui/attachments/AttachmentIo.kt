@@ -35,7 +35,17 @@ private fun readAttachment(context: Context, uri: Uri): AttachmentFile? {
     val name = resolver.displayName(uri) ?: "lampiran"
     val mime = resolver.getType(uri) ?: "application/octet-stream"
     val bytes = runCatching {
-        resolver.openInputStream(uri)?.use { it.readNBytes((TransactionRules.MAX_ATTACHMENT_BYTES + 1).toInt()) }
+        resolver.openInputStream(uri)?.use { stream ->
+            val limit = (TransactionRules.MAX_ATTACHMENT_BYTES + 1).toInt()
+            val buffer = ByteArray(limit)
+            var total = 0
+            while (total < limit) {
+                val read = stream.read(buffer, total, limit - total)
+                if (read == -1) break
+                total += read
+            }
+            if (total == limit) buffer else buffer.copyOf(total)
+        }
     }.getOrNull() ?: return null
     return AttachmentFile(name, mime, bytes)
 }

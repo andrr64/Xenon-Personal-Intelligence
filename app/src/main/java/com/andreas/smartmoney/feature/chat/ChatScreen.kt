@@ -8,7 +8,9 @@ import android.provider.Settings
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -16,6 +18,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -32,9 +35,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -56,6 +61,7 @@ import com.andreas.smartmoney.core.ui.components.ScreenHeader
 import com.andreas.smartmoney.core.ui.components.StatusPill
 import com.andreas.smartmoney.core.ui.components.Tone
 import com.andreas.smartmoney.core.ui.theme.Spacing
+import com.andreas.smartmoney.core.ui.theme.geminiAmbientBrush
 import com.andreas.smartmoney.domain.assistant.Confirmation
 import com.andreas.smartmoney.domain.assistant.ToolPreview
 import com.andreas.smartmoney.domain.assistant.understanding.DataBoundary
@@ -94,57 +100,67 @@ fun ChatScreen(vm: ChatViewModel) {
     LaunchedEffect(rowCount) { if (rowCount > 0) listState.animateScrollToItem(rowCount - 1) }
 
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
-            ScreenHeader(
-                title = stringResource(R.string.chat_title),
-                subtitle = stringResource(if (ui.remoteAllowed) R.string.chat_subtitle_ai else R.string.chat_subtitle_local),
-            ) {
-                ActionIcon(
-                    Icons.Rounded.AutoAwesome,
-                    stringResource(R.string.chat_ai_description),
-                    { vm.onRemoteToggle(!ui.remoteAllowed) },
-                    tonal = true,
-                    tint = if (ui.remoteAllowed) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Unspecified,
-                )
-                if (ui.items.isNotEmpty()) {
-                    ActionIcon(Icons.Rounded.Delete, stringResource(R.string.chat_clear_description), { confirmClear = true }, tonal = true)
-                }
-            }
-
-            LazyColumn(
-                state = listState,
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-                contentPadding = PaddingValues(horizontal = Spacing.gutter, vertical = Spacing.sm),
-                verticalArrangement = Arrangement.spacedBy(Spacing.md),
-            ) {
-                if (ui.items.isEmpty()) item(key = "empty") { EmptyChat(ui, onPick = vm::onDraft) }
-                items(ui.items.size, key = { ui.items[it].id }) { index ->
-                    ChatRow(ui.items[index], onConfirm = vm::confirm, onDecline = vm::decline)
-                }
-                if (ui.working) item(key = "working") {
-                    ChatBubble(fromUser = false) { ChatBubbleText(stringResource(R.string.chat_thinking), fromUser = false) }
-                }
-            }
-
-            Notices(ui, onOpenSettings = {
-                context.startActivity(
-                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
-                )
-            })
-
-            ChatComposer(
-                value = ui.draft,
-                onValueChange = vm::onDraft,
-                onSend = vm::send,
-                label = stringResource(R.string.chat_composer_label),
-                placeholder = stringResource(R.string.chat_composer_placeholder),
-                sendDescription = stringResource(R.string.chat_send_description),
-                sendEnabled = ui.draft.isNotBlank() && !ui.working,
-                onMic = if (ui.speechAvailable) onMic else null,
-                listening = ui.listening,
-                micStartDescription = stringResource(R.string.voice_mic_start),
-                micStopDescription = stringResource(R.string.voice_mic_stop),
+        Box(Modifier.fillMaxSize().padding(padding)) {
+            // Ambient glow bergaya Gemini di bagian bawah layar
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(220.dp)
+                    .align(Alignment.BottomCenter)
+                    .background(MaterialTheme.colorScheme.geminiAmbientBrush),
             )
+            Column(Modifier.fillMaxSize()) {
+                ScreenHeader(
+                    title = stringResource(R.string.chat_title),
+                    subtitle = stringResource(if (ui.remoteAllowed) R.string.chat_subtitle_ai else R.string.chat_subtitle_local),
+                ) {
+                    ActionIcon(
+                        Icons.Rounded.AutoAwesome,
+                        stringResource(R.string.chat_ai_description),
+                        { vm.onRemoteToggle(!ui.remoteAllowed) },
+                        tonal = true,
+                        tint = if (ui.remoteAllowed) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Unspecified,
+                    )
+                    if (ui.items.isNotEmpty()) {
+                        ActionIcon(Icons.Rounded.Delete, stringResource(R.string.chat_clear_description), { confirmClear = true }, tonal = true)
+                    }
+                }
+
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    contentPadding = PaddingValues(horizontal = Spacing.gutter, vertical = Spacing.sm),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.md),
+                ) {
+                    if (ui.items.isEmpty()) item(key = "empty") { EmptyChat(ui, onPick = vm::onDraft) }
+                    items(ui.items.size, key = { ui.items[it].id }) { index ->
+                        ChatRow(ui.items[index], onConfirm = vm::confirm, onDecline = vm::decline)
+                    }
+                    if (ui.working) item(key = "working") {
+                        ChatBubble(fromUser = false) { ChatBubbleText(stringResource(R.string.chat_thinking), fromUser = false) }
+                    }
+                }
+
+                Notices(ui, onOpenSettings = {
+                    context.startActivity(
+                        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
+                    )
+                })
+
+                ChatComposer(
+                    value = ui.draft,
+                    onValueChange = vm::onDraft,
+                    onSend = vm::send,
+                    label = stringResource(R.string.chat_composer_label),
+                    placeholder = stringResource(R.string.chat_composer_placeholder),
+                    sendDescription = stringResource(R.string.chat_send_description),
+                    sendEnabled = ui.draft.isNotBlank() && !ui.working,
+                    onMic = if (ui.speechAvailable) onMic else null,
+                    listening = ui.listening,
+                    micStartDescription = stringResource(R.string.voice_mic_start),
+                    micStopDescription = stringResource(R.string.voice_mic_stop),
+                )
+            }
         }
     }
 
