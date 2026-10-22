@@ -11,6 +11,7 @@ import com.andreas.smartmoney.core.ui.text.toUiText
 import com.andreas.smartmoney.core.ui.text.uiText
 import com.andreas.smartmoney.domain.model.RecurringBill
 import com.andreas.smartmoney.domain.model.RecurringRule
+import com.andreas.smartmoney.domain.model.TxType
 import com.andreas.smartmoney.domain.repository.RecurringRepository
 import kotlinx.coroutines.flow.MutableSharedFlow
 import com.andreas.smartmoney.core.ui.state.stateInUi
@@ -33,12 +34,16 @@ class RecurringListViewModel(
 
     val messages = MutableSharedFlow<UiText>(extraBufferCapacity = 4)
 
-    /** Membayar satu tagihan: membuatnya menjadi transaksi. Galat (misalnya dompet diarsipkan) ditampilkan. */
-    fun pay(bill: RecurringBill) {
+    /**
+     * Membayar satu tagihan: membuatnya menjadi transaksi pada waktu [occurredAt] yang dipilih pengguna. Galat
+     * (misalnya dompet diarsipkan) ditampilkan.
+     */
+    fun pay(bill: RecurringBill, occurredAt: Long) {
         viewModelScope.launch {
             try {
-                recurring.pay(bill.rule.id, bill.period)
-                messages.emit(uiText(R.string.recurring_paid_message))
+                recurring.pay(bill.rule.id, bill.period, occurredAt)
+                val message = if (bill.rule.type == TxType.INCOME) R.string.recurring_received_message else R.string.recurring_paid_message
+                messages.emit(uiText(message))
             } catch (e: UserMessageException) {
                 messages.emit(e.toUiText())
             }

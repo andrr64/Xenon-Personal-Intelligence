@@ -6,7 +6,6 @@ import com.andreas.smartmoney.core.result.MsgKey
 import com.andreas.smartmoney.core.result.UserMessageException
 import com.andreas.smartmoney.core.result.userMsg
 import com.andreas.smartmoney.core.time.AppClock
-import com.andreas.smartmoney.core.time.Periods
 import com.andreas.smartmoney.data.db.AppDatabase
 import com.andreas.smartmoney.data.db.RecurringPostingEntity
 import com.andreas.smartmoney.data.db.RecurringRuleEntity
@@ -23,6 +22,12 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import java.time.LocalDate
 import java.time.YearMonth
+
+/**
+ * Nilai kolom `dayOfMonth` untuk aturan baru. Kolom itu tinggal di tabel dan cadangan karena format keduanya sudah
+ * dipakai; aturan tidak lagi memakainya, karena aturannya per bulan.
+ */
+private const val LEGACY_DAY_OF_MONTH = 1
 
 class RecurringRepositoryImpl(
     private val db: AppDatabase,
@@ -47,12 +52,13 @@ class RecurringRepositoryImpl(
             categoryId = draft.categoryId,
             startMonth = draft.startMonth.toKey(),
             endMonth = draft.endMonth.toKey(),
-            dayOfMonth = draft.dayOfMonth,
+            dayOfMonth = LEGACY_DAY_OF_MONTH,
             createdAt = clock.nowMillis(),
         )
         if (id == null) return dao.insertRule(entity)
         val existing = dao.byId(id) ?: throw UserMessageException(userMsg(MsgKey.RECURRING_NOT_FOUND))
-        dao.updateRule(entity.copy(createdAt = existing.createdAt))
+        // Nilai kolom lama dibiarkan apa adanya saat diubah; tidak ada gunanya menimpanya.
+        dao.updateRule(entity.copy(createdAt = existing.createdAt, dayOfMonth = existing.dayOfMonth))
         return id
     }
 
@@ -63,21 +69,20 @@ class RecurringRepositoryImpl(
 
     override fun observePending(today: LocalDate): Flow<List<RecurringBill>> =
         combine(dao.observeAll(), dao.observePostedKeys()) { rows, posted ->
-            val paid = posted.mapTo(HashSet()) { it.ruleId to it.period }
             rows.map { it.toDomain() }
                 .flatMap { rule ->
-                    RecurringRules.dueOccurrences(rule, today)
-                        .filter { (rule.id to it.period.toKey()) !in paid }
-                        .map { RecurringBill(rule, it.period, it.date) }
+                    val paid = posted.filter { it.ruleId == rule.id }.mapTo(HashSet()) { it.period.toYearMonth() }
+                    RecurringRules.pending(rule, today, paid).map { RecurringBill(rule, it) }
                 }
                 .sortedWith(compareBy<RecurringBill>({ it.period }, { it.rule.id }))
         }
 
-    override suspend fun pay(ruleId: Long, period: YearMonth) {
+    override suspend fun pay(ruleId: Long, period: YearMonth, occurredAt: Long) {
         db.withTransaction {
             val rule = dao.byId(ruleId)?.toDomain() ?: throw UserMessageException(userMsg(MsgKey.RECURRING_NOT_FOUND))
-            val occurrence = RecurringRules.dueOccurrences(rule, clock.today()).firstOrNull { it.period == period }
-                ?: throw UserMessageException(userMsg(MsgKey.RECURRING_NOT_DUE))
+            if (period !in RecurringRules.dueMonths(rule, clock.today())) {
+                throw UserMessageException(userMsg(MsgKey.RECURRING_NOT_DUE))
+            }
             val key = period.toKey()
             if (dao.postedKeys().any { it.ruleId == ruleId && it.period == key }) {
                 throw UserMessageException(userMsg(MsgKey.RECURRING_ALREADY_PAID))
@@ -91,7 +96,7 @@ class RecurringRepositoryImpl(
                     toWalletId = null,
                     categoryId = rule.categoryId,
                     note = rule.title,
-                    occurredAt = occurrence.date.atStartOfDay(Periods.zone()).toInstant().toEpochMilli(),
+                    occurredAt = occurredAt,
                 ),
             )
             dao.insertPosting(
@@ -110,5 +115,4 @@ private fun RecurringRuleEntity.toDomain(): RecurringRule = RecurringRule(
     categoryId = categoryId,
     startMonth = startMonth.toYearMonth(),
     endMonth = endMonth.toYearMonth(),
-    dayOfMonth = dayOfMonth,
 )

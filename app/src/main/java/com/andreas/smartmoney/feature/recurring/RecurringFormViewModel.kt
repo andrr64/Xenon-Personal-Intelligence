@@ -44,7 +44,6 @@ class RecurringFormViewModel(
         RecurringFormUi(
             start = YearMonth.from(today),
             end = YearMonth.from(today).plusMonths(11),
-            day = today.dayOfMonth,
         ),
     )
     val ui: StateFlow<RecurringFormUi> = state.asStateFlow()
@@ -83,7 +82,6 @@ class RecurringFormViewModel(
                             categoryId = existing.categoryId,
                             start = existing.startMonth,
                             end = existing.endMonth,
-                            day = existing.dayOfMonth,
                         )
                     }
                 }
@@ -99,7 +97,6 @@ class RecurringFormViewModel(
     fun onCategory(id: Long) = state.update { it.copy(categoryId = id, error = null) }
     fun onStart(month: YearMonth) = state.update { it.copy(start = month, error = null) }
     fun onEnd(month: YearMonth) = state.update { it.copy(end = month, error = null) }
-    fun onDay(day: Int) = state.update { it.copy(day = day, error = null) }
     fun askDelete(value: Boolean) = state.update { it.copy(confirmDelete = value) }
 
     fun save() {
@@ -120,7 +117,6 @@ class RecurringFormViewModel(
                     categoryId = current.categoryId,
                     startMonth = current.start,
                     endMonth = current.end,
-                    dayOfMonth = current.day,
                 )
                 recurring.save(current.editId, draft)
                 state.update { it.copy(saved = true) }

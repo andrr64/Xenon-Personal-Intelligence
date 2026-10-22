@@ -147,7 +147,7 @@ private fun MonthContent(
                 ListRow(
                     title = item.title,
                     subtitleContent = {
-                        BadgeRow { StatusPill(stringResource(R.string.recurring_badge_day, item.date.dayOfMonth)) }
+                        BadgeRow { StatusPill(stringResource(R.string.recurring_badge_monthly)) }
                     },
                     leading = { IconBadge(Icons.Rounded.Repeat, Tone.Neutral) },
                     trailing = { AmountText(item.amount) },

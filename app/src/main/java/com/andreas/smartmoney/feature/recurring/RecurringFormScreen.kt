@@ -50,7 +50,6 @@ data class RecurringFormUi(
     val categoryId: Long? = null,
     val start: YearMonth,
     val end: YearMonth,
-    val day: Int,
     val wallets: List<Wallet> = emptyList(),
     val categories: List<Category> = emptyList(),
     val busy: Boolean = false,
@@ -62,7 +61,7 @@ data class RecurringFormUi(
     val isEdit: Boolean get() = editId != null
 }
 
-/** Form transaksi berulang: jenis, nama, nominal, dompet, kategori, rentang bulan, dan tanggal tiap bulan. */
+/** Form transaksi berulang: jenis, nama, nominal, dompet, kategori, dan rentang bulan. Tanggal tidak diisi di sini. */
 @Composable
 fun RecurringFormScreen(
     vm: RecurringFormViewModel,
@@ -151,15 +150,8 @@ fun RecurringFormScreen(
                     onStart = vm::onStart,
                     onEnd = vm::onEnd,
                 )
-                Dropdown(
-                    label = stringResource(R.string.recurring_form_day),
-                    items = (RecurringRules.MIN_DAY..RecurringRules.MAX_DAY).toList(),
-                    selected = ui.day,
-                    itemLabel = { it.toString() },
-                    onSelect = vm::onDay,
-                )
             }
-            InfoNote(stringResource(R.string.recurring_form_day_note))
+            InfoNote(stringResource(R.string.recurring_form_month_note))
             if (ui.end.isBefore(ui.start)) {
                 InfoNote(stringResource(R.string.income_form_months_hint), kind = NoteKind.Warning)
             }

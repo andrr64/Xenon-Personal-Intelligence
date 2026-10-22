@@ -201,12 +201,14 @@ object BackupValidator {
             val start = monthOrNull(r.startMonth)
             val end = monthOrNull(r.endMonth)
             val draft = if (type != null && start != null && end != null) {
-                RecurringDraft(type, r.title, Money(r.amount), r.walletId, r.categoryId, start, end, r.dayOfMonth)
+                RecurringDraft(type, r.title, Money(r.amount), r.walletId, r.categoryId, start, end)
             } else {
                 null
             }
             val expectedKind = if (type == TxType.INCOME) "INCOME" else "EXPENSE"
-            val ok = draft != null && RecurringRules.validate(draft) == null &&
+            // Kolom hari tidak dipakai lagi, tetapi nilainya tetap diperiksa supaya berkas yang rusak tetap ditolak.
+            val dayOk = r.dayOfMonth in RecurringRules.MIN_DAY..RecurringRules.MAX_DAY
+            val ok = draft != null && dayOk && RecurringRules.validate(draft) == null &&
                 r.walletId in walletIds &&
                 r.categoryId?.let { categories[it] }?.kind == expectedKind
             if (!ok) throw UserMessageException(userMsg(MsgKey.BACKUP_RECURRING_INVALID))

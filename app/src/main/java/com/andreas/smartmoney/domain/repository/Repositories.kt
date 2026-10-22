@@ -161,13 +161,13 @@ interface RecurringRepository {
     suspend fun save(id: Long?, draft: RecurringDraft): Long
     /** Hapus aturannya saja. Transaksi yang sudah dicatat tetap ada. */
     suspend fun delete(id: Long)
-    /** Tagihan yang sudah jatuh tempo pada [today] dan belum dibayar, diurutkan dari periode terlama. */
+    /** Tagihan bulan-bulan yang sudah tiba pada [today] dan belum dibayar, diurutkan dari periode terlama. */
     fun observePending(today: LocalDate): Flow<List<RecurringBill>>
     /**
-     * Membayar satu periode: membuat transaksi pemasukan atau pengeluaran sesuai aturan, dengan tanggal jatuh tempo.
-     * Gagal bila periodenya belum jatuh tempo atau sudah pernah dibayar.
+     * Membayar satu periode: membuat transaksi pemasukan atau pengeluaran sesuai aturan, dengan waktu [occurredAt]
+     * (epoch milidetik) yang dipilih pengguna. Gagal bila periodenya belum tiba atau sudah pernah dibayar.
      */
-    suspend fun pay(ruleId: Long, period: YearMonth)
+    suspend fun pay(ruleId: Long, period: YearMonth, occurredAt: Long)
 }
 
 interface AiRepository {
