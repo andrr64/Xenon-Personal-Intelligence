@@ -58,10 +58,13 @@ fun AppButton(
 ) {
     val scheme = MaterialTheme.colorScheme
     val colors = when (variant) {
-        ButtonVariant.Primary -> ButtonDefaults.buttonColors()
-        ButtonVariant.Tonal -> ButtonDefaults.buttonColors(
+        ButtonVariant.Primary -> ButtonDefaults.buttonColors(
             containerColor = scheme.primaryContainer,
             contentColor = scheme.onPrimaryContainer,
+        )
+        ButtonVariant.Tonal -> ButtonDefaults.buttonColors(
+            containerColor = scheme.surfaceContainerHigh,
+            contentColor = scheme.onSurface,
         )
         ButtonVariant.Outline -> ButtonDefaults.buttonColors(
             containerColor = Color.Transparent,
@@ -145,15 +148,15 @@ fun ActionIcon(
     }
 }
 
-/** FAB standar: pil lavender tua berikon tambah, tanpa bayangan. Semua layar memakai bentuk ini. */
+/** FAB standar: pil berikon tambah dengan warna utama, tanpa bayangan. Semua layar memakai bentuk ini. */
 @Composable
 fun AddFab(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector = Icons.Rounded.Add) {
     ExtendedFloatingActionButton(
         onClick = onClick,
         modifier = modifier,
         shape = ControlShape,
-        containerColor = MaterialTheme.colorScheme.primary,
-        contentColor = MaterialTheme.colorScheme.onPrimary,
+        containerColor = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
         elevation = FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp),
         icon = { Icon(icon, contentDescription = null) },
         text = { Text(label, style = MaterialTheme.typography.titleMedium) },

@@ -2,6 +2,7 @@ package com.andreas.smartmoney.feature.dashboard
 
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -37,7 +38,7 @@ import com.andreas.smartmoney.core.ui.components.BarChart
 import com.andreas.smartmoney.core.ui.components.CatatButton
 import com.andreas.smartmoney.core.ui.components.EmptyAction
 import com.andreas.smartmoney.core.ui.components.EmptyHint
-import com.andreas.smartmoney.core.ui.components.FlowTiles
+import com.andreas.smartmoney.core.ui.components.MetricTile
 import com.andreas.smartmoney.core.ui.components.QuarterColumns
 import com.andreas.smartmoney.core.ui.components.ScreenHeader
 import com.andreas.smartmoney.core.ui.components.SectionLabel
@@ -58,6 +59,7 @@ import com.andreas.smartmoney.core.ui.text.asString
 import com.andreas.smartmoney.core.ui.text.uiText
 import com.andreas.smartmoney.core.ui.theme.Spacing
 import com.andreas.smartmoney.domain.model.TransactionItem
+import com.andreas.smartmoney.domain.model.TxType
 
 /** Cara melihat pemasukan dan pengeluaran di beranda: per bulan (12 periode) atau per kuartal (4 periode). */
 enum class PeriodMode(@StringRes val labelRes: Int) { MONTH(R.string.common_month), QUARTER(R.string.common_quarter) }
@@ -121,6 +123,18 @@ fun DashboardScreen(
                 }
             }
             item { BalanceHero(stringResource(R.string.dashboard_total_balance), ui.netWorth, Modifier.padding(horizontal = Spacing.gutter)) }
+            // Mosaik: dua ubin angka sejajar tepat di bawah kartu saldo.
+            if (ui.income.isNotEmpty()) {
+                item {
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = Spacing.gutter).padding(top = Spacing.lg),
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                    ) {
+                        MetricTile(stringResource(R.string.common_income), ui.income[ui.selected], TxType.INCOME, Modifier.weight(1f))
+                        MetricTile(stringResource(R.string.common_expense), ui.expense[ui.selected], TxType.EXPENSE, Modifier.weight(1f))
+                    }
+                }
+            }
             item { SectionLabel(stringResource(R.string.dashboard_plan_title), Modifier.padding(horizontal = Spacing.textGutter)) }
             item {
                 ListCard(Modifier.padding(horizontal = Spacing.gutter)) {
@@ -154,12 +168,6 @@ fun DashboardScreen(
                     SegmentedChoice(PeriodMode.entries, ui.mode, { modeLabels.getValue(it) }, vm::selectMode)
                     PeriodStepper(ui, onPrevious = { vm.step(-1) }, onNext = { vm.step(1) })
                     if (ui.income.isNotEmpty()) {
-                        FlowTiles(
-                            incomeLabel = stringResource(R.string.common_income),
-                            income = ui.income[ui.selected],
-                            expenseLabel = stringResource(R.string.common_expense),
-                            expense = ui.expense[ui.selected],
-                        )
                         if (ui.mode == PeriodMode.MONTH) {
                             BarChart(
                                 labels = monthLabels,

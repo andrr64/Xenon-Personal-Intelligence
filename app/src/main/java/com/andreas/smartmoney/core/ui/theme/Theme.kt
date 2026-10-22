@@ -22,24 +22,24 @@ data class MoneyColors(val income: Color, val expense: Color)
 
 val LocalMoneyColors = staticCompositionLocalOf { MoneyColors(income = Color(0xFF26805F), expense = Color(0xFFC2475F)) }
 
-// Palet navy bank: biru navy sebagai warna utama, latar abu kebiruan yang sangat terang, kartu putih tanpa bayangan.
-// Aksen mint, peach, dan mawar tetap dipakai untuk lencana dan status; navy dipakai untuk kepala kartu saldo dan aksi utama.
+// Terang: sage pastel sebagai warna utama. Tombol dan FAB memakai primaryContainer (latar pastel, teks gelap);
+// primary yang lebih pekat hanya untuk aksen teks dan ikon, karena pastel tidak terbaca di atas putih.
 private val LightScheme: ColorScheme = lightColorScheme(
-    primary = Color(0xFF163A6B),
+    primary = Color(0xFF3F6B37),
     onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFDCE6F4),
-    onPrimaryContainer = Color(0xFF0E2A52),
+    primaryContainer = Color(0xFFD3E8C9),
+    onPrimaryContainer = Color(0xFF1E3A17),
     secondary = Color(0xFF3F7F6B),
     onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFFD6F3E6),
+    secondaryContainer = Color(0xFFCDEFE0),
     onSecondaryContainer = Color(0xFF17443A),
     tertiary = Color(0xFFA8613F),
     onTertiary = Color(0xFFFFFFFF),
-    tertiaryContainer = Color(0xFFFFE2D2),
+    tertiaryContainer = Color(0xFFFBDDC6),
     onTertiaryContainer = Color(0xFF5A2A14),
     error = Color(0xFFC0485E),
     onError = Color(0xFFFFFFFF),
-    errorContainer = Color(0xFFFFDDE3),
+    errorContainer = Color(0xFFF9D3DC),
     onErrorContainer = Color(0xFF5B1424),
     background = Color(0xFFF5F7FB),
     onBackground = Color(0xFF1B2433),
@@ -56,42 +56,42 @@ private val LightScheme: ColorScheme = lightColorScheme(
     surfaceContainerHighest = Color(0xFFDDE3EC),
 )
 
-// Mode gelap: navy diredam di atas abu-biru gelap. Kartu sedikit lebih terang dari latar; warna utama biru muda
-// supaya tetap terbaca, dan kepala kartu saldo memakai primaryContainer (navy tua).
+// Gelap netral murni: abu sangat gelap tanpa pastel. Tombol utama putih keabuan dengan teks gelap.
+// Warna hijau dan merah hanya untuk teks nominal dan lencana status.
 private val DarkScheme: ColorScheme = darkColorScheme(
-    primary = Color(0xFFA9C4EE),
-    onPrimary = Color(0xFF0B2346),
-    primaryContainer = Color(0xFF1E3A63),
-    onPrimaryContainer = Color(0xFFDCE6F4),
+    primary = Color(0xFFE4E5E8),
+    onPrimary = Color(0xFF0E0F12),
+    primaryContainer = Color(0xFFE4E5E8),
+    onPrimaryContainer = Color(0xFF0E0F12),
     secondary = Color(0xFFA5DCC6),
     onSecondary = Color(0xFF10382D),
-    secondaryContainer = Color(0xFF2A5143),
-    onSecondaryContainer = Color(0xFFD6F3E6),
-    tertiary = Color(0xFFFFB895),
-    onTertiary = Color(0xFF4A200C),
-    tertiaryContainer = Color(0xFF6B3A22),
-    onTertiaryContainer = Color(0xFFFFE2D2),
-    error = Color(0xFFFFB1BF),
-    onError = Color(0xFF561325),
-    errorContainer = Color(0xFF7A2A3D),
-    onErrorContainer = Color(0xFFFFDDE3),
-    background = Color(0xFF12151B),
-    onBackground = Color(0xFFE3E7EF),
-    surface = Color(0xFF12151B),
-    onSurface = Color(0xFFE3E7EF),
-    surfaceVariant = Color(0xFF353B47),
-    onSurfaceVariant = Color(0xFFC0C7D4),
-    outline = Color(0xFF8D95A4),
-    outlineVariant = Color(0xFF343A46),
-    surfaceContainerLowest = Color(0xFF1A1E26),
-    surfaceContainerLow = Color(0xFF1E232C),
-    surfaceContainer = Color(0xFF232832),
-    surfaceContainerHigh = Color(0xFF2A303B),
-    surfaceContainerHighest = Color(0xFF333A46),
+    secondaryContainer = Color(0xFF1D3A31),
+    onSecondaryContainer = Color(0xFF86E0BC),
+    tertiary = Color(0xFFF5C9A4),
+    onTertiary = Color(0xFF3A2C1F),
+    tertiaryContainer = Color(0xFF3A2C1F),
+    onTertiaryContainer = Color(0xFFF5C9A4),
+    error = Color(0xFFFFA3B4),
+    onError = Color(0xFF3D2630),
+    errorContainer = Color(0xFF3D2630),
+    onErrorContainer = Color(0xFFFFA3B4),
+    background = Color(0xFF0E0F12),
+    onBackground = Color(0xFFE4E5E8),
+    surface = Color(0xFF0E0F12),
+    onSurface = Color(0xFFE4E5E8),
+    surfaceVariant = Color(0xFF262930),
+    onSurfaceVariant = Color(0xFFB4B9C2),
+    outline = Color(0xFF5C616B),
+    outlineVariant = Color(0xFF262930),
+    surfaceContainerLowest = Color(0xFF16181C),
+    surfaceContainerLow = Color(0xFF1A1C20),
+    surfaceContainer = Color(0xFF1E2024),
+    surfaceContainerHigh = Color(0xFF262930),
+    surfaceContainerHighest = Color(0xFF2C2F35),
 )
 
 /**
- * Identitas visual tetap navy (tanpa dynamic color) supaya tampilan sama di semua ponsel.
+ * Identitas visual tetap (tanpa dynamic color) supaya tampilan sama di semua ponsel.
  * Mode gelap mengikuti sistem.
  */
 @Composable

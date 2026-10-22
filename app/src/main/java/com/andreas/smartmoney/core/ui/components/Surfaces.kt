@@ -1,6 +1,7 @@
 package com.andreas.smartmoney.core.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,7 +15,6 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material3.HorizontalDivider
@@ -26,14 +26,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.andreas.smartmoney.core.money.Money
 import com.andreas.smartmoney.core.ui.theme.BadgeSize
+import com.andreas.smartmoney.core.ui.theme.PillShape
 import com.andreas.smartmoney.core.ui.theme.Sizes
 import com.andreas.smartmoney.core.ui.theme.Spacing
+import com.andreas.smartmoney.core.ui.theme.isLight
+import com.andreas.smartmoney.domain.model.TxType
 
 /**
  * Kartu dasar: latar putih lembut, sudut besar, tanpa bayangan. Isi diberi padding standar dan jarak antar
@@ -213,12 +218,35 @@ fun BadgeRow(modifier: Modifier = Modifier, content: @Composable FlowRowScope.()
 fun StatusPill(text: String, modifier: Modifier = Modifier, tone: Tone = Tone.Neutral, dot: Boolean = false) {
     Row(
         modifier
-            .background(tone.container(), CircleShape)
+            .background(tone.container(), PillShape)
             .padding(horizontal = Spacing.sm + Spacing.xxs, vertical = Spacing.xxs + 1.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.xs + Spacing.xxs),
     ) {
         if (dot) Dot(tone.onContainer())
         Text(text, style = MaterialTheme.typography.labelSmall, color = tone.onContainer())
+    }
+}
+
+/**
+ * Ubin angka untuk mosaik beranda: label kecil dan satu nominal bertanda ([type]). Di mode terang berlatar pastel
+ * sesuai jenisnya (masuk mint, keluar rose); di mode gelap berlatar kartu netral dengan garis tipis.
+ */
+@Composable
+fun MetricTile(label: String, amount: Money, type: TxType, modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    val tone = if (type == TxType.INCOME) Tone.Mint else Tone.Rose
+    val light = scheme.isLight
+    val textColor = if (light) tone.onContainer() else Color.Unspecified
+    Column(
+        modifier
+            .clip(MaterialTheme.shapes.medium)
+            .background(if (light) tone.container() else scheme.surfaceContainerLowest)
+            .then(if (light) Modifier else Modifier.border(1.dp, scheme.outlineVariant, MaterialTheme.shapes.medium))
+            .padding(Spacing.md),
+        verticalArrangement = Arrangement.spacedBy(Spacing.xxs),
+    ) {
+        Text(label, style = MaterialTheme.typography.labelMedium, color = if (light) textColor else scheme.onSurfaceVariant)
+        AmountText(amount, type = type, style = MaterialTheme.typography.titleMedium, color = textColor)
     }
 }

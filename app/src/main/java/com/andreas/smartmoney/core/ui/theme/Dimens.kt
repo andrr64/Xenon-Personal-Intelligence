@@ -58,17 +58,17 @@ enum class BadgeSize(val box: Dp, val icon: Dp) {
     Small(32.dp, 18.dp),
 
     /** Baris daftar dan kepala kartu. */
-    Medium(44.dp, 22.dp),
+    Medium(36.dp, 20.dp),
 
     /** Dialog dan keadaan kosong. */
-    Large(56.dp, 28.dp),
+    Large(48.dp, 26.dp),
 
     /** Identitas layar penuh (kunci, onboarding, tentang). */
     Hero(88.dp, 40.dp),
 }
 
-/** Lencana ikon berbentuk kotak membulat; sudut proporsional supaya bentuknya sama di semua ukuran. */
-fun BadgeSize.shape(): RoundedCornerShape = RoundedCornerShape(percent = 25)
+/** Lencana ikon berbentuk kotak dengan sudut 8 dp, sama di semua ukuran. Tidak ada lencana bulat. */
+fun BadgeSize.shape(): RoundedCornerShape = RoundedCornerShape(8.dp)
 
 /** Benar bila skema yang aktif adalah skema terang. */
 val ColorScheme.isLight: Boolean get() = background.luminance() > 0.5f
@@ -81,10 +81,10 @@ val ColorScheme.raised: Color get() = if (isLight) surfaceContainerLowest else s
 
 
 /**
- * Latar kepala kartu bergaya pernyataan rekening (kartu saldo): navy di mode terang, navy tua di mode gelap
- * supaya teks terang tetap terbaca. Pasangannya [onLedgerHead].
+ * Latar kepala kartu saldo: sage pastel di mode terang, abu gelap di mode gelap.
+ * Pasangannya [onLedgerHead].
  */
-val ColorScheme.ledgerHead: Color get() = if (isLight) primary else primaryContainer
+val ColorScheme.ledgerHead: Color get() = if (isLight) primaryContainer else surfaceContainer
 
 /** Warna teks dan ikon di atas [ledgerHead]. */
-val ColorScheme.onLedgerHead: Color get() = if (isLight) onPrimary else onPrimaryContainer
+val ColorScheme.onLedgerHead: Color get() = if (isLight) onPrimaryContainer else onSurface

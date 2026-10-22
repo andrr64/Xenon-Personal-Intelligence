@@ -30,7 +30,7 @@ internal fun SingleRow(item: HutangItem.Single, today: LocalDate, onClick: () ->
         title = debt.title,
         subtitleContent = {
             BadgeRow {
-                StatusPill(debt.creditor, tone = Tone.Lavender)
+                StatusPill(debt.creditor, tone = Tone.Neutral)
                 StatusPill(stringResource(R.string.hutang_badge_due, debt.dueDate.shortLabel()))
             }
         },

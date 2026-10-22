@@ -30,15 +30,16 @@ import com.andreas.smartmoney.domain.model.WalletType
 /* ---------- Ikon ---------- */
 
 /**
- * Pasangan warna pastel (latar, isi) untuk lencana ikon dan badge; dipakai berselang-seling agar layar tidak monoton.
- * [Lavender] memakai warna utama (kini biru navy muda); namanya dipertahankan supaya pemanggil tidak perlu berubah.
+ * Pasangan warna (latar, isi) untuk lencana ikon dan badge.
+ * [Lavender] adalah warna utama: sage di mode terang, abu netral di mode gelap. Namanya dipertahankan supaya pemanggil tidak berubah.
+ * Badge identitas (nama bank, dompet, kreditur, jenis) memakai [Neutral], bukan warna hijau, agar tidak tertukar dengan pemasukan.
  */
 enum class Tone { Lavender, Mint, Peach, Rose, Neutral }
 
 @Composable
 fun Tone.container(): Color = with(MaterialTheme.colorScheme) {
     when (this@container) {
-        Tone.Lavender -> primaryContainer
+        Tone.Lavender -> if (isLight) primaryContainer else surfaceContainerHigh
         Tone.Mint -> secondaryContainer
         Tone.Peach -> tertiaryContainer
         Tone.Rose -> errorContainer
@@ -49,7 +50,7 @@ fun Tone.container(): Color = with(MaterialTheme.colorScheme) {
 @Composable
 fun Tone.onContainer(): Color = with(MaterialTheme.colorScheme) {
     when (this@onContainer) {
-        Tone.Lavender -> onPrimaryContainer
+        Tone.Lavender -> if (isLight) onPrimaryContainer else onSurface
         Tone.Mint -> onSecondaryContainer
         Tone.Peach -> onTertiaryContainer
         Tone.Rose -> onErrorContainer
@@ -122,10 +123,10 @@ fun WalletType.icon(): ImageVector = when (this) {
 
 @Composable
 fun WalletAvatar(type: WalletType?, colorHex: String?, modifier: Modifier = Modifier, size: BadgeSize = BadgeSize.Medium) {
-    TintedBadge(type?.icon() ?: Icons.Rounded.AccountBalanceWallet, colorHex, modifier, size, fallback = Tone.Lavender)
+    TintedBadge(type?.icon() ?: Icons.Rounded.AccountBalanceWallet, colorHex, modifier, size, fallback = Tone.Neutral)
 }
 
-/** Lencana transfer antar wallet: selalu warna utama (navy) agar tidak tertukar dengan kategori. */
+/** Lencana transfer antar wallet: selalu warna utama agar tidak tertukar dengan kategori. */
 @Composable
 fun TransferAvatar(modifier: Modifier = Modifier, size: BadgeSize = BadgeSize.Medium) {
     IconBadge(Icons.Rounded.SwapHoriz, Tone.Lavender, modifier, size)
