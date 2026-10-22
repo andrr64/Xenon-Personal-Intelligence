@@ -459,6 +459,7 @@
     <string name="msg_backup_file_corrupt">Berkas cadangan rusak atau tidak lengkap.</string>
     <string name="msg_backup_file_invalid">Berkas tidak valid.</string>
     <string name="msg_backup_file_too_large">Berkas terlalu besar.</string>
+    <string name="msg_backup_export_too_large">Cadangan melewati %1$d MB karena lampirannya. Hapus sebagian lampiran, lalu coba lagi.</string>
     <string name="msg_backup_id_duplicate">Data bentrok karena ada ID yang sama.</string>
     <string name="msg_backup_attachment_invalid">Lampiran di berkas cadangan tidak valid.</string>
     <string name="msg_backup_income_invalid">Data rencana pemasukan tidak valid.</string>

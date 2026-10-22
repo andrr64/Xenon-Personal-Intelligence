@@ -10,15 +10,21 @@ import com.andreas.smartmoney.core.result.userMsg
 import com.andreas.smartmoney.data.db.AppDatabase
 import com.andreas.smartmoney.data.db.PlanKind
 import com.andreas.smartmoney.data.db.PlanOffMonthEntity
+import com.andreas.smartmoney.data.db.TransactionAttachmentDao
+import com.andreas.smartmoney.data.db.readBytes
 import com.andreas.smartmoney.data.prefs.AppPreferences
 import com.andreas.smartmoney.domain.model.BackupSecretKind
 import com.andreas.smartmoney.domain.model.OpenedBackup
 import com.andreas.smartmoney.domain.repository.BackupRepository
+import java.io.ByteArrayOutputStream
+import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
 internal const val FORMAT = "smartmoney-backup"
+
+private const val MB = 1024 * 1024
 
 /**
  * Tiga versi format cadangan, jangan tertukar (dokumen 04 §5.3). Versi skema database Room
@@ -68,6 +74,11 @@ class BackupRepositoryImpl(
         includeCredentials: Boolean,
     ): ByteArray = withContext(Dispatchers.Default) {
         val now = clock()
+        // Rahasia diperiksa sebelum data dibaca, supaya kesalahan kecil tidak membuang kerja besar.
+        val seal = if (encrypt) sealFor(secret, secretKind) else null
+        // Pra-cek kasar: lampiran mentah yang sudah melewati batas hampir selalu membuat berkas melewatinya, karena foto
+        // dan PDF hampir tidak mengecil oleh gzip. Ditolak sebelum BLOB dimuat. Batas pasti dijaga saat menulis.
+        if (attachmentBytesTotal() > MAX_FILE_BYTES) throw exportTooLarge()
         // Satu transaksi agar tautan pelunasan hutang selalu mengacu ke transaksi yang ikut tersimpan.
         val data = db.withTransaction {
             val offMonths = db.planOffMonthDao().all()
@@ -75,7 +86,7 @@ class BackupRepositoryImpl(
                 wallets = db.walletDao().all().map { it.toDto() },
                 categories = db.categoryDao().all().map { it.toDto() },
                 transactions = db.transactionDao().all().map { it.toDto() },
-                attachments = db.transactionAttachmentDao().all().map { it.toDto() },
+                attachments = attachmentDtos(db.transactionAttachmentDao()),
                 incomePlans = db.incomePlanDao().all().map { plan ->
                     plan.toDto(offMonths.keysFor(PlanKind.INCOME, plan.id))
                 },
@@ -102,34 +113,54 @@ class BackupRepositoryImpl(
             appVersion = APP_VERSION,
             data = data,
         )
-        val plain = BackupCodec.encode(file)
-        val bytes = if (encrypt) {
-            val rahasia = secret ?: throw UserMessageException(userMsg(MsgKey.BACKUP_SECRET_REQUIRED))
-            val kind = secretKind ?: throw UserMessageException(userMsg(MsgKey.BACKUP_SECRET_KIND_MISSING))
-            if (kind == BackupSecretKind.PASSWORD) validatePassword(rahasia)
-            BackupCrypto.encrypt(plain, rahasia, kind)
+        // Berkas ditulis ke buffer lewat pembatas ukuran. Begitu melewati batas, penulisan berhenti.
+        val buffer = ByteArrayOutputStream()
+        val out = LimitedOutputStream(buffer, MAX_FILE_BYTES.toLong(), exportTooLargeMsg())
+        if (seal != null) {
+            BackupCrypto.encryptTo(out, seal.first, seal.second) { BackupCodec.encodeTo(file, it) }
         } else {
-            plain
+            BackupCodec.encodeTo(file, out)
         }
-        // Hanya salinan terenkripsi yang boleh dinolkan; versi polos adalah array yang dikembalikan.
-        if (encrypt) plain.fill(0)
         prefs.setLastBackupAt(now)
-        bytes
+        buffer.toByteArray()
     }
+
+    /** Rahasia dan jenisnya untuk enkripsi. Kata sandi harus lolos aturan panjang dan tidak boleh hanya angka. */
+    private fun sealFor(secret: CharArray?, kind: BackupSecretKind?): Pair<CharArray, BackupSecretKind> {
+        val rahasia = secret ?: throw UserMessageException(userMsg(MsgKey.BACKUP_SECRET_REQUIRED))
+        val jenis = kind ?: throw UserMessageException(userMsg(MsgKey.BACKUP_SECRET_KIND_MISSING))
+        if (jenis == BackupSecretKind.PASSWORD) validatePassword(rahasia)
+        return rahasia to jenis
+    }
+
+    private suspend fun attachmentBytesTotal(): Long = db.transactionAttachmentDao().totalBytes()
+
+    /** Lampiran dibaca per potongan (lihat TransactionAttachmentDao.readBytes). Tiap berkas langsung diubah ke DTO. */
+    private suspend fun attachmentDtos(dao: TransactionAttachmentDao): List<AttachmentDto> =
+        dao.allMeta().map { meta -> meta.toDto(dao.readBytes(meta.id, meta.sizeBytes)) }
+
+    private fun exportTooLarge() = UserMessageException(exportTooLargeMsg())
+
+    private fun exportTooLargeMsg() = userMsg(MsgKey.BACKUP_EXPORT_TOO_LARGE, MAX_FILE_BYTES / MB)
 
     override suspend fun openBackup(bytes: ByteArray, secret: CharArray?): OpenedBackup =
         withContext(Dispatchers.Default) {
             if (bytes.size > MAX_FILE_BYTES) throw UserMessageException(userMsg(MsgKey.BACKUP_FILE_TOO_LARGE))
             val encrypted = BackupCrypto.isEncrypted(bytes)
-            val plain = if (encrypted) {
-                val rahasia = secret ?: throw UserMessageException(userMsg(MsgKey.BACKUP_SECRET_REQUIRED))
-                BackupCrypto.decrypt(bytes, rahasia).plain
-            } else {
-                val firstChar = bytes.firstOrNull { it > ' '.code.toByte() }
-                if (firstChar != '{'.code.toByte()) throw UserMessageException(userMsg(MsgKey.BACKUP_NOT_BACKUP_FILE))
-                bytes
+            // JSON dibaca langsung dari aliran, tanpa salinan teks penuh. Galat I/O dari aliran menjadi berkas rusak.
+            val file = try {
+                if (encrypted) {
+                    val rahasia = secret ?: throw UserMessageException(userMsg(MsgKey.BACKUP_SECRET_REQUIRED))
+                    BackupCodec.decodeFrom(BackupCrypto.decrypt(bytes, rahasia).openJson())
+                } else {
+                    val firstChar = bytes.firstOrNull { it > ' '.code.toByte() }
+                    if (firstChar != '{'.code.toByte()) throw UserMessageException(userMsg(MsgKey.BACKUP_NOT_BACKUP_FILE))
+                    BackupCodec.decode(bytes)
+                }
+            } catch (e: IOException) {
+                throw UserMessageException(userMsg(MsgKey.BACKUP_FILE_CORRUPT))
             }
-            BackupValidator.validate(BackupCodec.decode(plain), encrypted)
+            BackupValidator.validate(file, encrypted)
         }
 
     override suspend fun restore(opened: OpenedBackup, includeCredentials: Boolean) {
