@@ -45,14 +45,17 @@ val BalanceAmountStyle = TextStyle(
     fontFeatureSettings = TABULAR,
 )
 
-// Sudut sedang di semua tingkat; kartu memakai large, kartu saldo extraLarge. Sengaja tidak terlalu bulat.
+// Sudut kecil dan tegas. Kartu 12 dp, dialog dan kartu saldo 16 dp. Tidak ada bentuk bulat penuh.
 val SmartMoneyShapes = Shapes(
-    extraSmall = RoundedCornerShape(6.dp),
-    small = RoundedCornerShape(10.dp),
-    medium = RoundedCornerShape(12.dp),
-    large = RoundedCornerShape(16.dp),
-    extraLarge = RoundedCornerShape(20.dp),
+    extraSmall = RoundedCornerShape(4.dp),
+    small = RoundedCornerShape(8.dp),
+    medium = RoundedCornerShape(10.dp),
+    large = RoundedCornerShape(12.dp),
+    extraLarge = RoundedCornerShape(16.dp),
 )
 
-/** Sudut tombol, chip, dan wadah segmen. Tidak lagi pil penuh, tetapi tetap membulat. */
-val ControlShape = RoundedCornerShape(12.dp)
+/** Sudut tombol, chip, dan wadah segmen. */
+val ControlShape = RoundedCornerShape(8.dp)
+
+/** Sudut pil keterangan (StatusPill): persegi panjang membulat, bukan kapsul penuh. */
+val PillShape = RoundedCornerShape(6.dp)

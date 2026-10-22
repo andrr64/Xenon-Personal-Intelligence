@@ -176,7 +176,7 @@ internal fun PayRow(
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
                 Text(debt.title, style = MaterialTheme.typography.titleSmall)
                 BadgeRow {
-                    StatusPill(debt.creditor, tone = Tone.Lavender)
+                    StatusPill(debt.creditor, tone = Tone.Neutral)
                     StatusPill(stringResource(R.string.hutang_badge_due, debt.dueDate.shortLabel()))
                     debt.installmentNo?.let { StatusPill(stringResource(R.string.hutang_pay_month_installment, it)) }
                 }

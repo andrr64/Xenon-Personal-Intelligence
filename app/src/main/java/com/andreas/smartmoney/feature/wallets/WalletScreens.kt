@@ -164,7 +164,7 @@ private fun WalletRow(item: WalletWithBalance, onClick: () -> Unit) {
         title = item.wallet.name,
         subtitleContent = {
             BadgeRow {
-                StatusPill(stringResource(item.wallet.type.labelRes()), tone = Tone.Lavender)
+                StatusPill(stringResource(item.wallet.type.labelRes()), tone = Tone.Neutral)
                 if (item.wallet.isArchived) StatusPill(stringResource(R.string.wallet_archived), tone = Tone.Peach)
             }
         },

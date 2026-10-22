@@ -58,6 +58,7 @@ import com.andreas.smartmoney.core.ui.components.Tone
 import com.andreas.smartmoney.core.ui.components.WalletAvatar
 import com.andreas.smartmoney.core.ui.theme.BadgeSize
 import com.andreas.smartmoney.core.ui.theme.Spacing
+import com.andreas.smartmoney.core.ui.theme.ledgerHead
 import com.andreas.smartmoney.domain.model.WalletType
 import kotlinx.coroutines.launch
 
@@ -67,7 +68,7 @@ fun IntroScreen(onNext: () -> Unit) {
     Box(
         Modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(scheme.primaryContainer, scheme.background), endY = 1600f)),
+            .background(Brush.verticalGradient(listOf(scheme.ledgerHead, scheme.background), endY = 1600f)),
     ) {
         Column(
             modifier = Modifier

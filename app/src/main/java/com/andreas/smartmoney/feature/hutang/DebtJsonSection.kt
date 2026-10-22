@@ -85,7 +85,7 @@ internal fun JsonItemRow(item: DebtJsonImport.Item) {
             title = item.draft.title,
             subtitleContent = {
                 BadgeRow {
-                    StatusPill(item.draft.creditor, tone = Tone.Lavender)
+                    StatusPill(item.draft.creditor, tone = Tone.Neutral)
                     StatusPill(stringResource(R.string.hutang_badge_due, item.draft.dueDate.shortLabel()))
                 }
             },
@@ -96,7 +96,7 @@ internal fun JsonItemRow(item: DebtJsonImport.Item) {
             title = item.draft.title,
             subtitleContent = {
                 BadgeRow {
-                    StatusPill(item.draft.creditor, tone = Tone.Lavender)
+                    StatusPill(item.draft.creditor, tone = Tone.Neutral)
                     StatusPill(stringResource(R.string.hutang_months_value, item.draft.tenor))
                 }
             },

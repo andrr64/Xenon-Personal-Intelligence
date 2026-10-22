@@ -114,7 +114,7 @@ fun TransactionRow(item: TransactionItem, onClick: () -> Unit, modifier: Modifie
         },
         subtitleContent = {
             BadgeRow {
-                StatusPill(item.walletName, tone = Tone.Lavender)
+                StatusPill(item.walletName, tone = Tone.Neutral)
                 if (isTransfer) {
                     // Wallet tujuan bisa kosong (mis. data lama); tetap tampilkan badge, jangan panah menggantung.
                     Icon(
@@ -123,7 +123,7 @@ fun TransactionRow(item: TransactionItem, onClick: () -> Unit, modifier: Modifie
                         tint = MaterialTheme.colorScheme.outline,
                         modifier = Modifier.size(14.dp),
                     )
-                    StatusPill(item.toWalletName ?: unavailableWallet, tone = Tone.Lavender)
+                    StatusPill(item.toWalletName ?: unavailableWallet, tone = Tone.Neutral)
                 }
                 if (item.note.isNotBlank()) {
                     StatusPill(item.note, Modifier.weight(1f, fill = false))
