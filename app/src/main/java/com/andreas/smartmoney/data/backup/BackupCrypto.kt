@@ -7,13 +7,15 @@ import com.andreas.smartmoney.domain.model.BackupSecretKind
 import com.lambdapioneer.argon2kt.Argon2Kt
 import com.lambdapioneer.argon2kt.Argon2Mode
 import java.io.ByteArrayInputStream
-import java.io.ByteArrayOutputStream
+import java.io.InputStream
+import java.io.OutputStream
 import java.nio.ByteBuffer
 import java.security.SecureRandom
 import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
 import javax.crypto.AEADBadTagException
 import javax.crypto.Cipher
+import javax.crypto.CipherOutputStream
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
 
@@ -53,8 +55,8 @@ object RecoveryCode {
 /**
  * Enkripsi berkas cadangan (dokumen 04 §5.2). Kunci = Argon2id(rahasia, salt).
  * Header 29 byte menjadi AAD, sehingga mengubahnya membuat dekripsi gagal.
- * Catatan: satu pesan AES-GCM, bukan AEAD streaming Tink. Berkas data pribadi berukuran kecil;
- * streaming dipertimbangkan bila berkas melewati puluhan MB.
+ * Satu pesan AES-GCM, tetapi ditulis dan dibaca bertahap lewat aliran (lihat [encryptTo] dan [decrypt]), supaya
+ * JSON tidak perlu disalin utuh di antara tahap. Hasilnya tetap format yang sama dengan versi sebelumnya.
  */
 object BackupCrypto {
     const val HEADER_LEN = 29
@@ -67,15 +69,28 @@ object BackupCrypto {
     private const val IV_LEN = 12
     private const val KEY_LEN = 32
     private const val TAG_BITS = 128
+    private const val TAG_BYTES = TAG_BITS / 8
     private val argon2 by lazy { Argon2Kt() }
     private val random = SecureRandom()
 
-    class Decrypted(val plain: ByteArray, val kind: BackupSecretKind)
+    /**
+     * Hasil dekripsi yang belum didekompresi. Isinya sudah diotentikasi (tag GCM benar), tetapi JSON-nya baru dibaca
+     * lewat [openJson], supaya tidak ada salinan JSON penuh di memori.
+     */
+    class Decrypted internal constructor(private val compressed: ByteArray, val kind: BackupSecretKind) {
+        /** Aliran JSON hasil dekompresi. Batas [MAX_PLAIN_BYTES] dijaga saat dibaca. */
+        fun openJson(): InputStream =
+            LimitedInputStream(GZIPInputStream(ByteArrayInputStream(compressed)), MAX_PLAIN_BYTES.toLong())
+    }
 
     fun isEncrypted(bytes: ByteArray): Boolean =
         bytes.size > HEADER_LEN && bytes.copyOfRange(0, 4).contentEquals(MAGIC)
 
-    fun encrypt(plain: ByteArray, secret: CharArray, kind: BackupSecretKind): ByteArray {
+    /**
+     * Menulis berkas terenkripsi ke [out]: header dan IV dulu, lalu gzip dari JSON yang ditulis [writePlain] dan
+     * langsung dienkripsi AES-GCM. Tidak ada salinan JSON penuh. Tag GCM ditulis di akhir.
+     */
+    fun encryptTo(out: OutputStream, secret: CharArray, kind: BackupSecretKind, writePlain: (OutputStream) -> Unit) {
         val salt = ByteArray(SALT_LEN).also { random.nextBytes(it) }
         val iv = ByteArray(IV_LEN).also { random.nextBytes(it) }
         val header = ByteArray(HEADER_LEN)
@@ -88,13 +103,20 @@ object BackupCrypto {
         salt.copyInto(header, 12)
         header[28] = kind.code.toByte()
 
+        out.write(header)
+        out.write(iv)
         val key = deriveKey(secret, salt, M_KIB, T_COST, P_COST)
-        val compressed = gzip(plain)
         try {
-            return header + iv + aesGcm(Cipher.ENCRYPT_MODE, key, iv, header, compressed)
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(TAG_BITS, iv))
+            cipher.updateAAD(header)
+            CipherOutputStream(out, cipher).use { encrypted ->
+                val gzip = GZIPOutputStream(encrypted)
+                writePlain(gzip)
+                gzip.finish()
+            }
         } finally {
             key.fill(0)
-            compressed.fill(0)
         }
     }
 
@@ -108,22 +130,28 @@ object BackupCrypto {
         if (m !in 8_192..262_144 || t !in 1..10 || p !in 1..4) {
             throw UserMessageException(userMsg(MsgKey.BACKUP_FILE_INVALID))
         }
+        if (file.size < HEADER_LEN + IV_LEN + TAG_BYTES) {
+            throw UserMessageException(userMsg(MsgKey.BACKUP_FILE_INVALID))
+        }
         val kind = BackupSecretKind.entries.firstOrNull { it.code == file[28].toInt() }
             ?: throw UserMessageException(userMsg(MsgKey.BACKUP_FILE_INVALID))
-        val header = file.copyOfRange(0, HEADER_LEN)
         val salt = file.copyOfRange(12, 12 + SALT_LEN)
         val iv = file.copyOfRange(HEADER_LEN, HEADER_LEN + IV_LEN)
-        val ciphertext = file.copyOfRange(HEADER_LEN + IV_LEN, file.size)
 
         val key = deriveKey(secret, salt, m, t, p)
         val compressed = try {
-            aesGcm(Cipher.DECRYPT_MODE, key, iv, header, ciphertext)
+            Cipher.getInstance("AES/GCM/NoPadding").run {
+                init(Cipher.DECRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(TAG_BITS, iv))
+                // Header diambil langsung dari berkas sebagai AAD, dan ciphertext dibaca tanpa disalin dulu.
+                updateAAD(file, 0, HEADER_LEN)
+                doFinal(file, HEADER_LEN + IV_LEN, file.size - HEADER_LEN - IV_LEN)
+            }
         } catch (e: AEADBadTagException) {
             throw UserMessageException(userMsg(MsgKey.BACKUP_DECRYPT_FAILED))
         } finally {
             key.fill(0)
         }
-        return Decrypted(gunzipLimited(compressed), kind)
+        return Decrypted(compressed, kind)
     }
 
     private fun deriveKey(secret: CharArray, salt: ByteArray, m: Int, t: Int, p: Int): ByteArray {
@@ -139,34 +167,6 @@ object BackupCrypto {
             secretBytes.fill(0)
             passwordBuffer.clear()
             repeat(passwordBuffer.capacity()) { passwordBuffer.put(0) }
-        }
-    }
-
-    private fun aesGcm(mode: Int, key: ByteArray, iv: ByteArray, aad: ByteArray, input: ByteArray): ByteArray =
-        Cipher.getInstance("AES/GCM/NoPadding").run {
-            init(mode, SecretKeySpec(key, "AES"), GCMParameterSpec(TAG_BITS, iv))
-            updateAAD(aad)
-            doFinal(input)
-        }
-
-    private fun gzip(plain: ByteArray): ByteArray {
-        val out = ByteArrayOutputStream()
-        GZIPOutputStream(out).use { it.write(plain) }
-        return out.toByteArray()
-    }
-
-    /** Dekompresi dengan batas ukuran agar berkas jahat tidak menghabiskan memori. */
-    private fun gunzipLimited(compressed: ByteArray): ByteArray {
-        GZIPInputStream(ByteArrayInputStream(compressed)).use { input ->
-            val out = ByteArrayOutputStream()
-            val chunk = ByteArray(8192)
-            while (true) {
-                val read = input.read(chunk)
-                if (read < 0) break
-                out.write(chunk, 0, read)
-                if (out.size() > MAX_PLAIN_BYTES) throw UserMessageException(userMsg(MsgKey.BACKUP_FILE_TOO_LARGE))
-            }
-            return out.toByteArray()
         }
     }
 }

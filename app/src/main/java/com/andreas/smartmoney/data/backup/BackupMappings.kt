@@ -1,6 +1,7 @@
 package com.andreas.smartmoney.data.backup
 
 import com.andreas.smartmoney.data.db.AiCredentialEntity
+import com.andreas.smartmoney.data.db.AttachmentMetaRow
 import com.andreas.smartmoney.data.db.CategoryEntity
 import com.andreas.smartmoney.data.db.DebtEntity
 import com.andreas.smartmoney.data.db.DebtPaymentBatchEntity
@@ -21,7 +22,8 @@ internal fun WalletEntity.toDto() = WalletDto(id, name, type, initialBalance, cu
 internal fun CategoryEntity.toDto() =
     CategoryDto(id, name, kind, iconKey, colorHex, systemKey, isArchived, sortOrder, createdAt)
 
-internal fun TransactionAttachmentEntity.toDto() = AttachmentDto(
+/** Metadata lampiran plus isinya yang sudah dibaca per potongan. Isi dikodekan Base64 seperti format berkas v5. */
+internal fun AttachmentMetaRow.toDto(data: ByteArray) = AttachmentDto(
     id, transactionId, fileName, mimeType, sizeBytes, Base64.getEncoder().encodeToString(data), createdAt,
 )
 

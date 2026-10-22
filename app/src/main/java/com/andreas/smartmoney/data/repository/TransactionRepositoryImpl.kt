@@ -13,6 +13,7 @@ import com.andreas.smartmoney.data.db.StatDbRow
 import com.andreas.smartmoney.data.db.TransactionAttachmentEntity
 import com.andreas.smartmoney.data.db.TransactionEntity
 import com.andreas.smartmoney.data.db.TransactionRow
+import com.andreas.smartmoney.data.db.readBytes
 import com.andreas.smartmoney.domain.model.AttachmentFile
 import com.andreas.smartmoney.domain.model.ExpenseSample
 import com.andreas.smartmoney.domain.model.QuarterTotals
@@ -101,8 +102,8 @@ class TransactionRepositoryImpl(private val db: AppDatabase, private val clock: 
             if (id != null && db.transactionDao().linkedDebtCount(id) > 0) {
                 throw UserMessageException(userMsg(MsgKey.DEBT_TX_LINKED))
             }
-            val existing = if (id == null) emptyList() else attachments.ofTransaction(id)
-            TransactionRules.validateAttachments(clean, existing.map { it.id })?.let { throw UserMessageException(it) }
+            val existingIds = if (id == null) emptyList() else attachments.idsOfTransaction(id)
+            TransactionRules.validateAttachments(clean, existingIds)?.let { throw UserMessageException(it) }
 
             val createdAt = if (id == null) now else (dao.byId(id)?.createdAt ?: now)
             val entity = TransactionEntity(
@@ -123,7 +124,7 @@ class TransactionRepositoryImpl(private val db: AppDatabase, private val clock: 
                 dao.update(entity)
                 id
             }
-            existing.filter { it.id in clean.removedAttachmentIds }.forEach { attachments.delete(it.id) }
+            existingIds.filter { it in clean.removedAttachmentIds }.forEach { attachments.delete(it) }
             clean.newAttachments.forEach { file ->
                 attachments.insert(
                     TransactionAttachmentEntity(
@@ -146,16 +147,19 @@ class TransactionRepositoryImpl(private val db: AppDatabase, private val clock: 
         }
 
     override suspend fun attachmentFile(id: Long): AttachmentFile? =
-        attachments.byId(id)?.let { AttachmentFile(it.fileName, it.mimeType, it.data) }
+        attachments.metaById(id)?.let { meta ->
+            AttachmentFile(meta.fileName, meta.mimeType, attachments.readBytes(id, meta.sizeBytes))
+        }
 
     override suspend fun delete(id: Long): TransactionRecord = db.withTransaction {
         val entity = dao.byId(id) ?: throw UserMessageException(userMsg(MsgKey.TX_NOT_FOUND))
         if (dao.linkedDebtCount(id) > 0) throw UserMessageException(userMsg(MsgKey.DEBT_TX_LINKED))
         // Lampiran dihapus eksplisit, tidak hanya lewat CASCADE, supaya simpanannya bisa dibawa ke record undo.
-        val removed = attachments.ofTransaction(id)
+        val removed = attachments.metaOfTransaction(id)
+        val files = removed.map { AttachmentFile(it.fileName, it.mimeType, attachments.readBytes(it.id, it.sizeBytes)) }
         removed.forEach { attachments.delete(it.id) }
         dao.delete(id)
-        entity.toRecord().copy(attachments = removed.map { AttachmentFile(it.fileName, it.mimeType, it.data) })
+        entity.toRecord().copy(attachments = files)
     }
 
     override suspend fun restore(record: TransactionRecord) = db.withTransaction {

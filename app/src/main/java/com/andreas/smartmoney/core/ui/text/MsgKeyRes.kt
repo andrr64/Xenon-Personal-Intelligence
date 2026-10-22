@@ -49,6 +49,7 @@ fun MsgKey.resId(): Int = when (this) {
     MsgKey.BACKUP_FILE_CORRUPT -> R.string.msg_backup_file_corrupt
     MsgKey.BACKUP_FILE_INVALID -> R.string.msg_backup_file_invalid
     MsgKey.BACKUP_FILE_TOO_LARGE -> R.string.msg_backup_file_too_large
+    MsgKey.BACKUP_EXPORT_TOO_LARGE -> R.string.msg_backup_export_too_large
     MsgKey.BACKUP_ATTACHMENT_INVALID -> R.string.msg_backup_attachment_invalid
     MsgKey.BACKUP_ID_DUPLICATE -> R.string.msg_backup_id_duplicate
     MsgKey.BACKUP_INCOME_INVALID -> R.string.msg_backup_income_invalid
