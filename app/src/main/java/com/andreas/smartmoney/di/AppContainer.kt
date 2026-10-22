@@ -13,6 +13,7 @@ import com.andreas.smartmoney.data.prefs.appDataStore
 import com.andreas.smartmoney.data.repository.CategoryRepositoryImpl
 import com.andreas.smartmoney.data.repository.DebtRepositoryImpl
 import com.andreas.smartmoney.data.repository.ExpensePlanRepositoryImpl
+import com.andreas.smartmoney.data.repository.GoalRepositoryImpl
 import com.andreas.smartmoney.data.repository.IncomePlanRepositoryImpl
 import com.andreas.smartmoney.data.repository.RecurringRepositoryImpl
 import com.andreas.smartmoney.data.repository.TransactionRepositoryImpl
@@ -102,6 +103,7 @@ class AppContainer(context: Context, private val appScope: CoroutineScope) {
             incomePlans = IncomePlanRepositoryImpl(database, clock),
             expensePlans = ExpensePlanRepositoryImpl(database, clock),
             recurring = RecurringRepositoryImpl(database, clock, transactions),
+            goals = GoalRepositoryImpl(database, clock),
         )
         return scope
     }

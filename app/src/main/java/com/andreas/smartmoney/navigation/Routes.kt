@@ -47,3 +47,7 @@ import kotlinx.serialization.Serializable
 /** Daftar transaksi berulang, dan formnya (dokumen 09 §4). */
 @Serializable data object RecurringRoute
 @Serializable data class RecurringFormRoute(val ruleId: Long = -1L)
+
+/** Daftar impian, dan formnya (impian baru bila [goalId] kosong). */
+@Serializable data object GoalsRoute
+@Serializable data class GoalFormRoute(val goalId: Long = -1L)

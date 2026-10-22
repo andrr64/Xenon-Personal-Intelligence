@@ -7,6 +7,7 @@ import com.andreas.smartmoney.domain.repository.AiRepository
 import com.andreas.smartmoney.domain.repository.BackupRepository
 import com.andreas.smartmoney.domain.repository.CategoryRepository
 import com.andreas.smartmoney.domain.repository.DebtRepository
+import com.andreas.smartmoney.domain.repository.GoalRepository
 import com.andreas.smartmoney.domain.repository.ExpensePlanRepository
 import com.andreas.smartmoney.domain.repository.IncomePlanRepository
 import com.andreas.smartmoney.domain.repository.RecurringRepository
@@ -29,6 +30,7 @@ class UnlockedScope(
     val incomePlans: IncomePlanRepository,
     val expensePlans: ExpensePlanRepository,
     val recurring: RecurringRepository,
+    val goals: GoalRepository,
 ) : ViewModelStoreOwner {
     override val viewModelStore: ViewModelStore = ViewModelStore()
 
