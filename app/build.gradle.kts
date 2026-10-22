@@ -19,8 +19,8 @@ android {
         applicationId = "com.andreas.smartmoney"
         minSdk = 29
         targetSdk = 36
-        versionCode = 19
-        versionName = "0.4.12"
+        versionCode = 20
+        versionName = "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
