@@ -125,7 +125,8 @@ data class MonthForecast(
 }
 
 /** Satu kejadian transaksi berulang yang dihitung sebagai pengeluaran rutin pada bulan proyeksi. */
-data class FixedOutItem(val title: String, val amount: Money, val date: LocalDate)
+/** Pengeluaran rutin bulanan. Tidak punya tanggal: aturannya per bulan, dan tanggal transaksinya dipilih saat dibayar. */
+data class FixedOutItem(val title: String, val amount: Money)
 
 /**
  * Prediksi pengeluaran satu kategori untuk satu bulan. [amount] adalah sisa prediksi untuk bulan ini (prediksi dikurangi

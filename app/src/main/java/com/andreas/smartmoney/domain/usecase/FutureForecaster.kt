@@ -84,9 +84,9 @@ object FutureForecaster {
             val dueDebts = dueByMonth[month].orEmpty()
             val debt = Money.sum(dueDebts.map { it.remaining })
             val fixedItems = (
-                fixedItemsIn(input.recurringExpenses, month, current, input.today) +
+                fixedItemsIn(input.recurringExpenses, month, current) +
                     unpaidRecurringIn(input, month, current)
-                ).sortedBy { it.date }
+                ).sortedBy { it.title }
             val fixed = Money.sum(fixedItems.map { it.amount })
             val plannedItems = ExpensePlanRules.activeIn(input.expensePlans, month)
             val planned = Money.sum(plannedItems.map { it.amount })
@@ -182,24 +182,19 @@ object FutureForecaster {
     }
 
     /**
-     * Pengeluaran rutin pada [month]. Untuk bulan ini hanya kejadian yang tanggalnya setelah hari ini, karena yang
-     * sudah jatuh tempo sudah tercatat dan sudah ada di saldo sekarang.
+     * Pengeluaran rutin pada bulan yang akan datang. Bulan ini tidak dihitung di sini: setiap tagihannya sudah
+     * dibayar (sudah ada di saldo sekarang) atau belum (dihitung di [unpaidRecurringIn]).
      */
-    internal fun fixedItemsIn(
-        rules: List<RecurringRule>,
-        month: YearMonth,
-        current: YearMonth,
-        today: LocalDate,
-    ): List<FixedOutItem> =
-        rules.filter { rule ->
-            RecurringRules.covers(rule, month) &&
-                (month != current || RecurringRules.effectiveDate(month, rule.dayOfMonth).isAfter(today))
-        }.map { FixedOutItem(it.title, it.amount, RecurringRules.effectiveDate(month, it.dayOfMonth)) }
-            .sortedBy { it.date }
+    internal fun fixedItemsIn(rules: List<RecurringRule>, month: YearMonth, current: YearMonth): List<FixedOutItem> =
+        if (month == current) {
+            emptyList()
+        } else {
+            rules.filter { RecurringRules.covers(it, month) }.map { FixedOutItem(it.title, it.amount) }
+        }
 
     /**
-     * Tagihan berulang pengeluaran yang jatuh tempo bulan ini tetapi belum dibayar. Belum ada di saldo sekarang, jadi
-     * dihitung di bulan ini. Hanya untuk bulan [current].
+     * Tagihan berulang pengeluaran bulan ini yang belum dibayar. Belum ada di saldo sekarang, jadi dihitung di bulan
+     * ini. Hanya untuk bulan [current].
      */
     internal fun unpaidRecurringIn(input: ForecastInput, month: YearMonth, current: YearMonth): List<FixedOutItem> =
         if (month != current) {
@@ -207,7 +202,7 @@ object FutureForecaster {
         } else {
             input.unpaidRecurring
                 .filter { it.rule.type == TxType.EXPENSE && it.period == current }
-                .map { FixedOutItem(it.rule.title, it.rule.amount, it.date) }
+                .map { FixedOutItem(it.rule.title, it.rule.amount) }
         }
 
     /** Seluruh pengeluaran rutin yang rentangnya mencakup [month], termasuk yang sudah tercatat. */

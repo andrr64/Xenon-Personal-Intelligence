@@ -90,7 +90,7 @@ class FutureForecasterTest {
         expensePlans = expensePlans,
     )
 
-    private fun rutin(amount: Long, day: Int, start: YearMonth, end: YearMonth) = RecurringRule(
+    private fun rutin(amount: Long, start: YearMonth, end: YearMonth) = RecurringRule(
         id = 7L,
         type = TxType.EXPENSE,
         title = "Listrik",
@@ -99,7 +99,6 @@ class FutureForecasterTest {
         categoryId = 2L,
         startMonth = start,
         endMonth = end,
-        dayOfMonth = day,
     )
 
     @Test
@@ -205,7 +204,7 @@ class FutureForecasterTest {
 
     @Test
     fun `tagihan berulang yang belum dibayar bulan ini menjadi pengeluaran bulan ini saja`() {
-        val listrik = rutin(300_000L, day = 5, start = october, end = december)
+        val listrik = rutin(300_000L, start = october, end = december)
         val base = input(
             startBalance = 10_000_000L,
             plans = listOf(plan(6_000_000L, october, december)),
@@ -213,7 +212,7 @@ class FutureForecasterTest {
         )
         val without = FutureForecaster.forecast(base)
         val with = FutureForecaster.forecast(
-            base.copy(unpaidRecurring = listOf(RecurringBill(listrik, october, LocalDate.of(2026, 10, 5)))),
+            base.copy(unpaidRecurring = listOf(RecurringBill(listrik, october))),
         )
         assertEquals(300_000L, with.months.first().fixedOut.minor)
         assertEquals(without.months.first().balance.minor - 300_000L, with.months.first().balance.minor)
@@ -378,8 +377,8 @@ class FutureForecasterTest {
                 startBalance = 10_000_000L,
                 plans = listOf(plan(6_000_000L, october, december)),
                 expenses = constantExpense(1_000_000L),
-                // Tanggal 5 Oktober sudah lewat, jadi sudah tercatat dan sudah ada di saldo sekarang.
-                recurringExpenses = listOf(rutin(500_000L, 5, october, december)),
+                // Tagihan Oktober sudah dibayar dan sudah ada di saldo sekarang, jadi tidak dihitung lagi.
+                recurringExpenses = listOf(rutin(500_000L, october, december)),
             ),
         )
         assertEquals(listOf(0L, 500_000L, 500_000L), result.months.map { it.fixedOut.minor })
@@ -390,15 +389,16 @@ class FutureForecasterTest {
     }
 
     @Test
-    fun `kejadian bulan ini yang belum tercatat masuk pengeluaran bulan ini`() {
+    fun `tagihan bulan ini yang belum dibayar masuk pengeluaran bulan ini`() {
+        val listrik = rutin(500_000L, october, december)
+        val base = input(
+            startBalance = 10_000_000L,
+            plans = listOf(plan(6_000_000L, october, december)),
+            expenses = constantExpense(1_000_000L),
+            recurringExpenses = listOf(listrik),
+        )
         val result = FutureForecaster.forecast(
-            input(
-                startBalance = 10_000_000L,
-                plans = listOf(plan(6_000_000L, october, december)),
-                expenses = constantExpense(1_000_000L),
-                // Tanggal 25 Oktober belum tiba pada 15 Oktober.
-                recurringExpenses = listOf(rutin(500_000L, 25, october, december)),
-            ),
+            base.copy(unpaidRecurring = listOf(RecurringBill(listrik, october))),
         )
         assertEquals(500_000L, result.months.first().fixedOut.minor)
         assertEquals(14_500_000L, result.months.first().balance.minor)
@@ -411,11 +411,11 @@ class FutureForecasterTest {
                 startBalance = 10_000_000L,
                 plans = listOf(plan(6_000_000L, october, december)),
                 expenses = constantExpense(1_000_000L),
-                recurringExpenses = listOf(rutin(500_000L, 25, october, december)),
+                recurringExpenses = listOf(rutin(500_000L, october, december)),
             ),
         )
-        // Oktober: tanggal 25 belum tiba, jadi dihitung. Rincian memuat tanggal kejadiannya.
-        assertEquals(listOf(LocalDate.of(2026, 10, 25)), result.months[0].fixedItems.map { it.date })
+        // Oktober: tidak ada tagihan tertunda di input ini, jadi tidak ada rincian rutin untuk bulan ini.
+        assertTrue(result.months[0].fixedItems.isEmpty())
         assertEquals(listOf("Listrik"), result.months[1].fixedItems.map { it.title })
         assertEquals(500_000L, result.months[1].fixedItems.single().amount.minor)
         // Perkiraan pengeluaran bulan ini sama dengan pengeluaran September: 1 juta, tanpa rutin.

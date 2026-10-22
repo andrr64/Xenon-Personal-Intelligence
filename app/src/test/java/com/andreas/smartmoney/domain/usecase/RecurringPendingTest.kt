@@ -18,29 +18,28 @@ class RecurringPendingTest {
         categoryId = 10L,
         startMonth = YearMonth.of(2026, 1),
         endMonth = YearMonth.of(2026, 12),
-        dayOfMonth = 10,
     )
 
     @Test
-    fun `pengingat hanya berisi bulan yang sudah jatuh tempo dan belum dibayar`() {
+    fun `pengingat hanya berisi bulan yang sudah tiba dan belum dibayar`() {
         val paid = (1..9).map { YearMonth.of(2026, it) }.toSet()
 
         val pending = RecurringRules.pending(listrik, LocalDate.of(2026, 10, 15), paid)
 
-        assertEquals(listOf(YearMonth.of(2026, 10)), pending.map { it.period })
+        assertEquals(listOf(YearMonth.of(2026, 10)), pending)
     }
 
     @Test
-    fun `bulan ini belum jatuh tempo bila tanggalnya belum tiba`() {
-        val pending = RecurringRules.pending(listrik, LocalDate.of(2026, 10, 5), paid = emptySet())
+    fun `bulan ini sudah tiba sejak tanggal 1 walaupun tanggal belum lanjut`() {
+        val pending = RecurringRules.pending(listrik, LocalDate.of(2026, 10, 1), paid = (1..9).map { YearMonth.of(2026, it) }.toSet())
 
-        assertEquals((1..9).map { YearMonth.of(2026, it) }, pending.map { it.period })
+        assertEquals(listOf(YearMonth.of(2026, 10)), pending)
     }
 
     @Test
-    fun `tagihan yang sudah dibayar tidak muncul lagi walaupun lewat jatuh tempo`() {
+    fun `tagihan yang sudah dibayar tidak muncul lagi walaupun sudah lewat`() {
         val pending = RecurringRules.pending(listrik, LocalDate.of(2026, 3, 20), paid = setOf(YearMonth.of(2026, 2)))
 
-        assertEquals(listOf(YearMonth.of(2026, 1), YearMonth.of(2026, 3)), pending.map { it.period })
+        assertEquals(listOf(YearMonth.of(2026, 1), YearMonth.of(2026, 3)), pending)
     }
 }

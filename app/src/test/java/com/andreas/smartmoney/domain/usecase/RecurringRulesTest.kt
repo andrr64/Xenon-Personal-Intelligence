@@ -19,7 +19,6 @@ class RecurringRulesTest {
     private fun rule(
         start: YearMonth,
         end: YearMonth,
-        day: Int,
         type: TxType = TxType.EXPENSE,
     ) = RecurringRule(
         id = 1L,
@@ -30,7 +29,6 @@ class RecurringRulesTest {
         categoryId = null,
         startMonth = start,
         endMonth = end,
-        dayOfMonth = day,
     )
 
     private fun draft(
@@ -39,7 +37,6 @@ class RecurringRulesTest {
         amount: Long = 350_000L,
         start: YearMonth = oct2026,
         end: YearMonth = YearMonth.of(2027, 3),
-        day: Int = 5,
     ) = RecurringDraft(
         type = type,
         title = title,
@@ -48,76 +45,60 @@ class RecurringRulesTest {
         categoryId = 1L,
         startMonth = start,
         endMonth = end,
-        dayOfMonth = day,
     )
 
     @Test
-    fun `tanggal 31 di bulan yang lebih pendek jatuh ke tanggal terakhir bulan itu`() {
-        assertEquals(LocalDate.of(2027, 2, 28), RecurringRules.effectiveDate(YearMonth.of(2027, 2), 31))
-        assertEquals(LocalDate.of(2028, 2, 29), RecurringRules.effectiveDate(YearMonth.of(2028, 2), 31))
-        assertEquals(LocalDate.of(2026, 4, 30), RecurringRules.effectiveDate(YearMonth.of(2026, 4), 31))
-        assertEquals(LocalDate.of(2027, 2, 28), RecurringRules.effectiveDate(YearMonth.of(2027, 2), 30))
-    }
-
-    @Test
-    fun `tanggal yang ada di bulan itu dipakai apa adanya`() {
-        assertEquals(LocalDate.of(2026, 1, 31), RecurringRules.effectiveDate(YearMonth.of(2026, 1), 31))
-        assertEquals(LocalDate.of(2026, 10, 1), RecurringRules.effectiveDate(YearMonth.of(2026, 10), 1))
-    }
-
-    @Test
-    fun `kejadian tanggal 31 di rentang mencakup fallback februari`() {
-        val occurrences = RecurringRules.dueOccurrences(
-            rule(start = YearMonth.of(2027, 1), end = YearMonth.of(2027, 3), day = 31),
-            today = LocalDate.of(2027, 3, 31),
+    fun `setiap bulan dalam rentang sudah tiba sejak tanggal 1 bulan itu`() {
+        // Aturannya per bulan: bulan ini sudah tiba walaupun hari ini baru tanggal 1.
+        val months = RecurringRules.dueMonths(
+            rule(start = YearMonth.of(2027, 1), end = YearMonth.of(2027, 3)),
+            today = LocalDate.of(2027, 3, 1),
         )
-        assertEquals(
-            listOf(LocalDate.of(2027, 1, 31), LocalDate.of(2027, 2, 28), LocalDate.of(2027, 3, 31)),
-            occurrences.map { it.date },
-        )
+        assertEquals(listOf(YearMonth.of(2027, 1), YearMonth.of(2027, 2), YearMonth.of(2027, 3)), months)
     }
 
     @Test
-    fun `kejadian bulan depan belum dihitung dan tanggal yang belum tiba ditunda`() {
-        val occurrences = RecurringRules.dueOccurrences(
-            rule(start = YearMonth.of(2026, 1), end = YearMonth.of(2026, 12), day = 31),
+    fun `bulan setelah bulan ini belum tiba`() {
+        val months = RecurringRules.dueMonths(
+            rule(start = YearMonth.of(2026, 1), end = YearMonth.of(2026, 12)),
             today = LocalDate.of(2026, 3, 15),
         )
-        assertEquals(listOf(LocalDate.of(2026, 1, 31), LocalDate.of(2026, 2, 28)), occurrences.map { it.date })
+        assertEquals(listOf(YearMonth.of(2026, 1), YearMonth.of(2026, 2), YearMonth.of(2026, 3)), months)
     }
 
     @Test
-    fun `rentang yang sudah lewat tidak membuat kejadian setelah akhir rentang`() {
-        val occurrences = RecurringRules.dueOccurrences(
-            rule(start = YearMonth.of(2026, 1), end = YearMonth.of(2026, 2), day = 10),
+    fun `rentang yang sudah lewat berhenti di akhir rentang`() {
+        val months = RecurringRules.dueMonths(
+            rule(start = YearMonth.of(2026, 1), end = YearMonth.of(2026, 2)),
             today = LocalDate.of(2026, 10, 17),
         )
-        assertEquals(listOf(YearMonth.of(2026, 1), YearMonth.of(2026, 2)), occurrences.map { it.period })
+        assertEquals(listOf(YearMonth.of(2026, 1), YearMonth.of(2026, 2)), months)
     }
 
     @Test
-    fun `rentang yang belum dimulai tidak membuat kejadian`() {
-        val occurrences = RecurringRules.dueOccurrences(
-            rule(start = YearMonth.of(2027, 1), end = YearMonth.of(2027, 6), day = 5),
+    fun `rentang yang belum dimulai tidak membuat tagihan`() {
+        val months = RecurringRules.dueMonths(
+            rule(start = YearMonth.of(2027, 1), end = YearMonth.of(2027, 6)),
             today = LocalDate.of(2026, 10, 17),
         )
-        assertTrue(occurrences.isEmpty())
+        assertTrue(months.isEmpty())
     }
 
     @Test
-    fun `bulan ini dicatat bila tanggalnya sudah lewat dan ditunda bila belum`() {
-        val passed = RecurringRules.dueOccurrences(rule(oct2026, YearMonth.of(2027, 1), day = 5), LocalDate.of(2026, 10, 17))
-        assertEquals(listOf(LocalDate.of(2026, 10, 5)), passed.map { it.date })
-
-        val notYet = RecurringRules.dueOccurrences(rule(oct2026, YearMonth.of(2027, 1), day = 25), LocalDate.of(2026, 10, 17))
-        assertTrue(notYet.isEmpty())
+    fun `periode yang sudah dibayar tidak lagi tertunda`() {
+        val pending = RecurringRules.pending(
+            rule(start = YearMonth.of(2026, 1), end = YearMonth.of(2026, 3)),
+            today = LocalDate.of(2026, 3, 10),
+            paid = setOf(YearMonth.of(2026, 2)),
+        )
+        assertEquals(listOf(YearMonth.of(2026, 1), YearMonth.of(2026, 3)), pending)
     }
 
     @Test
     fun `aturan pemasukan dipakai sebagai rencana pemasukan dan aturan pengeluaran tidak`() {
-        val income = rule(start = oct2026, end = YearMonth.of(2026, 12), day = 5, type = TxType.INCOME)
+        val income = rule(start = oct2026, end = YearMonth.of(2026, 12), type = TxType.INCOME)
             .copy(title = "Gaji", amount = Money(5_000_000L))
-        val expense = rule(start = oct2026, end = YearMonth.of(2026, 12), day = 5)
+        val expense = rule(start = oct2026, end = YearMonth.of(2026, 12))
 
         assertEquals(
             listOf(
@@ -167,12 +148,10 @@ class RecurringRulesTest {
     }
 
     @Test
-    fun `validasi menolak rentang terbalik dan tanggal di luar 1 sampai 31`() {
+    fun `validasi menolak rentang terbalik`() {
         assertEquals(
             MsgKey.INCOME_RANGE_INVALID,
             RecurringRules.validate(draft(start = YearMonth.of(2027, 5), end = YearMonth.of(2027, 1)))?.key,
         )
-        assertEquals(MsgKey.RECURRING_DAY_INVALID, RecurringRules.validate(draft(day = 0))?.key)
-        assertEquals(MsgKey.RECURRING_DAY_INVALID, RecurringRules.validate(draft(day = 32))?.key)
     }
 }
