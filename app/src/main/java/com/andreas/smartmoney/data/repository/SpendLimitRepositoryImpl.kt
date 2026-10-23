@@ -20,6 +20,7 @@ import com.andreas.smartmoney.domain.usecase.SpendLimitRules
 import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.onStart
 
 class SpendLimitRepositoryImpl(private val db: AppDatabase, private val clock: AppClock) : SpendLimitRepository {
     private val dao = db.spendLimitDao()
@@ -27,7 +28,7 @@ class SpendLimitRepositoryImpl(private val db: AppDatabase, private val clock: A
 
     override fun observeStatuses(today: LocalDate): Flow<List<SpendLimitStatus>> {
         // Pemakaian dihitung ulang setiap kali transaksi, kategori, atau batas berubah.
-        val changes = db.invalidationTracker.createFlow(TRANSACTIONS, CATEGORIES, LIMITS, emitInitial = true)
+        val changes = db.invalidationTracker.createFlow(TRANSACTIONS, CATEGORIES, LIMITS).onStart { emit(emptySet()) }
         return combine(dao.observeAll(), changes) { rows, _ ->
             rows.map { row ->
                 val limit = row.toDomain()
