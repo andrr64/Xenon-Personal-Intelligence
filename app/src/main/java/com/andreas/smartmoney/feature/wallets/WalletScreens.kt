@@ -4,6 +4,7 @@ package com.andreas.smartmoney.feature.wallets
 
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.andreas.smartmoney.core.ui.components.BadgeRow
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
@@ -36,6 +38,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -78,6 +81,7 @@ import com.andreas.smartmoney.core.ui.components.icon
 import com.andreas.smartmoney.core.ui.components.transactionGroups
 import com.andreas.smartmoney.core.ui.theme.BadgeSize
 import com.andreas.smartmoney.core.ui.theme.LocalMoneyColors
+import com.andreas.smartmoney.core.ui.theme.accentRingBrush
 import com.andreas.smartmoney.core.ui.theme.Spacing
 import com.andreas.smartmoney.domain.model.TransactionRecord
 import com.andreas.smartmoney.domain.model.WalletType
@@ -107,7 +111,13 @@ fun WalletsScreen(
         ) {
             item {
                 ScreenHeader(stringResource(R.string.common_wallet), subtitle = stringResource(R.string.wallet_list_subtitle, active.size)) {
-                    ActionIcon(Icons.Rounded.Add, stringResource(R.string.wallet_new), onAddWallet, tonal = true)
+                    ActionIcon(
+                        icon = Icons.Rounded.Add,
+                        contentDescription = stringResource(R.string.wallet_new),
+                        onClick = onAddWallet,
+                        tonal = true,
+                        modifier = Modifier.border(2.dp, MaterialTheme.colorScheme.accentRingBrush, CircleShape),
+                    )
                 }
             }
             item {
