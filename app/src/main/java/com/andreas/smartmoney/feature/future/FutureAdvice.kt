@@ -20,7 +20,6 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import com.andreas.smartmoney.R
-import com.andreas.smartmoney.core.ui.components.BadgeSize
 import com.andreas.smartmoney.core.ui.components.IconBadge
 import com.andreas.smartmoney.core.ui.components.NoteKind
 import com.andreas.smartmoney.core.ui.components.SectionLabel
@@ -28,6 +27,7 @@ import com.andreas.smartmoney.core.ui.components.container
 import com.andreas.smartmoney.core.ui.components.onContainer
 import com.andreas.smartmoney.core.ui.text.asString
 import com.andreas.smartmoney.core.ui.text.toUiText
+import com.andreas.smartmoney.core.ui.theme.BadgeSize
 import com.andreas.smartmoney.core.ui.theme.Spacing
 import com.andreas.smartmoney.domain.model.Advice
 import com.andreas.smartmoney.domain.model.AdviceSeverity

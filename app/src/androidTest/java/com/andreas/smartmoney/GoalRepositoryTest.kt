@@ -61,7 +61,7 @@ class GoalRepositoryTest {
     )
 
     @Test
-    fun `daftar impian diurutkan menurut prioritas lalu urutan dibuat`() = runBlocking {
+    fun `daftar_impian_diurutkan_menurut_prioritas_lalu_urutan_dibuat`() = runBlocking {
         goals.save(null, draft("Tersier", GoalPriority.TERTIARY))
         goals.save(null, draft("Primer", GoalPriority.PRIMARY))
         goals.save(null, draft("Sekunder", GoalPriority.SECONDARY))
@@ -70,7 +70,7 @@ class GoalRepositoryTest {
     }
 
     @Test
-    fun `target bulan dan tanggal tersimpan sesuai jenisnya`() = runBlocking {
+    fun `target_bulan_dan_tanggal_tersimpan_sesuai_jenisnya`() = runBlocking {
         val month = goals.save(null, draft("Motor", target = GoalTarget.Month(YearMonth.of(2027, 6))))
         val day = goals.save(null, draft("Liburan", target = GoalTarget.Day(LocalDate.of(2027, 12, 25))))
 
@@ -79,7 +79,7 @@ class GoalRepositoryTest {
     }
 
     @Test
-    fun `foto bisa diganti dan dihapus, dan penanda foto ikut berubah`() = runBlocking {
+    fun `foto_bisa_diganti_dan_dihapus_dan_penanda_foto_ikut_berubah`() = runBlocking {
         val id = goals.save(null, draft("Sepeda", photo = GoalPhotoChange.Replace(byteArrayOf(1, 2, 3))))
         assertTrue(goals.get(id)!!.hasPhoto)
         assertArrayEquals(byteArrayOf(1, 2, 3), goals.photo(id))
@@ -93,7 +93,7 @@ class GoalRepositoryTest {
     }
 
     @Test
-    fun `simpan dengan foto Keep membiarkan foto lama`() = runBlocking {
+    fun `simpan_dengan_foto_Keep_membiarkan_foto_lama`() = runBlocking {
         val id = goals.save(null, draft("Kamera", photo = GoalPhotoChange.Replace(byteArrayOf(7))))
 
         goals.save(id, draft("Kamera baru", photo = GoalPhotoChange.Keep))
@@ -103,7 +103,7 @@ class GoalRepositoryTest {
     }
 
     @Test
-    fun `hapus impian ikut menghapus fotonya`() = runBlocking {
+    fun `hapus_impian_ikut_menghapus_fotonya`() = runBlocking {
         val id = goals.save(null, draft("Tas", photo = GoalPhotoChange.Replace(byteArrayOf(4))))
 
         goals.delete(id)
@@ -113,7 +113,7 @@ class GoalRepositoryTest {
     }
 
     @Test
-    fun `isian tidak valid tidak menyimpan apa pun`() = runBlocking {
+    fun `isian_tidak_valid_tidak_menyimpan_apa_pun`() = runBlocking {
         try {
             goals.save(null, draft("   "))
             fail("Judul kosong seharusnya ditolak")
@@ -125,7 +125,7 @@ class GoalRepositoryTest {
     }
 
     @Test
-    fun `ubah impian yang tidak ada menolak dan tidak membuat baris baru`() = runBlocking {
+    fun `ubah_impian_yang_tidak_ada_menolak_dan_tidak_membuat_baris_baru`() = runBlocking {
         try {
             goals.save(42L, draft("Hantu"))
             fail("Impian yang tidak ada seharusnya ditolak")
