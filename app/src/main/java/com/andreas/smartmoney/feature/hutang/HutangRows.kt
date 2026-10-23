@@ -54,7 +54,7 @@ internal fun PlanRow(item: HutangItem.Plan, today: LocalDate, onClick: () -> Uni
         title = item.plan.title,
         subtitleContent = {
             BadgeRow {
-                StatusPill(stringResource(R.string.hutang_badge_plan), tone = Tone.Lavender)
+                StatusPill(stringResource(R.string.hutang_badge_plan), tone = Tone.Sky)
                 StatusPill(stringResource(R.string.hutang_badge_remaining, item.installments.size - item.paidCount, item.installments.size))
                 DebtRules.monthlyCost(item.installments)?.let { monthly ->
                     StatusPill(stringResource(R.string.hutang_badge_monthly, monthly.formatRupiah()))
