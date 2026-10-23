@@ -6,16 +6,22 @@
 
 | Angka | Lokasi | Nilai saat ini | Fungsi |
 |-------|--------|----------------|--------|
-| `versionName` | `app/build.gradle.kts` | 1.0.0 | Versi yang dilihat pengguna |
-| `versionCode` | `app/build.gradle.kts` | 20 | Angka pembaruan Android. Harus naik setiap rilis |
-| `DB_SCHEMA_VERSION` | `data/db/AppDatabase.kt` | 6 | Versi skema Room. Naik saat tabel atau kolom berubah |
+| `versionName` | `app/build.gradle.kts` | 1.0.1 | Versi yang dilihat pengguna |
+| `versionCode` | `app/build.gradle.kts` | 21 | Angka pembaruan Android. Harus naik setiap rilis |
+| `DB_SCHEMA_VERSION` | `data/db/AppDatabase.kt` | 8 | Versi skema Room. Naik saat tabel atau kolom berubah |
 | `BACKUP_JSON_VERSION` | `data/backup/Backup.kt` | 6 | Versi format berkas cadangan. Naik saat isi berkas berubah |
 
 Keempatnya **tidak terkait** dan naik sendiri-sendiri. `DB_SCHEMA_VERSION` dan `BACKUP_JSON_VERSION` kebetulan sama-sama 6, tetapi jangan menaikkannya bersamaan karena alasan itu. Menaikkan `versionName` tidak otomatis menaikkan skema atau format cadangan.
 
 ## 2. Aturan bump
 
-- **`versionName`:** pola di riwayat: rilis biasa naik patch (0.4.5 → 0.4.6), dan naik minor saat versi berganti seri (0.2.1 → 0.3.0, 0.3.0 → 0.4.0). Belum ada aturan tertulis di repo; ikuti pola ini sampai ada keputusan lain.
+- **`versionName` (MAJOR.MINOR.PATCH):**
+  - **MAJOR** naik hanya bila versi lama tidak bisa membuka data atau cadangan dari versi baru, atau redesign besar yang mengubah cara pakai. Sebut alasannya di catatan rilis. `1.0.0` adalah rilis stabil pertama.
+  - **MINOR** naik untuk fitur baru yang tidak memutus data atau cadangan.
+  - **PATCH** naik untuk perbaikan bug, penyempurnaan tampilan, dan perubahan kecil lainnya.
+  - Kalau ragu, pilih PATCH.
+  - Skema database dan format cadangan punya angka sendiri. Naikkan hanya bila keduanya berubah, dan jangan dianggap otomatis mengubah `versionName`.
+- **Setiap rilis wajib menaikkan `versionCode`** (+1) dan `versionName` sesuai aturan di atas. Rilis tanpa perubahan `versionCode` tidak boleh dibuat.
 - **`versionCode`:** naik setiap rilis dan harus lebih besar dari rilis sebelumnya. Android menolak pembaruan dengan `versionCode` yang lebih kecil.
 - **Tag:** `vX.Y.Z` ditempel pada commit bump versi. Tag yang sudah ada: `v0.1.0`, `v0.1.1`, `v0.1.2`, `v0.2.0`, `v0.2.1`, `v0.3.0`, `v0.4.0` sampai `v0.4.11`. Jangan memakai ulang tag yang sudah dipush.
 - **Pesan commit:** `Naikkan versi ke X.Y.Z (versionCode N)`.
