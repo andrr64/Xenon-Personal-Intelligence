@@ -15,6 +15,7 @@ import com.andreas.smartmoney.domain.model.TransactionRecord
 import com.andreas.smartmoney.domain.model.TxFilter
 import com.andreas.smartmoney.domain.model.TxType
 import com.andreas.smartmoney.domain.usecase.CategorySlice
+import com.andreas.smartmoney.domain.usecase.MonthlyTotals
 import com.andreas.smartmoney.domain.usecase.Stats
 import com.andreas.smartmoney.domain.usecase.Summary
 import com.andreas.smartmoney.R
@@ -42,6 +43,8 @@ class TransactionsViewModel(
         val filterType: TxType? = null,
         val summary: Summary? = null,
         val slices: List<CategorySlice> = emptyList(),
+        /** Pemasukan dan pengeluaran per bulan di tahun terpilih, untuk grafik batang. */
+        val monthly: MonthlyTotals? = null,
         val items: List<TransactionItem> = emptyList(),
         val loaded: Boolean = false,
     )
@@ -72,6 +75,7 @@ class TransactionsViewModel(
             filterType = type,
             summary = Stats.summary(rows, days),
             slices = Stats.expenseByCategory(rows),
+            monthly = Stats.monthly(rows, selectedYear, zone),
             items = items,
             loaded = true,
         )
