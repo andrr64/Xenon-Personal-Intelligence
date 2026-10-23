@@ -7,7 +7,9 @@ import com.andreas.smartmoney.data.backup.BackupTable.DEBT_PAYMENT_BATCHES
 import com.andreas.smartmoney.data.backup.BackupTable.DEBT_PLANS
 import com.andreas.smartmoney.data.backup.BackupTable.EXPENSE_PLANS
 import com.andreas.smartmoney.data.backup.BackupTable.INCOME_PLANS
+import com.andreas.smartmoney.data.backup.BackupTable.GOALS
 import com.andreas.smartmoney.data.backup.BackupTable.RECURRING_POSTINGS
+import com.andreas.smartmoney.data.backup.BackupTable.SPEND_LIMITS
 import com.andreas.smartmoney.data.backup.BackupTable.RECURRING_RULES
 import com.andreas.smartmoney.data.backup.BackupTable.TRANSACTIONS
 import com.andreas.smartmoney.data.backup.BackupTable.TRANSACTION_ATTACHMENTS
@@ -24,14 +26,15 @@ class BackupRestoreOrderTest {
         DEBTS to setOf(DEBT_PLANS, TRANSACTIONS), // planId, paymentTransactionId (kolom lama, selalu null)
         DEBT_PAYMENTS to setOf(DEBTS, DEBT_PAYMENT_BATCHES, TRANSACTIONS), // debtId, batchId, transactionId
         RECURRING_POSTINGS to setOf(RECURRING_RULES), // ruleId
+        SPEND_LIMITS to setOf(CATEGORIES), // categoryId
     )
 
     @Test
     fun `urutan isi ulang sesuai dokumen`() {
         assertEquals(
             listOf(
-                WALLETS, CATEGORIES, TRANSACTIONS, TRANSACTION_ATTACHMENTS, INCOME_PLANS, EXPENSE_PLANS, DEBT_PLANS,
-                DEBTS, DEBT_PAYMENT_BATCHES, DEBT_PAYMENTS, RECURRING_RULES, RECURRING_POSTINGS,
+                WALLETS, CATEGORIES, SPEND_LIMITS, TRANSACTIONS, TRANSACTION_ATTACHMENTS, INCOME_PLANS, EXPENSE_PLANS,
+                DEBT_PLANS, DEBTS, DEBT_PAYMENT_BATCHES, DEBT_PAYMENTS, GOALS, RECURRING_RULES, RECURRING_POSTINGS,
             ),
             RESTORE_INSERT_ORDER,
         )

@@ -34,6 +34,37 @@ data class BackupData(
     val debtPaymentBatches: List<DebtPaymentBatchDto>? = null,
     val debtPayments: List<DebtPaymentDto>? = null,
     val credentials: List<CredentialDto>? = null,
+    /**
+     * Impian dan batas pengeluaran. Ditambahkan di dalam format v6 sebagai bidang opsional: versi lama mengabaikannya
+     * (ignoreUnknownKeys), dan berkas lama tidak memuatnya (null), sehingga data yang ada tidak dihapus saat dipulihkan.
+     */
+    val goals: List<GoalDto>? = null,
+    val spendLimits: List<SpendLimitDto>? = null,
+)
+
+/** Impian. Foto ikut dalam bentuk Base64 bila ada. Lihat [com.andreas.smartmoney.data.db.GoalEntity]. */
+@Serializable
+data class GoalDto(
+    val id: Long,
+    val title: String,
+    val description: String,
+    val amount: Long,
+    val priority: String,
+    val targetMonth: Int? = null,
+    val targetEpochDay: Long? = null,
+    val createdAt: Long,
+    val photoMimeType: String? = null,
+    val photoBase64: String? = null,
+)
+
+/** Batas pengeluaran per kategori. Lihat [com.andreas.smartmoney.data.db.SpendLimitEntity]. */
+@Serializable
+data class SpendLimitDto(
+    val id: Long,
+    val categoryId: Long,
+    val amount: Long,
+    val period: String,
+    val createdAt: Long,
 )
 
 /** Aksi bayar hutang (induk). Lihat [com.andreas.smartmoney.data.db.DebtPaymentBatchEntity]. */
@@ -206,7 +237,7 @@ class BackupPayload(
 /** Tabel yang ikut cadangan (dokumen 04 §8, 09 §4). */
 internal enum class BackupTable {
     WALLETS, CATEGORIES, TRANSACTIONS, TRANSACTION_ATTACHMENTS, INCOME_PLANS, EXPENSE_PLANS, DEBT_PLANS, DEBTS,
-    DEBT_PAYMENT_BATCHES, DEBT_PAYMENTS, RECURRING_RULES, RECURRING_POSTINGS,
+    DEBT_PAYMENT_BATCHES, DEBT_PAYMENTS, RECURRING_RULES, RECURRING_POSTINGS, GOALS, SPEND_LIMITS,
 }
 
 /**
@@ -217,6 +248,7 @@ internal enum class BackupTable {
 internal val RESTORE_INSERT_ORDER: List<BackupTable> = listOf(
     BackupTable.WALLETS,
     BackupTable.CATEGORIES,
+    BackupTable.SPEND_LIMITS,
     BackupTable.TRANSACTIONS,
     // Lampiran mengacu ke transaksi, jadi harus diisi sesudahnya.
     BackupTable.TRANSACTION_ATTACHMENTS,
@@ -226,9 +258,20 @@ internal val RESTORE_INSERT_ORDER: List<BackupTable> = listOf(
     BackupTable.DEBTS,
     BackupTable.DEBT_PAYMENT_BATCHES,
     BackupTable.DEBT_PAYMENTS,
+    BackupTable.GOALS,
     // Aturan sebelum kejadiannya, karena kejadian mengacu ke aturan.
     BackupTable.RECURRING_RULES,
     BackupTable.RECURRING_POSTINGS,
 )
 
 internal val RESTORE_DELETE_ORDER: List<BackupTable> = RESTORE_INSERT_ORDER.reversed()
+
+/**
+ * Apakah berkas ini memuat tabel [table]. Impian dan batas pengeluaran hanya ada di berkas yang menyertakannya; berkas
+ * lama tidak memuatnya, dan tabel itu tidak boleh dikosongkan saat dipulihkan.
+ */
+internal fun BackupData.carries(table: BackupTable): Boolean = when (table) {
+    BackupTable.GOALS -> goals != null
+    BackupTable.SPEND_LIMITS -> spendLimits != null
+    else -> true
+}

@@ -54,4 +54,10 @@ interface SpendLimitDao {
 
     @Query("DELETE FROM spend_limits WHERE id = :id")
     suspend fun delete(id: Long)
+
+    @Query("SELECT * FROM spend_limits ORDER BY id ASC")
+    suspend fun all(): List<SpendLimitEntity>
+
+    @Query("DELETE FROM spend_limits")
+    suspend fun deleteAll()
 }

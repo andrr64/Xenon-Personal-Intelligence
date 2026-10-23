@@ -7,11 +7,14 @@ import com.andreas.smartmoney.data.db.DebtEntity
 import com.andreas.smartmoney.data.db.DebtPaymentBatchEntity
 import com.andreas.smartmoney.data.db.DebtPaymentEntity
 import com.andreas.smartmoney.data.db.DebtPlanEntity
+import com.andreas.smartmoney.data.db.GoalEntity
+import com.andreas.smartmoney.data.db.GoalPhotoEntity
 import com.andreas.smartmoney.data.db.ExpensePlanEntity
 import com.andreas.smartmoney.data.db.IncomePlanEntity
 import com.andreas.smartmoney.data.db.PlanOffMonthEntity
 import com.andreas.smartmoney.data.db.RecurringPostingEntity
 import com.andreas.smartmoney.data.db.RecurringRuleEntity
+import com.andreas.smartmoney.data.db.SpendLimitEntity
 import com.andreas.smartmoney.data.db.TransactionAttachmentEntity
 import com.andreas.smartmoney.data.db.TransactionEntity
 import com.andreas.smartmoney.data.db.WalletEntity
@@ -81,6 +84,34 @@ internal fun TransactionDto.toEntity() = TransactionEntity(
 )
 
 internal fun IncomePlanDto.toEntity() = IncomePlanEntity(id, label, amount, startMonth, endMonth, createdAt)
+
+internal fun GoalEntity.toDto(photo: GoalPhotoEntity?) = GoalDto(
+    id = id,
+    title = title,
+    description = description,
+    amount = amount,
+    priority = priority,
+    targetMonth = targetMonth,
+    targetEpochDay = targetEpochDay,
+    createdAt = createdAt,
+    photoMimeType = photo?.mimeType,
+    photoBase64 = photo?.let { Base64.getEncoder().encodeToString(it.data) },
+)
+
+internal fun GoalDto.toEntity() =
+    GoalEntity(id, title, description, amount, priority, targetMonth, targetEpochDay, createdAt)
+
+/** Foto impian dari berkas. Null bila impian tidak punya foto di berkas. */
+internal fun GoalDto.toPhotoEntity(): GoalPhotoEntity? {
+    val mime = photoMimeType ?: return null
+    val encoded = photoBase64 ?: return null
+    val bytes = Base64.getDecoder().decode(encoded)
+    return GoalPhotoEntity(goalId = id, mimeType = mime, sizeBytes = bytes.size.toLong(), data = bytes)
+}
+
+internal fun SpendLimitEntity.toDto() = SpendLimitDto(id, categoryId, amount, period, createdAt)
+
+internal fun SpendLimitDto.toEntity() = SpendLimitEntity(id, categoryId, amount, period, createdAt)
 
 internal fun ExpensePlanDto.toEntity() = ExpensePlanEntity(id, label, amount, startMonth, endMonth, createdAt)
 

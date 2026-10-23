@@ -40,6 +40,12 @@ interface GoalDao {
 
     @Query("DELETE FROM goals WHERE id = :id")
     suspend fun delete(id: Long)
+
+    @Query("SELECT * FROM goals ORDER BY id ASC")
+    suspend fun all(): List<GoalEntity>
+
+    @Query("DELETE FROM goals")
+    suspend fun deleteAll()
 }
 
 @Dao
@@ -52,4 +58,10 @@ interface GoalPhotoDao {
 
     @Query("DELETE FROM goal_photos WHERE goalId = :goalId")
     suspend fun delete(goalId: Long)
+
+    @Query("SELECT * FROM goal_photos")
+    suspend fun all(): List<GoalPhotoEntity>
+
+    @Query("DELETE FROM goal_photos")
+    suspend fun deleteAll()
 }
