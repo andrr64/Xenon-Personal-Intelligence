@@ -82,6 +82,7 @@ class BackupRepositoryImpl(
         // Satu transaksi agar tautan pelunasan hutang selalu mengacu ke transaksi yang ikut tersimpan.
         val data = db.withTransaction {
             val offMonths = db.planOffMonthDao().all()
+            val goalPhotos = db.goalPhotoDao().all().associateBy { it.goalId }
             BackupData(
                 wallets = db.walletDao().all().map { it.toDto() },
                 categories = db.categoryDao().all().map { it.toDto() },
@@ -99,6 +100,8 @@ class BackupRepositoryImpl(
                 debtPayments = db.debtPaymentDao().all().map { it.toDto() },
                 recurringRules = db.recurringDao().all().map { it.toDto() },
                 recurringPostings = db.recurringDao().allPostings().map { it.toDto() },
+                goals = db.goalDao().all().map { it.toDto(goalPhotos[it.id]) },
+                spendLimits = db.spendLimitDao().all().map { it.toDto() },
                 credentials = if (encrypt && includeCredentials) {
                     db.aiDao().allCredentials().map { it.toDto() }
                 } else {
@@ -168,8 +171,9 @@ class BackupRepositoryImpl(
         withContext(Dispatchers.IO) {
             db.withTransaction {
                 // Anak dihapus dulu (FK RESTRICT), lalu diisi dari induk ke anak. Lihat RESTORE_INSERT_ORDER.
-                RESTORE_DELETE_ORDER.forEach { clearTable(it) }
-                RESTORE_INSERT_ORDER.forEach { fillTable(it, payload.data) }
+                // Tabel yang tidak ada di berkas (misalnya impian di berkas lama) dibiarkan apa adanya.
+                RESTORE_DELETE_ORDER.filter { payload.data.carries(it) }.forEach { clearTable(it) }
+                RESTORE_INSERT_ORDER.filter { payload.data.carries(it) }.forEach { fillTable(it, payload.data) }
 
                 // Verifikasi saldo sebelum commit; gagal berarti semua perubahan dibatalkan.
                 val actual = Money.sum(
@@ -208,6 +212,8 @@ class BackupRepositoryImpl(
             BackupTable.DEBTS -> db.debtDao().deleteAll()
             BackupTable.DEBT_PAYMENT_BATCHES -> db.debtPaymentBatchDao().deleteAll()
             BackupTable.DEBT_PAYMENTS -> db.debtPaymentDao().deleteAll()
+            BackupTable.GOALS -> db.goalDao().deleteAll()
+            BackupTable.SPEND_LIMITS -> db.spendLimitDao().deleteAll()
             BackupTable.RECURRING_RULES -> db.recurringDao().deleteAllRules()
             BackupTable.RECURRING_POSTINGS -> db.recurringDao().deleteAllPostings()
         }
@@ -233,6 +239,11 @@ class BackupRepositoryImpl(
             BackupTable.DEBT_PAYMENT_BATCHES ->
                 data.debtPaymentBatches.orEmpty().forEach { db.debtPaymentBatchDao().insert(it.toEntity()) }
             BackupTable.DEBT_PAYMENTS -> data.debtPayments.orEmpty().forEach { db.debtPaymentDao().insert(it.toEntity()) }
+            BackupTable.GOALS -> data.goals.orEmpty().forEach { goal ->
+                db.goalDao().insert(goal.toEntity())
+                goal.toPhotoEntity()?.let { db.goalPhotoDao().upsert(it) }
+            }
+            BackupTable.SPEND_LIMITS -> data.spendLimits.orEmpty().forEach { db.spendLimitDao().insert(it.toEntity()) }
             BackupTable.RECURRING_RULES ->
                 data.recurringRules.orEmpty().forEach { db.recurringDao().insertRule(it.toEntity()) }
             BackupTable.RECURRING_POSTINGS ->

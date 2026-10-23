@@ -59,3 +59,12 @@ Ikuti rilis 0.4.5 dan 0.4.6:
 - Keystore berganti antara 0.4.3 dan 0.4.4. Rilis 0.4.5 menyebut bahwa ia tidak bisa menimpa 0.4.3 atau yang lebih lama. Rilis 0.4.4 dan seterusnya memakai keystore yang sama.
 - Rilis 0.4.10 (versionCode 17) adalah rilis pertama dengan skema database v6 dan format cadangan v6. Versi 0.4.9 dan yang lebih lama tidak bisa membuka database atau memulihkan cadangan dari 0.4.10. Pre-release ini sudah dipasang di emulator (`emulator-5554`) dan bisa dibuka tanpa crash untuk pengecekan awal. Migrasi database dari data 0.4.9 belum diuji, karena emulator tidak punya data lama.
 - Tag `v0.3.0` ada. Versi ini sempat keliru ditulis di `CLAUDE.md` sebagai "tidak punya tag".
+
+## 6. Kompatibilitas database dan cadangan (keputusan pemilik)
+
+Disetujui pemilik pada 2026-10-24. Pendekatan ini dipakai untuk semua rilis berikutnya.
+
+- **Database hanya maju, tidak mundur.** Migrasi naik (misalnya v7 ke v8) berjalan otomatis. Room tidak bisa menurunkan skema, dan aplikasi tidak memakai `fallbackToDestructiveMigration`. Karena itu versi lama tidak bisa membuka database yang sudah naik ke versi baru, misalnya 1.0.0 tidak bisa membuka database v8. Ini diterima sebagai batasan.
+- **Mundur lewat cadangan.** Kalau perlu kembali ke versi lama: buat cadangan di versi baru, pasang versi lama setelah menghapus aplikasi, lalu pulihkan cadangan. Data yang dibuat setelah cadangan terakhir tidak ikut.
+- **Cadangan hanya didukung untuk versi 1.0.0 dan seterusnya.** Format cadangan saat ini v6. Berkas v6 bisa dipulihkan di 1.0.0 dan versi yang lebih baru. Impian dan batas pengeluaran ada di berkas v6 sebagai bidang opsional, dan versi yang tidak mengenalnya mengabaikannya.
+- **Kolom atau tabel baru tidak menaikkan format cadangan** bila bisa ditulis sebagai bidang opsional. Format naik hanya bila versi lama tidak bisa membaca berkas baru, dan kenaikan seperti itu termasuk aturan MAJOR di bagian 2.
