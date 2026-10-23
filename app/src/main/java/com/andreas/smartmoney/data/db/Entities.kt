@@ -1,5 +1,6 @@
 package com.andreas.smartmoney.data.db
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -79,6 +80,14 @@ data class TransactionEntity(
     val createdAt: Long,
     val updatedAt: Long,
     val source: String = "USER",
+    /** Mata uang nominal yang dimasukkan pengguna. Rupiah bila transaksi tidak memakai kurs. */
+    @ColumnInfo(defaultValue = "'IDR'") val currency: String = "IDR",
+    /** Nominal dalam [currency] dengan satuan terkecil. Null untuk transaksi rupiah. */
+    val originalAmount: Long? = null,
+    /** Kurs rupiah per satuan [currency], disimpan sebagai teks supaya presisinya tidak hilang. */
+    val idrPerUnit: String? = null,
+    /** AUTO, CACHE, atau MANUAL (lihat RateSource). */
+    val rateSource: String? = null,
 )
 
 /**

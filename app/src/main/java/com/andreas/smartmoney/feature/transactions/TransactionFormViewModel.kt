@@ -9,6 +9,7 @@ import com.andreas.smartmoney.domain.usecase.TransactionRules
 import com.andreas.smartmoney.domain.repository.WalletRepository
 import com.andreas.smartmoney.domain.repository.TransactionRepository
 import com.andreas.smartmoney.domain.repository.CategoryRepository
+import com.andreas.smartmoney.domain.repository.ExchangeRateRepository
 import com.andreas.smartmoney.core.time.AppClock
 import com.andreas.smartmoney.core.money.Money
 import com.andreas.smartmoney.core.money.MoneyInput
@@ -17,17 +18,24 @@ import com.andreas.smartmoney.core.time.Periods
 import com.andreas.smartmoney.domain.model.AttachmentFile
 import com.andreas.smartmoney.domain.model.Category
 import com.andreas.smartmoney.domain.model.CategoryKind
+import com.andreas.smartmoney.domain.model.Currency
+import com.andreas.smartmoney.domain.model.ExchangeRate
+import com.andreas.smartmoney.domain.model.RateSource
 import com.andreas.smartmoney.domain.model.TransactionAttachment
 import com.andreas.smartmoney.domain.model.TransactionDraft
+import com.andreas.smartmoney.domain.model.TxFx
 import com.andreas.smartmoney.domain.model.TxType
 import com.andreas.smartmoney.domain.model.Wallet
 import com.andreas.smartmoney.domain.speech.SpeechError
 import com.andreas.smartmoney.domain.speech.SpeechToText
+import com.andreas.smartmoney.domain.usecase.FxRules
 import com.andreas.smartmoney.R
 import com.andreas.smartmoney.core.ui.text.UiText
 import com.andreas.smartmoney.core.ui.text.toUiText
 import com.andreas.smartmoney.core.ui.text.uiText
+import java.math.BigDecimal
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneOffset
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -43,6 +51,7 @@ class TransactionFormViewModel(
     private val transactions: TransactionRepository,
     private val wallets: WalletRepository,
     private val categories: CategoryRepository,
+    private val fx: ExchangeRateRepository,
     private val clock: AppClock,
     private val speech: SpeechToText,
     private val txId: Long?,
@@ -51,6 +60,7 @@ class TransactionFormViewModel(
 ) : ViewModel() {
     data class Ui(
         val type: TxType = TxType.EXPENSE,
+        /** Nominal dalam mata uang [currency], dalam satuan utuh. Rupiah tanpa kurs memakai nilai yang sama. */
         val amountDigits: String = "",
         val walletId: Long? = null,
         val toWalletId: Long? = null,
@@ -74,6 +84,16 @@ class TransactionFormViewModel(
         val partialSpeech: String = "",
         val speechError: SpeechError? = null,
         val micDenied: Boolean = false,
+        /** Mata uang nominal yang dimasukkan. Rupiah bila transaksi tidak memakai kurs. */
+        val currency: Currency = Currency.IDR,
+        /** Kurs otomatis untuk tanggal transaksi. Null selama memuat, atau bila tidak ada kurs. */
+        val rate: ExchangeRate? = null,
+        val rateLoading: Boolean = false,
+        val rateError: UiText? = null,
+        /** Kurs yang diisi sendiri (rupiah per satuan). Kosong berarti memakai kurs otomatis. */
+        val manualRate: String = "",
+        /** Perkiraan rupiah untuk nominal yang diisi, dengan kurs yang sedang dipakai. */
+        val previewIdr: Money? = null,
     )
 
     private val zone = Periods.zone()
@@ -103,20 +123,36 @@ class TransactionFormViewModel(
         viewModelScope.launch {
             val available = wallets.wallets().filter { !it.isArchived }
             _ui.update { it.copy(wallets = available, walletId = it.walletId ?: available.firstOrNull()?.id) }
+            // Transaksi baru memakai mata uang bawaan dompetnya.
+            if (txId == null) {
+                available.firstOrNull { it.id == _ui.value.walletId }?.let { setCurrency(it.currency) }
+            }
         }
         if (txId != null) {
             viewModelScope.launch {
                 transactions.get(txId)?.let { record ->
+                    val saved = record.fx
                     _ui.update {
                         it.copy(
                             type = record.type,
-                            amountDigits = record.amount.minor.toString(),
+                            amountDigits = if (saved.currency == Currency.IDR) {
+                                record.amount.minor.toString()
+                            } else {
+                                (saved.originalAmount ?: 0L).div(pow10(saved.currency.digits)).toString()
+                            },
                             walletId = record.walletId,
                             toWalletId = record.toWalletId,
                             categoryId = record.categoryId,
                             note = record.note,
                             occurredAt = record.occurredAt,
-                        )
+                            currency = saved.currency,
+                            // Kurs tersimpan dipakai apa adanya; mengubah tanggal akan mengambil kurs baru.
+                            rate = saved.idrPerUnit?.let { rate ->
+                                val day = Instant.ofEpochMilli(record.occurredAt).atZone(zone).toLocalDate()
+                                ExchangeRate(saved.currency, day, rate, day, saved.source ?: RateSource.CACHE)
+                            },
+                            manualRate = if (saved.source == RateSource.MANUAL) saved.idrPerUnit?.toPlainString().orEmpty() else "",
+                        ).withPreview()
                     }
                 }
             }
@@ -150,11 +186,30 @@ class TransactionFormViewModel(
         )
     }
 
-    fun onAmount(digits: String) = _ui.update { it.copy(amountDigits = MoneyInput.digitsOnly(digits), error = null) }
-    fun onWallet(id: Long) = _ui.update { it.copy(walletId = id, error = null) }
+    fun onAmount(digits: String) = _ui.update {
+        it.copy(amountDigits = MoneyInput.digitsOnly(digits), error = null).withPreview()
+    }
+
+    fun onWallet(id: Long) {
+        _ui.update { it.copy(walletId = id, error = null) }
+        // Memilih dompet lain mengikuti mata uang bawaannya, kecuali transaksi yang sudah ada.
+        if (txId == null) {
+            _ui.value.wallets.firstOrNull { it.id == id }?.let { setCurrency(it.currency) }
+        }
+    }
+
     fun onToWallet(id: Long) = _ui.update { it.copy(toWalletId = id, error = null) }
     fun onCategory(id: Long) = _ui.update { it.copy(categoryId = id, error = null) }
     fun onNote(text: String) = _ui.update { it.copy(note = text.take(TransactionRules.MAX_NOTE_LENGTH)) }
+
+    /** Memilih mata uang nominal. Rupiah tidak memerlukan kurs; mata uang lain mengambil kurs untuk tanggalnya. */
+    fun onCurrency(currency: Currency) = setCurrency(currency)
+
+    /** Kurs yang diisi sendiri. Hanya angka, titik, dan koma yang diterima. Kosong kembali ke kurs otomatis. */
+    fun onManualRate(text: String) = _ui.update {
+        it.copy(manualRate = text.filter { ch -> ch.isDigit() || ch == '.' || ch == ',' }.take(MAX_RATE_CHARS), error = null)
+            .withPreview()
+    }
 
     /** Pemilih tanggal memberi tengah malam UTC; tanggalnya diambil lalu jam aslinya dipertahankan. */
     fun onDatePicked(utcMillis: Long) {
@@ -162,6 +217,7 @@ class TransactionFormViewModel(
         val time = Instant.ofEpochMilli(_ui.value.occurredAt).atZone(zone).toLocalTime()
         val millis = date.atTime(time).atZone(zone).toInstant().toEpochMilli()
         _ui.update { it.copy(occurredAt = millis) }
+        loadRate()
     }
 
     /** Mengganti jam dan menit dengan [hour]:[minute]; tanggalnya tetap. Dipakai shortcut Pagi, Siang, Malam dan pemilih jam. */
@@ -217,7 +273,23 @@ class TransactionFormViewModel(
             _ui.update { it.copy(error = uiText(R.string.tx_error_wallet_required)) }
             return
         }
-        val amount = MoneyInput.parse(state.amountDigits) ?: Money.ZERO
+        val fxValue: TxFx
+        val amount: Money
+        if (state.currency == Currency.IDR) {
+            amount = MoneyInput.parse(state.amountDigits) ?: Money.ZERO
+            fxValue = TxFx.RUPIAH
+        } else {
+            val originalMinor = (MoneyInput.parse(state.amountDigits)?.minor ?: 0L) * pow10(state.currency.digits)
+            val manual = state.manualRate.toRateOrNull()
+            val rateValue = manual ?: state.rate?.idrPerUnit
+            if (rateValue == null) {
+                _ui.update { it.copy(error = uiText(R.string.tx_fx_rate_required)) }
+                return
+            }
+            amount = FxRules.toIdr(originalMinor, state.currency, rateValue)
+            val source = if (manual != null) RateSource.MANUAL else state.rate?.source ?: RateSource.AUTO
+            fxValue = TxFx(state.currency, originalMinor, rateValue, source)
+        }
         val draft = TransactionDraft(
             type = state.type,
             amount = amount,
@@ -228,6 +300,7 @@ class TransactionFormViewModel(
             occurredAt = state.occurredAt,
             newAttachments = state.pendingAttachments,
             removedAttachmentIds = state.removedAttachmentIds,
+            fx = fxValue,
         )
         viewModelScope.launch {
             try {
@@ -251,7 +324,58 @@ class TransactionFormViewModel(
         }
     }
 
+    private fun setCurrency(currency: Currency) {
+        _ui.update { it.copy(currency = currency, rate = null, rateError = null, manualRate = "", error = null).withPreview() }
+        loadRate()
+    }
+
+    /** Mengambil kurs untuk mata uang dan tanggal transaksi saat ini. Rupiah tidak perlu kurs. */
+    private fun loadRate() {
+        val state = _ui.value
+        val currency = state.currency
+        if (currency == Currency.IDR) {
+            _ui.update { it.copy(rate = null, rateLoading = false, rateError = null).withPreview() }
+            return
+        }
+        val date: LocalDate = Instant.ofEpochMilli(state.occurredAt).atZone(zone).toLocalDate()
+        _ui.update { it.copy(rateLoading = true, rateError = null) }
+        viewModelScope.launch {
+            try {
+                val rate = fx.rateOn(currency, date)
+                _ui.update {
+                    if (it.currency == currency) it.copy(rate = rate, rateLoading = false).withPreview() else it.copy(rateLoading = false)
+                }
+            } catch (e: UserMessageException) {
+                _ui.update {
+                    if (it.currency == currency) it.copy(rate = null, rateLoading = false, rateError = e.toUiText()) else it
+                }
+            }
+        }
+    }
+
+    /** Perkiraan rupiah dihitung ulang setiap nominal, kurs, atau mata uang berubah. */
+    private fun Ui.withPreview(): Ui {
+        if (currency == Currency.IDR) return copy(previewIdr = null)
+        val whole = MoneyInput.parse(amountDigits)?.minor ?: return copy(previewIdr = null)
+        val rateValue = manualRate.toRateOrNull() ?: rate?.idrPerUnit ?: return copy(previewIdr = null)
+        return copy(previewIdr = FxRules.toIdr(whole * pow10(currency.digits), currency, rateValue))
+    }
+
+    private fun String.toRateOrNull(): BigDecimal? =
+        replace(',', '.').toBigDecimalOrNull()?.takeIf { FxRules.isValidRate(it) }
+
     override fun onCleared() {
         speech.release()
     }
+
+    private companion object {
+        const val MAX_RATE_CHARS = 16
+    }
+}
+
+/** 10 pangkat [digits]: faktor satuan terkecil untuk satu satuan utuh mata uang. */
+private fun pow10(digits: Int): Long {
+    var factor = 1L
+    repeat(digits) { factor *= 10 }
+    return factor
 }

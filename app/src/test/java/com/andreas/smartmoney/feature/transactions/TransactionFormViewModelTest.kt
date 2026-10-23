@@ -7,7 +7,13 @@ import com.andreas.smartmoney.domain.assistant.FakeTransactions
 import com.andreas.smartmoney.domain.assistant.FakeWallets
 import com.andreas.smartmoney.domain.assistant.testNow
 import com.andreas.smartmoney.domain.model.AttachmentFile
+import com.andreas.smartmoney.domain.model.Currency
+import com.andreas.smartmoney.domain.model.ExchangeRate
+import com.andreas.smartmoney.domain.model.RateSource
 import com.andreas.smartmoney.domain.model.TxType
+import com.andreas.smartmoney.domain.repository.ExchangeRateRepository
+import java.math.BigDecimal
+import java.time.LocalDate
 import com.andreas.smartmoney.domain.speech.SpeechError
 import com.andreas.smartmoney.domain.speech.SpeechToText
 import com.andreas.smartmoney.domain.usecase.TransactionRules
@@ -61,12 +67,19 @@ class TransactionFormViewModelTest {
         transactions = transactions,
         wallets = FakeWallets(),
         categories = FakeCategories(),
+        fx = FakeFx(),
         clock = clock,
         speech = speech,
         txId = null,
         initialWalletId = null,
         initialType = TxType.EXPENSE,
     )
+
+    /** Kurs tetap 16.250 rupiah per dolar, supaya tes tidak bergantung pada jaringan. */
+    private class FakeFx : ExchangeRateRepository {
+        override suspend fun rateOn(currency: Currency, date: LocalDate): ExchangeRate =
+            ExchangeRate(currency, date, BigDecimal("16250"), date, RateSource.AUTO)
+    }
 
     private fun file(name: String, size: Int) = AttachmentFile(name, "application/octet-stream", ByteArray(size))
 

@@ -5,6 +5,8 @@ import androidx.lifecycle.ProcessLifecycleOwner
 import com.andreas.smartmoney.data.ai.AiRepositoryImpl
 import com.andreas.smartmoney.data.backup.BackupFileIo
 import com.andreas.smartmoney.data.backup.BackupRepositoryImpl
+import com.andreas.smartmoney.data.fx.ExchangeRateRepositoryImpl
+import com.andreas.smartmoney.data.fx.FrankfurterClient
 import com.andreas.smartmoney.data.crypto.AppLockController
 import com.andreas.smartmoney.data.crypto.KeyVault
 import com.andreas.smartmoney.data.db.DatabaseFactory
@@ -106,6 +108,7 @@ class AppContainer(context: Context, private val appScope: CoroutineScope) {
             recurring = RecurringRepositoryImpl(database, clock, transactions),
             goals = GoalRepositoryImpl(database, clock),
             spendLimits = SpendLimitRepositoryImpl(database, clock),
+            fx = ExchangeRateRepositoryImpl(database, FrankfurterClient(http)),
         )
         return scope
     }

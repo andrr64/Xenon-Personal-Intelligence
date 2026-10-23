@@ -292,6 +292,13 @@
     <string name="tx_chart_empty_title">Belum ada pengeluaran</string>
     <string name="tx_chart_title">Pengeluaran per kategori</string>
     <string name="tx_chart_monthly_title">Per bulan</string>
+    <string name="tx_fx_rate_required">Kurs belum ada. Isi kurs sendiri, atau tunggu kurs otomatis.</string>
+    <string name="tx_fx_rate_loading">Mengambil kurs…</string>
+    <string name="tx_fx_rate_line">1 %1$s = %2$s (kurs tanggal %3$s)</string>
+    <string name="tx_fx_manual_label">Kurs sendiri (kosongkan untuk otomatis)</string>
+    <string name="tx_fx_manual_hint">Misalnya: 16250</string>
+    <string name="tx_fx_preview">Perkiraan %1$s</string>
+    <string name="tx_fx_currency_label">Mata uang</string>
     <string name="tx_date_confirm">Pilih</string>
     <string name="tx_delete_confirm_message">Transaksi ini akan dihapus permanen dari riwayat.</string>
     <string name="tx_delete_confirm_title">Hapus transaksi?</string>
@@ -460,6 +467,7 @@
     <string name="msg_backup_file_corrupt">Berkas cadangan rusak atau tidak lengkap.</string>
     <string name="msg_backup_file_invalid">Berkas tidak valid.</string>
     <string name="msg_backup_file_too_large">Berkas terlalu besar.</string>
+    <string name="msg_fx_rate_unavailable">Kurs belum tersedia. Isi kursnya sendiri, atau coba lagi saat ada koneksi.</string>
     <string name="msg_backup_export_too_large">Cadangan melewati %1$d MB karena lampirannya. Hapus sebagian lampiran, lalu coba lagi.</string>
     <string name="msg_backup_id_duplicate">Data bentrok karena ada ID yang sama.</string>
     <string name="msg_backup_attachment_invalid">Lampiran di berkas cadangan tidak valid.</string>

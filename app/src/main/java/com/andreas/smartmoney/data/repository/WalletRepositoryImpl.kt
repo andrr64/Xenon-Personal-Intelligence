@@ -8,6 +8,7 @@ import com.andreas.smartmoney.core.time.AppClock
 import com.andreas.smartmoney.data.db.AppDatabase
 import com.andreas.smartmoney.data.db.WalletBalanceRow
 import com.andreas.smartmoney.data.db.WalletEntity
+import com.andreas.smartmoney.domain.model.Currency
 import com.andreas.smartmoney.domain.model.Wallet
 import com.andreas.smartmoney.domain.model.WalletDraft
 import com.andreas.smartmoney.domain.model.WalletType
@@ -78,4 +79,5 @@ internal fun WalletEntity.toWallet(): Wallet = Wallet(
     type = WalletType.valueOf(type),
     colorHex = colorHex,
     isArchived = isArchived,
+    currency = Currency.of(currency),
 )

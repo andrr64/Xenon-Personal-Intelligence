@@ -16,6 +16,8 @@ data class Wallet(
     val type: WalletType,
     val colorHex: String?,
     val isArchived: Boolean,
+    /** Mata uang bawaan dompet. Formulir transaksi memakainya sebagai pilihan awal. */
+    val currency: Currency = Currency.IDR,
 )
 
 data class WalletWithBalance(val wallet: Wallet, val balance: Money)
@@ -50,6 +52,8 @@ data class TransactionRecord(
     val updatedAt: Long,
     /** Lampiran ikut disimpan saat transaksi dihapus, supaya bisa dipulihkan lewat Batalkan. */
     val attachments: List<AttachmentFile> = emptyList(),
+    /** Mata uang asal dan kurs yang dipakai saat transaksi dicatat. [amount] tetap dalam rupiah. */
+    val fx: TxFx = TxFx.RUPIAH,
 )
 
 data class TransactionDraft(
@@ -64,6 +68,8 @@ data class TransactionDraft(
     val newAttachments: List<AttachmentFile> = emptyList(),
     /** Lampiran lama yang dihapus di form. Baru benar-benar hilang saat disimpan. */
     val removedAttachmentIds: Set<Long> = emptySet(),
+    /** Mata uang asal dan kurs. [amount] dihitung dari sini di formulir, jadi selalu dalam rupiah. */
+    val fx: TxFx = TxFx.RUPIAH,
 )
 
 /** Isi satu lampiran. Bisa berupa berkas yang baru dipilih, atau yang dibaca dari database. */

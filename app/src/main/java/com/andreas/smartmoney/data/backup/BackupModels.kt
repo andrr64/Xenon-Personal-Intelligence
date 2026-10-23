@@ -136,6 +136,11 @@ data class TransactionDto(
     val createdAt: Long,
     val updatedAt: Long,
     val source: String = "USER",
+    /** Mata uang dan kurs asal. Null di berkas sebelum mata uang ada (dianggap rupiah). Bidang opsional, jadi versi lama mengabaikannya. */
+    val currency: String? = null,
+    val originalAmount: Long? = null,
+    val idrPerUnit: String? = null,
+    val rateSource: String? = null,
 )
 
 @Serializable
