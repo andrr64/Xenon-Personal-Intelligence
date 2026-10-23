@@ -25,7 +25,8 @@ private const val BALANCE_COLUMNS = """
 private const val TX_COLUMNS = """
     t.id AS id, t.type AS type, t.amount AS amount, t.occurredAt AS occurredAt, t.note AS note,
     t.walletId AS walletId, w.name AS walletName, t.toWalletId AS toWalletId, tw.name AS toWalletName,
-    t.categoryId AS categoryId, c.name AS categoryName, c.iconKey AS iconKey, c.colorHex AS colorHex
+    t.categoryId AS categoryId, c.name AS categoryName, c.iconKey AS iconKey, c.colorHex AS colorHex,
+    t.currency AS currency, t.originalAmount AS originalAmount
 """
 
 private const val TX_FROM = """
@@ -238,6 +239,8 @@ data class TransactionRow(
     val categoryName: String?,
     val iconKey: String?,
     val colorHex: String?,
+    val currency: String = "IDR",
+    val originalAmount: Long? = null,
 )
 
 data class QuarterRow(

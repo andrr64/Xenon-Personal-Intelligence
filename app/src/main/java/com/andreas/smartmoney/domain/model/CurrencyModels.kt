@@ -16,6 +16,14 @@ enum class Currency(val digits: Int) {
     }
 }
 
+/** Faktor satuan terkecil untuk satu satuan utuh, misalnya 100 untuk USD dan 1 untuk IDR. */
+val Currency.minorPerUnit: Long
+    get() {
+        var factor = 1L
+        repeat(digits) { factor *= 10 }
+        return factor
+    }
+
 /**
  * Mata uang asal sebuah transaksi. [originalAmount] adalah nominal dalam [currency] (satuan terkecil), [idrPerUnit]
  * kurs yang dipakai, dan [source] asal kursnya. Transaksi rupiah memakai [RUPIAH] dengan semua nilainya null.

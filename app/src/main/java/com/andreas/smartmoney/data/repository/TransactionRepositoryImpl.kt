@@ -240,6 +240,8 @@ private fun TransactionRow.toItem(): TransactionItem = TransactionItem(
     categoryName = categoryName,
     iconKey = iconKey,
     colorHex = colorHex,
+    currency = Currency.of(currency),
+    originalAmount = originalAmount,
 )
 
 private fun StatDbRow.toStat(): StatRow = StatRow(

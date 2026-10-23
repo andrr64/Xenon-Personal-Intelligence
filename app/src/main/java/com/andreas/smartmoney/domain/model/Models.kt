@@ -100,6 +100,9 @@ data class TransactionItem(
     val categoryName: String?,
     val iconKey: String?,
     val colorHex: String?,
+    /** Mata uang asal dan nominalnya dalam satuan terkecil. Rupiah bila [currency] = IDR. */
+    val currency: Currency = Currency.IDR,
+    val originalAmount: Long? = null,
 )
 
 /** Baris ringkas untuk statistik. */
