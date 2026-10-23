@@ -77,7 +77,7 @@ class SpendLimitRepositoryTest {
     }
 
     @Test
-    fun `pemakaian mingguan hanya menghitung transaksi Senin sampai Minggu`() = runBlocking {
+    fun `pemakaian_mingguan_hanya_menghitung_transaksi_Senin_sampai_Minggu`() = runBlocking {
         val food = category("Makan")
         limits.save(null, SpendLimitDraft(food, Money(100_000L), SpendLimitPeriod.WEEKLY))
         val wednesday = LocalDate.of(2026, 10, 21)
@@ -93,7 +93,7 @@ class SpendLimitRepositoryTest {
     }
 
     @Test
-    fun `pemakaian bulanan berubah tingkat saat transaksi bertambah`() = runBlocking {
+    fun `pemakaian_bulanan_berubah_tingkat_saat_transaksi_bertambah`() = runBlocking {
         val food = category("Belanja")
         limits.save(null, SpendLimitDraft(food, Money(100_000L), SpendLimitPeriod.MONTHLY))
         val today = LocalDate.of(2026, 10, 21)
@@ -106,7 +106,7 @@ class SpendLimitRepositoryTest {
     }
 
     @Test
-    fun `satu kategori hanya boleh punya satu batas`() = runBlocking {
+    fun `satu_kategori_hanya_boleh_punya_satu_batas`() = runBlocking {
         val food = category("Makan")
         limits.save(null, SpendLimitDraft(food, Money(100_000L), SpendLimitPeriod.DAILY))
         try {
@@ -120,7 +120,7 @@ class SpendLimitRepositoryTest {
     }
 
     @Test
-    fun `kategori pemasukan tidak boleh diberi batas`() = runBlocking {
+    fun `kategori_pemasukan_tidak_boleh_diberi_batas`() = runBlocking {
         val salary = category("Gaji", kind = "INCOME")
         try {
             limits.save(null, SpendLimitDraft(salary, Money(1_000_000L), SpendLimitPeriod.MONTHLY))
