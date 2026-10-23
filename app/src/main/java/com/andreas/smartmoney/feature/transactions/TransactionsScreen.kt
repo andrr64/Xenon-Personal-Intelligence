@@ -42,7 +42,7 @@ import com.andreas.smartmoney.core.ui.components.CatatButton
 import com.andreas.smartmoney.core.ui.components.DonutChart
 import com.andreas.smartmoney.core.ui.components.EmptyAction
 import com.andreas.smartmoney.core.ui.components.EmptyHint
-import com.andreas.smartmoney.core.ui.components.FlowTiles
+import com.andreas.smartmoney.core.ui.components.MetricTile
 import com.andreas.smartmoney.core.ui.components.KeyValueRow
 import com.andreas.smartmoney.core.ui.components.PillChip
 import com.andreas.smartmoney.core.ui.components.ScreenHeader
@@ -91,7 +91,7 @@ fun TransactionsScreen(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbar) },
-        floatingActionButton = { CatatButton(onAddTransaction) },
+        floatingActionButton = { if (ui.items.isNotEmpty()) CatatButton(onAddTransaction) },
     ) { padding ->
         val summary = ui.summary
         LazyColumn(
@@ -174,8 +174,16 @@ fun TransactionsScreen(
 
 @Composable
 private fun SummaryPanel(summary: Summary) {
-    AppCard(Modifier.padding(horizontal = Spacing.gutter).padding(top = Spacing.xs)) {
-        FlowTiles(stringResource(R.string.common_income), summary.income, stringResource(R.string.common_expense), summary.expense)
+    Column(
+        Modifier.padding(horizontal = Spacing.gutter).padding(top = Spacing.xs),
+        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+    ) {
+        // Pemasukan dan pengeluaran tampil sebagai ubin, seperti di beranda.
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            MetricTile(stringResource(R.string.common_income), summary.income, TxType.INCOME, Modifier.weight(1f))
+            MetricTile(stringResource(R.string.common_expense), summary.expense, TxType.EXPENSE, Modifier.weight(1f))
+        }
+        AppCard {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.tx_summary_net), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
             AmountText(summary.net, style = MaterialTheme.typography.titleMedium)
@@ -189,6 +197,7 @@ private fun SummaryPanel(summary: Summary) {
                 stringResource(R.string.tx_summary_largest_expense),
                 if (largestCategory == null) largest else stringResource(R.string.tx_summary_largest_category, largest, largestCategory),
             )
+        }
         }
     }
 }
