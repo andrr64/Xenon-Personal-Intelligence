@@ -42,7 +42,17 @@ import com.andreas.smartmoney.core.ui.components.CatatButton
 import com.andreas.smartmoney.core.ui.components.DonutChart
 import com.andreas.smartmoney.core.ui.components.EmptyAction
 import com.andreas.smartmoney.core.ui.components.EmptyHint
-import com.andreas.smartmoney.core.ui.components.MetricTile
+import com.andreas.smartmoney.core.ui.components.HeroCard
+import com.andreas.smartmoney.core.money.Money
+import com.andreas.smartmoney.core.ui.theme.BalanceAmountStyle
+import com.andreas.smartmoney.core.ui.theme.LocalMoneyColors
+import com.andreas.smartmoney.core.ui.theme.PillShape
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.dp
 import com.andreas.smartmoney.core.ui.components.KeyValueRow
 import com.andreas.smartmoney.core.ui.components.PillChip
 import com.andreas.smartmoney.core.ui.components.ScreenHeader
@@ -178,16 +188,18 @@ private fun SummaryPanel(summary: Summary) {
         Modifier.padding(horizontal = Spacing.gutter).padding(top = Spacing.xs),
         verticalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {
-        // Pemasukan dan pengeluaran tampil sebagai ubin, seperti di beranda.
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-            MetricTile(stringResource(R.string.common_income), summary.income, TxType.INCOME, Modifier.weight(1f))
-            MetricTile(stringResource(R.string.common_expense), summary.expense, TxType.EXPENSE, Modifier.weight(1f))
+        // Kartu hero: arus kas bersih, bar pemasukan dan pengeluaran, lalu dua nominal di bawahnya.
+        HeroCard {
+            Column(Modifier.padding(Spacing.cardPadding), verticalArrangement = Arrangement.spacedBy(Spacing.lg)) {
+                AmountText(summary.net, style = BalanceAmountStyle)
+                IncomeExpenseBar(summary.income, summary.expense)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    AmountText(summary.income, type = TxType.INCOME, style = MaterialTheme.typography.titleSmall)
+                    AmountText(summary.expense, type = TxType.EXPENSE, style = MaterialTheme.typography.titleSmall)
+                }
+            }
         }
         AppCard {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.tx_summary_net), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-            AmountText(summary.net, style = MaterialTheme.typography.titleMedium)
-        }
         Column {
             KeyValueRow(stringResource(R.string.tx_summary_count), summary.count.toString())
             KeyValueRow(stringResource(R.string.tx_summary_average_expense), summary.averageDailyExpense.formatRupiah())
@@ -198,6 +210,26 @@ private fun SummaryPanel(summary: Summary) {
                 if (largestCategory == null) largest else stringResource(R.string.tx_summary_largest_category, largest, largestCategory),
             )
         }
+        }
+    }
+}
+
+/** Bar tipis: porsi pemasukan hijau, sisanya pengeluaran merah. Kosong bila belum ada uang di periode ini. */
+@Composable
+private fun IncomeExpenseBar(income: Money, expense: Money) {
+    val money = LocalMoneyColors.current
+    val total = income.minor + expense.minor
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(8.dp)
+            .clip(PillShape)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+    ) {
+        if (total > 0L) {
+            val share = income.minor.toFloat() / total
+            if (share > 0f) Box(Modifier.weight(share).fillMaxHeight().background(money.income))
+            if (share < 1f) Box(Modifier.weight(1f - share).fillMaxHeight().background(money.expense))
         }
     }
 }
