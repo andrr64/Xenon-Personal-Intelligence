@@ -34,6 +34,7 @@ internal fun NavGraphBuilder.homeRoutes(
             onDebts = { nav.navigate(HutangRoute) },
             onRecurring = { nav.navigate(RecurringRoute) },
             onGoals = { nav.navigate(GoalsRoute) },
+            onSpendLimits = { nav.navigate(SpendLimitsRoute) },
         )
     }
     composable<ChatRoute> {

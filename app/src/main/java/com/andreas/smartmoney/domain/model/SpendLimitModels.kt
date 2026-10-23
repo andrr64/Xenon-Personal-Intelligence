@@ -1,0 +1,42 @@
+package com.andreas.smartmoney.domain.model
+
+import com.andreas.smartmoney.core.money.Money
+import java.time.LocalDate
+
+/**
+ * Periode batas pengeluaran. Harian: hari ini. Mingguan: Senin sampai Minggu. Bulanan: tanggal 1 sampai akhir bulan.
+ */
+enum class SpendLimitPeriod { DAILY, WEEKLY, MONTHLY }
+
+/** Tingkat pemakaian batas. [NEAR] mulai pada 80 persen, [OVER] sejak batas tercapai. */
+enum class SpendLimitLevel { OK, NEAR, OVER }
+
+/** Batas pengeluaran untuk satu kategori. Satu kategori hanya boleh punya satu batas. */
+data class SpendLimit(
+    val id: Long,
+    val categoryId: Long,
+    val categoryName: String,
+    val amount: Money,
+    val period: SpendLimitPeriod,
+)
+
+/** Rentang tanggal periode, kedua ujungnya ikut terhitung. */
+data class PeriodWindow(val start: LocalDate, val end: LocalDate)
+
+/** Batas beserta pemakaiannya pada periode yang memuat hari ini. */
+data class SpendLimitStatus(
+    val limit: SpendLimit,
+    val spent: Money,
+    val window: PeriodWindow,
+    val level: SpendLimitLevel,
+) {
+    /** Sisa anggaran. Bernilai nol atau negatif bila batas sudah tercapai atau terlampaui. */
+    val remaining: Money get() = limit.amount - spent
+}
+
+/** Isian form batas pengeluaran. [categoryId] kosong hanya saat form belum dilengkapi. */
+data class SpendLimitDraft(
+    val categoryId: Long?,
+    val amount: Money,
+    val period: SpendLimitPeriod,
+)

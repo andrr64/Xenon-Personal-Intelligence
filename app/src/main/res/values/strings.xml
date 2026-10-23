@@ -650,6 +650,10 @@
     <string name="msg_goal_not_found">Impian tidak ditemukan.</string>
     <string name="msg_goal_photo_invalid">Foto tidak bisa dibaca. Coba pilih foto lain.</string>
     <string name="msg_goal_title_invalid">Judul impian wajib diisi, maksimal %1$d karakter.</string>
+    <string name="msg_spend_limit_category_invalid">Batas hanya bisa dibuat untuk kategori pengeluaran.</string>
+    <string name="msg_spend_limit_category_required">Pilih kategori untuk batas ini.</string>
+    <string name="msg_spend_limit_category_taken">Kategori ini sudah punya batas. Ubah batas yang sudah ada.</string>
+    <string name="msg_spend_limit_not_found">Batas pengeluaran tidak ditemukan.</string>
     <string name="msg_recurring_title_invalid">Nama transaksi berulang wajib diisi, maksimal %1$d karakter.</string>
     <string name="msg_recurring_day_invalid">Tanggal harus antara 1 dan 31.</string>
     <string name="msg_recurring_type_invalid">Transaksi berulang hanya boleh pemasukan atau pengeluaran.</string>
@@ -1008,4 +1012,28 @@
     <string name="goals_delete">Hapus impian</string>
     <string name="goals_delete_title">Hapus impian?</string>
     <string name="goals_delete_text">Impian ini dan fotonya akan dihapus permanen.</string>
+    <!-- Batas pengeluaran per kategori. -->
+    <string name="dashboard_limit_title">Batas pengeluaran</string>
+    <string name="dashboard_limit_desc">Batas per kategori, harian, mingguan, atau bulanan, dengan pemakaian yang langsung terhitung</string>
+    <string name="limit_title">Batas pengeluaran</string>
+    <string name="limit_add">Tambah batas</string>
+    <string name="limit_empty_title">Belum ada batas</string>
+    <string name="limit_empty_message">Pasang batas untuk kategori pengeluaran, misalnya makan 500 ribu per minggu. Pemakaiannya dihitung otomatis dari transaksi.</string>
+    <string name="limit_note">Semua pengeluaran di kategori ini dihitung, termasuk tagihan berulang dan pembayaran hutang. Minggu dimulai hari Senin.</string>
+    <string name="limit_new_title">Batas baru</string>
+    <string name="limit_edit_title">Ubah batas</string>
+    <string name="limit_field_category">Kategori</string>
+    <string name="limit_field_amount">Jumlah batas</string>
+    <string name="limit_field_period">Periode</string>
+    <string name="limit_period_daily">Harian</string>
+    <string name="limit_period_weekly">Mingguan</string>
+    <string name="limit_period_monthly">Bulanan</string>
+    <string name="limit_window">%1$s – %2$s</string>
+    <string name="limit_used">%1$s dari %2$s</string>
+    <string name="limit_remaining">Sisa %1$s</string>
+    <string name="limit_near">Hampir habis, sisa %1$s</string>
+    <string name="limit_reached">Batas sudah tercapai</string>
+    <string name="limit_delete">Hapus batas</string>
+    <string name="limit_delete_title">Hapus batas ini?</string>
+    <string name="limit_delete_text">Batas untuk kategori ini dihapus. Transaksinya tetap ada.</string>
 </resources>

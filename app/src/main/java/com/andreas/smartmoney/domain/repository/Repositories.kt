@@ -29,6 +29,9 @@ import com.andreas.smartmoney.domain.model.QuarterTotals
 import com.andreas.smartmoney.domain.model.RecurringBill
 import com.andreas.smartmoney.domain.model.RecurringDraft
 import com.andreas.smartmoney.domain.model.RecurringRule
+import com.andreas.smartmoney.domain.model.SpendLimit
+import com.andreas.smartmoney.domain.model.SpendLimitDraft
+import com.andreas.smartmoney.domain.model.SpendLimitStatus
 import com.andreas.smartmoney.domain.model.StatRow
 import com.andreas.smartmoney.domain.model.TransactionDraft
 import com.andreas.smartmoney.domain.model.TransactionItem
@@ -166,6 +169,15 @@ interface GoalRepository {
     /** Isi foto dalam bentuk JPEG, atau null bila impian tidak punya foto. */
     suspend fun photo(goalId: Long): ByteArray?
     suspend fun save(id: Long?, draft: GoalDraft): Long
+    suspend fun delete(id: Long)
+}
+
+/** Batas pengeluaran per kategori, dengan periode harian, mingguan, atau bulanan. */
+interface SpendLimitRepository {
+    /** Status setiap batas untuk periode yang memuat [today]. Ikut berubah saat transaksi atau batas diubah. */
+    fun observeStatuses(today: LocalDate): Flow<List<SpendLimitStatus>>
+    suspend fun get(id: Long): SpendLimit?
+    suspend fun save(id: Long?, draft: SpendLimitDraft): Long
     suspend fun delete(id: Long)
 }
 

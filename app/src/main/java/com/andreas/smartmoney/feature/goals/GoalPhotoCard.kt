@@ -8,13 +8,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import com.andreas.smartmoney.R
-import com.andreas.smartmoney.core.ui.attachments.decodeGoalPhoto
+import com.andreas.smartmoney.core.ui.attachments.rememberGoalPhoto
 import com.andreas.smartmoney.core.ui.components.AppButton
 import com.andreas.smartmoney.core.ui.components.AppCard
 import com.andreas.smartmoney.core.ui.components.ButtonSize
@@ -24,7 +23,7 @@ import com.andreas.smartmoney.core.ui.theme.Spacing
 /** Kartu foto impian: tampilkan foto yang ada, lalu tombol pilih atau hapus. Tanpa foto, teks penjelas tampil. */
 @Composable
 internal fun GoalPhotoCard(photo: ByteArray?, onPick: () -> Unit, onRemove: () -> Unit) {
-    val image = remember(photo) { photo?.decodeGoalPhoto() }
+    val image = rememberGoalPhoto(photo)
     AppCard {
         Text(stringResource(R.string.goals_photo_title), style = MaterialTheme.typography.titleSmall)
         if (image != null) {

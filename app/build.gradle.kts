@@ -43,7 +43,9 @@ android {
     buildTypes {
         release {
             signingConfig = releaseSigning
-            isMinifyEnabled = false
+            // R8 mengecilkan dan mengoptimalkan kode. Aturan keep ada di proguard-rules.pro.
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

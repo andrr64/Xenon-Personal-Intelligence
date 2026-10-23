@@ -5,6 +5,8 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
 import android.net.Uri
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import java.io.ByteArrayOutputStream
@@ -43,5 +45,17 @@ private fun compressGoalPhoto(source: ByteArray): ByteArray {
     }
 }
 
-/** Mengubah JPEG tersimpan menjadi gambar untuk Compose. Null bila isinya rusak. */
+/** Mengubah JPEG tersimpan menjadi gambar untuk Compose. Null bila isinya rusak. Panggil dari thread latar. */
 fun ByteArray.decodeGoalPhoto(): ImageBitmap? = BitmapFactory.decodeByteArray(this, 0, size)?.asImageBitmap()
+
+/**
+ * Foto impian siap tampil. Dekode dilakukan di thread latar supaya scroll dan animasi tidak tersendat. Null selama
+ * dekode berjalan, atau bila [photo] kosong atau rusak.
+ */
+@Composable
+fun rememberGoalPhoto(photo: ByteArray?): ImageBitmap? {
+    val image by produceState<ImageBitmap?>(initialValue = null, photo) {
+        value = photo?.let { withContext(Dispatchers.Default) { it.decodeGoalPhoto() } }
+    }
+    return image
+}

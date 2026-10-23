@@ -18,13 +18,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.andreas.smartmoney.R
 import com.andreas.smartmoney.core.money.formatRupiah
-import com.andreas.smartmoney.core.ui.attachments.decodeGoalPhoto
+import com.andreas.smartmoney.core.ui.attachments.rememberGoalPhoto
 import com.andreas.smartmoney.core.ui.components.AddFab
 import com.andreas.smartmoney.core.ui.components.BadgeRow
 import com.andreas.smartmoney.core.ui.components.Chevron
@@ -106,10 +105,10 @@ private fun GoalListRow(goal: Goal, vm: GoalsListViewModel, onClick: () -> Unit)
 /** Foto impian kalau ada, atau lencana ikon berwarna prioritas. Foto dibaca per baris saat tampil. */
 @Composable
 private fun GoalThumbnail(goal: Goal, vm: GoalsListViewModel) {
-    val image by produceState<ImageBitmap?>(initialValue = null, goal.id, goal.hasPhoto) {
-        value = if (goal.hasPhoto) vm.photoOf(goal.id)?.decodeGoalPhoto() else null
+    val bytes by produceState<ByteArray?>(initialValue = null, goal.id, goal.hasPhoto) {
+        value = if (goal.hasPhoto) vm.photoOf(goal.id) else null
     }
-    val bitmap = image
+    val bitmap = rememberGoalPhoto(bytes)
     if (bitmap != null) {
         Image(
             bitmap = bitmap,
