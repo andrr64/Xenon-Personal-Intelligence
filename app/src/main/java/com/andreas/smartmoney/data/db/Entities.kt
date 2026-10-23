@@ -356,3 +356,27 @@ data class GoalPhotoEntity(
     val sizeBytes: Long,
     val data: ByteArray,
 )
+
+/**
+ * Batas pengeluaran untuk satu kategori. [period] berisi nama `SpendLimitPeriod`. Satu kategori hanya boleh punya satu
+ * batas, dijaga oleh indeks unik. Menghapus kategori ikut menghapus batasnya.
+ */
+@Entity(
+    tableName = "spend_limits",
+    foreignKeys = [
+        ForeignKey(
+            entity = CategoryEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["categoryId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+    indices = [Index(value = ["categoryId"], unique = true)],
+)
+data class SpendLimitEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val categoryId: Long,
+    val amount: Long,
+    val period: String,
+    val createdAt: Long,
+)

@@ -51,3 +51,7 @@ import kotlinx.serialization.Serializable
 /** Daftar impian, dan formnya (impian baru bila [goalId] kosong). */
 @Serializable data object GoalsRoute
 @Serializable data class GoalFormRoute(val goalId: Long = -1L)
+
+/** Daftar batas pengeluaran per kategori, dan formnya (batas baru bila [limitId] kosong). */
+@Serializable data object SpendLimitsRoute
+@Serializable data class SpendLimitFormRoute(val limitId: Long = -1L)
