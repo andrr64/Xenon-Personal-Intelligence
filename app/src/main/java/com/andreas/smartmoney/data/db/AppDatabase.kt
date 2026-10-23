@@ -13,10 +13,11 @@ import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
  * Riwayat: 1 = tabel awal (dompet, kategori, transaksi, kredensial dan konfigurasi AI);
  * 2 = tambah income_plans, debt_plans, debts; 3 = tambah recurring_rules dan recurring_postings;
  * 4 = tambah expense_plans dan plan_off_months; 5 = tambah transaction_attachments (lampiran transaksi);
- * 6 = tambah debt_payment_batches dan debt_payments (pembayaran hutang sebagian).
+ * 6 = tambah debt_payment_batches dan debt_payments (pembayaran hutang sebagian);
+ * 7 = tambah goals dan goal_photos (impian).
  * Bukan versi format cadangan (dokumen 04 §5.3).
  */
-const val DB_SCHEMA_VERSION = 6
+const val DB_SCHEMA_VERSION = 7
 
 @Database(
     entities = [
@@ -35,6 +36,8 @@ const val DB_SCHEMA_VERSION = 6
         ExpensePlanEntity::class,
         PlanOffMonthEntity::class,
         TransactionAttachmentEntity::class,
+        GoalEntity::class,
+        GoalPhotoEntity::class,
     ],
     version = DB_SCHEMA_VERSION,
     exportSchema = true,
@@ -53,6 +56,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun debtPaymentDao(): DebtPaymentDao
     abstract fun debtPaymentBatchDao(): DebtPaymentBatchDao
     abstract fun recurringDao(): RecurringDao
+    abstract fun goalDao(): GoalDao
+    abstract fun goalPhotoDao(): GoalPhotoDao
 }
 
 /**
@@ -193,6 +198,26 @@ val MIGRATION_5_6: Migration = object : Migration(5, 6) {
 }
 
 /**
+ * v6 -> v7: menambah impian (goals) dan fotonya (goal_photos). Data lama tidak disentuh. SQL harus sama dengan yang
+ * dihasilkan Room (app/schemas/.../7.json).
+ */
+val MIGRATION_6_7: Migration = object : Migration(6, 7) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `goals` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`title` TEXT NOT NULL, `description` TEXT NOT NULL, `amount` INTEGER NOT NULL, " +
+                "`priority` TEXT NOT NULL, `targetMonth` INTEGER, `targetEpochDay` INTEGER, " +
+                "`createdAt` INTEGER NOT NULL)",
+        )
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `goal_photos` (`goalId` INTEGER PRIMARY KEY NOT NULL, " +
+                "`mimeType` TEXT NOT NULL, `sizeBytes` INTEGER NOT NULL, `data` BLOB NOT NULL, " +
+                "FOREIGN KEY(`goalId`) REFERENCES `goals`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        )
+    }
+}
+
+/**
  * Membuka database terenkripsi SQLCipher dengan DEK sebagai raw key (ADR-002, ADR-003).
  * Raw key `x'<64 hex>'` melewati PBKDF2 bawaan SQLCipher (≈ 1,7 detik vs ≈ 0,1 detik).
  */
@@ -217,7 +242,7 @@ object DatabaseFactory {
         ensureNativeLoaded()
         return Room.databaseBuilder(context, AppDatabase::class.java, FILE_NAME)
             .openHelperFactory(SupportOpenHelperFactory(rawKeyPassphrase(dek)))
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
             .build()
     }
 

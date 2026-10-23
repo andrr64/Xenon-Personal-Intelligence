@@ -21,6 +21,7 @@ import androidx.compose.material.icons.rounded.Insights
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.Repeat
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -104,6 +105,7 @@ fun DashboardScreen(
     onFuture: () -> Unit,
     onDebts: () -> Unit,
     onRecurring: () -> Unit,
+    onGoals: () -> Unit,
 ) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val groups = remember(ui.recent) { groupByDay(ui.recent) }
@@ -169,6 +171,14 @@ fun DashboardScreen(
                         icon = Icons.Rounded.Repeat,
                         tone = Tone.Butter,
                         onClick = onRecurring,
+                    )
+                    ListDivider()
+                    NavRow(
+                        title = stringResource(R.string.dashboard_goals_title),
+                        subtitle = stringResource(R.string.dashboard_goals_desc),
+                        icon = Icons.Rounded.Star,
+                        tone = Tone.Sky,
+                        onClick = onGoals,
                     )
                 }
             }

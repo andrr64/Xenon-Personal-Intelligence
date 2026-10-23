@@ -21,6 +21,8 @@ import com.andreas.smartmoney.domain.model.IncomePlan
 import com.andreas.smartmoney.domain.model.IncomePlanDraft
 import com.andreas.smartmoney.domain.model.ExpensePlan
 import com.andreas.smartmoney.domain.model.ExpensePlanDraft
+import com.andreas.smartmoney.domain.model.Goal
+import com.andreas.smartmoney.domain.model.GoalDraft
 import com.andreas.smartmoney.domain.model.InstallmentPlanDraft
 import com.andreas.smartmoney.domain.model.OpenedBackup
 import com.andreas.smartmoney.domain.model.QuarterTotals
@@ -155,6 +157,18 @@ interface ExpensePlanRepository {
  * Transaksi berulang (lihat [RecurringRule]). Aturannya hanya pengingat tagihan: kejadian yang sudah jatuh tempo muncul
  * sebagai [RecurringBill] sampai dibayar, dan baru menjadi transaksi lewat [pay].
  */
+/** Impian: barang atau tujuan dengan harga, target waktu, prioritas, dan foto opsional. */
+interface GoalRepository {
+    /** Diurutkan menurut prioritas (primer dulu), lalu menurut urutan dibuat. */
+    fun observe(): Flow<List<Goal>>
+    suspend fun get(id: Long): Goal?
+
+    /** Isi foto dalam bentuk JPEG, atau null bila impian tidak punya foto. */
+    suspend fun photo(goalId: Long): ByteArray?
+    suspend fun save(id: Long?, draft: GoalDraft): Long
+    suspend fun delete(id: Long)
+}
+
 interface RecurringRepository {
     fun observe(): Flow<List<RecurringRule>>
     suspend fun get(id: Long): RecurringRule?

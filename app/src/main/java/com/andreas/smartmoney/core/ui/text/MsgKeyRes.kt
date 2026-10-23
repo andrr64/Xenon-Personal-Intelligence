@@ -136,6 +136,10 @@ fun MsgKey.resId(): Int = when (this) {
     MsgKey.INCOME_NOT_FOUND -> R.string.msg_income_not_found
     MsgKey.EXPENSE_LABEL_INVALID -> R.string.msg_expense_label_invalid
     MsgKey.EXPENSE_NOT_FOUND -> R.string.msg_expense_not_found
+    MsgKey.GOAL_DESCRIPTION_TOO_LONG -> R.string.msg_goal_description_too_long
+    MsgKey.GOAL_NOT_FOUND -> R.string.msg_goal_not_found
+    MsgKey.GOAL_PHOTO_INVALID -> R.string.msg_goal_photo_invalid
+    MsgKey.GOAL_TITLE_INVALID -> R.string.msg_goal_title_invalid
     MsgKey.RECURRING_TITLE_INVALID -> R.string.msg_recurring_title_invalid
     MsgKey.RECURRING_DAY_INVALID -> R.string.msg_recurring_day_invalid
     MsgKey.RECURRING_TYPE_INVALID -> R.string.msg_recurring_type_invalid

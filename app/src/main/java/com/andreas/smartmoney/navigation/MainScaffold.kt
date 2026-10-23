@@ -93,6 +93,7 @@ internal fun MainScaffold(scope: UnlockedScope, container: AppContainer) {
             settingsRoutes(nav, scope, container)
             planRoutes(nav, scope, container)
             hutangRoutes(nav, scope, container)
+            goalRoutes(nav, scope, container)
         }
     }
 }
