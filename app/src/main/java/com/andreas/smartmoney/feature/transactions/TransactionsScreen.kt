@@ -39,7 +39,10 @@ import com.andreas.smartmoney.core.money.formatRupiah
 import com.andreas.smartmoney.core.ui.components.AmountText
 import com.andreas.smartmoney.core.ui.components.AppCard
 import com.andreas.smartmoney.core.ui.components.CatatButton
+import com.andreas.smartmoney.core.ui.components.BarChart
 import com.andreas.smartmoney.core.ui.components.DonutChart
+import com.andreas.smartmoney.core.time.DateFormat
+import com.andreas.smartmoney.domain.usecase.MonthlyTotals
 import com.andreas.smartmoney.core.ui.components.EmptyAction
 import com.andreas.smartmoney.core.ui.components.EmptyHint
 import com.andreas.smartmoney.core.ui.components.HeroCard
@@ -115,29 +118,39 @@ fun TransactionsScreen(
             }
             if (summary != null && ui.loaded) {
                 item { SummaryPanel(summary) }
+                // Dua grafik dalam satu baris yang bisa digeser: per bulan, lalu per kategori.
                 item {
-                    SectionCard(
-                        title = stringResource(R.string.tx_chart_title),
-                        modifier = Modifier.padding(horizontal = Spacing.gutter).padding(top = Spacing.md),
+                    LazyRow(
+                        modifier = Modifier.padding(top = Spacing.md),
+                        contentPadding = PaddingValues(horizontal = Spacing.gutter),
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
                     ) {
-                        if (ui.slices.isEmpty()) {
-                            EmptyHint(
-                                title = stringResource(R.string.tx_chart_empty_title),
-                                message = stringResource(R.string.tx_chart_empty_message, ui.year),
-                                icon = Icons.Rounded.DonutLarge,
-                            )
-                        } else {
-                            // Nama slice: null = tanpa kategori, isOther = gabungan "Lainnya" (kontrak B8a).
-                            val sliceNames = ui.slices.map { slice ->
-                                if (slice.isOther) stringResource(R.string.common_other) else slice.name ?: stringResource(R.string.tx_uncategorized)
+                        item { MonthlyChartCard(ui.monthly, ui.year, Modifier.fillParentMaxWidth(0.86f)) }
+                        item {
+                            SectionCard(
+                                title = stringResource(R.string.tx_chart_title),
+                                modifier = Modifier.fillParentMaxWidth(0.86f),
+                            ) {
+                                if (ui.slices.isEmpty()) {
+                                    EmptyHint(
+                                        title = stringResource(R.string.tx_chart_empty_title),
+                                        message = stringResource(R.string.tx_chart_empty_message, ui.year),
+                                        icon = Icons.Rounded.DonutLarge,
+                                    )
+                                } else {
+                                    // Nama slice: null = tanpa kategori, isOther = gabungan "Lainnya" (kontrak B8a).
+                                    val sliceNames = ui.slices.map { slice ->
+                                        if (slice.isOther) stringResource(R.string.common_other) else slice.name ?: stringResource(R.string.tx_uncategorized)
+                                    }
+                                    DonutChart(
+                                        slices = ui.slices.mapIndexed { i, slice -> sliceNames[i] to slice.amount },
+                                        colors = ui.slices.mapIndexed { i, slice ->
+                                            slice.colorHex?.toComposeColor() ?: fallback[i % fallback.size]
+                                        },
+                                        centerLabel = stringResource(R.string.common_total),
+                                    )
+                                }
                             }
-                            DonutChart(
-                                slices = ui.slices.mapIndexed { i, slice -> sliceNames[i] to slice.amount },
-                                colors = ui.slices.mapIndexed { i, slice ->
-                                    slice.colorHex?.toComposeColor() ?: fallback[i % fallback.size]
-                                },
-                                centerLabel = stringResource(R.string.common_total),
-                            )
                         }
                     }
                 }
@@ -210,6 +223,30 @@ private fun SummaryPanel(summary: Summary) {
                 if (largestCategory == null) largest else stringResource(R.string.tx_summary_largest_category, largest, largestCategory),
             )
         }
+        }
+    }
+}
+
+/** Grafik batang pemasukan dan pengeluaran per bulan. Kosong bila belum ada data di tahun ini. */
+@Composable
+private fun MonthlyChartCard(monthly: MonthlyTotals?, year: Int, modifier: Modifier = Modifier) {
+    SectionCard(title = stringResource(R.string.tx_chart_monthly_title), modifier = modifier) {
+        val hasData = monthly != null && (monthly.income + monthly.expense).any { it.minor != 0L }
+        if (monthly == null || !hasData) {
+            EmptyHint(
+                title = stringResource(R.string.tx_chart_empty_title),
+                message = stringResource(R.string.tx_chart_empty_message, year),
+                icon = Icons.Rounded.DonutLarge,
+            )
+        } else {
+            BarChart(
+                labels = List(12) { DateFormat.monthShort(it) },
+                first = monthly.income,
+                second = monthly.expense,
+                firstLabel = stringResource(R.string.common_income),
+                secondLabel = stringResource(R.string.common_expense),
+                height = 150.dp,
+            )
         }
     }
 }

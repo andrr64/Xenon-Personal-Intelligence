@@ -291,6 +291,7 @@
     <string name="tx_chart_empty_message">Grafik muncul setelah ada pengeluaran di tahun %1$d.</string>
     <string name="tx_chart_empty_title">Belum ada pengeluaran</string>
     <string name="tx_chart_title">Pengeluaran per kategori</string>
+    <string name="tx_chart_monthly_title">Per bulan</string>
     <string name="tx_date_confirm">Pilih</string>
     <string name="tx_delete_confirm_message">Transaksi ini akan dihapus permanen dari riwayat.</string>
     <string name="tx_delete_confirm_title">Hapus transaksi?</string>
