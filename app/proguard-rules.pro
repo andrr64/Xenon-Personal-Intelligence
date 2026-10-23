@@ -19,3 +19,7 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# SQLCipher memanggil kode native lewat JNI, jadi kelas dan nama metodenya tidak boleh diubah atau dibuang.
+-keep class net.zetetic.database.** { *; }
+-keep class net.zetetic.** { *; }

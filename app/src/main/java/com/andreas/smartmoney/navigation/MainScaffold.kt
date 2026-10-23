@@ -2,9 +2,6 @@
 
 package com.andreas.smartmoney.navigation
 
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
@@ -20,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -49,6 +47,10 @@ internal fun MainScaffold(scope: UnlockedScope, container: AppContainer) {
             restoreState = true
         }
     }
+
+    // Batas geser untuk pindah tab, dihitung sekali di sini supaya tidak dihitung ulang setiap frame.
+    val swipeThresholdPx = with(LocalDensity.current) { SWIPE_THRESHOLD.toPx() }
+    val currentTab = tabs.indexOfFirst { destination?.hasRoute(it.route::class) == true }
 
     Scaffold(
         bottomBar = {
@@ -81,11 +83,20 @@ internal fun MainScaffold(scope: UnlockedScope, container: AppContainer) {
         NavHost(
             navController = nav,
             startDestination = DashboardRoute,
-            modifier = Modifier.padding(padding).consumeWindowInsets(padding),
-            enterTransition = { fadeIn(tween(120)) },
-            exitTransition = { fadeOut(tween(80)) },
-            popEnterTransition = { fadeIn(tween(120)) },
-            popExitTransition = { fadeOut(tween(80)) },
+            modifier = Modifier
+                .padding(padding)
+                .consumeWindowInsets(padding)
+                .then(
+                    if (currentTab >= 0) {
+                        Modifier.tabSwipe(currentTab, swipeThresholdPx) { goTab(tabs[it].route) }
+                    } else {
+                        Modifier
+                    },
+                ),
+            enterTransition = { tabEnter() },
+            exitTransition = { tabExit() },
+            popEnterTransition = { tabEnter() },
+            popExitTransition = { tabExit() },
         ) {
             homeRoutes(nav, goTab, scope, container)
             walletRoutes(nav, scope)
@@ -98,3 +109,6 @@ internal fun MainScaffold(scope: UnlockedScope, container: AppContainer) {
         }
     }
 }
+
+/** Jarak geser minimal untuk berpindah tab. */
+private val SWIPE_THRESHOLD = 80.dp
