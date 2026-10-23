@@ -77,6 +77,8 @@ fun AmountEntry(
     modifier: Modifier = Modifier,
     error: String? = null,
     focusRequester: FocusRequester? = null,
+    /** Awalan nominal: "Rp" untuk rupiah, atau kode mata uang asing. */
+    prefix: String = "Rp",
 ) {
     val style = MaterialTheme.typography.displaySmall.copy(color = accent)
     val amountDesc = stringResource(R.string.ui_amount_desc)
@@ -84,7 +86,7 @@ fun AmountEntry(
         Text(stringResource(R.string.common_amount), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = Spacing.xs)) {
             Text(
-                "Rp",
+                prefix,
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(end = Spacing.sm + Spacing.xxs, bottom = Spacing.xs + Spacing.xxs),

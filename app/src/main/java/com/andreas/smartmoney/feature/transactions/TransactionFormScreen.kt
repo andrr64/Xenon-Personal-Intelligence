@@ -206,12 +206,17 @@ fun TransactionFormScreen(
                 accent = { accentOf(it) },
             )
             AppCard {
+                CurrencyChoices(selected = ui.currency, onSelect = vm::onCurrency)
                 AmountEntry(
                     digits = ui.amountDigits,
                     onDigitsChange = vm::onAmount,
                     accent = accentOf(ui.type),
                     focusRequester = amountFocus,
+                    prefix = if (ui.currency == com.andreas.smartmoney.domain.model.Currency.IDR) "Rp" else ui.currency.name,
                 )
+                if (ui.currency != com.andreas.smartmoney.domain.model.Currency.IDR) {
+                    FxSection(ui = ui, onManualRate = vm::onManualRate)
+                }
             }
             WalletCategorySection(
                 vm = vm,

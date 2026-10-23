@@ -15,10 +15,11 @@ import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
  * 4 = tambah expense_plans dan plan_off_months; 5 = tambah transaction_attachments (lampiran transaksi);
  * 6 = tambah debt_payment_batches dan debt_payments (pembayaran hutang sebagian);
  * 7 = tambah goals dan goal_photos (impian);
- * 8 = tambah spend_limits (batas pengeluaran per kategori).
+ * 8 = tambah spend_limits (batas pengeluaran per kategori);
+ * 9 = mata uang transaksi (kolom currency, originalAmount, idrPerUnit, rateSource) dan cache kurs exchange_rates.
  * Bukan versi format cadangan (dokumen 04 §5.3).
  */
-const val DB_SCHEMA_VERSION = 8
+const val DB_SCHEMA_VERSION = 9
 
 @Database(
     entities = [
@@ -40,6 +41,7 @@ const val DB_SCHEMA_VERSION = 8
         GoalEntity::class,
         GoalPhotoEntity::class,
         SpendLimitEntity::class,
+        ExchangeRateEntity::class,
     ],
     version = DB_SCHEMA_VERSION,
     exportSchema = true,
@@ -48,6 +50,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun walletDao(): WalletDao
     abstract fun categoryDao(): CategoryDao
     abstract fun transactionDao(): TransactionDao
+    abstract fun exchangeRateDao(): ExchangeRateDao
     abstract fun transactionAttachmentDao(): TransactionAttachmentDao
     abstract fun aiDao(): AiDao
     abstract fun incomePlanDao(): IncomePlanDao
@@ -237,6 +240,25 @@ val MIGRATION_7_8: Migration = object : Migration(7, 8) {
 }
 
 /**
+ * Mata uang transaksi dan cache kurs (versi 9). Transaksi lama dianggap rupiah tanpa kurs. Kolom baru bersifat nullable
+ * selain [currency], jadi data lama tidak berubah. Skema ini tidak bisa dibuka versi aplikasi sebelumnya; pemulihan
+ * ke versi lama lewat cadangan (lihat docs/versioning.md bagian 6).
+ */
+val MIGRATION_8_9: Migration = object : Migration(8, 9) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `transactions` ADD COLUMN `currency` TEXT NOT NULL DEFAULT 'IDR'")
+        db.execSQL("ALTER TABLE `transactions` ADD COLUMN `originalAmount` INTEGER")
+        db.execSQL("ALTER TABLE `transactions` ADD COLUMN `idrPerUnit` TEXT")
+        db.execSQL("ALTER TABLE `transactions` ADD COLUMN `rateSource` TEXT")
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `exchange_rates` (`currency` TEXT NOT NULL, `date` TEXT NOT NULL, " +
+                "`idrPerUnit` TEXT NOT NULL, `sourceDate` TEXT NOT NULL, `source` TEXT NOT NULL, " +
+                "PRIMARY KEY(`currency`, `date`))",
+        )
+    }
+}
+
+/**
  * Membuka database terenkripsi SQLCipher dengan DEK sebagai raw key (ADR-002, ADR-003).
  * Raw key `x'<64 hex>'` melewati PBKDF2 bawaan SQLCipher (≈ 1,7 detik vs ≈ 0,1 detik).
  */
@@ -269,6 +291,7 @@ object DatabaseFactory {
                 MIGRATION_5_6,
                 MIGRATION_6_7,
                 MIGRATION_7_8,
+                MIGRATION_8_9,
             )
             .build()
     }

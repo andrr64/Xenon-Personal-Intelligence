@@ -42,6 +42,10 @@ internal fun AttachmentDto.toEntity() = TransactionAttachmentEntity(
 
 internal fun TransactionEntity.toDto() = TransactionDto(
     id, type, amount, walletId, toWalletId, categoryId, note, occurredAt, createdAt, updatedAt, source,
+    currency = currency,
+    originalAmount = originalAmount,
+    idrPerUnit = idrPerUnit,
+    rateSource = rateSource,
 )
 
 internal fun IncomePlanEntity.toDto(inactiveMonths: List<Int>) =
@@ -81,6 +85,10 @@ internal fun CategoryDto.toEntity() =
 
 internal fun TransactionDto.toEntity() = TransactionEntity(
     id, type, amount, walletId, toWalletId, categoryId, note, occurredAt, createdAt, updatedAt, source,
+    currency = currency ?: "IDR",
+    originalAmount = originalAmount,
+    idrPerUnit = idrPerUnit,
+    rateSource = rateSource,
 )
 
 internal fun IncomePlanDto.toEntity() = IncomePlanEntity(id, label, amount, startMonth, endMonth, createdAt)

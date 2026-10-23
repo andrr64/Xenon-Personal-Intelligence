@@ -15,6 +15,10 @@ import com.andreas.smartmoney.data.db.TransactionEntity
 import com.andreas.smartmoney.data.db.TransactionRow
 import com.andreas.smartmoney.data.db.readBytes
 import com.andreas.smartmoney.domain.model.AttachmentFile
+import com.andreas.smartmoney.domain.model.Currency
+import com.andreas.smartmoney.domain.model.RateSource
+import com.andreas.smartmoney.domain.model.TxFx
+import java.math.BigDecimal
 import com.andreas.smartmoney.domain.model.ExpenseSample
 import com.andreas.smartmoney.domain.model.QuarterTotals
 import com.andreas.smartmoney.domain.model.StatRow
@@ -117,6 +121,10 @@ class TransactionRepositoryImpl(private val db: AppDatabase, private val clock: 
                 occurredAt = clean.occurredAt,
                 createdAt = createdAt,
                 updatedAt = now,
+                currency = clean.fx.currency.name,
+                originalAmount = clean.fx.originalAmount,
+                idrPerUnit = clean.fx.idrPerUnit?.toPlainString(),
+                rateSource = clean.fx.source?.name,
             )
             val txId = if (id == null) {
                 dao.insert(entity)
@@ -175,6 +183,10 @@ class TransactionRepositoryImpl(private val db: AppDatabase, private val clock: 
                 occurredAt = record.occurredAt,
                 createdAt = record.createdAt,
                 updatedAt = record.updatedAt,
+                currency = record.fx.currency.name,
+                originalAmount = record.fx.originalAmount,
+                idrPerUnit = record.fx.idrPerUnit?.toPlainString(),
+                rateSource = record.fx.source?.name,
             ),
         )
         val now = clock.nowMillis()
@@ -204,6 +216,14 @@ private fun TransactionEntity.toRecord(): TransactionRecord = TransactionRecord(
     occurredAt = occurredAt,
     createdAt = createdAt,
     updatedAt = updatedAt,
+    fx = toFx(),
+)
+
+private fun TransactionEntity.toFx(): TxFx = TxFx(
+    currency = Currency.of(currency),
+    originalAmount = originalAmount,
+    idrPerUnit = idrPerUnit?.let { BigDecimal(it) },
+    source = rateSource?.let { RateSource.valueOf(it) },
 )
 
 private fun TransactionRow.toItem(): TransactionItem = TransactionItem(
@@ -220,6 +240,8 @@ private fun TransactionRow.toItem(): TransactionItem = TransactionItem(
     categoryName = categoryName,
     iconKey = iconKey,
     colorHex = colorHex,
+    currency = Currency.of(currency),
+    originalAmount = originalAmount,
 )
 
 private fun StatDbRow.toStat(): StatRow = StatRow(

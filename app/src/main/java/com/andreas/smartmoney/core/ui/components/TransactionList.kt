@@ -20,6 +20,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.andreas.smartmoney.R
 import com.andreas.smartmoney.core.money.Money
+import com.andreas.smartmoney.core.money.MoneyInput
+import com.andreas.smartmoney.domain.model.Currency
+import com.andreas.smartmoney.domain.model.minorPerUnit
 import com.andreas.smartmoney.core.money.formatRupiah
 import com.andreas.smartmoney.core.time.DateFormat
 import com.andreas.smartmoney.core.time.DayLabel
@@ -116,6 +119,11 @@ fun TransactionRow(item: TransactionItem, onClick: () -> Unit, modifier: Modifie
                         modifier = Modifier.size(14.dp),
                     )
                     StatusPill(item.toWalletName ?: unavailableWallet, tone = Tone.Neutral)
+                }
+                if (item.currency != Currency.IDR) {
+                    // Nominal asli dalam mata uang asal, misalnya "USD 100". Rupiah ada di kolom kanan.
+                    val whole = (item.originalAmount ?: 0L) / item.currency.minorPerUnit
+                    StatusPill("${item.currency.name} ${MoneyInput.grouped(whole.toString())}", tone = Tone.Sky)
                 }
                 if (item.note.isNotBlank()) {
                     StatusPill(item.note, Modifier.weight(1f, fill = false))

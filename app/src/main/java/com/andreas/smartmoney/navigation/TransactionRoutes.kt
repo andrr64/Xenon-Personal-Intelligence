@@ -39,6 +39,7 @@ internal fun NavGraphBuilder.transactionRoutes(
                 transactions = scope.transactions,
                 wallets = scope.wallets,
                 categories = scope.categories,
+                fx = scope.fx,
                 clock = container.clock,
                 speech = AndroidSpeechToText(appContext),
                 txId = route.txId.takeIf { it > 0 },
