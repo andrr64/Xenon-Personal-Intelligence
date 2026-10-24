@@ -9,7 +9,9 @@ import android.provider.OpenableColumns
 import androidx.core.content.FileProvider
 import com.andreas.smartmoney.domain.model.AttachmentFile
 import com.andreas.smartmoney.domain.usecase.TransactionRules
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.InputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -35,20 +37,27 @@ private fun readAttachment(context: Context, uri: Uri): AttachmentFile? {
     val name = resolver.displayName(uri) ?: "lampiran"
     val mime = resolver.getType(uri) ?: "application/octet-stream"
     val bytes = runCatching {
-        resolver.openInputStream(uri)?.use { stream ->
-            val limit = (TransactionRules.MAX_ATTACHMENT_BYTES + 1).toInt()
-            val buffer = ByteArray(limit)
-            var total = 0
-            while (total < limit) {
-                val read = stream.read(buffer, total, limit - total)
-                if (read == -1) break
-                total += read
-            }
-            if (total == limit) buffer else buffer.copyOf(total)
-        }
+        resolver.openInputStream(uri)?.use { readUpTo(it, TransactionRules.MAX_ATTACHMENT_BYTES.toInt() + 1) }
     }.getOrNull() ?: return null
     return AttachmentFile(name, mime, bytes)
 }
+
+/**
+ * Membaca paling banyak [limit] byte dari [stream]. Buffer tumbuh sesuai isi, jadi berkas kecil tidak memesan
+ * batas penuh di memori. Dibuat internal supaya bisa diuji tanpa perangkat.
+ */
+internal fun readUpTo(stream: InputStream, limit: Int): ByteArray {
+    val out = ByteArrayOutputStream()
+    val chunk = ByteArray(READ_CHUNK_BYTES)
+    while (out.size() < limit) {
+        val read = stream.read(chunk, 0, minOf(chunk.size, limit - out.size()))
+        if (read == -1) break
+        out.write(chunk, 0, read)
+    }
+    return out.toByteArray()
+}
+
+private const val READ_CHUNK_BYTES = 64 * 1024
 
 private fun ContentResolver.displayName(uri: Uri): String? =
     query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->

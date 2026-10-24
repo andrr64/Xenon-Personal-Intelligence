@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import java.io.File
 import java.io.IOException
 import com.andreas.smartmoney.R
 import com.andreas.smartmoney.domain.repository.BackupRepository
@@ -46,8 +47,9 @@ class DataViewModel(
     private val _message = MutableSharedFlow<SettingsMessage>(extraBufferCapacity = 8)
     val message: SharedFlow<SettingsMessage> = _message.asSharedFlow()
 
-    /** Bytes berkas yang sudah siap disimpan atau dibuka. Hanya hidup di VM. */
-    private var pendingBackup: ByteArray? = null
+    /** Berkas sementara cadangan yang sudah dibuat dan menunggu lokasi dari pengguna. Dihapus setelah dipakai. */
+    private var pendingBackup: File? = null
+    /** Bytes berkas yang sudah siap dibuka. Hanya hidup di VM. */
     private var pendingFile: ByteArray? = null
     private var pendingOpened: OpenedBackup? = null
 
@@ -73,7 +75,10 @@ class DataViewModel(
 
     fun normalizeCode(input: String): String? = backup.normalizeRecoveryCode(input)
 
-    /** Membuat berkas di memori. Layar memanggil penyimpanan setelah onReady. Rahasia dinolkan dalam semua kasus. */
+    /**
+     * Membuat cadangan ke berkas sementara, bukan ke memori. Layar memanggil penyimpanan setelah onReady.
+     * Rahasia dinolkan dalam semua kasus.
+     */
     fun createBackup(
         encrypt: Boolean,
         kind: BackupSecretKind?,
@@ -83,38 +88,53 @@ class DataViewModel(
     ) {
         _ui.update { it.copy(busy = true) }
         viewModelScope.launch {
+            discardPendingBackup()
+            val target = files.newPending()
             try {
-                pendingBackup = backup.createBackup(encrypt, secret, kind, includeCredentials)
+                withContext(Dispatchers.IO) {
+                    target.outputStream().use { backup.writeBackup(it, encrypt, secret, kind, includeCredentials) }
+                }
+                pendingBackup = target
                 _ui.update { it.copy(busy = false, recoveryCode = null) }
                 refreshLastBackup()
                 onReady()
             } catch (e: UserMessageException) {
+                target.delete()
                 _ui.update { it.copy(busy = false) }
                 _message.emit(SettingsMessage(e.toUiText()))
+            } catch (e: IOException) {
+                target.delete()
+                _ui.update { it.copy(busy = false) }
+                _message.emit(SettingsMessage(uiText(R.string.backup_save_failed)))
             } finally {
                 secret?.fill('\u0000')
             }
         }
     }
 
-    /** Menulis cadangan yang sudah siap ke lokasi yang dipilih pengguna. */
+    /** Menyalin cadangan yang sudah siap ke lokasi yang dipilih pengguna, lalu menghapus berkas sementaranya. */
     fun saveBackupTo(location: String) {
-        val bytes = pendingBackup ?: return
+        val pending = pendingBackup ?: return
         pendingBackup = null
         viewModelScope.launch {
             try {
-                withContext(Dispatchers.IO) { files.write(location, bytes) }
+                withContext(Dispatchers.IO) { files.copyTo(pending, location) }
                 _message.emit(SettingsMessage(uiText(R.string.backup_saved)))
             } catch (e: IOException) {
                 _message.emit(SettingsMessage(uiText(R.string.backup_save_failed)))
+            } finally {
+                pending.delete()
             }
         }
     }
 
-    /** Pengguna membatalkan pemilihan lokasi: cadangan di memori dibuang. */
+    /** Pengguna membatalkan pemilihan lokasi: berkas sementara cadangan dihapus. */
     fun discardPendingBackup() {
+        pendingBackup?.delete()
         pendingBackup = null
     }
+
+    override fun onCleared() = discardPendingBackup()
 
     fun onFileChosen(bytes: ByteArray) {
         pendingFile = bytes
