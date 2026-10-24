@@ -323,6 +323,27 @@ class BackupCodecTest {
         assertEquals(MsgKey.BACKUP_DEBT_PAYMENT_INVALID, errorOf { validate(file) })
     }
 
+    private fun BackupFile.withDebt1OffMonths(months: List<Int>): BackupFile = edit {
+        copy(debts = debts.orEmpty().map { if (it.id == 1L) it.copy(offMonths = months) else it })
+    }
+
+    @Test
+    fun `bulan nonaktif hutang ikut berkas dan lolos validasi`() {
+        val file = v6WithPayments().withDebt1OffMonths(listOf(202611, 202612))
+
+        assertEquals(file, BackupCodec.decode(BackupCodec.encode(file)))
+        assertEquals(Money(1_106_667L), validate(file).preview.netWorth)
+    }
+
+    @Test
+    fun `bulan nonaktif hutang yang tidak valid atau ganda ditolak`() {
+        val badMonth = v6WithPayments().withDebt1OffMonths(listOf(202613))
+        val duplicate = v6WithPayments().withDebt1OffMonths(listOf(202611, 202611))
+
+        assertEquals(MsgKey.BACKUP_DEBT_INVALID, errorOf { validate(badMonth) })
+        assertEquals(MsgKey.BACKUP_DEBT_INVALID, errorOf { validate(duplicate) })
+    }
+
     private fun validate(file: BackupFile): BackupPayload = BackupValidator.validate(file, encrypted = false)
 
     private fun BackupFile.edit(block: BackupData.() -> BackupData): BackupFile = copy(data = data.block())

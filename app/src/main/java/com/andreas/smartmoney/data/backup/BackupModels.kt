@@ -222,6 +222,11 @@ data class DebtDto(
      */
     val paymentTransactionId: Long? = null,
     val createdAt: Long,
+    /**
+     * Bulan (yyyyMM) saat hutang ini dinonaktifkan di proyeksi Masa depan. Bidang opsional: berkas yang tidak memuatnya
+     * berarti tidak ada bulan nonaktif, dan versi yang tidak mengenalnya mengabaikannya.
+     */
+    val offMonths: List<Int> = emptyList(),
 )
 
 @Serializable

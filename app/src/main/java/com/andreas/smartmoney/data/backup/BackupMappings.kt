@@ -4,6 +4,7 @@ import com.andreas.smartmoney.data.db.AiCredentialEntity
 import com.andreas.smartmoney.data.db.AttachmentMetaRow
 import com.andreas.smartmoney.data.db.CategoryEntity
 import com.andreas.smartmoney.data.db.DebtEntity
+import com.andreas.smartmoney.data.db.DebtOffMonthEntity
 import com.andreas.smartmoney.data.db.DebtPaymentBatchEntity
 import com.andreas.smartmoney.data.db.DebtPaymentEntity
 import com.andreas.smartmoney.data.db.DebtPlanEntity
@@ -62,10 +63,14 @@ internal fun DebtPlanEntity.toDto() = DebtPlanDto(
     id, title, description, creditor, category, urgency, principal, interestBps, tenor, firstDueEpochDay, createdAt,
 )
 
+/** Bulan nonaktif sebuah hutang dalam bentuk yyyyMM, diurutkan agar berkas stabil. */
+internal fun List<DebtOffMonthEntity>.monthsFor(debtId: Long): List<Int> =
+    filter { it.debtId == debtId }.map { it.month }.sorted()
+
 /** Kolom tautan lama tidak ditulis lagi; pelunasan ditulis lewat [DebtPaymentDto]. */
-internal fun DebtEntity.toDto() = DebtDto(
+internal fun DebtEntity.toDto(offMonths: List<Int> = emptyList()) = DebtDto(
     id, planId, installmentNo, title, description, creditor, urgency, amount, dueEpochDay, paidAt,
-    paymentTransactionId = null, createdAt = createdAt,
+    paymentTransactionId = null, createdAt = createdAt, offMonths = offMonths,
 )
 
 internal fun DebtPaymentBatchEntity.toDto() = DebtPaymentBatchDto(id, label, createdAt)
