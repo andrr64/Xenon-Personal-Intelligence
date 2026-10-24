@@ -336,6 +336,30 @@ class FutureForecasterTest {
     }
 
     @Test
+    fun `hutang yang dinonaktifkan di satu bulan tidak masuk bulan itu saja dan tampil sebagai nonaktif`() {
+        val base = input(
+            startBalance = 10_000_000L,
+            plans = listOf(plan(6_000_000L, october, december)),
+            expenses = constantExpense(1_000_000L),
+            debts = listOf(
+                debt(1, LocalDate.of(2026, 10, 10), 2_000_000L),
+                debt(2, LocalDate.of(2026, 12, 5), 1_000_000L),
+            ),
+        )
+        val without = FutureForecaster.forecast(base)
+        val with = FutureForecaster.forecast(base.copy(offDebtMonths = setOf(2L to december)))
+        // Desember: hutang id 2 nonaktif, jadi tidak lagi jadi pengeluaran dan saldonya naik 1 juta.
+        assertEquals(0L, with.months[2].debt.minor)
+        assertTrue(with.months[2].debts.isEmpty())
+        assertEquals(listOf(2L), with.months[2].offDebts.map { it.id })
+        assertEquals(without.months[2].balance.minor + 1_000_000L, with.months[2].balance.minor)
+        // Bulan lain tidak berubah: tunggakan Oktober tetap aktif dan tidak ada yang nonaktif di sana.
+        assertEquals(listOf(1L), with.months[0].debts.map { it.id })
+        assertTrue(with.months[0].offDebts.isEmpty())
+        assertEquals(without.months[0].balance.minor, with.months[0].balance.minor)
+    }
+
+    @Test
     fun `saldo minus diberi peringatan kritis dan saran diurutkan dari yang paling berat`() {
         val result = FutureForecaster.forecast(
             input(

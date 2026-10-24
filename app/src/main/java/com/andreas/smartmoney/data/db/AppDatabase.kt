@@ -16,10 +16,11 @@ import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
  * 6 = tambah debt_payment_batches dan debt_payments (pembayaran hutang sebagian);
  * 7 = tambah goals dan goal_photos (impian);
  * 8 = tambah spend_limits (batas pengeluaran per kategori);
- * 9 = mata uang transaksi (kolom currency, originalAmount, idrPerUnit, rateSource) dan cache kurs exchange_rates.
+ * 9 = mata uang transaksi (kolom currency, originalAmount, idrPerUnit, rateSource) dan cache kurs exchange_rates;
+ * 10 = hutang yang dinonaktifkan per bulan di proyeksi Masa depan (debt_off_months).
  * Bukan versi format cadangan (dokumen 04 §5.3).
  */
-const val DB_SCHEMA_VERSION = 9
+const val DB_SCHEMA_VERSION = 10
 
 @Database(
     entities = [
@@ -42,6 +43,7 @@ const val DB_SCHEMA_VERSION = 9
         GoalPhotoEntity::class,
         SpendLimitEntity::class,
         ExchangeRateEntity::class,
+        DebtOffMonthEntity::class,
     ],
     version = DB_SCHEMA_VERSION,
     exportSchema = true,
@@ -51,6 +53,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun categoryDao(): CategoryDao
     abstract fun transactionDao(): TransactionDao
     abstract fun exchangeRateDao(): ExchangeRateDao
+    abstract fun debtOffMonthDao(): DebtOffMonthDao
     abstract fun transactionAttachmentDao(): TransactionAttachmentDao
     abstract fun aiDao(): AiDao
     abstract fun incomePlanDao(): IncomePlanDao
@@ -259,6 +262,20 @@ val MIGRATION_8_9: Migration = object : Migration(8, 9) {
 }
 
 /**
+ * Hutang yang dinonaktifkan per bulan di proyeksi Masa depan (versi 10). Tabel baru saja; data lain tidak berubah.
+ * Versi aplikasi sebelumnya tidak bisa membuka database ini; pemulihan mundur lewat cadangan.
+ */
+val MIGRATION_9_10: Migration = object : Migration(9, 10) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `debt_off_months` (`debtId` INTEGER NOT NULL, `month` INTEGER NOT NULL, " +
+                "PRIMARY KEY(`debtId`, `month`), " +
+                "FOREIGN KEY(`debtId`) REFERENCES `debts`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        )
+    }
+}
+
+/**
  * Membuka database terenkripsi SQLCipher dengan DEK sebagai raw key (ADR-002, ADR-003).
  * Raw key `x'<64 hex>'` melewati PBKDF2 bawaan SQLCipher (≈ 1,7 detik vs ≈ 0,1 detik).
  */
@@ -292,6 +309,7 @@ object DatabaseFactory {
                 MIGRATION_6_7,
                 MIGRATION_7_8,
                 MIGRATION_8_9,
+                MIGRATION_9_10,
             )
             .build()
     }

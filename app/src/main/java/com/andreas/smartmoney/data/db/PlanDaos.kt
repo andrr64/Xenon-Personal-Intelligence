@@ -2,6 +2,7 @@ package com.andreas.smartmoney.data.db
 
 import androidx.room.Dao
 import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
@@ -49,4 +50,10 @@ interface PlanOffMonthDao {
 
     @Query("DELETE FROM plan_off_months WHERE kind = :kind")
     suspend fun deleteKind(kind: String)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertOne(entity: PlanOffMonthEntity)
+
+    @Query("DELETE FROM plan_off_months WHERE kind = :kind AND planId = :planId AND month = :month")
+    suspend fun deleteOne(kind: String, planId: Long, month: Int)
 }

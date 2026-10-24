@@ -13,6 +13,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Receipt
 import androidx.compose.material.icons.rounded.Repeat
+import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -73,6 +74,9 @@ fun FutureMonthScreen(
                     isCurrent = ui.result?.currentMonth == month,
                     lastMonthSpend = ui.result?.lastMonthSpend ?: Money.ZERO,
                     onOpenDebt = onOpenDebt,
+                    // Saklar menyatakan aktif; nilai nonaktif yang disimpan adalah kebalikannya.
+                    onDebtActive = { id, active -> vm.setDebtOff(id, month, off = !active) },
+                    onPlanActive = { id, active -> vm.setPlanOff(id, month, off = !active) },
                 )
             }
         }
@@ -86,8 +90,13 @@ private fun MonthContent(
     isCurrent: Boolean,
     lastMonthSpend: Money,
     onOpenDebt: (Long) -> Unit,
+    onDebtActive: (Long, Boolean) -> Unit,
+    onPlanActive: (Long, Boolean) -> Unit,
 ) {
     val total = forecast.spending + forecast.debt
+    // Yang aktif dulu, lalu yang dinonaktifkan untuk bulan ini (saklarnya mati).
+    val planRows = forecast.plannedItems.map { it to true } + forecast.offPlannedItems.map { it to false }
+    val debtRows = forecast.debts.map { it to true } + forecast.offDebts.map { it to false }
     if (isCurrent) InfoNote(stringResource(R.string.future_month_current_note))
     AppCard {
         KeyValueRow(stringResource(R.string.future_month_income), forecast.income.formatRupiah())
@@ -155,21 +164,25 @@ private fun MonthContent(
             }
         }
     }
-    if (forecast.plannedItems.isNotEmpty()) {
+    if (planRows.isNotEmpty()) {
         SectionLabel(stringResource(R.string.future_month_planned_title), Modifier.padding(horizontal = Spacing.xs))
         ListCard {
-            forecast.plannedItems.forEachIndexed { index, item ->
+            planRows.forEachIndexed { index, (item, active) ->
                 if (index > 0) ListDivider()
                 ListRow(
                     title = item.label,
+                    subtitleContent = { if (!active) BadgeRow { OffBadge() } },
                     leading = { IconBadge(Icons.Rounded.Receipt, Tone.Neutral) },
-                    trailing = { AmountText(item.amount) },
+                    trailing = {
+                        AmountText(item.amount)
+                        Switch(checked = active, onCheckedChange = { onPlanActive(item.id, it) })
+                    },
                 )
             }
         }
     }
     SectionLabel(stringResource(R.string.future_month_debts_title), Modifier.padding(horizontal = Spacing.xs))
-    if (forecast.debts.isEmpty()) {
+    if (debtRows.isEmpty()) {
         EmptyHint(
             title = stringResource(R.string.future_month_debts_empty_title),
             message = stringResource(R.string.future_month_debts_empty_message),
@@ -177,36 +190,45 @@ private fun MonthContent(
         )
     } else {
         ListCard {
-            forecast.debts.forEachIndexed { index, debt ->
+            debtRows.forEachIndexed { index, (debt, active) ->
                 if (index > 0) ListDivider()
-                DebtRow(debt, onOpenDebt)
+                DebtRow(debt, active, onOpenDebt, onActiveChange = { onDebtActive(debt.id, it) })
             }
         }
         if (forecast.debts.any { DebtRules.isOverdue(it, today) }) {
             InfoNote(stringResource(R.string.future_month_overdue_note))
         }
     }
+    if (debtRows.isNotEmpty() || planRows.isNotEmpty()) {
+        InfoNote(stringResource(R.string.future_month_toggle_note))
+    }
     InfoNote(stringResource(R.string.future_month_detail_note))
 }
 
 @Composable
-private fun DebtRow(debt: Debt, onOpenDebt: (Long) -> Unit) {
+private fun DebtRow(debt: Debt, active: Boolean, onOpenDebt: (Long) -> Unit, onActiveChange: (Boolean) -> Unit) {
     ListRow(
         title = debt.title,
         subtitleContent = {
             BadgeRow {
                 StatusPill(debt.creditor, tone = Tone.Neutral)
                 StatusPill(stringResource(R.string.hutang_badge_due, debt.dueDate.shortLabel()))
+                if (!active) OffBadge()
             }
         },
         leading = { IconBadge(Icons.Rounded.Receipt, debt.urgency.tone()) },
         trailing = {
             AmountText(debt.amount)
+            Switch(checked = active, onCheckedChange = onActiveChange)
             Chevron()
         },
         onClick = { onOpenDebt(debt.id) },
     )
 }
+
+/** Tanda bahwa item ini dinonaktifkan hanya untuk bulan yang sedang dibuka. */
+@Composable
+private fun OffBadge() = StatusPill(stringResource(R.string.future_month_off_badge), tone = Tone.Peach)
 
 /** Persentase bulat ke bawah. Nol bila pembagi tidak positif (tidak mungkin saat proyeksi siap). */
 private fun percentOf(part: Money, whole: Money): Long =
