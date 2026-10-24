@@ -34,6 +34,12 @@ interface DebtOffMonthDao {
     @Query("SELECT * FROM debt_off_months")
     fun observeAll(): Flow<List<DebtOffMonthEntity>>
 
+    @Query("SELECT * FROM debt_off_months")
+    suspend fun all(): List<DebtOffMonthEntity>
+
+    @Query("DELETE FROM debt_off_months")
+    suspend fun deleteAll()
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insert(entity: DebtOffMonthEntity)
 

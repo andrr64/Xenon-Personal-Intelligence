@@ -381,7 +381,9 @@ object BackupValidator {
             textOk(d.creditor, DebtRules.MAX_CREDITOR) &&
             enumOk<DebtUrgency>(d.urgency) &&
             d.amount in 1L..Money.MAX_PER_TRANSACTION &&
-            dateOrNull(d.dueEpochDay) != null
+            dateOrNull(d.dueEpochDay) != null &&
+            d.offMonths.all { monthOrNull(it) != null } &&
+            d.offMonths.toSet().size == d.offMonths.size
         if (!ok) throw UserMessageException(userMsg(MsgKey.BACKUP_DEBT_INVALID))
     }
 

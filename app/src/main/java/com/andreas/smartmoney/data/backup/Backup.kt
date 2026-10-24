@@ -8,6 +8,7 @@ import com.andreas.smartmoney.core.result.MsgKey
 import com.andreas.smartmoney.core.result.UserMessageException
 import com.andreas.smartmoney.core.result.userMsg
 import com.andreas.smartmoney.data.db.AppDatabase
+import com.andreas.smartmoney.data.db.DebtOffMonthEntity
 import com.andreas.smartmoney.data.db.PlanKind
 import com.andreas.smartmoney.data.db.PlanOffMonthEntity
 import com.andreas.smartmoney.data.db.TransactionAttachmentDao
@@ -82,6 +83,7 @@ class BackupRepositoryImpl(
         // Satu transaksi agar tautan pelunasan hutang selalu mengacu ke transaksi yang ikut tersimpan.
         val data = db.withTransaction {
             val offMonths = db.planOffMonthDao().all()
+            val debtOffMonths = db.debtOffMonthDao().all()
             val goalPhotos = db.goalPhotoDao().all().associateBy { it.goalId }
             BackupData(
                 wallets = db.walletDao().all().map { it.toDto() },
@@ -95,7 +97,7 @@ class BackupRepositoryImpl(
                     plan.toDto(offMonths.keysFor(PlanKind.EXPENSE, plan.id))
                 },
                 debtPlans = db.debtPlanDao().all().map { it.toDto() },
-                debts = db.debtDao().all().map { it.toDto() },
+                debts = db.debtDao().all().map { debt -> debt.toDto(debtOffMonths.monthsFor(debt.id)) },
                 debtPaymentBatches = db.debtPaymentBatchDao().all().map { it.toDto() },
                 debtPayments = db.debtPaymentDao().all().map { it.toDto() },
                 recurringRules = db.recurringDao().all().map { it.toDto() },
@@ -209,7 +211,10 @@ class BackupRepositoryImpl(
                 db.planOffMonthDao().deleteKind(PlanKind.EXPENSE)
             }
             BackupTable.DEBT_PLANS -> db.debtPlanDao().deleteAll()
-            BackupTable.DEBTS -> db.debtDao().deleteAll()
+            BackupTable.DEBTS -> {
+                db.debtOffMonthDao().deleteAll()
+                db.debtDao().deleteAll()
+            }
             BackupTable.DEBT_PAYMENT_BATCHES -> db.debtPaymentBatchDao().deleteAll()
             BackupTable.DEBT_PAYMENTS -> db.debtPaymentDao().deleteAll()
             BackupTable.GOALS -> db.goalDao().deleteAll()
@@ -235,7 +240,10 @@ class BackupRepositoryImpl(
                 db.planOffMonthDao().insertAll(plan.inactiveMonths.map { PlanOffMonthEntity(PlanKind.EXPENSE, plan.id, it) })
             }
             BackupTable.DEBT_PLANS -> data.debtPlans.orEmpty().forEach { db.debtPlanDao().insert(it.toEntity()) }
-            BackupTable.DEBTS -> data.debts.orEmpty().forEach { db.debtDao().insert(it.toEntity()) }
+            BackupTable.DEBTS -> data.debts.orEmpty().forEach { debt ->
+                db.debtDao().insert(debt.toEntity())
+                debt.offMonths.forEach { db.debtOffMonthDao().insert(DebtOffMonthEntity(debt.id, it)) }
+            }
             BackupTable.DEBT_PAYMENT_BATCHES ->
                 data.debtPaymentBatches.orEmpty().forEach { db.debtPaymentBatchDao().insert(it.toEntity()) }
             BackupTable.DEBT_PAYMENTS -> data.debtPayments.orEmpty().forEach { db.debtPaymentDao().insert(it.toEntity()) }
