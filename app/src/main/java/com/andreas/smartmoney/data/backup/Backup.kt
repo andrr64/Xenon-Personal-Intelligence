@@ -19,6 +19,7 @@ import com.andreas.smartmoney.domain.model.OpenedBackup
 import com.andreas.smartmoney.domain.repository.BackupRepository
 import java.io.ByteArrayOutputStream
 import java.io.IOException
+import java.io.OutputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -68,12 +69,13 @@ class BackupRepositoryImpl(
     private val clock: () -> Long = System::currentTimeMillis,
 ) : BackupRepository {
 
-    override suspend fun createBackup(
+    override suspend fun writeBackup(
+        sink: OutputStream,
         encrypt: Boolean,
         secret: CharArray?,
         secretKind: BackupSecretKind?,
         includeCredentials: Boolean,
-    ): ByteArray = withContext(Dispatchers.Default) {
+    ) = withContext(Dispatchers.Default) {
         val now = clock()
         // Rahasia diperiksa sebelum data dibaca, supaya kesalahan kecil tidak membuang kerja besar.
         val seal = if (encrypt) sealFor(secret, secretKind) else null
@@ -119,14 +121,28 @@ class BackupRepositoryImpl(
             data = data,
         )
         // Berkas ditulis ke buffer lewat pembatas ukuran. Begitu melewati batas, penulisan berhenti.
-        val buffer = ByteArrayOutputStream()
-        val out = LimitedOutputStream(buffer, MAX_FILE_BYTES.toLong(), exportTooLargeMsg())
+        // Langsung ke tujuan, tanpa buffer penuh di memori. Batasnya tetap dijaga saat menulis.
+        val out = LimitedOutputStream(sink, MAX_FILE_BYTES.toLong(), exportTooLargeMsg())
         if (seal != null) {
             BackupCrypto.encryptTo(out, seal.first, seal.second) { BackupCodec.encodeTo(file, it) }
         } else {
             BackupCodec.encodeTo(file, out)
         }
+        out.flush()
         prefs.setLastBackupAt(now)
+    }
+
+    /**
+     * Cadangan dalam satu ByteArray. Hanya untuk tes dan data kecil; layar memakai [writeBackup] supaya berkas tidak
+     * disalin utuh di memori.
+     */
+    suspend fun createBackup(
+        encrypt: Boolean,
+        secret: CharArray?,
+        secretKind: BackupSecretKind?,
+        includeCredentials: Boolean,
+    ): ByteArray = ByteArrayOutputStream().use { buffer ->
+        writeBackup(buffer, encrypt, secret, secretKind, includeCredentials)
         buffer.toByteArray()
     }
 

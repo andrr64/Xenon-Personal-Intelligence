@@ -229,7 +229,12 @@ interface AiRepository {
 /** Baca dan tulis berkas cadangan. [location] adalah alamat berkas dari pemilih berkas sistem. */
 interface BackupFileStore {
     fun read(location: String): ByteArray?
-    fun write(location: String, bytes: ByteArray)
+
+    /** Berkas sementara untuk cadangan yang baru dibuat, sebelum pengguna memilih lokasi. Berkas lama yang tersisa dihapus. */
+    fun newPending(): java.io.File
+
+    /** Menyalin berkas sementara [source] ke [location] yang dipilih pengguna. Berkas sementara tidak dihapus di sini. */
+    fun copyTo(source: java.io.File, location: String)
 }
 
 interface BackupRepository {
@@ -237,12 +242,17 @@ interface BackupRepository {
     fun normalizeRecoveryCode(input: String): String?
     fun isEncrypted(bytes: ByteArray): Boolean
 
-    suspend fun createBackup(
+    /**
+     * Menulis berkas cadangan ke [sink] sedikit demi sedikit, tanpa menyimpan seluruh berkas di memori. Kesalahan
+     * (termasuk batas ukuran) dilempar sebagai UserMessageException; isi [sink] yang sudah tertulis harus dibuang pemanggil.
+     */
+    suspend fun writeBackup(
+        sink: java.io.OutputStream,
         encrypt: Boolean,
         secret: CharArray?,
         secretKind: BackupSecretKind?,
         includeCredentials: Boolean,
-    ): ByteArray
+    )
     suspend fun openBackup(bytes: ByteArray, secret: CharArray?): OpenedBackup
     suspend fun restore(opened: OpenedBackup, includeCredentials: Boolean)
     suspend fun lastBackupAt(): Long?
