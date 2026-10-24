@@ -34,6 +34,7 @@ class UnlockedScope(
     val goals: GoalRepository,
     val spendLimits: SpendLimitRepository,
     val fx: com.andreas.smartmoney.domain.repository.ExchangeRateRepository,
+    val forecastOverrides: com.andreas.smartmoney.domain.repository.ForecastOverrideRepository,
 ) : ViewModelStoreOwner {
     override val viewModelStore: ViewModelStore = ViewModelStore()
 

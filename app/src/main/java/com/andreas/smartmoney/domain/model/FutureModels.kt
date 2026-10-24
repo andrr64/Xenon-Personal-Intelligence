@@ -69,6 +69,8 @@ data class ForecastInput(
     val recurringExpenses: List<RecurringRule> = emptyList(),
     /** Rencana pengeluaran. Dijumlahkan di setiap bulan aktifnya, terpisah dari prediksi pengeluaran (dokumen 09 §2.3b). */
     val expensePlans: List<ExpensePlan> = emptyList(),
+    /** Pasangan (hutang, bulan) yang dinonaktifkan di proyeksi Masa depan saja. Hutang di tempat lain tetap aktif. */
+    val offDebtMonths: Set<Pair<Long, YearMonth>> = emptySet(),
     /**
      * Tagihan berulang yang sudah jatuh tempo bulan ini tetapi belum dibayar. Belum ada di saldo sekarang, jadi
      * dihitung sebagai pengeluaran bulan ini. Hanya yang berjenis pengeluaran dan berperiode bulan ini yang dipakai.
@@ -118,6 +120,10 @@ data class MonthForecast(
     val plannedItems: List<ExpensePlan> = emptyList(),
     /** Rincian [baseline] per kategori. Jumlahnya sama dengan [baseline]. */
     val baselineItems: List<PredictedCategory> = emptyList(),
+    /** Hutang yang jatuh tempo bulan ini tetapi dinonaktifkan di proyeksi bulan ini. Tidak ikut dihitung. */
+    val offDebts: List<Debt> = emptyList(),
+    /** Rencana pengeluaran yang tercakup bulan ini tetapi dinonaktifkan di bulan ini. Tidak ikut dihitung. */
+    val offPlannedItems: List<ExpensePlan> = emptyList(),
 ) {
     /** Pengeluaran tanpa hutang: prediksi pengeluaran, rencana pengeluaran, dan transaksi berulang. */
     val spending: Money get() = baseline + planned + fixedOut

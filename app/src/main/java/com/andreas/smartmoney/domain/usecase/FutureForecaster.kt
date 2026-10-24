@@ -81,7 +81,9 @@ object FutureForecaster {
             } else {
                 Money(highTotal)
             }
-            val dueDebts = dueByMonth[month].orEmpty()
+            val allDue = dueByMonth[month].orEmpty()
+            val dueDebts = allDue.filter { (it.id to month) !in input.offDebtMonths }
+            val offDebts = allDue - dueDebts.toSet()
             val debt = Money.sum(dueDebts.map { it.remaining })
             val fixedItems = (
                 fixedItemsIn(input.recurringExpenses, month, current) +
@@ -101,6 +103,8 @@ object FutureForecaster {
                 balance = balance,
                 balanceHigh = balanceHigh,
                 debts = dueDebts,
+                offDebts = offDebts,
+                offPlannedItems = ExpensePlanRules.offIn(input.expensePlans, month),
                 fixedOut = fixed,
                 fixedItems = fixedItems,
                 planned = planned,

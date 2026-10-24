@@ -22,10 +22,13 @@ import com.andreas.smartmoney.domain.usecase.FutureForecaster
 import com.andreas.smartmoney.domain.usecase.RecurringRules
 import kotlinx.coroutines.flow.Flow
 import com.andreas.smartmoney.core.ui.state.stateInUi
+import com.andreas.smartmoney.domain.repository.ForecastOverrideRepository
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -61,6 +64,8 @@ fun observeFutureUi(
     expensePlans: ExpensePlanRepository,
     recurring: RecurringRepository,
     today: LocalDate,
+    /** Nonaktif per bulan khusus Masa depan. Kosong bila tidak dipakai. */
+    overrides: Flow<Set<Pair<Long, YearMonth>>> = flowOf(emptySet()),
 ): Flow<FutureUi> {
     val currentMonth = YearMonth.from(today)
 
@@ -86,9 +91,16 @@ fun observeFutureUi(
         .observeStatRows(Periods.monthRange(today.year, today.monthValue, Periods.zone()))
         .map { rows -> Money.sum(rows.filter { it.type == TxType.INCOME }.map { it.amount }) }
 
-    return combine(sources, receivedThisMonth, recurring.observe(), recurring.observePending(today)) { src, received, rules, pending ->
+    return combine(
+        sources,
+        receivedThisMonth,
+        recurring.observe(),
+        recurring.observePending(today),
+        overrides,
+    ) { src, received, rules, pending, off ->
         val result = FutureForecaster.forecast(
             ForecastInput(
+                offDebtMonths = off,
                 today = today,
                 startBalance = src.netWorth,
                 // Pemasukan berulang ikut sebagai rencana pemasukan, supaya juga dihitung untuk gerbang dan horizon.
@@ -122,8 +134,20 @@ class FutureViewModel(
     expensePlans: ExpensePlanRepository,
     recurring: RecurringRepository,
     clock: AppClock,
+    private val overrides: ForecastOverrideRepository,
 ) : ViewModel() {
     val ui: StateFlow<FutureUi> = observeFutureUi(
         wallets, transactions, debts, incomePlans, expensePlans, recurring, clock.today(),
+        overrides = overrides.observeDebtOffMonths(),
     ).stateInUi(viewModelScope, FutureUi())
+
+    /** Mengaktifkan atau menonaktifkan hutang pada satu bulan di proyeksi. Tidak mengubah hutangnya. */
+    fun setDebtOff(debtId: Long, month: YearMonth, off: Boolean) {
+        viewModelScope.launch { overrides.setDebtOff(debtId, month, off) }
+    }
+
+    /** Mengaktifkan atau menonaktifkan rencana pengeluaran pada satu bulan. */
+    fun setPlanOff(planId: Long, month: YearMonth, off: Boolean) {
+        viewModelScope.launch { overrides.setPlanOff(planId, month, off) }
+    }
 }

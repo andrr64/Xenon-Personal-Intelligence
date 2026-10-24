@@ -28,4 +28,8 @@ object ExpensePlanRules {
     /** Rencana pengeluaran yang aktif pada [month]. */
     fun activeIn(plans: List<ExpensePlan>, month: YearMonth): List<ExpensePlan> =
         plans.filter { isActive(it, month) }
+
+    /** Rencana yang tercakup [month] tetapi dinonaktifkan di bulan itu. Tetap ditampilkan supaya bisa diaktifkan lagi. */
+    fun offIn(plans: List<ExpensePlan>, month: YearMonth): List<ExpensePlan> =
+        plans.filter { !month.isBefore(it.startMonth) && !month.isAfter(it.endMonth) && month in it.inactiveMonths }
 }

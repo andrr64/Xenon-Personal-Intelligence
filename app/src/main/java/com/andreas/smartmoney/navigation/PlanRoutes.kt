@@ -99,5 +99,6 @@ private fun futureViewModel(scope: UnlockedScope, container: AppContainer): Futu
             scope.expensePlans,
             scope.recurring,
             container.clock,
+            scope.forecastOverrides,
         )
     }

@@ -6,6 +6,7 @@ import com.andreas.smartmoney.data.ai.AiRepositoryImpl
 import com.andreas.smartmoney.data.backup.BackupFileIo
 import com.andreas.smartmoney.data.backup.BackupRepositoryImpl
 import com.andreas.smartmoney.data.fx.ExchangeRateRepositoryImpl
+import com.andreas.smartmoney.data.repository.ForecastOverrideRepositoryImpl
 import com.andreas.smartmoney.data.fx.FrankfurterClient
 import com.andreas.smartmoney.data.crypto.AppLockController
 import com.andreas.smartmoney.data.crypto.KeyVault
@@ -109,6 +110,7 @@ class AppContainer(context: Context, private val appScope: CoroutineScope) {
             goals = GoalRepositoryImpl(database, clock),
             spendLimits = SpendLimitRepositoryImpl(database, clock),
             fx = ExchangeRateRepositoryImpl(database, FrankfurterClient(http)),
+            forecastOverrides = ForecastOverrideRepositoryImpl(database),
         )
         return scope
     }
