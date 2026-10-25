@@ -89,7 +89,7 @@ fun CategoriesScreen(vm: CategoriesViewModel, onBack: () -> Unit) {
     var tab by remember { mutableStateOf(CategoryKind.EXPENSE) }
     var editing by remember { mutableStateOf<Category?>(null) }
     var creating by remember { mutableStateOf(false) }
-    val visible = categories.filter { it.kind == tab }
+    val visible = remember(categories, tab) { categories.filter { it.kind == tab } }
     val kindLabels = categoryKindLabels()
     val tabLabel = kindLabels.getValue(tab).lowercase()
 

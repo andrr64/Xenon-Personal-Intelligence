@@ -95,8 +95,8 @@ fun WalletsScreen(
     onAddTransaction: () -> Unit,
 ) {
     val ui by vm.ui.collectAsStateWithLifecycle()
-    val active = ui.wallets.filter { !it.wallet.isArchived }
-    val archived = ui.wallets.filter { it.wallet.isArchived }
+    val active = remember(ui.wallets) { ui.wallets.filter { !it.wallet.isArchived } }
+    val archived = remember(ui.wallets) { ui.wallets.filter { it.wallet.isArchived } }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         floatingActionButton = { CatatButton(onAddTransaction) },

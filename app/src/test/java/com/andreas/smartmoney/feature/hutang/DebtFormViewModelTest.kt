@@ -1,5 +1,6 @@
 package com.andreas.smartmoney.feature.hutang
 
+import com.andreas.smartmoney.core.ui.state.StateCompute
 import com.andreas.smartmoney.core.money.Money
 import com.andreas.smartmoney.core.result.MsgKey
 import com.andreas.smartmoney.core.result.UserMessageException
@@ -79,10 +80,12 @@ class DebtFormViewModelTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
+        StateCompute.dispatcher = UnconfinedTestDispatcher()
     }
 
     @After
     fun tearDown() {
+        StateCompute.dispatcher = Dispatchers.Default
         Dispatchers.resetMain()
     }
 

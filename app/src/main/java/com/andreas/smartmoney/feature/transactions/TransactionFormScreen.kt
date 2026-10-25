@@ -162,7 +162,9 @@ fun TransactionFormScreen(
 
     val isTransfer = ui.type == TxType.TRANSFER
     val localTime = Instant.ofEpochMilli(ui.occurredAt).atZone(Periods.zone())
-    val savedVisible = ui.savedAttachments.filter { it.id !in ui.removedAttachmentIds }
+    val savedVisible = remember(ui.savedAttachments, ui.removedAttachmentIds) {
+        ui.savedAttachments.filter { it.id !in ui.removedAttachmentIds }
+    }
     val micTrailing: (@Composable () -> Unit)? = if (ui.speechAvailable) {
         {
             ActionIcon(

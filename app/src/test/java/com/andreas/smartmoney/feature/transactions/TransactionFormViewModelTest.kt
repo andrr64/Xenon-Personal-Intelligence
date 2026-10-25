@@ -1,5 +1,6 @@
 package com.andreas.smartmoney.feature.transactions
 
+import com.andreas.smartmoney.core.ui.state.StateCompute
 import com.andreas.smartmoney.core.time.AppClock
 import com.andreas.smartmoney.core.time.Periods
 import com.andreas.smartmoney.domain.assistant.FakeCategories
@@ -47,10 +48,12 @@ class TransactionFormViewModelTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
+        StateCompute.dispatcher = UnconfinedTestDispatcher()
     }
 
     @After
     fun tearDown() {
+        StateCompute.dispatcher = Dispatchers.Default
         Dispatchers.resetMain()
     }
 

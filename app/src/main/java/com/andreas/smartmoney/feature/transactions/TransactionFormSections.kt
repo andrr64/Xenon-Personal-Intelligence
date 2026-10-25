@@ -17,6 +17,7 @@ import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material.icons.rounded.WbTwilight
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -63,7 +64,7 @@ internal fun WalletCategorySection(
     onManageCategories: () -> Unit,
 ) {
     val isTransfer = ui.type == TxType.TRANSFER
-    val destinations = ui.wallets.filter { it.id != ui.walletId }
+    val destinations = remember(ui.wallets, ui.walletId) { ui.wallets.filter { it.id != ui.walletId } }
     AppCard(spacing = Spacing.xl) {
         FormSection(if (isTransfer) stringResource(R.string.tx_section_from_wallet) else stringResource(R.string.common_wallet)) {
             WalletPicker(

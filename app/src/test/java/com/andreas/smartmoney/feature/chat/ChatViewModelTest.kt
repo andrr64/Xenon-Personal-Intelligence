@@ -1,5 +1,6 @@
 package com.andreas.smartmoney.feature.chat
 
+import com.andreas.smartmoney.core.ui.state.StateCompute
 import com.andreas.smartmoney.domain.assistant.FakeTransactions
 import com.andreas.smartmoney.domain.assistant.FakeWallets
 import com.andreas.smartmoney.domain.assistant.InputSource
@@ -54,6 +55,7 @@ class ChatViewModelTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(dispatcher)
+        StateCompute.dispatcher = dispatcher
         vm = ChatViewModel(
             assistant = testAssistant(transactions, wallets),
             speech = speech,
@@ -64,7 +66,10 @@ class ChatViewModelTest {
     }
 
     @After
-    fun tearDown() = Dispatchers.resetMain()
+    fun tearDown() {
+        StateCompute.dispatcher = Dispatchers.Default
+        Dispatchers.resetMain()
+    }
 
     private fun say(text: String) {
         vm.onDraft(text)
