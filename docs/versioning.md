@@ -1,6 +1,6 @@
 # Versioning dan Rilis
 
-> Dokumen ini adalah cara kerja versi dan rilis Smart Money. Sumber kebenaran ada di `app/build.gradle.kts` (`versionCode`, `versionName`) dan di git tag. Jangan menebak nilai dari ingatan; baca file itu.
+> Dokumen ini adalah cara kerja versi dan rilis Smart Money. Sumber kebenaran ada di `app/build.gradle.kts` (`versionCode`, `versionName`) dan di git tag. Jangan menebak nilai dari ingatan; baca file itu. Rilis juga dipublikasikan ke repositori publik `andrr64/smart-money-releases` untuk cek pembaruan di aplikasi, lihat [update-check.md](update-check.md).
 
 ## 1. Empat angka yang berbeda
 
@@ -40,10 +40,16 @@ Keempatnya **tidak terkait** dan naik sendiri-sendiri. `DB_SCHEMA_VERSION` dan `
    `apksigner` ada di `<SDK>\build-tools\<versi>\`, tidak di PATH. Di mesin ini versinya 37.0.0.
    Bandingkan `SHA-256 digest`-nya. Sertifikat rilis saat ini adalah `CN=Smart Money Release, O=andrr64, C=ID` dengan SHA-256 `b6ff2f7a056363c945020810ceaf09276fa8e571eb94e03bcb95ca806c4f08bd`. Kalau sertifikat berubah, pengguna tidak bisa menimpa tanpa uninstall. Tulis itu di catatan rilis.
 7. **Push.** `git push -u origin release/X.Y.Z`, lalu `git push origin vX.Y.Z`.
-8. **GitHub pre-release.** APK diberi nama `smart-money-X.Y.Z.apk` agar pola unduhan sama dengan rilis sebelumnya:
-   ```bash
-   gh release create vX.Y.Z smart-money-X.Y.Z.apk --target release/X.Y.Z --prerelease --title "Smart Money X.Y.Z" --notes-file catatan.md
-   ```
+8. **GitHub release di dua repositori.** APK diberi nama `smart-money-X.Y.Z.apk`. Rilis dibuat di repositori privat, dan juga di repositori publik `andrr64/smart-money-releases`. Aplikasi hanya membaca repositori publik untuk cek pembaruan, jadi langkah kedua wajib. Detailnya di [update-check.md](update-check.md), bagian 4.
+   - Repositori privat (rilis biasa, bukan pra-rilis):
+     ```bash
+     gh release create vX.Y.Z smart-money-X.Y.Z.apk --target release/X.Y.Z --title "Smart Money X.Y.Z" --notes-file catatan.md
+     ```
+   - Repositori publik (jangan pakai `--target`, karena branch release ada di repositori privat):
+     ```bash
+     gh release create vX.Y.Z smart-money-X.Y.Z.apk --repo andrr64/smart-money-releases --title "Smart Money X.Y.Z" --notes-file catatan.md
+     ```
+   - Verifikasi tanpa login: `curl -s https://api.github.com/repos/andrr64/smart-money-releases/releases/latest` harus berstatus 200 dengan tag baru.
 
 ## 4. Format catatan rilis
 
