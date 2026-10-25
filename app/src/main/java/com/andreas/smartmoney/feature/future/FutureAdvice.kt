@@ -1,15 +1,18 @@
 package com.andreas.smartmoney.feature.future
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,23 +35,30 @@ import com.andreas.smartmoney.core.ui.theme.Spacing
 import com.andreas.smartmoney.domain.model.Advice
 import com.andreas.smartmoney.domain.model.AdviceSeverity
 
-/** Saran dan peringatan Future dalam kisi dua kolom, supaya daftarnya tidak memanjang ke bawah. */
+/**
+ * Saran dan peringatan Future dalam satu baris yang bisa digulir mendatar. Semua kartu punya tinggi yang sama.
+ * Lebar satu kartu sekitar 80% layar, supaya kartu berikutnya terlihat sebagai petunjuk untuk digulir.
+ */
 @Composable
-internal fun AdviceGrid(advice: List<Advice>) {
+internal fun AdviceRow(advice: List<Advice>) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
         SectionLabel(stringResource(R.string.future_advice_title), Modifier.padding(horizontal = Spacing.xs))
-        advice.chunked(2).forEach { pair ->
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val cardWidth = maxWidth * CARD_WIDTH_FRACTION
             Row(
-                Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Min)
+                    .horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
             ) {
-                pair.forEach { AdviceCard(it, Modifier.weight(1f)) }
-                // Baris terakhir yang hanya berisi satu kartu tetap setengah lebar, tidak melebar penuh.
-                if (pair.size == 1) Spacer(Modifier.weight(1f))
+                advice.forEach { AdviceCard(it, Modifier.width(cardWidth).fillMaxHeight()) }
             }
         }
     }
 }
+
+private const val CARD_WIDTH_FRACTION = 0.8f
 
 @Composable
 private fun AdviceCard(advice: Advice, modifier: Modifier) {
@@ -63,7 +73,6 @@ private fun AdviceCard(advice: Advice, modifier: Modifier) {
     val content = if (info) scheme.onSurfaceVariant else kind.tone.onContainer()
     Column(
         modifier
-            .fillMaxHeight()
             .clip(MaterialTheme.shapes.large)
             .background(container)
             .padding(Spacing.md)
