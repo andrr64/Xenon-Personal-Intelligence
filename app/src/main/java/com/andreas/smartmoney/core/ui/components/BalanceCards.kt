@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -23,10 +25,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.andreas.smartmoney.R
 import com.andreas.smartmoney.core.money.Money
 import com.andreas.smartmoney.core.money.formatRupiah
 import com.andreas.smartmoney.core.ui.theme.BalanceAmountStyle
@@ -75,6 +79,7 @@ fun BalanceHero(
                 .padding(horizontal = Spacing.xl, vertical = Spacing.xl),
             verticalArrangement = Arrangement.spacedBy(Spacing.sm),
         ) {
+            val visibility = LocalBalanceVisibility.current
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
@@ -82,9 +87,20 @@ fun BalanceHero(
                 Icon(icon, contentDescription = null, tint = scheme.onLedgerHead, modifier = Modifier.size(18.dp))
                 Text(
                     title,
+                    modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.labelLarge,
                     color = scheme.onLedgerHead,
                 )
+                if (visibility != null) {
+                    ActionIcon(
+                        icon = if (visibility.hidden) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                        contentDescription = stringResource(
+                            if (visibility.hidden) R.string.balance_show else R.string.balance_hide,
+                        ),
+                        onClick = visibility.onToggle,
+                        tint = scheme.onLedgerHead,
+                    )
+                }
             }
             val long = amount.formatRupiah().length > 16
             AmountText(
@@ -138,9 +154,12 @@ fun FlowTiles(
     onHero: Boolean = false,
 ) {
     val money = LocalMoneyColors.current
+    val hidden = LocalBalanceVisibility.current?.hidden == true
     Column(modifier.fillMaxWidth()) {
-        FlowLine(incomeLabel, "+ " + income.formatRupiah(), Tone.Mint, money.income, divider = onHero)
-        FlowLine(expenseLabel, "− " + expense.formatRupiah(), Tone.Rose, money.expense, divider = true)
+        val incomeText = if (hidden) "+ $BALANCE_MASK" else "+ " + income.formatRupiah()
+        val expenseText = if (hidden) "− $BALANCE_MASK" else "− " + expense.formatRupiah()
+        FlowLine(incomeLabel, incomeText, Tone.Mint, money.income, divider = onHero)
+        FlowLine(expenseLabel, expenseText, Tone.Rose, money.expense, divider = true)
     }
 }
 

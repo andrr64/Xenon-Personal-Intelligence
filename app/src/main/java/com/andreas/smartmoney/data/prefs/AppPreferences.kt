@@ -34,6 +34,7 @@ class AppPreferences(private val store: DataStore<Preferences>) {
         val lastBackupAt = longPreferencesKey("last_backup_at")
         val themeMode = stringPreferencesKey("theme_mode")
         val assistantRemoteAllowed = booleanPreferencesKey("assistant_remote_allowed")
+        val balanceHidden = booleanPreferencesKey("balance_hidden")
     }
 
     val pinEnabledFlow: Flow<Boolean> = store.data.map { it[Keys.pinEnabled] ?: false }
@@ -44,6 +45,8 @@ class AppPreferences(private val store: DataStore<Preferences>) {
     /** Izin eksplisit agar AI penyedia aktif ikut memahami perintah (ADR-014). Bawaan: mati. */
     val assistantRemoteAllowedFlow: Flow<Boolean> = store.data.map { it[Keys.assistantRemoteAllowed] ?: false }
     val lastBackupAtFlow: Flow<Long?> = store.data.map { it[Keys.lastBackupAt] }
+    /** Saldo disembunyikan di layar utama. Bawaan: tampil. Tidak rahasia, jadi cukup disimpan di DataStore biasa. */
+    val balanceHiddenFlow: Flow<Boolean> = store.data.map { it[Keys.balanceHidden] ?: false }
     val activeProviderFlow: Flow<AiProviderId> = store.data.map { prefs ->
         prefs[Keys.activeProvider]?.let { runCatching { AiProviderId.valueOf(it) }.getOrNull() }
             ?: AiProviderId.OPENAI
@@ -86,6 +89,10 @@ class AppPreferences(private val store: DataStore<Preferences>) {
 
     suspend fun setActiveProvider(provider: AiProviderId) {
         store.edit { it[Keys.activeProvider] = provider.name }
+    }
+
+    suspend fun setBalanceHidden(hidden: Boolean) {
+        store.edit { it[Keys.balanceHidden] = hidden }
     }
 
     suspend fun setThemeMode(mode: ThemeMode) {

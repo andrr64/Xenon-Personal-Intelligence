@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.andreas.smartmoney.core.money.Money
 import com.andreas.smartmoney.core.ui.theme.BadgeSize
+import com.andreas.smartmoney.core.ui.theme.LocalMoneyColors
 import com.andreas.smartmoney.core.ui.theme.PillShape
 import com.andreas.smartmoney.core.ui.theme.Sizes
 import com.andreas.smartmoney.core.ui.theme.Spacing
@@ -233,6 +234,18 @@ fun MetricTile(label: String, amount: Money, type: TxType, modifier: Modifier = 
         verticalArrangement = Arrangement.spacedBy(Spacing.xs),
     ) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = if (light) textColor else scheme.onSurfaceVariant)
-        AmountText(amount, type = type, style = MaterialTheme.typography.titleMedium, color = textColor)
+        // Ringkasan periode ikut disembunyikan saat saldo disembunyikan. Nominal transaksi di daftar tetap terlihat.
+        if (LocalBalanceVisibility.current?.hidden == true) {
+            val money = LocalMoneyColors.current
+            val sign = if (type == TxType.INCOME) "+ " else "− "
+            val maskedColor = when {
+                textColor != Color.Unspecified -> textColor
+                type == TxType.INCOME -> money.income
+                else -> money.expense
+            }
+            Text("${sign}Rp $BALANCE_MASK", style = MaterialTheme.typography.titleMedium, color = maskedColor)
+        } else {
+            AmountText(amount, type = type, style = MaterialTheme.typography.titleMedium, color = textColor)
+        }
     }
 }
