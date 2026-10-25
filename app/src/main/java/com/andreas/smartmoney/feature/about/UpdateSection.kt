@@ -65,7 +65,7 @@ fun UpdateSection(ui: UpdateUi, installedVersion: String, onCheck: () -> Unit) {
                 InfoNote(stringResource(R.string.update_available, ui.release.version), kind = NoteKind.Success)
                 Text(stringResource(R.string.update_notes_title), style = MaterialTheme.typography.titleSmall)
                 Text(
-                    ui.release.notes.ifBlank { stringResource(R.string.update_notes_empty) },
+                    releaseNotesText(ui.release.notes.ifBlank { stringResource(R.string.update_notes_empty) }),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
