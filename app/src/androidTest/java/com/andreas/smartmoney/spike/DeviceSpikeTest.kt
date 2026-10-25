@@ -10,8 +10,6 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.room.Room
 import kotlinx.coroutines.runBlocking
 import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
-import com.lambdapioneer.argon2kt.Argon2Kt
-import com.lambdapioneer.argon2kt.Argon2Mode
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -216,66 +214,29 @@ class DeviceSpikeTest {
         return hmac(kunci, salt + "smartmoney/pepper/v1".toByteArray())
     }
 
-    private fun hmac(kunci: SecretKey, input: ByteArray): ByteArray =
         Mac.getInstance("HmacSHA256").run {
             init(kunci)
             doFinal(input)
         }
 
-    /** S = Argon2id(PIN, salt), parameter m=64 MiB, t=3, p=1 (rancangan 03 §4), dengan argon2kt. */
-    private fun argon2(pin: ByteArray, salt: ByteArray): ByteArray {
-        val mulai = System.nanoTime()
-        val keluar = Argon2Kt()
-            .hash(Argon2Mode.ARGON2_ID, pin, salt, 3, 65536, 1, 32)
-            .rawHashAsByteArray()
-        Log.i(TAG, "argon2kt m=64MiB t=3 p=1 (tes jalur penuh): ${(System.nanoTime() - mulai) / 1_000_000}ms")
-        pin.fill(0)
-        return keluar
-    }
-
-    /** KEK = HKDF-SHA256(S || P, salt, info = "smartmoney/kek/v1/1") */
-    private fun kekDari(s: ByteArray, p: ByteArray, salt: ByteArray): SecretKeySpec =
         SecretKeySpec(
             hkdfSha256(ikm = s + p, salt = salt, info = "smartmoney/kek/v1/1".toByteArray(), length = 32),
             "AES",
         )
 
-    /** HKDF-SHA256 (RFC 5869) dengan HMAC dari JCA. Sama dengan versi di tes JVM. */
-    private fun hkdfSha256(ikm: ByteArray, salt: ByteArray, info: ByteArray, length: Int): ByteArray {
-        val prk = hmacRaw(if (salt.isEmpty()) ByteArray(32) else salt, ikm)
-        val okm = ByteArray(length)
-        var t = ByteArray(0)
-        var posisi = 0
-        var penghitung = 1
-        while (posisi < length) {
-            t = hmacRaw(prk, t + info + byteArrayOf(penghitung.toByte()))
-            val n = minOf(t.size, length - posisi)
-            t.copyInto(okm, posisi, 0, n)
-            posisi += n
-            penghitung++
-        }
-        return okm
-    }
-
-    private fun hmacRaw(kunci: ByteArray, data: ByteArray): ByteArray =
         Mac.getInstance("HmacSHA256").run {
             init(SecretKeySpec(kunci, "HmacSHA256"))
             doFinal(data)
         }
 
-    private fun gcm(mode: Int, kunci: SecretKeySpec, iv: ByteArray, aad: ByteArray, input: ByteArray): ByteArray =
         Cipher.getInstance("AES/GCM/NoPadding").run {
             init(mode, kunci, GCMParameterSpec(128, iv))
             updateAAD(aad)
             doFinal(input)
         }
 
-    /** AAD: versi(1) || kdfId(1) || m(4) || t(1) || p(1) || salt(16) */
-    private fun headerAad(salt: ByteArray): ByteArray =
         byteArrayOf(1, 1) + ByteBuffer.allocate(4).putInt(65536).array() + byteArrayOf(3, 1) + salt
 
-    /** SQLCipher raw key: teks "x'<64 hex>'" sehingga PBKDF2 internal dilewati. */
-    private fun rawKeyPassphrase(dek: ByteArray): ByteArray =
         ("x'" + dek.joinToString("") { "%02x".format(it) } + "'").toByteArray(Charsets.US_ASCII)
 
     private fun bukaDatabase(nama: String, passphrase: ByteArray): SpikeDatabase =

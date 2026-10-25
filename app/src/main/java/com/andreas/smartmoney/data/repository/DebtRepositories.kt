@@ -12,8 +12,6 @@ import com.andreas.smartmoney.data.db.DebtPaymentBatchEntity
 import com.andreas.smartmoney.data.db.DebtPaymentEntity
 import com.andreas.smartmoney.data.db.DebtPlanEntity
 import com.andreas.smartmoney.data.db.DebtWithPaid
-import com.andreas.smartmoney.data.db.IncomePlanEntity
-import com.andreas.smartmoney.data.db.PlanKind
 import com.andreas.smartmoney.data.db.TransactionEntity
 import com.andreas.smartmoney.domain.model.ClassicDebtDraft
 import com.andreas.smartmoney.domain.model.Debt
@@ -21,22 +19,13 @@ import com.andreas.smartmoney.domain.model.DebtEditDraft
 import com.andreas.smartmoney.domain.model.DebtPayment
 import com.andreas.smartmoney.domain.model.DebtPaymentRecord
 import com.andreas.smartmoney.domain.model.DebtPlan
-import com.andreas.smartmoney.domain.model.DebtUrgency
-import com.andreas.smartmoney.domain.model.IncomePlan
-import com.andreas.smartmoney.domain.model.IncomePlanDraft
-import com.andreas.smartmoney.domain.model.InstallmentCategory
 import com.andreas.smartmoney.domain.model.InstallmentPlanDraft
 import com.andreas.smartmoney.domain.repository.DebtRepository
-import com.andreas.smartmoney.domain.repository.IncomePlanRepository
 import com.andreas.smartmoney.domain.usecase.DebtRules
-import com.andreas.smartmoney.domain.usecase.IncomePlanRules
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
-import java.time.LocalDate
-import java.time.YearMonth
 
-private const val TAGIHAN_KEY = "expense_bills"
+internal const val TAGIHAN_KEY = "expense_bills"
 
 class DebtRepositoryImpl(private val db: AppDatabase, private val clock: AppClock) : DebtRepository {
     private val debts = db.debtDao()
@@ -164,13 +153,13 @@ class DebtRepositoryImpl(private val db: AppDatabase, private val clock: AppCloc
     }
 
     /**
+     * Menghapus kredit beserta seluruh cicilannya. Setiap aksi bayar yang memuat cicilannya dibatalkan dulu, jadi saldo
+     * dompet kembali dan tidak ada tautan yang tersisa.
+     */
+    /**
      * Menghapus kredit beserta seluruh cicilannya, termasuk yang sudah lunas. Pelunasan yang dibayar dari dompet
      * dibatalkan: tautannya dilepas dulu, lalu transaksinya dihapus, sehingga saldo dompet kembali. Cicilan yang
      * lunas tanpa transaksi (dicatat saat input) tidak mengubah saldo apa pun.
-     */
-    /**
-     * Menghapus kredit beserta seluruh cicilannya. Setiap aksi bayar yang memuat cicilannya dibatalkan dulu, jadi saldo
-     * dompet kembali dan tidak ada tautan yang tersisa.
      */
     override suspend fun deletePlan(planId: Long) = db.withTransaction {
         plans.byId(planId) ?: throw UserMessageException(userMsg(MsgKey.DEBT_PLAN_NOT_FOUND))
@@ -305,97 +294,3 @@ class DebtRepositoryImpl(private val db: AppDatabase, private val clock: AppCloc
     }
 }
 
-class IncomePlanRepositoryImpl(private val db: AppDatabase, private val clock: AppClock) : IncomePlanRepository {
-    private val dao = db.incomePlanDao()
-    private val offMonths = db.planOffMonthDao()
-
-    override fun observe(): Flow<List<IncomePlan>> =
-        combine(dao.observeAll(), offMonths.observeAll()) { rows, offs ->
-            val inactive = offs.inactiveByPlan(PlanKind.INCOME)
-            rows.map { it.toDomain(inactive[it.id].orEmpty()) }
-        }
-
-    override suspend fun get(id: Long): IncomePlan? {
-        val row = dao.byId(id) ?: return null
-        return row.toDomain(offMonths.forPlan(PlanKind.INCOME, id).monthSet())
-    }
-
-    override suspend fun save(id: Long?, draft: IncomePlanDraft): Long = db.withTransaction {
-        IncomePlanRules.validate(draft)?.let { throw UserMessageException(it) }
-        val now = clock.nowMillis()
-        val entity = IncomePlanEntity(
-            id = id ?: 0L,
-            label = draft.label.trim(),
-            amount = draft.amount.minor,
-            startMonth = draft.startMonth.toKey(),
-            endMonth = draft.endMonth.toKey(),
-            createdAt = now,
-        )
-        val planId = if (id == null) {
-            dao.insert(entity)
-        } else {
-            val existing = dao.byId(id) ?: throw UserMessageException(userMsg(MsgKey.INCOME_NOT_FOUND))
-            dao.update(entity.copy(createdAt = existing.createdAt))
-            id
-        }
-        offMonths.replaceFor(PlanKind.INCOME, planId, draft.startMonth, draft.endMonth, draft.inactiveMonths)
-        planId
-    }
-
-    override suspend fun delete(id: Long) = db.withTransaction {
-        dao.byId(id) ?: throw UserMessageException(userMsg(MsgKey.INCOME_NOT_FOUND))
-        dao.delete(id)
-        offMonths.deleteFor(PlanKind.INCOME, id)
-    }
-}
-
-private fun DebtEntity.toDomain(paidAmount: Long = 0L): Debt = Debt(
-    id = id,
-    planId = planId,
-    installmentNo = installmentNo,
-    title = title,
-    description = description,
-    creditor = creditor,
-    urgency = DebtUrgency.valueOf(urgency),
-    amount = Money(amount),
-    dueDate = LocalDate.ofEpochDay(dueEpochDay),
-    paidAt = paidAt,
-    paidAmount = Money(paidAmount),
-)
-
-private fun DebtWithPaid.toDomain(): Debt = debt.toDomain(paidAmount)
-
-private fun DebtPaymentEntity.toRecord(): DebtPaymentRecord = DebtPaymentRecord(
-    id = id,
-    batchId = batchId,
-    debtId = debtId,
-    amount = Money(amount),
-    paidAt = paidAt,
-)
-
-private fun DebtPlanEntity.toDomain(): DebtPlan = DebtPlan(
-    id = id,
-    title = title,
-    description = description,
-    creditor = creditor,
-    category = InstallmentCategory.valueOf(category),
-    urgency = DebtUrgency.valueOf(urgency),
-    principal = Money(principal),
-    interestBps = interestBps,
-    tenor = tenor,
-    firstDueDate = LocalDate.ofEpochDay(firstDueEpochDay),
-)
-
-private fun IncomePlanEntity.toDomain(inactive: Set<YearMonth>): IncomePlan = IncomePlan(
-    id = id,
-    label = label,
-    amount = Money(amount),
-    startMonth = startMonth.toYearMonth(),
-    endMonth = endMonth.toYearMonth(),
-    inactiveMonths = inactive,
-)
-
-/** Bulan disimpan sebagai yyyyMM (Int), misalnya 2026-10 menjadi 202610. */
-fun YearMonth.toKey(): Int = year * 100 + monthValue
-
-fun Int.toYearMonth(): YearMonth = YearMonth.of(this / 100, this % 100)

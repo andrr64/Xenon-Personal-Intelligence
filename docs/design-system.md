@@ -789,7 +789,7 @@ Lakukan hanya bila tidak ada komponen di §6 yang cocok. Komponen baru **wajib**
 
 ### 13.1 Langkah
 
-1. Pilih berkas yang sesuai kelompoknya di `core/ui/components/` (lihat §1.2). Buat berkas baru hanya bila tidak ada yang cocok, dan jaga berkas di bawah sekitar 400 baris.
+1. Pilih berkas yang sesuai kelompoknya di `core/ui/components/` (lihat §1.2). Buat berkas baru hanya bila tidak ada yang cocok, dan jaga berkas maksimal 300 baris (lihat CLAUDE.md).
 2. Pakai token (`Spacing`, `Sizes`, `BadgeSize`, `MaterialTheme.shapes`, `ControlShape`, `PillShape`, `colorScheme`, `Tone`). Jangan angka atau warna lepas.
 3. Parameter `modifier: Modifier = Modifier` adalah **parameter opsional pertama** (aturan lint `ModifierParameter`).
 4. Tulis KDoc satu sampai dua kalimat: untuk apa dan kapan dipakai. Tulis juga apa yang tidak boleh dilakukan bila ada.

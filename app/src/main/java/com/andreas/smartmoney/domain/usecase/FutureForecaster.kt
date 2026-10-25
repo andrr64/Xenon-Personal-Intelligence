@@ -16,7 +16,6 @@ import com.andreas.smartmoney.domain.model.MonthForecast
 import com.andreas.smartmoney.domain.model.PredictedCategory
 import com.andreas.smartmoney.domain.model.RecurringRule
 import com.andreas.smartmoney.domain.model.TxType
-import java.time.LocalDate
 import java.time.YearMonth
 import kotlin.math.max
 
@@ -27,12 +26,6 @@ import kotlin.math.max
 object FutureForecaster {
     const val HISTORY_MONTHS = 12
     const val MIN_CONFIDENT_MONTHS = 3
-
-    private const val DEBT_RATIO_WARNING = 30L
-    private const val DEBT_RATIO_CRITICAL = 40L
-    private const val EMERGENCY_MONTHS = 3L
-    private const val SAVINGS_TARGET_PERCENT = 20L
-    private const val TOP_CATEGORY_PERCENT = 30L
 
     fun forecast(input: ForecastInput): FutureResult {
         val current = YearMonth.from(input.today)
@@ -113,14 +106,14 @@ object FutureForecaster {
             months.firstOrNull { it.balanceHigh.minor < 0L }?.let {
                 add(Advice(AdviceSeverity.CRITICAL, userMsg(MsgKey.FUTURE_NEGATIVE_BALANCE, label(it.month))))
             }
-            debtRatioAdvice(months)?.let { add(it) }
+            ForecastAdvice.debtRatioAdvice(months)?.let { add(it) }
             val nextMonth = current.plusMonths(1)
             val typicalOutflow = expectedTotal +
                 fixedFullIn(input.recurringExpenses, nextMonth).minor +
                 ExpensePlanRules.activeIn(input.expensePlans, nextMonth).sumOf { it.amount.minor }
-            emergencyAdvice(months, input.startBalance, typicalOutflow)?.let { add(it) }
-            savingsAdvice(months)?.let { add(it) }
-            topCategoryAdvice(history)?.let { add(it) }
+            ForecastAdvice.emergencyAdvice(months, input.startBalance, typicalOutflow)?.let { add(it) }
+            ForecastAdvice.savingsAdvice(months)?.let { add(it) }
+            ForecastAdvice.topCategoryAdvice(history)?.let { add(it) }
             if (input.unpaidDebts.any { DebtRules.isOverdue(it, input.today) }) {
                 val count = input.unpaidDebts.count { DebtRules.isOverdue(it, input.today) }
                 add(Advice(AdviceSeverity.CRITICAL, userMsg(MsgKey.FUTURE_DEBT_OVERDUE, count)))
@@ -215,74 +208,7 @@ object FutureForecaster {
     private fun monthsBetween(from: YearMonth, to: YearMonth): Int =
         (to.year - from.year) * 12 + (to.monthValue - from.monthValue)
 
-    private fun label(month: YearMonth): String = "${DateFormat.monthName(month.monthValue - 1)} ${month.year}"
-
-    private fun debtRatioAdvice(months: List<MonthForecast>): Advice? {
-        var worstMonth: MonthForecast? = null
-        var worstPercent = -1L
-        for (m in months) {
-            if (m.income.minor <= 0L) continue
-            val percent = m.debt.minor * 100L / m.income.minor
-            if (percent > worstPercent) {
-                worstPercent = percent
-                worstMonth = m
-            }
-        }
-        val month = worstMonth ?: return null
-        return when {
-            worstPercent > DEBT_RATIO_CRITICAL -> Advice(
-                AdviceSeverity.CRITICAL,
-                userMsg(MsgKey.FUTURE_DEBT_RATIO_CRITICAL, label(month.month), worstPercent),
-            )
-            worstPercent > DEBT_RATIO_WARNING -> Advice(
-                AdviceSeverity.WARNING,
-                userMsg(MsgKey.FUTURE_DEBT_RATIO_WARNING, label(month.month), worstPercent),
-            )
-            else -> null
-        }
-    }
-
-    /**
-     * Dana darurat dibandingkan dengan pengeluaran bulan depan penuh (bukan sisa bulan ini), yaitu prediksi pengeluaran,
-     * rencana, dan rutin, ditambah hutang bulan depan (dokumen 09 §2.7).
-     */
-    private fun emergencyAdvice(months: List<MonthForecast>, startBalance: Money, typicalOutflow: Long): Advice? {
-        val essential = typicalOutflow + (months.getOrNull(1)?.debt?.minor ?: 0L)
-        if (essential <= 0L) return null
-        if (startBalance.minor >= EMERGENCY_MONTHS * essential) return null
-        val covered = max(0L, startBalance.minor / essential)
-        return Advice(AdviceSeverity.WARNING, userMsg(MsgKey.FUTURE_EMERGENCY_LOW, covered, EMERGENCY_MONTHS))
-    }
-
-    private fun savingsAdvice(months: List<MonthForecast>): Advice? {
-        val income = months.sumOf { it.income.minor }
-        if (income <= 0L) return null
-        val net = months.sumOf { it.net.minor }
-        if (net < 0L) return Advice(AdviceSeverity.CRITICAL, userMsg(MsgKey.FUTURE_SAVINGS_NEGATIVE))
-        val percent = net * 100L / income
-        return if (percent < SAVINGS_TARGET_PERCENT) {
-            Advice(AdviceSeverity.WARNING, userMsg(MsgKey.FUTURE_SAVINGS_LOW, percent, SAVINGS_TARGET_PERCENT))
-        } else {
-            null
-        }
-    }
-
-    private fun topCategoryAdvice(history: History): Advice? {
-        if (history.months.size < MIN_CONFIDENT_MONTHS) return null
-        val total = history.samples.sumOf { it.amount.minor }
-        if (total <= 0L) return null
-        val byName = history.samples
-            .filter { it.categoryName != null }
-            .groupBy { it.categoryName!! }
-            .mapValues { (_, items) -> items.sumOf { it.amount.minor } }
-        val (name, top) = byName.maxByOrNull { it.value } ?: return null
-        val percent = top * 100L / total
-        return if (percent > TOP_CATEGORY_PERCENT) {
-            Advice(AdviceSeverity.INFO, userMsg(MsgKey.FUTURE_TOP_CATEGORY, name, percent))
-        } else {
-            null
-        }
-    }
+    internal fun label(month: YearMonth): String = "${DateFormat.monthName(month.monthValue - 1)} ${month.year}"
 
     /**
      * Prediksi per kategori. Riwayat tiap kategori diurutkan per bulan dan bulan tanpa pengeluaran dihitung nol,
@@ -313,7 +239,7 @@ object FutureForecaster {
         return History(months, samples)
     }
 
-    private class History(val months: List<YearMonth>, val samples: List<ExpenseSample>) {
+    internal class History(val months: List<YearMonth>, val samples: List<ExpenseSample>) {
         companion object {
             val EMPTY = History(emptyList(), emptyList())
         }

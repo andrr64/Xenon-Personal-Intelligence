@@ -29,24 +29,19 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.andreas.smartmoney.R
@@ -57,7 +52,7 @@ import com.andreas.smartmoney.core.ui.theme.shape
 
 /** Warna field standar: latar putih lembut, garis tipis, garis primer saat fokus. */
 @Composable
-private fun fieldColors() = OutlinedTextFieldDefaults.colors(
+internal fun fieldColors() = OutlinedTextFieldDefaults.colors(
     focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
     unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
     disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -210,102 +205,6 @@ fun <T> Dropdown(
             }
         }
     }
-}
-
-/**
- * Field teks dengan saran dari [suggestions] yang cocok dengan isinya. Pengguna tetap bebas mengetik nilai baru;
- * saran hanya muncul bila ada yang cocok dan belum sama persis dengan isi field. Dipakai untuk kreditur.
- */
-@Composable
-fun SuggestField(
-    value: String,
-    onValueChange: (String) -> Unit,
-    label: String,
-    suggestions: List<String>,
-    modifier: Modifier = Modifier,
-    placeholder: String? = null,
-    supportingText: String? = null,
-) {
-    var expanded by remember { mutableStateOf(false) }
-    val query = value.trim()
-    val matches = remember(query, suggestions) {
-        suggestions.filter { it.contains(query, ignoreCase = true) && !it.equals(query, ignoreCase = true) }
-    }
-    val open = expanded && matches.isNotEmpty()
-    ExposedDropdownMenuBox(
-        expanded = open,
-        onExpandedChange = { expanded = it },
-        modifier = modifier,
-    ) {
-        AppTextField(
-            value = value,
-            onValueChange = {
-                onValueChange(it)
-                expanded = true
-            },
-            label = label,
-            placeholder = placeholder,
-            supportingText = supportingText,
-            modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryEditable, enabled = true),
-        )
-        ExposedDropdownMenu(
-            expanded = open,
-            onDismissRequest = { expanded = false },
-            shape = MaterialTheme.shapes.medium,
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-        ) {
-            matches.forEach { name ->
-                DropdownMenuItem(
-                    text = { Text(name) },
-                    onClick = {
-                        onValueChange(name)
-                        expanded = false
-                    },
-                )
-            }
-        }
-    }
-}
-
-/**
- * Tampilan nominal: digit mentah diberi titik ribuan. Tidak mengubah isi state, hanya bentuk tampilannya,
- * sehingga kursor dipetakan lewat [MoneyInput] dan tetap di tempat pengguna mengetik.
- */
-internal object MoneyVisualTransformation : VisualTransformation {
-    override fun filter(text: AnnotatedString): TransformedText {
-        val digits = text.text
-        val mapping = object : OffsetMapping {
-            override fun originalToTransformed(offset: Int): Int = MoneyInput.displayOffset(digits, offset)
-            override fun transformedToOriginal(offset: Int): Int = MoneyInput.digitOffset(digits, offset)
-        }
-        return TransformedText(AnnotatedString(MoneyInput.grouped(digits)), mapping)
-    }
-}
-
-/** Field uang: digit disimpan mentah, tampilan dikelompokkan dengan titik. Semua field nominal memakai ini. */
-@Composable
-fun MoneyField(
-    label: String,
-    digits: String,
-    onDigitsChange: (String) -> Unit,
-    modifier: Modifier = Modifier,
-    error: String? = null,
-    supportingText: String? = null,
-    enabled: Boolean = true,
-) {
-    AppTextField(
-        value = digits,
-        onValueChange = { onDigitsChange(MoneyInput.normalize(it)) },
-        label = label,
-        prefix = "Rp ",
-        placeholder = "0",
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-        visualTransformation = MoneyVisualTransformation,
-        enabled = enabled,
-        error = error,
-        supportingText = supportingText,
-        modifier = modifier,
-    )
 }
 
 /**

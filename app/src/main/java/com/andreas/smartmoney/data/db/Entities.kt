@@ -6,7 +6,6 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 
 /** Tabel sesuai dokumen 02 §2. Uang disimpan sebagai Long (minor unit). */
-
 @Entity(tableName = "wallets")
 data class WalletEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -81,10 +80,6 @@ data class TransactionEntity(
     val source: String = "USER",
 )
 
-/**
- * Lampiran satu transaksi: file apa pun, disimpan di dalam database terenkripsi. Ikut terhapus bersama transaksinya.
- * Batas ukuran dan jumlah ada di TransactionRules.
- */
 @Entity(
     tableName = "transaction_attachments",
     foreignKeys = [
@@ -97,6 +92,10 @@ data class TransactionEntity(
     ],
     indices = [Index(value = ["transactionId"])],
 )
+/**
+ * Lampiran satu transaksi: file apa pun, disimpan di dalam database terenkripsi. Ikut terhapus bersama transaksinya.
+ * Batas ukuran dan jumlah ada di TransactionRules.
+ */
 data class TransactionAttachmentEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val transactionId: Long,
@@ -130,67 +129,6 @@ data class AiProviderConfigEntity(
     val model: String?,
 )
 
-/** Rencana pemasukan (dokumen 09 §2.3). Bulan disimpan sebagai yyyyMM, misalnya 202610. */
-@Entity(tableName = "income_plans")
-data class IncomePlanEntity(
-    @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    val label: String,
-    val amount: Long,
-    val startMonth: Int,
-    val endMonth: Int,
-    val createdAt: Long,
-)
-
-/** Rencana pengeluaran (dokumen 09 §2.3b). Bentuknya sama dengan [IncomePlanEntity]. */
-@Entity(tableName = "expense_plans")
-data class ExpensePlanEntity(
-    @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    val label: String,
-    val amount: Long,
-    val startMonth: Int,
-    val endMonth: Int,
-    val createdAt: Long,
-)
-
-/** Jenis rencana untuk [PlanOffMonthEntity.kind]. */
-object PlanKind {
-    const val INCOME = "INCOME"
-    const val EXPENSE = "EXPENSE"
-}
-
-/**
- * Bulan nonaktif sebuah rencana pemasukan atau pengeluaran (dokumen 09 §2.3a). Tanpa baris, bulan itu berlaku.
- * Tidak ada kunci asing karena induknya dua tabel berbeda; penghapusan rencana membersihkannya di repositori.
- */
-@Entity(tableName = "plan_off_months", primaryKeys = ["kind", "planId", "month"])
-data class PlanOffMonthEntity(
-    val kind: String,
-    val planId: Long,
-    /** Bulan disimpan sebagai yyyyMM, sama seperti kolom bulan lainnya. */
-    val month: Int,
-)
-
-/** Induk cicilan (dokumen 09 §1.1). Setiap cicilan adalah baris [DebtEntity]. */
-@Entity(tableName = "debt_plans")
-data class DebtPlanEntity(
-    @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    val title: String,
-    val description: String,
-    val creditor: String,
-    val category: String,
-    val urgency: String,
-    val principal: Long,
-    val interestBps: Int,
-    val tenor: Int,
-    val firstDueEpochDay: Long,
-    val createdAt: Long,
-)
-
-/**
- * Hutang sekali bayar ([planId] null) atau satu cicilan ([planId] terisi). Jatuh tempo disimpan sebagai
- * epochDay agar tidak bergantung zona waktu. Lunas ditandai [paidAt]; jumlah yang sudah dibayar sebagian ada di
- * [DebtPaymentEntity]. [paymentTransactionId] adalah kolom lama (v5) dan tidak lagi diisi; baris baru selalu null.
- */
 @Entity(
     tableName = "debts",
     foreignKeys = [
@@ -213,36 +151,7 @@ data class DebtPlanEntity(
         Index(value = ["paymentTransactionId"], unique = true),
     ],
 )
-data class DebtEntity(
-    @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    val planId: Long?,
-    val installmentNo: Int?,
-    val title: String,
-    val description: String,
-    val creditor: String,
-    val urgency: String,
-    val amount: Long,
-    val dueEpochDay: Long,
-    val paidAt: Long?,
-    val paymentTransactionId: Long?,
-    val createdAt: Long,
-)
 
-/**
- * Satu aksi bayar: parsial ke satu hutang, atau merata ke beberapa hutang. Membatalkan aksi ini membatalkan semua
- * anaknya ([DebtPaymentEntity]) beserta transaksinya.
- */
-@Entity(tableName = "debt_payment_batches")
-data class DebtPaymentBatchEntity(
-    @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    val label: String,
-    val createdAt: Long,
-)
-
-/**
- * Bagian pembayaran untuk satu hutang: satu transaksi pengeluaran dan jumlahnya. Jumlah yang sudah dibayar sebuah
- * hutang adalah total [amount] barisnya. Hutang lunas ketika totalnya sama dengan jumlah hutang.
- */
 @Entity(
     tableName = "debt_payments",
     foreignKeys = [
@@ -271,34 +180,7 @@ data class DebtPaymentBatchEntity(
         Index(value = ["transactionId"], unique = true),
     ],
 )
-data class DebtPaymentEntity(
-    @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    val batchId: Long,
-    val debtId: Long,
-    val transactionId: Long,
-    val amount: Long,
-    val paidAt: Long,
-)
 
-/** Aturan transaksi berulang (dokumen 09 §4). Periode disimpan sebagai tahun*100+bulan, seperti rencana pemasukan. */
-@Entity(tableName = "recurring_rules")
-data class RecurringRuleEntity(
-    @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    val type: String,
-    val title: String,
-    val amount: Long,
-    val walletId: Long,
-    val categoryId: Long?,
-    val startMonth: Int,
-    val endMonth: Int,
-    val dayOfMonth: Int,
-    val createdAt: Long,
-)
-
-/**
- * Satu kejadian yang sudah dicatat. Unik per (aturan, periode) agar tidak tercatat dua kali. Transaksi yang dibuat
- * tidak dikaitkan dengan kunci asing supaya menghapus transaksi tidak mengubah catatan kejadian.
- */
 @Entity(
     tableName = "recurring_postings",
     foreignKeys = [
@@ -311,34 +193,7 @@ data class RecurringRuleEntity(
     ],
     indices = [Index(value = ["ruleId", "period"], unique = true)],
 )
-data class RecurringPostingEntity(
-    @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    val ruleId: Long,
-    val period: Int,
-    val transactionId: Long?,
-    val postedAt: Long,
-)
 
-/**
- * Impian. Target waktu disimpan di dua kolom opsional: [targetMonth] (format YYYYMM, lihat `toKey`) untuk target bulan,
- * atau [targetEpochDay] untuk target tanggal. Keduanya null bila impian tidak punya target.
- */
-@Entity(tableName = "goals")
-data class GoalEntity(
-    @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    val title: String,
-    val description: String,
-    val amount: Long,
-    val priority: String,
-    val targetMonth: Int?,
-    val targetEpochDay: Long?,
-    val createdAt: Long,
-)
-
-/**
- * Foto impian dalam JPEG yang sudah diperkecil. Satu impian paling banyak satu foto. Menghapus impian ikut
- * menghapus fotonya.
- */
 @Entity(
     tableName = "goal_photos",
     foreignKeys = [
@@ -350,17 +205,7 @@ data class GoalEntity(
         ),
     ],
 )
-data class GoalPhotoEntity(
-    @PrimaryKey val goalId: Long,
-    val mimeType: String,
-    val sizeBytes: Long,
-    val data: ByteArray,
-)
 
-/**
- * Batas pengeluaran untuk satu kategori. [period] berisi nama `SpendLimitPeriod`. Satu kategori hanya boleh punya satu
- * batas, dijaga oleh indeks unik. Menghapus kategori ikut menghapus batasnya.
- */
 @Entity(
     tableName = "spend_limits",
     foreignKeys = [
@@ -373,6 +218,10 @@ data class GoalPhotoEntity(
     ],
     indices = [Index(value = ["categoryId"], unique = true)],
 )
+/**
+ * Batas pengeluaran untuk satu kategori. [period] berisi nama `SpendLimitPeriod`. Satu kategori hanya boleh punya satu
+ * batas, dijaga oleh indeks unik. Menghapus kategori ikut menghapus batasnya.
+ */
 data class SpendLimitEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val categoryId: Long,
