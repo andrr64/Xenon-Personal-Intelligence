@@ -8,7 +8,6 @@ import com.andreas.smartmoney.data.ai.UrlRules
 import com.andreas.smartmoney.domain.model.AiProviderId
 import com.andreas.smartmoney.domain.model.BackupPreview
 import com.andreas.smartmoney.domain.model.DebtUrgency
-import com.andreas.smartmoney.domain.model.ForecastItemKind
 import com.andreas.smartmoney.domain.model.InstallmentCategory
 import com.andreas.smartmoney.domain.model.RecurringDraft
 import com.andreas.smartmoney.domain.model.TxType
@@ -403,16 +402,6 @@ object BackupValidator {
         runCatching { enumValueOf<E>(name) }.isSuccess
 
     private fun monthOrNull(key: Int): YearMonth? = runCatching { YearMonth.of(key / 100, key % 100) }.getOrNull()
-
-    /** Pengurangan proyeksi: jenis dikenal, bulan valid, nominal positif, dan tidak ganda untuk item dan bulan yang sama. */
-    private fun validateMonthReductions(rows: List<MonthReductionDto>) {
-        if (rows.size > MAX_ROWS) throw UserMessageException(userMsg(MsgKey.BACKUP_FILE_INVALID))
-        val valid = rows.all { r ->
-            ForecastItemKind.entries.any { it.name == r.kind } && monthOrNull(r.month) != null && r.amount > 0L
-        }
-        val unique = rows.mapTo(HashSet()) { Triple(it.kind, it.itemId, it.month) }.size == rows.size
-        if (!valid || !unique) throw UserMessageException(userMsg(MsgKey.BACKUP_FILE_INVALID))
-    }
 
     private fun dateOrNull(epochDay: Long): LocalDate? = runCatching { LocalDate.ofEpochDay(epochDay) }.getOrNull()
 }
