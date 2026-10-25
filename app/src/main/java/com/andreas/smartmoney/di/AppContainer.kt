@@ -8,6 +8,8 @@ import com.andreas.smartmoney.data.backup.BackupRepositoryImpl
 import com.andreas.smartmoney.data.fx.ExchangeRateRepositoryImpl
 import com.andreas.smartmoney.data.repository.ForecastOverrideRepositoryImpl
 import com.andreas.smartmoney.data.fx.FrankfurterClient
+import com.andreas.smartmoney.data.update.GitHubReleaseClient
+import com.andreas.smartmoney.domain.repository.UpdateRepository
 import com.andreas.smartmoney.data.crypto.AppLockController
 import com.andreas.smartmoney.data.crypto.KeyVault
 import com.andreas.smartmoney.data.db.DatabaseFactory
@@ -51,6 +53,9 @@ class AppContainer(context: Context, private val appScope: CoroutineScope) {
         .readTimeout(30, TimeUnit.SECONDS)
         .callTimeout(45, TimeUnit.SECONDS)
         .build()
+
+    /** Pengecekan pembaruan dari GitHub. Tidak butuh data terbuka, jadi hidup di tingkat aplikasi. */
+    val updates: UpdateRepository = GitHubReleaseClient(http)
 
     private val scopeHolder = MutableStateFlow<UnlockedScope?>(null)
     val scope: StateFlow<UnlockedScope?> = scopeHolder.asStateFlow()

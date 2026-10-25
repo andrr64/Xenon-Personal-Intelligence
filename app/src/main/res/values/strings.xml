@@ -41,6 +41,19 @@
     <string name="about_section_libraries">Pustaka pihak ketiga</string>
     <string name="about_title">Tentang</string>
     <string name="about_version">Versi %1$s</string>
+    <string name="update_section_title">Pembaruan</string>
+    <string name="update_installed_label">Versi terpasang</string>
+    <string name="update_check">Cek pembaruan</string>
+    <string name="update_checking">Memeriksa pembaruan…</string>
+    <string name="update_recheck">Cek lagi</string>
+    <string name="update_retry">Coba lagi</string>
+    <string name="update_up_to_date">Aplikasi sudah versi terbaru.</string>
+    <string name="update_failed">Gagal memeriksa pembaruan. Periksa koneksi lalu coba lagi.</string>
+    <string name="update_available">Versi %1$s tersedia</string>
+    <string name="update_notes_title">Yang baru</string>
+    <string name="update_notes_empty">Tidak ada catatan rilis.</string>
+    <string name="update_download">Unduh</string>
+    <string name="update_download_note">Unduhan dibuka di browser. Setelah selesai, buka berkas APK dari unduhan untuk memasang.</string>
 
     <!-- Area: ai -->
     <string name="ai_credentials_section">API key %1$s</string>
