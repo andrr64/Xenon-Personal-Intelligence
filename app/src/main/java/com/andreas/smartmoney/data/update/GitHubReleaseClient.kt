@@ -28,12 +28,13 @@ private data class GitHubAsset(
 )
 
 /**
- * Rilis stabil terbaru dari GitHub. Hanya GET ke endpoint publik, tanpa data pengguna. [baseUrl] bisa diganti untuk tes.
+ * Rilis stabil terbaru dari repositori publik rilis. Source code ada di repositori privat, jadi rilisnya dipisah dan
+ * dipublikasikan di [repo]. Hanya GET ke endpoint publik, tanpa data pengguna. [baseUrl] bisa diganti untuk tes.
  * Rilis pra-rilis dan draf tidak dihitung, karena endpoint "latest" hanya memberi rilis stabil.
  */
 class GitHubReleaseClient(
     private val http: OkHttpClient,
-    private val repo: String = "andrr64/smart-money",
+    private val repo: String = "andrr64/smart-money-releases",
     private val baseUrl: String = "https://api.github.com",
 ) : UpdateRepository {
     private val json = Json { ignoreUnknownKeys = true }
