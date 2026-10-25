@@ -1,12 +1,13 @@
 package com.andreas.smartmoney.feature.hutang
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.item
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Payments
@@ -30,8 +31,6 @@ import com.andreas.smartmoney.core.ui.components.DetailScaffold
 import com.andreas.smartmoney.core.ui.components.EmptyAction
 import com.andreas.smartmoney.core.ui.components.EmptyHint
 import com.andreas.smartmoney.core.ui.components.KeyValueRow
-import com.andreas.smartmoney.core.ui.components.ListCard
-import com.andreas.smartmoney.core.ui.components.ListDivider
 import com.andreas.smartmoney.core.ui.components.LoadingBox
 import com.andreas.smartmoney.core.ui.components.SectionCard
 import com.andreas.smartmoney.core.ui.components.SectionLabel
@@ -44,6 +43,15 @@ import com.andreas.smartmoney.core.ui.theme.Spacing
  * Beranda. Ringkasan dan statistik selalu untuk semua hutang; filter dan grafik mengikuti pilihan.
  */
 @OptIn(ExperimentalLayoutApi::class)
+/** Jarak bawah antar bagian layar Hutang. Baris daftar tidak memakainya, supaya tetap rapat seperti sebelumnya. */
+private val sectionGap: Modifier = Modifier.padding(bottom = Spacing.lg)
+
+/** Kunci stabil per baris, supaya LazyColumn tidak menyusun ulang baris yang tidak berubah. */
+private fun rowKey(item: HutangItem): String = when (item) {
+    is HutangItem.Single -> "single-${item.debt.id}"
+    is HutangItem.Plan -> "plan-${item.plan.id}"
+}
+
 @Composable
 fun HutangScreen(
     vm: HutangViewModel,
@@ -65,66 +73,85 @@ fun HutangScreen(
         snackbar = snackbar,
         floatingActionButton = { AddFab(stringResource(R.string.hutang_add), onAdd) },
     ) { padding ->
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = Spacing.gutter, vertical = Spacing.sm)
-                .padding(bottom = Spacing.fabClearance),
-            verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+        // LazyColumn: baris Hutang yang banyak hanya di-compose saat terlihat. Jarak antar bagian diatur per item,
+        // karena baris daftar memakai jarak yang lebih rapat daripada bagian lain.
+        LazyColumn(
+            Modifier.fillMaxWidth().padding(padding),
+            contentPadding = PaddingValues(
+                start = Spacing.gutter,
+                end = Spacing.gutter,
+                top = Spacing.sm,
+                bottom = Spacing.fabClearance,
+            ),
         ) {
             if (!ui.loaded) {
-                LoadingBox()
+                item { LoadingBox() }
             } else {
-                AppCard {
-                    KeyValueRow(stringResource(R.string.hutang_summary_outstanding), ui.outstanding.formatRupiah())
-                    KeyValueRow(
-                        stringResource(R.string.hutang_summary_overdue),
-                        if (ui.overdueCount > 0) stringResource(R.string.hutang_summary_overdue_value, ui.overdueCount) else stringResource(R.string.hutang_summary_none),
-                    )
-                    KeyValueRow(
-                        stringResource(R.string.hutang_summary_next),
-                        ui.nextDue?.shortLabel() ?: stringResource(R.string.hutang_summary_none),
-                    )
+                item {
+                    AppCard(sectionGap) {
+                        KeyValueRow(stringResource(R.string.hutang_summary_outstanding), ui.outstanding.formatRupiah())
+                        KeyValueRow(
+                            stringResource(R.string.hutang_summary_overdue),
+                            if (ui.overdueCount > 0) stringResource(R.string.hutang_summary_overdue_value, ui.overdueCount) else stringResource(R.string.hutang_summary_none),
+                        )
+                        KeyValueRow(
+                            stringResource(R.string.hutang_summary_next),
+                            ui.nextDue?.shortLabel() ?: stringResource(R.string.hutang_summary_none),
+                        )
+                    }
                 }
 
                 if (ui.items.isEmpty()) {
-                    EmptyHint(
-                        title = stringResource(R.string.hutang_empty_title),
-                        message = stringResource(R.string.hutang_empty_message),
-                        icon = Icons.Rounded.Payments,
-                        action = EmptyAction(stringResource(R.string.hutang_empty_action), onAdd, Icons.Rounded.Add),
-                    )
-                } else {
-                    PayMonthButton(count = ui.monthlyPayable.size, creditor = ui.filter.creditor, onClick = vm::openPayMonth)
-                    ui.stats?.let { StatsSection(it) }
-                    FilterSection(
-                        ui = ui,
-                        onStatus = vm::onStatus,
-                        onKind = vm::onKind,
-                        onCreditor = vm::onCreditor,
-                        onUrgency = vm::onUrgency,
-                        onClear = vm::clearFilter,
-                    )
-                    if (ui.visible.isEmpty()) {
+                    item {
                         EmptyHint(
-                            title = stringResource(R.string.hutang_filter_empty_title),
-                            message = stringResource(R.string.hutang_filter_empty_message),
+                            title = stringResource(R.string.hutang_empty_title),
+                            message = stringResource(R.string.hutang_empty_message),
                             icon = Icons.Rounded.Payments,
-                            action = EmptyAction(stringResource(R.string.hutang_filter_clear), vm::clearFilter),
+                            action = EmptyAction(stringResource(R.string.hutang_empty_action), onAdd, Icons.Rounded.Add),
+                            modifier = sectionGap,
                         )
+                    }
+                } else {
+                    item {
+                        Column(sectionGap) {
+                            PayMonthButton(count = ui.monthlyPayable.size, creditor = ui.filter.creditor, onClick = vm::openPayMonth)
+                        }
+                    }
+                    ui.stats?.let { stats ->
+                        item { Column(sectionGap) { StatsSection(stats) } }
+                    }
+                    item {
+                        Column(sectionGap) {
+                            FilterSection(
+                                ui = ui,
+                                onStatus = vm::onStatus,
+                                onKind = vm::onKind,
+                                onCreditor = vm::onCreditor,
+                                onUrgency = vm::onUrgency,
+                                onClear = vm::clearFilter,
+                            )
+                        }
+                    }
+                    if (ui.visible.isEmpty()) {
+                        item {
+                            EmptyHint(
+                                title = stringResource(R.string.hutang_filter_empty_title),
+                                message = stringResource(R.string.hutang_filter_empty_message),
+                                icon = Icons.Rounded.Payments,
+                                action = EmptyAction(stringResource(R.string.hutang_filter_clear), vm::clearFilter),
+                                modifier = sectionGap,
+                            )
+                        }
                     } else {
-                        ChartSection(ui)
-                        Column {
+                        item { Column(sectionGap) { ChartSection(ui) } }
+                        item {
                             SectionLabel(stringResource(R.string.hutang_list_title), Modifier.padding(horizontal = Spacing.xs))
-                            ListCard {
-                                ui.visible.forEachIndexed { index, item ->
-                                    if (index > 0) ListDivider()
-                                    when (item) {
-                                        is HutangItem.Single -> SingleRow(item, ui.today) { onOpenDebt(item.debt.id) }
-                                        is HutangItem.Plan -> PlanRow(item, ui.today) { onOpenPlan(item.plan.id) }
-                                    }
+                        }
+                        items(ui.visible, key = { rowKey(it) }) { item ->
+                            Column(Modifier.padding(bottom = Spacing.xxs)) {
+                                when (item) {
+                                    is HutangItem.Single -> SingleRow(item, ui.today) { onOpenDebt(item.debt.id) }
+                                    is HutangItem.Plan -> PlanRow(item, ui.today) { onOpenPlan(item.plan.id) }
                                 }
                             }
                         }
