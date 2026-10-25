@@ -3,7 +3,6 @@ package com.andreas.smartmoney.di
 import android.os.SystemClock
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
-import com.andreas.smartmoney.data.crypto.AppLockController
 
 /**
  * Kunci otomatis saat aplikasi ke latar belakang lebih lama dari batas (dokumen 03 §9).

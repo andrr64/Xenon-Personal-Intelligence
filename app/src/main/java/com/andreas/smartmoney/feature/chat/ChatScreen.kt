@@ -1,5 +1,6 @@
 package com.andreas.smartmoney.feature.chat
 
+import com.andreas.smartmoney.core.ui.labels.messageRes
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -297,11 +298,3 @@ private fun Notices(ui: ChatViewModel.Ui, onOpenSettings: () -> Unit) {
     }
 }
 
-/** Teks galat pengenal suara. Dipakai juga oleh form transaksi. */
-internal fun SpeechError.messageRes(): Int = when (this) {
-    SpeechError.NO_SPEECH -> R.string.voice_error_no_speech
-    SpeechError.BUSY -> R.string.voice_error_busy
-    SpeechError.LANGUAGE_UNAVAILABLE -> R.string.voice_error_language
-    SpeechError.UNAVAILABLE -> R.string.voice_unavailable
-    SpeechError.PERMISSION_DENIED, SpeechError.OTHER -> R.string.voice_error_other
-}

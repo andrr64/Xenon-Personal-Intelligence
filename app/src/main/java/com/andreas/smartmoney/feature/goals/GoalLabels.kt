@@ -8,7 +8,7 @@ import com.andreas.smartmoney.core.time.DateFormat
 import com.andreas.smartmoney.core.ui.components.Tone
 import com.andreas.smartmoney.domain.model.GoalPriority
 import com.andreas.smartmoney.domain.model.GoalTarget
-import com.andreas.smartmoney.feature.future.label
+import com.andreas.smartmoney.core.time.label
 import java.time.LocalDate
 import java.time.ZoneOffset
 

@@ -1,5 +1,7 @@
 package com.andreas.smartmoney.feature.hutang
 
+import com.andreas.smartmoney.core.time.shortLabel
+import com.andreas.smartmoney.core.ui.labels.tone
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding

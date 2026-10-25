@@ -1,5 +1,7 @@
 package com.andreas.smartmoney.feature.future
 
+import com.andreas.smartmoney.core.time.shortLabel
+import com.andreas.smartmoney.core.time.label
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -52,10 +54,6 @@ import com.andreas.smartmoney.domain.model.FutureStatus
 import com.andreas.smartmoney.domain.model.MonthForecast
 import com.andreas.smartmoney.domain.model.TxType
 import java.time.YearMonth
-
-internal fun YearMonth.label(): String = "${DateFormat.monthName(monthValue - 1)} $year"
-
-internal fun YearMonth.shortLabel(): String = DateFormat.monthShort(monthValue - 1)
 
 /** Layar Future: ringkasan saldo, grafik, peringatan, rincian bulan, dan rencana pemasukan serta pengeluaran. */
 @Composable

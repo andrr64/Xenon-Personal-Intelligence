@@ -5,10 +5,10 @@ import androidx.lifecycle.ProcessLifecycleOwner
 import com.andreas.smartmoney.data.ai.AiRepositoryImpl
 import com.andreas.smartmoney.data.backup.BackupFileIo
 import com.andreas.smartmoney.data.backup.BackupRepositoryImpl
-import com.andreas.smartmoney.data.crypto.AppLockController
 import com.andreas.smartmoney.data.crypto.KeyVault
 import com.andreas.smartmoney.data.db.DatabaseFactory
 import com.andreas.smartmoney.data.prefs.AppPreferences
+import com.andreas.smartmoney.data.speech.AndroidSpeechToText
 import com.andreas.smartmoney.data.prefs.appDataStore
 import com.andreas.smartmoney.data.repository.CategoryRepositoryImpl
 import com.andreas.smartmoney.data.repository.DebtRepositoryImpl
@@ -21,6 +21,7 @@ import com.andreas.smartmoney.data.repository.TransactionRepositoryImpl
 import com.andreas.smartmoney.data.repository.WalletRepositoryImpl
 import com.andreas.smartmoney.core.time.AppClock
 import com.andreas.smartmoney.core.time.SystemAppClock
+import com.andreas.smartmoney.domain.speech.SpeechToText
 import com.andreas.smartmoney.domain.model.ThemeMode
 import com.andreas.smartmoney.domain.repository.AppLock
 import com.andreas.smartmoney.domain.repository.BackupFileStore
@@ -72,6 +73,9 @@ class AppContainer(context: Context, private val appScope: CoroutineScope) {
     fun setThemeMode(mode: ThemeMode) {
         appScope.launch { prefs.setThemeMode(mode) }
     }
+
+    /** Pengenal suara on-device. Dibuat di sini supaya navigasi hanya memakai kontrak domain. */
+    fun newSpeechToText(): SpeechToText = AndroidSpeechToText(appContext)
 
     /** Saldo disembunyikan atau tidak. Disimpan di appScope, sama seperti tema. */
     val balanceHidden: StateFlow<Boolean> = prefs.balanceHiddenFlow

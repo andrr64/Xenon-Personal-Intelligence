@@ -42,8 +42,8 @@ import com.andreas.smartmoney.core.ui.components.SegmentedChoice
 import com.andreas.smartmoney.core.ui.text.asString
 import com.andreas.smartmoney.core.ui.theme.Spacing
 import com.andreas.smartmoney.domain.model.GoalPriority
-import com.andreas.smartmoney.feature.future.label
-import com.andreas.smartmoney.feature.transactions.TransactionDatePicker
+import com.andreas.smartmoney.core.time.label
+import com.andreas.smartmoney.core.ui.components.TransactionDatePicker
 import kotlinx.coroutines.launch
 
 /** Form impian: judul, deskripsi, harga, prioritas, target bulan atau tanggal, dan foto. */

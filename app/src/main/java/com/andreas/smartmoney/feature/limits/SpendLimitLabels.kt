@@ -1,5 +1,6 @@
 package com.andreas.smartmoney.feature.limits
 
+import com.andreas.smartmoney.core.time.label
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource

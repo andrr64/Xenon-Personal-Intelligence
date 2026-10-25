@@ -20,7 +20,7 @@ import com.andreas.smartmoney.domain.usecase.Summary
 import com.andreas.smartmoney.R
 import com.andreas.smartmoney.core.ui.text.toUiText
 import com.andreas.smartmoney.core.ui.text.uiText
-import com.andreas.smartmoney.feature.wallets.UiEvent
+import com.andreas.smartmoney.core.ui.state.UiEvent
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow

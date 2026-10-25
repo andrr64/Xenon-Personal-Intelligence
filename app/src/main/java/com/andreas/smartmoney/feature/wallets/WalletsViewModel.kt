@@ -1,8 +1,5 @@
 package com.andreas.smartmoney.feature.wallets
 
-import android.content.Context
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
@@ -17,7 +14,6 @@ import com.andreas.smartmoney.core.ui.state.stateInUi
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 
-/** Snackbar dibaca di LaunchedEffect (bukan Composable), jadi teksnya diambil lewat Context. */
 class WalletsViewModel(
     private val wallets: WalletRepository,
     private val transactions: TransactionRepository,

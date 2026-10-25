@@ -52,7 +52,7 @@ import com.andreas.smartmoney.domain.model.AttachmentFile
 import com.andreas.smartmoney.domain.model.TransactionAttachment
 import com.andreas.smartmoney.domain.model.TxType
 import com.andreas.smartmoney.domain.speech.SpeechError
-import com.andreas.smartmoney.feature.chat.messageRes
+import com.andreas.smartmoney.core.ui.labels.messageRes
 import java.time.ZonedDateTime
 
 /** Dompet asal (atau dompet untuk transfer) dan dompet tujuan transfer, lalu kategori untuk pemasukan atau pengeluaran. */

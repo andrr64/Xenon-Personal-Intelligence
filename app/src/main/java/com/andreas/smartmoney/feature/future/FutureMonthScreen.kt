@@ -1,5 +1,7 @@
 package com.andreas.smartmoney.feature.future
 
+import com.andreas.smartmoney.core.time.shortLabel
+import com.andreas.smartmoney.core.time.label
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.andreas.smartmoney.core.ui.components.BadgeRow
 import com.andreas.smartmoney.core.ui.components.StatusPill
@@ -38,7 +40,7 @@ import com.andreas.smartmoney.domain.model.Debt
 import com.andreas.smartmoney.domain.model.MonthForecast
 import com.andreas.smartmoney.domain.usecase.DebtRules
 import com.andreas.smartmoney.feature.hutang.shortLabel
-import com.andreas.smartmoney.feature.hutang.tone
+import com.andreas.smartmoney.core.ui.labels.tone
 import java.time.LocalDate
 import java.time.YearMonth
 

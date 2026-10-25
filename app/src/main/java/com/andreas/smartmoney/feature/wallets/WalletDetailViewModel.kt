@@ -1,5 +1,6 @@
 package com.andreas.smartmoney.feature.wallets
 
+import com.andreas.smartmoney.core.ui.state.UiEvent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel

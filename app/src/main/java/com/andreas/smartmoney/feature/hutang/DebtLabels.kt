@@ -14,12 +14,6 @@ import java.time.LocalDate
 internal fun LocalDate.shortLabel(): String =
     DateFormat.day(atStartOfDay(Periods.zone()).toInstant().toEpochMilli())
 
-internal fun DebtUrgency.tone(): Tone = when (this) {
-    DebtUrgency.PRIMER -> Tone.Rose
-    DebtUrgency.TERSIER -> Tone.Peach
-    DebtUrgency.SEKUNDER -> Tone.Neutral
-}
-
 @Composable
 internal fun DebtUrgency.label(): String = stringResource(
     when (this) {

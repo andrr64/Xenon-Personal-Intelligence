@@ -53,9 +53,9 @@ import com.andreas.smartmoney.core.ui.theme.Spacing
 import com.andreas.smartmoney.domain.model.RecurringBill
 import com.andreas.smartmoney.domain.model.RecurringRule
 import com.andreas.smartmoney.domain.model.TxType
-import com.andreas.smartmoney.feature.future.shortLabel
-import com.andreas.smartmoney.feature.transactions.TransactionDatePicker
-import com.andreas.smartmoney.feature.transactions.TransactionTimePicker
+import com.andreas.smartmoney.core.time.shortLabel
+import com.andreas.smartmoney.core.ui.components.TransactionDatePicker
+import com.andreas.smartmoney.core.ui.components.TransactionTimePicker
 import java.time.Instant
 import java.time.YearMonth
 import java.time.ZoneOffset

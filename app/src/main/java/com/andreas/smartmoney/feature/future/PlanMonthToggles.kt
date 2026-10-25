@@ -1,5 +1,6 @@
 package com.andreas.smartmoney.feature.future
 
+import com.andreas.smartmoney.core.time.shortLabel
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement

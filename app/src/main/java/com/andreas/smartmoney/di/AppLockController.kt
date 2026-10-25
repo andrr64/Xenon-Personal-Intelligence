@@ -1,4 +1,4 @@
-package com.andreas.smartmoney.data.crypto
+package com.andreas.smartmoney.di
 
 import android.content.Context
 import com.andreas.smartmoney.core.result.MsgKey
@@ -7,7 +7,11 @@ import com.andreas.smartmoney.core.result.userMsg
 import com.andreas.smartmoney.core.time.AppClock
 import com.andreas.smartmoney.data.db.DatabaseFactory
 import com.andreas.smartmoney.data.prefs.AppPreferences
-import com.andreas.smartmoney.di.UnlockedScope
+import com.andreas.smartmoney.data.crypto.DeviceKeyLostException
+import com.andreas.smartmoney.data.crypto.KeyVault
+import com.andreas.smartmoney.data.crypto.PinPolicy
+import com.andreas.smartmoney.data.crypto.PinThrottle
+import com.andreas.smartmoney.data.crypto.WrongPinException
 import com.andreas.smartmoney.domain.model.WalletDraft
 import com.andreas.smartmoney.domain.repository.AppLock
 import com.andreas.smartmoney.domain.repository.AppLockState

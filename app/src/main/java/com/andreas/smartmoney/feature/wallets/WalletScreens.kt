@@ -84,8 +84,6 @@ import com.andreas.smartmoney.domain.model.WalletType
 import com.andreas.smartmoney.domain.model.WalletWithBalance
 import kotlinx.coroutines.launch
 
-/** Pesan singkat untuk snackbar, termasuk aksi undo bila ada. */
-data class UiEvent(val message: UiText, val undo: TransactionRecord? = null)
 
 @Composable
 fun WalletsScreen(

@@ -1,11 +1,9 @@
 package com.andreas.smartmoney.navigation
 
-import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
 import com.andreas.smartmoney.core.ui.viewModelFor
-import com.andreas.smartmoney.data.speech.AndroidSpeechToText
 import com.andreas.smartmoney.di.AppContainer
 import com.andreas.smartmoney.di.AssistantFactory
 import com.andreas.smartmoney.di.UnlockedScope
@@ -40,12 +38,11 @@ internal fun NavGraphBuilder.homeRoutes(
         }
     }
     composable<ChatRoute> {
-        val appContext = LocalContext.current.applicationContext
         // Tab: satu ViewModel selama aplikasi terbuka, jadi riwayat chat bertahan antar tab dan hilang saat terkunci.
         val vm = viewModelFor(scope) {
             ChatViewModel(
                 assistant = AssistantFactory.create(scope, container),
-                speech = AndroidSpeechToText(appContext),
+                speech = container.newSpeechToText(),
                 remoteAllowed = container.assistantRemoteAllowed,
                 setRemoteAllowed = container::setAssistantRemoteAllowed,
                 aiModelSelected = scope.ai.observeConfig().map { it.model != null },

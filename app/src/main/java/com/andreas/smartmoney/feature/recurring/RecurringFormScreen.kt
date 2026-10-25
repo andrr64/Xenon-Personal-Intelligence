@@ -37,7 +37,7 @@ import com.andreas.smartmoney.domain.model.Category
 import com.andreas.smartmoney.domain.model.TxType
 import com.andreas.smartmoney.domain.model.Wallet
 import com.andreas.smartmoney.domain.usecase.RecurringRules
-import com.andreas.smartmoney.feature.future.label
+import com.andreas.smartmoney.core.time.label
 import java.time.YearMonth
 
 data class RecurringFormUi(

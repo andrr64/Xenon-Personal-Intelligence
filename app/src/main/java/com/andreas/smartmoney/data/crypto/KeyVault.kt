@@ -1,6 +1,9 @@
 package com.andreas.smartmoney.data.crypto
 
 import android.os.Build
+import com.andreas.smartmoney.core.result.MsgKey
+import com.andreas.smartmoney.core.result.UserMessageException
+import com.andreas.smartmoney.core.result.userMsg
 import com.lambdapioneer.argon2kt.Argon2Kt
 import com.lambdapioneer.argon2kt.Argon2Mode
 import java.nio.ByteBuffer
@@ -96,7 +99,7 @@ class KeyVault {
         } else {
             null
         }
-        if (kdf != null && pin == null) throw IllegalStateException("PIN diperlukan")
+        if (kdf != null && pin == null) throw UserMessageException(userMsg(MsgKey.PIN_EMPTY))
 
         val kek = deriveKek(pin, kdf, salt, kdfId)
         try {
