@@ -8,6 +8,7 @@ import com.andreas.smartmoney.data.backup.BackupTable.DEBT_PLANS
 import com.andreas.smartmoney.data.backup.BackupTable.EXPENSE_PLANS
 import com.andreas.smartmoney.data.backup.BackupTable.INCOME_PLANS
 import com.andreas.smartmoney.data.backup.BackupTable.GOALS
+import com.andreas.smartmoney.data.backup.BackupTable.MONTH_REDUCTIONS
 import com.andreas.smartmoney.data.backup.BackupTable.RECURRING_POSTINGS
 import com.andreas.smartmoney.data.backup.BackupTable.SPEND_LIMITS
 import com.andreas.smartmoney.data.backup.BackupTable.RECURRING_RULES
@@ -35,6 +36,7 @@ class BackupRestoreOrderTest {
             listOf(
                 WALLETS, CATEGORIES, SPEND_LIMITS, TRANSACTIONS, TRANSACTION_ATTACHMENTS, INCOME_PLANS, EXPENSE_PLANS,
                 DEBT_PLANS, DEBTS, DEBT_PAYMENT_BATCHES, DEBT_PAYMENTS, GOALS, RECURRING_RULES, RECURRING_POSTINGS,
+                MONTH_REDUCTIONS,
             ),
             RESTORE_INSERT_ORDER,
         )

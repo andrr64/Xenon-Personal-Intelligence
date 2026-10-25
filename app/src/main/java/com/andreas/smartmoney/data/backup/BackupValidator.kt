@@ -98,6 +98,8 @@ object BackupValidator {
             }
         }
 
+        validateMonthReductions(data.monthReductions)
+
         var netWorth = Money.ZERO
         data.wallets.forEach { netWorth += Money(it.initialBalance) }
         data.transactions.forEach { tx ->

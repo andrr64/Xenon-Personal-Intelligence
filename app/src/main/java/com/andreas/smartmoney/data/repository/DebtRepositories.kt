@@ -22,6 +22,7 @@ import com.andreas.smartmoney.domain.model.DebtPayment
 import com.andreas.smartmoney.domain.model.DebtPaymentRecord
 import com.andreas.smartmoney.domain.model.DebtPlan
 import com.andreas.smartmoney.domain.model.DebtUrgency
+import com.andreas.smartmoney.domain.model.ForecastItemKind
 import com.andreas.smartmoney.domain.model.IncomePlan
 import com.andreas.smartmoney.domain.model.IncomePlanDraft
 import com.andreas.smartmoney.domain.model.InstallmentCategory
@@ -161,6 +162,7 @@ class DebtRepositoryImpl(private val db: AppDatabase, private val clock: AppCloc
         val existing = requireEditable(id)
         if (existing.planId != null) throw UserMessageException(userMsg(MsgKey.DEBT_INSTALLMENT_NOT_EDITABLE))
         debts.delete(id)
+        db.monthReductionDao().deleteFor(ForecastItemKind.DEBT.name, id)
     }
 
     /**
@@ -176,6 +178,7 @@ class DebtRepositoryImpl(private val db: AppDatabase, private val clock: AppCloc
         plans.byId(planId) ?: throw UserMessageException(userMsg(MsgKey.DEBT_PLAN_NOT_FOUND))
         for (installment in debts.byPlan(planId)) {
             cancelBatchesOf(installment.id)
+            db.monthReductionDao().deleteFor(ForecastItemKind.DEBT.name, installment.id)
         }
         debts.deleteByPlan(planId)
         plans.delete(planId)
@@ -346,6 +349,7 @@ class IncomePlanRepositoryImpl(private val db: AppDatabase, private val clock: A
         dao.byId(id) ?: throw UserMessageException(userMsg(MsgKey.INCOME_NOT_FOUND))
         dao.delete(id)
         offMonths.deleteFor(PlanKind.INCOME, id)
+        db.monthReductionDao().deleteFor(ForecastItemKind.INCOME_PLAN.name, id)
     }
 }
 

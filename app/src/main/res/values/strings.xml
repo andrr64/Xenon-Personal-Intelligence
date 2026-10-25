@@ -950,6 +950,14 @@
     <string name="future_month_overdue_note">Hutang yang sudah lewat jatuh tempo ikut dihitung di bulan pertama proyeksi.</string>
     <string name="future_month_off_badge">Nonaktif bulan ini</string>
     <string name="future_month_toggle_note">Matikan saklar untuk mengecualikan item dari proyeksi bulan ini saja. Item tetap ada dan tetap dihitung di bulan lain.</string>
+    <string name="future_month_income_title">Pemasukan</string>
+    <string name="future_month_recurring_badge">Berulang</string>
+    <string name="future_month_reduced_badge">Dikurangi %1$s</string>
+    <string name="future_month_reduce_action">Kurangi nominal bulan ini</string>
+    <string name="future_month_reduce_original">Nominal bulan ini</string>
+    <string name="future_month_reduce_field">Dikurangi sebesar</string>
+    <string name="future_month_reduce_after">Setelah dikurangi</string>
+    <string name="future_month_reduce_note">Pengurangan hanya berlaku di bulan ini dan hanya memengaruhi proyeksi. Kosongkan atau isi 0 untuk mengembalikan nominal semula.</string>
     <string name="future_month_detail_note">Pengeluaran dasar adalah rata-rata pengeluaran bulananmu dari riwayat. Angkanya perkiraan, bukan kepastian.</string>
     <string name="future_month_out_title">Bulan ini di luar proyeksi</string>
     <string name="future_month_out_message">Masa depan hanya memproyeksikan sampai bulan akhir rencana gaji.</string>
