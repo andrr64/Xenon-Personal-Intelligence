@@ -91,14 +91,16 @@ fun BalanceHero(
                     style = MaterialTheme.typography.labelLarge,
                     color = scheme.onLedgerHead,
                 )
-                ActionIcon(
-                    icon = if (visibility.hidden) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
-                    contentDescription = stringResource(
-                        if (visibility.hidden) R.string.balance_show else R.string.balance_hide,
-                    ),
-                    onClick = visibility.onToggle,
-                    tint = scheme.onLedgerHead,
-                )
+                if (visibility != null) {
+                    ActionIcon(
+                        icon = if (visibility.hidden) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                        contentDescription = stringResource(
+                            if (visibility.hidden) R.string.balance_show else R.string.balance_hide,
+                        ),
+                        onClick = visibility.onToggle,
+                        tint = scheme.onLedgerHead,
+                    )
+                }
             }
             val long = amount.formatRupiah().length > 16
             AmountText(
@@ -152,7 +154,7 @@ fun FlowTiles(
     onHero: Boolean = false,
 ) {
     val money = LocalMoneyColors.current
-    val hidden = LocalBalanceVisibility.current.hidden
+    val hidden = LocalBalanceVisibility.current?.hidden == true
     Column(modifier.fillMaxWidth()) {
         val incomeText = if (hidden) "+ $BALANCE_MASK" else "+ " + income.formatRupiah()
         val expenseText = if (hidden) "− $BALANCE_MASK" else "− " + expense.formatRupiah()

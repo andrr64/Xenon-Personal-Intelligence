@@ -25,17 +25,19 @@ internal fun NavGraphBuilder.homeRoutes(
 ) {
     composable<DashboardRoute> {
         val vm = viewModelFor(scope) { DashboardViewModel(scope.wallets, scope.transactions, container.clock) }
-        DashboardScreen(
-            vm = vm,
-            onAddTransaction = { nav.navigate(TransactionFormRoute()) },
-            onOpenTransaction = { nav.navigate(TransactionFormRoute(txId = it)) },
-            onChat = { goTab(ChatRoute) },
-            onFuture = { nav.navigate(FutureRoute) },
-            onDebts = { nav.navigate(HutangRoute) },
-            onRecurring = { nav.navigate(RecurringRoute) },
-            onGoals = { nav.navigate(GoalsRoute) },
-            onSpendLimits = { nav.navigate(SpendLimitsRoute) },
-        )
+        WithBalanceVisibility(container) {
+            DashboardScreen(
+                vm = vm,
+                onAddTransaction = { nav.navigate(TransactionFormRoute()) },
+                onOpenTransaction = { nav.navigate(TransactionFormRoute(txId = it)) },
+                onChat = { goTab(ChatRoute) },
+                onFuture = { nav.navigate(FutureRoute) },
+                onDebts = { nav.navigate(HutangRoute) },
+                onRecurring = { nav.navigate(RecurringRoute) },
+                onGoals = { nav.navigate(GoalsRoute) },
+                onSpendLimits = { nav.navigate(SpendLimitsRoute) },
+            )
+        }
     }
     composable<ChatRoute> {
         val appContext = LocalContext.current.applicationContext

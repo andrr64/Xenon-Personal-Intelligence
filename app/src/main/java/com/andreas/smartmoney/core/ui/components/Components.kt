@@ -45,7 +45,7 @@ fun AmountText(
         null -> "" to MaterialTheme.colorScheme.onSurface
     }
     // Saldo (tanpa jenis) ikut disembunyikan saat pengguna menyembunyikan saldo. Nominal transaksi tetap terlihat.
-    val hideBalance = type == null && LocalBalanceVisibility.current.hidden
+    val hideBalance = type == null && LocalBalanceVisibility.current?.hidden == true
     // Dengan jenis, tanda +/− ditampilkan sebagai awalan; tanpa jenis (saldo), tanda minus asli dipertahankan.
     val text = when {
         hideBalance -> "Rp " + BALANCE_MASK
