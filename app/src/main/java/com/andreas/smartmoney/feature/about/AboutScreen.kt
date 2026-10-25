@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.Code
@@ -30,7 +32,8 @@ import com.andreas.smartmoney.core.ui.theme.BadgeSize
 import com.andreas.smartmoney.core.ui.theme.Spacing
 
 @Composable
-fun AboutScreen(onBack: () -> Unit) {
+fun AboutScreen(vm: UpdateViewModel, onBack: () -> Unit) {
+    val update by vm.ui.collectAsStateWithLifecycle()
     DetailScaffold(title = stringResource(R.string.about_title), onBack = onBack) { padding ->
         Column(
             modifier = Modifier
@@ -52,6 +55,11 @@ fun AboutScreen(onBack: () -> Unit) {
                     modifier = Modifier.padding(top = Spacing.lg, start = Spacing.sm, end = Spacing.sm),
                 )
             }
+            UpdateSection(
+                ui = update,
+                installedVersion = BuildConfig.VERSION_NAME,
+                onCheck = vm::check,
+            )
             SectionCard(title = stringResource(R.string.about_section_author), icon = Icons.Rounded.Person, tone = Tone.Mint) {
                 KeyValueRow(stringResource(R.string.common_name), stringResource(R.string.about_author_name))
             }

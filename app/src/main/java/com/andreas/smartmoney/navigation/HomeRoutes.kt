@@ -4,8 +4,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
+import com.andreas.smartmoney.BuildConfig
 import com.andreas.smartmoney.core.ui.viewModelFor
 import com.andreas.smartmoney.data.speech.AndroidSpeechToText
+import com.andreas.smartmoney.feature.about.UpdateViewModel
 import com.andreas.smartmoney.di.AppContainer
 import com.andreas.smartmoney.di.AssistantFactory
 import com.andreas.smartmoney.di.UnlockedScope
@@ -52,6 +54,7 @@ internal fun NavGraphBuilder.homeRoutes(
         ChatScreen(vm = vm)
     }
     composable<AboutRoute> {
-        AboutScreen(onBack = { nav.popBackStack() })
+        val vm = viewModelFor(scope) { UpdateViewModel(container.updates, BuildConfig.VERSION_NAME) }
+        AboutScreen(vm = vm, onBack = { nav.popBackStack() })
     }
 }
