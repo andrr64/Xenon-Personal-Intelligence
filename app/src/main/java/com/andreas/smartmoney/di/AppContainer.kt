@@ -81,6 +81,14 @@ class AppContainer(context: Context, private val appScope: CoroutineScope) {
         appScope.launch { prefs.setThemeMode(mode) }
     }
 
+    /** Saldo disembunyikan atau tidak. Disimpan di appScope, sama seperti tema. */
+    val balanceHidden: StateFlow<Boolean> = prefs.balanceHiddenFlow
+        .stateIn(appScope, SharingStarted.Eagerly, false)
+
+    fun toggleBalanceHidden() {
+        appScope.launch { prefs.setBalanceHidden(!balanceHidden.value) }
+    }
+
     /** Izin pengguna agar AI ikut memahami perintah asisten. Mati sampai pengguna menyalakannya (ADR-014). */
     val assistantRemoteAllowed: StateFlow<Boolean> = prefs.assistantRemoteAllowedFlow
         .stateIn(appScope, SharingStarted.Eagerly, false)

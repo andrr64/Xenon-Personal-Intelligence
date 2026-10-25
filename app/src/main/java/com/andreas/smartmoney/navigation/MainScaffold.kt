@@ -99,7 +99,7 @@ internal fun MainScaffold(scope: UnlockedScope, container: AppContainer) {
             popExitTransition = { tabExit() },
         ) {
             homeRoutes(nav, goTab, scope, container)
-            walletRoutes(nav, scope)
+            walletRoutes(nav, scope, container)
             transactionRoutes(nav, scope, container)
             settingsRoutes(nav, scope, container)
             planRoutes(nav, scope, container)

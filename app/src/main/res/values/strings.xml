@@ -1072,4 +1072,8 @@
     <string name="limit_delete">Hapus batas</string>
     <string name="limit_delete_title">Hapus batas ini?</string>
     <string name="limit_delete_text">Batas untuk kategori ini dihapus. Transaksinya tetap ada.</string>
+    <!-- Sembunyikan saldo (mirip mBanking). -->
+    <string name="balance_hide">Sembunyikan saldo</string>
+    <string name="balance_show">Tampilkan saldo</string>
+    <string name="balance_hidden_description">Saldo disembunyikan</string>
 </resources>
