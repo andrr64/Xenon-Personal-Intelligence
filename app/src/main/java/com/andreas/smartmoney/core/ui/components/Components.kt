@@ -44,10 +44,20 @@ fun AmountText(
         TxType.TRANSFER -> "" to MaterialTheme.colorScheme.onSurface
         null -> "" to MaterialTheme.colorScheme.onSurface
     }
+    // Saldo (tanpa jenis) ikut disembunyikan saat pengguna menyembunyikan saldo. Nominal transaksi tetap terlihat.
+    val hideBalance = type == null && LocalBalanceVisibility.current.hidden
     // Dengan jenis, tanda +/− ditampilkan sebagai awalan; tanpa jenis (saldo), tanda minus asli dipertahankan.
-    val text = if (type != null) prefix + money.formatRupiah().removePrefix("-") else money.formatRupiah().replaceFirst("-", "−")
+    val text = when {
+        hideBalance -> "Rp " + BALANCE_MASK
+        type != null -> prefix + money.formatRupiah().removePrefix("-")
+        else -> money.formatRupiah().replaceFirst("-", "−")
+    }
     val typeLabel = type?.let { stringResource(it.labelRes()) } ?: stringResource(R.string.ui_money_fallback)
-    val description = typeLabel + " " + money.formatRupiah()
+    val description = if (hideBalance) {
+        stringResource(R.string.balance_hidden_description)
+    } else {
+        typeLabel + " " + money.formatRupiah()
+    }
     Text(
         text = text,
         modifier = modifier.semantics {
