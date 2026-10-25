@@ -12,15 +12,20 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Receipt
+import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.andreas.smartmoney.R
 import com.andreas.smartmoney.core.money.Money
 import com.andreas.smartmoney.core.money.formatRupiah
+import com.andreas.smartmoney.core.ui.components.ActionIcon
 import com.andreas.smartmoney.core.ui.components.AmountText
 import com.andreas.smartmoney.core.ui.components.AppCard
 import com.andreas.smartmoney.core.ui.components.Chevron
@@ -36,8 +41,10 @@ import com.andreas.smartmoney.core.ui.components.LoadingBox
 import com.andreas.smartmoney.core.ui.components.SectionLabel
 import com.andreas.smartmoney.core.ui.theme.Spacing
 import com.andreas.smartmoney.domain.model.Debt
+import com.andreas.smartmoney.domain.model.ForecastItemKind
 import com.andreas.smartmoney.domain.model.MonthForecast
 import com.andreas.smartmoney.domain.usecase.DebtRules
+import com.andreas.smartmoney.domain.usecase.MonthReductionRules
 import com.andreas.smartmoney.feature.hutang.shortLabel
 import com.andreas.smartmoney.feature.hutang.tone
 import java.time.LocalDate
@@ -52,6 +59,8 @@ fun FutureMonthScreen(
     onOpenDebt: (Long) -> Unit,
 ) {
     val ui by vm.ui.collectAsStateWithLifecycle()
+    // Item yang sedang dibuka pengurangannya. Null berarti dialog tertutup.
+    var reducing by remember { mutableStateOf<ReductionTarget?>(null) }
     DetailScaffold(title = month.label(), onBack = onBack) { padding ->
         Column(
             Modifier
@@ -77,9 +86,21 @@ fun FutureMonthScreen(
                     // Saklar menyatakan aktif; nilai nonaktif yang disimpan adalah kebalikannya.
                     onDebtActive = { id, active -> vm.setDebtOff(id, month, off = !active) },
                     onPlanActive = { id, active -> vm.setPlanOff(id, month, off = !active) },
+                    onReduce = { reducing = it },
                 )
             }
         }
+    }
+
+    reducing?.let { target ->
+        MonthReductionDialog(
+            target = target,
+            onSave = {
+                vm.setReduction(target.kind, target.itemId, month, it)
+                reducing = null
+            },
+            onDismiss = { reducing = null },
+        )
     }
 }
 
@@ -92,11 +113,15 @@ private fun MonthContent(
     onOpenDebt: (Long) -> Unit,
     onDebtActive: (Long, Boolean) -> Unit,
     onPlanActive: (Long, Boolean) -> Unit,
+    onReduce: (ReductionTarget) -> Unit,
 ) {
     val total = forecast.spending + forecast.debt
     // Yang aktif dulu, lalu yang dinonaktifkan untuk bulan ini (saklarnya mati).
     val planRows = forecast.plannedItems.map { it to true } + forecast.offPlannedItems.map { it to false }
     val debtRows = forecast.debts.map { it to true } + forecast.offDebts.map { it to false }
+    fun reductionOf(kind: ForecastItemKind, itemId: Long): Money? =
+        forecast.reductions[MonthReductionRules.key(kind, itemId, forecast.month)]
+
     if (isCurrent) InfoNote(stringResource(R.string.future_month_current_note))
     AppCard {
         KeyValueRow(stringResource(R.string.future_month_income), forecast.income.formatRupiah())
@@ -125,6 +150,31 @@ private fun MonthContent(
         )
     }
 
+    if (forecast.incomePlans.isNotEmpty()) {
+        SectionLabel(stringResource(R.string.future_month_income_title), Modifier.padding(horizontal = Spacing.xs))
+        ListCard {
+            forecast.incomePlans.forEachIndexed { index, item ->
+                if (index > 0) ListDivider()
+                // Pemasukan berulang tidak punya pengurangan. Idnya bisa sama dengan rencana, jadi tidak dicari.
+                val reduction = if (item.recurring) null else reductionOf(ForecastItemKind.INCOME_PLAN, item.id)
+                ListRow(
+                    title = item.label,
+                    subtitleContent = { ReductionBadges(off = false, reduction = reduction, recurring = item.recurring) },
+                    leading = {
+                        IconBadge(if (item.recurring) Icons.Rounded.Repeat else Icons.Rounded.Receipt, Tone.Neutral)
+                    },
+                    trailing = {
+                        AmountText(MonthReductionRules.effective(item.amount, reduction))
+                        if (!item.recurring) {
+                            ReduceAction {
+                                onReduce(ReductionTarget(ForecastItemKind.INCOME_PLAN, item.id, item.label, item.amount, reduction))
+                            }
+                        }
+                    },
+                )
+            }
+        }
+    }
     if (forecast.baselineItems.isNotEmpty()) {
         SectionLabel(stringResource(R.string.future_baseline_title), Modifier.padding(horizontal = Spacing.xs))
         ListCard {
@@ -169,13 +219,19 @@ private fun MonthContent(
         ListCard {
             planRows.forEachIndexed { index, (item, active) ->
                 if (index > 0) ListDivider()
+                val reduction = reductionOf(ForecastItemKind.EXPENSE_PLAN, item.id)
                 ListRow(
                     title = item.label,
-                    subtitleContent = { if (!active) BadgeRow { OffBadge() } },
+                    subtitleContent = { ReductionBadges(off = !active, reduction = reduction) },
                     leading = { IconBadge(Icons.Rounded.Receipt, Tone.Neutral) },
                     trailing = {
-                        AmountText(item.amount)
+                        AmountText(MonthReductionRules.effective(item.amount, reduction))
                         Switch(checked = active, onCheckedChange = { onPlanActive(item.id, it) })
+                        if (active) {
+                            ReduceAction {
+                                onReduce(ReductionTarget(ForecastItemKind.EXPENSE_PLAN, item.id, item.label, item.amount, reduction))
+                            }
+                        }
                     },
                 )
             }
@@ -192,7 +248,17 @@ private fun MonthContent(
         ListCard {
             debtRows.forEachIndexed { index, (debt, active) ->
                 if (index > 0) ListDivider()
-                DebtRow(debt, active, onOpenDebt, onActiveChange = { onDebtActive(debt.id, it) })
+                val reduction = reductionOf(ForecastItemKind.DEBT, debt.id)
+                DebtRow(
+                    debt = debt,
+                    active = active,
+                    reduction = reduction,
+                    onOpenDebt = onOpenDebt,
+                    onActiveChange = { onDebtActive(debt.id, it) },
+                    onReduce = {
+                        onReduce(ReductionTarget(ForecastItemKind.DEBT, debt.id, debt.title, debt.remaining, reduction))
+                    },
+                )
             }
         }
         if (forecast.debts.any { DebtRules.isOverdue(it, today) }) {
@@ -206,7 +272,14 @@ private fun MonthContent(
 }
 
 @Composable
-private fun DebtRow(debt: Debt, active: Boolean, onOpenDebt: (Long) -> Unit, onActiveChange: (Boolean) -> Unit) {
+private fun DebtRow(
+    debt: Debt,
+    active: Boolean,
+    reduction: Money?,
+    onOpenDebt: (Long) -> Unit,
+    onActiveChange: (Boolean) -> Unit,
+    onReduce: () -> Unit,
+) {
     ListRow(
         title = debt.title,
         subtitleContent = {
@@ -214,21 +287,50 @@ private fun DebtRow(debt: Debt, active: Boolean, onOpenDebt: (Long) -> Unit, onA
                 StatusPill(debt.creditor, tone = Tone.Neutral)
                 StatusPill(stringResource(R.string.hutang_badge_due, debt.dueDate.shortLabel()))
                 if (!active) OffBadge()
+                if (reduction != null) ReducedBadge(reduction)
             }
         },
         leading = { IconBadge(Icons.Rounded.Receipt, debt.urgency.tone()) },
         trailing = {
-            AmountText(debt.amount)
+            // Yang diproyeksikan adalah sisa hutang, jadi nominal yang tampil juga sisanya setelah pengurangan.
+            AmountText(MonthReductionRules.effective(debt.remaining, reduction))
             Switch(checked = active, onCheckedChange = onActiveChange)
+            if (active) ReduceAction(onReduce)
             Chevron()
         },
         onClick = { onOpenDebt(debt.id) },
     )
 }
 
+/** Lencana keadaan item: nonaktif, berulang, atau dikurangi. Tidak tampil bila tidak ada yang perlu ditandai. */
+@Composable
+private fun ReductionBadges(off: Boolean, reduction: Money?, recurring: Boolean = false) {
+    if (!off && reduction == null && !recurring) return
+    BadgeRow {
+        if (off) OffBadge()
+        if (recurring) StatusPill(stringResource(R.string.future_month_recurring_badge))
+        if (reduction != null) ReducedBadge(reduction)
+    }
+}
+
 /** Tanda bahwa item ini dinonaktifkan hanya untuk bulan yang sedang dibuka. */
 @Composable
 private fun OffBadge() = StatusPill(stringResource(R.string.future_month_off_badge), tone = Tone.Peach)
+
+/** Tanda bahwa nominal item dikurangi sebesar [reduction] hanya untuk bulan yang sedang dibuka. */
+@Composable
+private fun ReducedBadge(reduction: Money) =
+    StatusPill(stringResource(R.string.future_month_reduced_badge, reduction.formatRupiah()))
+
+/** Tombol kecil untuk membuka dialog pengurangan nominal pada baris. */
+@Composable
+private fun ReduceAction(onClick: () -> Unit) {
+    ActionIcon(
+        icon = Icons.Rounded.Remove,
+        contentDescription = stringResource(R.string.future_month_reduce_action),
+        onClick = onClick,
+    )
+}
 
 /** Persentase bulat ke bawah. Nol bila pembagi tidak positif (tidak mungkin saat proyeksi siap). */
 private fun percentOf(part: Money, whole: Money): Long =

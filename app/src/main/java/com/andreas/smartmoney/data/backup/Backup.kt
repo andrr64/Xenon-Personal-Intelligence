@@ -106,6 +106,7 @@ class BackupRepositoryImpl(
                 recurringPostings = db.recurringDao().allPostings().map { it.toDto() },
                 goals = db.goalDao().all().map { it.toDto(goalPhotos[it.id]) },
                 spendLimits = db.spendLimitDao().all().map { it.toDto() },
+                monthReductions = db.monthReductionDao().all().map { it.toDto() },
                 credentials = if (encrypt && includeCredentials) {
                     db.aiDao().allCredentials().map { it.toDto() }
                 } else {
@@ -237,6 +238,7 @@ class BackupRepositoryImpl(
             BackupTable.SPEND_LIMITS -> db.spendLimitDao().deleteAll()
             BackupTable.RECURRING_RULES -> db.recurringDao().deleteAllRules()
             BackupTable.RECURRING_POSTINGS -> db.recurringDao().deleteAllPostings()
+            BackupTable.MONTH_REDUCTIONS -> db.monthReductionDao().deleteAll()
         }
     }
 
@@ -272,6 +274,7 @@ class BackupRepositoryImpl(
                 data.recurringRules.orEmpty().forEach { db.recurringDao().insertRule(it.toEntity()) }
             BackupTable.RECURRING_POSTINGS ->
                 data.recurringPostings.orEmpty().forEach { db.recurringDao().insertPosting(it.toEntity()) }
+            BackupTable.MONTH_REDUCTIONS -> data.monthReductions.forEach { db.monthReductionDao().insert(it.toEntity()) }
         }
     }
 

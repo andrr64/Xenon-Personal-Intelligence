@@ -37,7 +37,14 @@ object RecurringRules {
     /** Rule berjenis pemasukan dipakai seperti rencana pemasukan Future, yaitu mencakup bulan-bulan rentangnya. */
     fun incomePlans(rules: List<RecurringRule>): List<IncomePlan> =
         rules.filter { it.type == TxType.INCOME }.map {
-            IncomePlan(id = it.id, label = it.title, amount = it.amount, startMonth = it.startMonth, endMonth = it.endMonth)
+            IncomePlan(
+                id = it.id,
+                label = it.title,
+                amount = it.amount,
+                startMonth = it.startMonth,
+                endMonth = it.endMonth,
+                recurring = true,
+            )
         }
 
     /** Rule yang rentangnya mencakup [month]. Setiap bulan dalam rentang punya tepat satu tagihan. */

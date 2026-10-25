@@ -12,6 +12,7 @@ import com.andreas.smartmoney.data.db.GoalEntity
 import com.andreas.smartmoney.data.db.GoalPhotoEntity
 import com.andreas.smartmoney.data.db.ExpensePlanEntity
 import com.andreas.smartmoney.data.db.IncomePlanEntity
+import com.andreas.smartmoney.data.db.MonthReductionEntity
 import com.andreas.smartmoney.data.db.PlanOffMonthEntity
 import com.andreas.smartmoney.data.db.RecurringPostingEntity
 import com.andreas.smartmoney.data.db.RecurringRuleEntity
@@ -76,6 +77,10 @@ internal fun DebtEntity.toDto(offMonths: List<Int> = emptyList()) = DebtDto(
 internal fun DebtPaymentBatchEntity.toDto() = DebtPaymentBatchDto(id, label, createdAt)
 
 internal fun DebtPaymentEntity.toDto() = DebtPaymentDto(id, batchId, debtId, transactionId, amount, paidAt)
+
+internal fun MonthReductionEntity.toDto() = MonthReductionDto(kind, itemId, month, amount)
+
+internal fun MonthReductionDto.toEntity() = MonthReductionEntity(kind, itemId, month, amount)
 
 internal fun DebtPaymentBatchDto.toEntity() = DebtPaymentBatchEntity(id, label, createdAt)
 

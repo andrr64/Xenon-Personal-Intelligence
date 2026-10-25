@@ -108,6 +108,7 @@ class RecurringRulesTest {
                     amount = Money(5_000_000L),
                     startMonth = oct2026,
                     endMonth = YearMonth.of(2026, 12),
+                    recurring = true,
                 ),
             ),
             RecurringRules.incomePlans(listOf(income, expense)),

@@ -16,7 +16,25 @@ data class IncomePlan(
     val startMonth: YearMonth,
     val endMonth: YearMonth,
     val inactiveMonths: Set<YearMonth> = emptySet(),
+    /** Berasal dari aturan berulang (RecurringRules.incomePlans), bukan rencana. Tidak punya pengurangan per bulan. */
+    val recurring: Boolean = false,
 )
+
+/** Jenis item proyeksi yang bisa dikurangi nominalnya pada satu bulan. */
+enum class ForecastItemKind { DEBT, EXPENSE_PLAN, INCOME_PLAN }
+
+/** Kunci satu item di satu bulan proyeksi. [itemId] adalah id hutang atau rencana sesuai [kind]. */
+data class MonthItemKey(val kind: ForecastItemKind, val itemId: Long, val month: YearMonth)
+
+/** Pengaturan proyeksi per bulan yang dibaca dari repository: nonaktif dan pengurangan nominal. */
+data class ForecastOverrides(
+    val offDebtMonths: Set<Pair<Long, YearMonth>> = emptySet(),
+    val reductions: Map<MonthItemKey, Money> = emptyMap(),
+) {
+    companion object {
+        val NONE = ForecastOverrides()
+    }
+}
 
 data class IncomePlanDraft(
     val label: String,
@@ -72,6 +90,11 @@ data class ForecastInput(
     /** Pasangan (hutang, bulan) yang dinonaktifkan di proyeksi Masa depan saja. Hutang di tempat lain tetap aktif. */
     val offDebtMonths: Set<Pair<Long, YearMonth>> = emptySet(),
     /**
+     * Pengurangan nominal per item per bulan, hanya untuk proyeksi bulan itu. Nominal item di tempat lain tetap utuh.
+     * Pengurangan lebih besar dari nominal membuat item bernilai nol di bulan itu, tidak negatif.
+     */
+    val reductions: Map<MonthItemKey, Money> = emptyMap(),
+    /**
      * Tagihan berulang yang sudah jatuh tempo bulan ini tetapi belum dibayar. Belum ada di saldo sekarang, jadi
      * dihitung sebagai pengeluaran bulan ini. Hanya yang berjenis pengeluaran dan berperiode bulan ini yang dipakai.
      */
@@ -124,6 +147,10 @@ data class MonthForecast(
     val offDebts: List<Debt> = emptyList(),
     /** Rencana pengeluaran yang tercakup bulan ini tetapi dinonaktifkan di bulan ini. Tidak ikut dihitung. */
     val offPlannedItems: List<ExpensePlan> = emptyList(),
+    /** Rencana pemasukan yang aktif pada bulan ini, termasuk yang berulang. Nominalnya sebelum pengurangan. */
+    val incomePlans: List<IncomePlan> = emptyList(),
+    /** Pengurangan yang berlaku pada bulan ini, per item. Item yang tidak ada di sini utuh nominalnya. */
+    val reductions: Map<MonthItemKey, Money> = emptyMap(),
 ) {
     /** Pengeluaran tanpa hutang: prediksi pengeluaran, rencana pengeluaran, dan transaksi berulang. */
     val spending: Money get() = baseline + planned + fixedOut

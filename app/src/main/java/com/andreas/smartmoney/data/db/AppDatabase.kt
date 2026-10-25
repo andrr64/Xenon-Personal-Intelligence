@@ -17,10 +17,11 @@ import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
  * 7 = tambah goals dan goal_photos (impian);
  * 8 = tambah spend_limits (batas pengeluaran per kategori);
  * 9 = mata uang transaksi (kolom currency, originalAmount, idrPerUnit, rateSource) dan cache kurs exchange_rates;
- * 10 = hutang yang dinonaktifkan per bulan di proyeksi Masa depan (debt_off_months).
+ * 10 = hutang yang dinonaktifkan per bulan di proyeksi Masa depan (debt_off_months);
+ * 11 = pengurangan nominal per item per bulan di proyeksi Masa depan (month_reductions).
  * Bukan versi format cadangan (dokumen 04 §5.3).
  */
-const val DB_SCHEMA_VERSION = 10
+const val DB_SCHEMA_VERSION = 11
 
 @Database(
     entities = [
@@ -44,6 +45,7 @@ const val DB_SCHEMA_VERSION = 10
         SpendLimitEntity::class,
         ExchangeRateEntity::class,
         DebtOffMonthEntity::class,
+        MonthReductionEntity::class,
     ],
     version = DB_SCHEMA_VERSION,
     exportSchema = true,
@@ -54,6 +56,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun transactionDao(): TransactionDao
     abstract fun exchangeRateDao(): ExchangeRateDao
     abstract fun debtOffMonthDao(): DebtOffMonthDao
+    abstract fun monthReductionDao(): MonthReductionDao
     abstract fun transactionAttachmentDao(): TransactionAttachmentDao
     abstract fun aiDao(): AiDao
     abstract fun incomePlanDao(): IncomePlanDao
@@ -276,6 +279,20 @@ val MIGRATION_9_10: Migration = object : Migration(9, 10) {
 }
 
 /**
+ * Pengurangan nominal per item per bulan di proyeksi Masa depan (versi 11). Tabel baru saja; data lain tidak berubah.
+ * Versi aplikasi sebelumnya tidak bisa membuka database ini; pemulihan mundur lewat cadangan.
+ */
+val MIGRATION_10_11: Migration = object : Migration(10, 11) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `month_reductions` (`kind` TEXT NOT NULL, `itemId` INTEGER NOT NULL, " +
+                "`month` INTEGER NOT NULL, `amount` INTEGER NOT NULL, " +
+                "PRIMARY KEY(`kind`, `itemId`, `month`))",
+        )
+    }
+}
+
+/**
  * Membuka database terenkripsi SQLCipher dengan DEK sebagai raw key (ADR-002, ADR-003).
  * Raw key `x'<64 hex>'` melewati PBKDF2 bawaan SQLCipher (≈ 1,7 detik vs ≈ 0,1 detik).
  */
@@ -310,6 +327,7 @@ object DatabaseFactory {
                 MIGRATION_7_8,
                 MIGRATION_8_9,
                 MIGRATION_9_10,
+                MIGRATION_10_11,
             )
             .build()
     }

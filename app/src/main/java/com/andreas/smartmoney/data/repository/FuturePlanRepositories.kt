@@ -13,6 +13,7 @@ import com.andreas.smartmoney.data.db.PlanOffMonthDao
 import com.andreas.smartmoney.data.db.PlanOffMonthEntity
 import com.andreas.smartmoney.domain.model.ExpensePlan
 import com.andreas.smartmoney.domain.model.ExpensePlanDraft
+import com.andreas.smartmoney.domain.model.ForecastItemKind
 import com.andreas.smartmoney.domain.repository.ExpensePlanRepository
 import com.andreas.smartmoney.domain.usecase.ExpensePlanRules
 import kotlinx.coroutines.flow.Flow
@@ -60,6 +61,7 @@ class ExpensePlanRepositoryImpl(private val db: AppDatabase, private val clock: 
         dao.byId(id) ?: throw UserMessageException(userMsg(MsgKey.EXPENSE_NOT_FOUND))
         dao.delete(id)
         offMonths.deleteFor(PlanKind.EXPENSE, id)
+        db.monthReductionDao().deleteFor(ForecastItemKind.EXPENSE_PLAN.name, id)
     }
 }
 

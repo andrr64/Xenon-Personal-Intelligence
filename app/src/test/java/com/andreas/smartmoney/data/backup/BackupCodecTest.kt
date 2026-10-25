@@ -344,6 +344,37 @@ class BackupCodecTest {
         assertEquals(MsgKey.BACKUP_DEBT_INVALID, errorOf { validate(duplicate) })
     }
 
+    private fun BackupFile.withMonthReductions(rows: List<MonthReductionDto>): BackupFile = edit {
+        copy(monthReductions = rows)
+    }
+
+    @Test
+    fun `pengurangan proyeksi ikut berkas dan lolos validasi`() {
+        val file = v6WithPayments().withMonthReductions(
+            listOf(
+                MonthReductionDto("DEBT", 1L, 202612, 400_000L),
+                MonthReductionDto("INCOME_PLAN", 1L, 202611, 1_000_000L),
+            ),
+        )
+
+        assertEquals(file, BackupCodec.decode(BackupCodec.encode(file)))
+        validate(file)
+    }
+
+    @Test
+    fun `pengurangan proyeksi dengan jenis tak dikenal, bulan tak valid, nominal nol, atau ganda ditolak`() {
+        val unknownKind = v6WithPayments().withMonthReductions(listOf(MonthReductionDto("RUTIN", 1L, 202612, 1L)))
+        val badMonth = v6WithPayments().withMonthReductions(listOf(MonthReductionDto("DEBT", 1L, 202613, 1L)))
+        val zero = v6WithPayments().withMonthReductions(listOf(MonthReductionDto("DEBT", 1L, 202612, 0L)))
+        val duplicate = v6WithPayments().withMonthReductions(
+            listOf(MonthReductionDto("DEBT", 1L, 202612, 1L), MonthReductionDto("DEBT", 1L, 202612, 2L)),
+        )
+
+        listOf(unknownKind, badMonth, zero, duplicate).forEach {
+            assertEquals(MsgKey.BACKUP_FILE_INVALID, errorOf { validate(it) })
+        }
+    }
+
     private fun validate(file: BackupFile): BackupPayload = BackupValidator.validate(file, encrypted = false)
 
     private fun BackupFile.edit(block: BackupData.() -> BackupData): BackupFile = copy(data = data.block())

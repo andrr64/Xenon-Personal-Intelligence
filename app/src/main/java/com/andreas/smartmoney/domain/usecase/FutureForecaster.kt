@@ -7,11 +7,14 @@ import com.andreas.smartmoney.core.time.DateFormat
 import com.andreas.smartmoney.domain.model.Advice
 import com.andreas.smartmoney.domain.model.AdviceSeverity
 import com.andreas.smartmoney.domain.model.Debt
+import com.andreas.smartmoney.domain.model.ExpensePlan
 import com.andreas.smartmoney.domain.model.ExpenseSample
 import com.andreas.smartmoney.domain.model.ForecastInput
+import com.andreas.smartmoney.domain.model.ForecastItemKind
 import com.andreas.smartmoney.domain.model.FixedOutItem
 import com.andreas.smartmoney.domain.model.FutureResult
 import com.andreas.smartmoney.domain.model.FutureStatus
+import com.andreas.smartmoney.domain.model.IncomePlan
 import com.andreas.smartmoney.domain.model.MonthForecast
 import com.andreas.smartmoney.domain.model.PredictedCategory
 import com.andreas.smartmoney.domain.model.RecurringRule
@@ -60,7 +63,9 @@ object FutureForecaster {
             val month = current.plusMonths(k.toLong())
             val isCurrent = k == 0
             val received = if (isCurrent) input.incomeReceivedThisMonth.minor else 0L
-            val income = Money(max(0L, IncomePlanRules.incomeIn(input.incomePlans, month).minor - received))
+            val incomePlans = input.incomePlans.filter { IncomePlanRules.isActive(it, month) }
+            val incomeTotal = Money.sum(incomePlans.map { incomeOf(input, it, month) })
+            val income = Money(max(0L, incomeTotal.minor - received))
             // Bulan ini: prediksi dikurangi yang sudah dibayar. Bulan lain: prediksi penuh.
             val baselineItems = categories.map { c ->
                 if (isCurrent) {
@@ -84,14 +89,14 @@ object FutureForecaster {
             val allDue = dueByMonth[month].orEmpty()
             val dueDebts = allDue.filter { (it.id to month) !in input.offDebtMonths }
             val offDebts = allDue - dueDebts.toSet()
-            val debt = Money.sum(dueDebts.map { it.remaining })
+            val debt = Money.sum(dueDebts.map { debtOf(input, it, month) })
             val fixedItems = (
                 fixedItemsIn(input.recurringExpenses, month, current) +
                     unpaidRecurringIn(input, month, current)
                 ).sortedBy { it.title }
             val fixed = Money.sum(fixedItems.map { it.amount })
             val plannedItems = ExpensePlanRules.activeIn(input.expensePlans, month)
-            val planned = Money.sum(plannedItems.map { it.amount })
+            val planned = Money.sum(plannedItems.map { expensePlanOf(input, it, month) })
             balance = balance + income - baseline - planned - debt - fixed
             balanceHigh = balanceHigh + income - high - planned - debt - fixed
             MonthForecast(
@@ -105,6 +110,8 @@ object FutureForecaster {
                 debts = dueDebts,
                 offDebts = offDebts,
                 offPlannedItems = ExpensePlanRules.offIn(input.expensePlans, month),
+                incomePlans = incomePlans,
+                reductions = input.reductions.filterKeys { it.month == month },
                 fixedOut = fixed,
                 fixedItems = fixedItems,
                 planned = planned,
@@ -121,7 +128,7 @@ object FutureForecaster {
             val nextMonth = current.plusMonths(1)
             val typicalOutflow = expectedTotal +
                 fixedFullIn(input.recurringExpenses, nextMonth).minor +
-                ExpensePlanRules.activeIn(input.expensePlans, nextMonth).sumOf { it.amount.minor }
+                ExpensePlanRules.activeIn(input.expensePlans, nextMonth).sumOf { expensePlanOf(input, it, nextMonth).minor }
             emergencyAdvice(months, input.startBalance, typicalOutflow)?.let { add(it) }
             savingsAdvice(months)?.let { add(it) }
             topCategoryAdvice(history)?.let { add(it) }
@@ -151,6 +158,26 @@ object FutureForecaster {
             lastMonthSpend = Money(input.expenses.filter { it.month == current.minusMonths(1) }.sumOf { it.amount.minor }),
         )
     }
+
+    /** Pengurangan item [kind] berid [itemId] pada [month], atau null bila tidak ada. */
+    private fun reductionOf(input: ForecastInput, kind: ForecastItemKind, itemId: Long, month: YearMonth): Money? =
+        input.reductions[MonthReductionRules.key(kind, itemId, month)]
+
+    /** Nominal hutang di [month] setelah pengurangan. Sisa hutang (remaining) yang dipakai, bukan total. */
+    private fun debtOf(input: ForecastInput, debt: Debt, month: YearMonth): Money =
+        MonthReductionRules.effective(debt.remaining, reductionOf(input, ForecastItemKind.DEBT, debt.id, month))
+
+    /** Nominal rencana pengeluaran di [month] setelah pengurangan. */
+    private fun expensePlanOf(input: ForecastInput, plan: ExpensePlan, month: YearMonth): Money =
+        MonthReductionRules.effective(plan.amount, reductionOf(input, ForecastItemKind.EXPENSE_PLAN, plan.id, month))
+
+    /** Nominal pemasukan di [month] setelah pengurangan. Pemasukan berulang tidak punya pengurangan. */
+    private fun incomeOf(input: ForecastInput, plan: IncomePlan, month: YearMonth): Money =
+        if (plan.recurring) {
+            plan.amount
+        } else {
+            MonthReductionRules.effective(plan.amount, reductionOf(input, ForecastItemKind.INCOME_PLAN, plan.id, month))
+        }
 
     private fun blocked(
         status: FutureStatus,

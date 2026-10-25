@@ -9,6 +9,8 @@ import com.andreas.smartmoney.domain.model.Debt
 import com.andreas.smartmoney.domain.model.ExpensePlan
 import com.andreas.smartmoney.domain.model.ExpenseSample
 import com.andreas.smartmoney.domain.model.ForecastInput
+import com.andreas.smartmoney.domain.model.ForecastItemKind
+import com.andreas.smartmoney.domain.model.ForecastOverrides
 import com.andreas.smartmoney.domain.model.FutureResult
 import com.andreas.smartmoney.domain.model.IncomePlan
 import com.andreas.smartmoney.domain.model.TxType
@@ -64,8 +66,8 @@ fun observeFutureUi(
     expensePlans: ExpensePlanRepository,
     recurring: RecurringRepository,
     today: LocalDate,
-    /** Nonaktif per bulan khusus Masa depan. Kosong bila tidak dipakai. */
-    overrides: Flow<Set<Pair<Long, YearMonth>>> = flowOf(emptySet()),
+    /** Nonaktif dan pengurangan per bulan khusus Masa depan. Kosong bila tidak dipakai. */
+    overrides: Flow<ForecastOverrides> = flowOf(ForecastOverrides.NONE),
 ): Flow<FutureUi> {
     val currentMonth = YearMonth.from(today)
 
@@ -100,7 +102,8 @@ fun observeFutureUi(
     ) { src, received, rules, pending, off ->
         val result = FutureForecaster.forecast(
             ForecastInput(
-                offDebtMonths = off,
+                offDebtMonths = off.offDebtMonths,
+                reductions = off.reductions,
                 today = today,
                 startBalance = src.netWorth,
                 // Pemasukan berulang ikut sebagai rencana pemasukan, supaya juga dihitung untuk gerbang dan horizon.
@@ -138,7 +141,7 @@ class FutureViewModel(
 ) : ViewModel() {
     val ui: StateFlow<FutureUi> = observeFutureUi(
         wallets, transactions, debts, incomePlans, expensePlans, recurring, clock.today(),
-        overrides = overrides.observeDebtOffMonths(),
+        overrides = overrides.observeOverrides(),
     ).stateInUi(viewModelScope, FutureUi())
 
     /** Mengaktifkan atau menonaktifkan hutang pada satu bulan di proyeksi. Tidak mengubah hutangnya. */
@@ -149,5 +152,10 @@ class FutureViewModel(
     /** Mengaktifkan atau menonaktifkan rencana pengeluaran pada satu bulan. */
     fun setPlanOff(planId: Long, month: YearMonth, off: Boolean) {
         viewModelScope.launch { overrides.setPlanOff(planId, month, off) }
+    }
+
+    /** Mengurangi nominal satu item pada satu bulan sebesar [amount]. Nol mengembalikan nominal semula. Hanya proyeksi. */
+    fun setReduction(kind: ForecastItemKind, itemId: Long, month: YearMonth, amount: Money) {
+        viewModelScope.launch { overrides.setReduction(kind, itemId, month, amount) }
     }
 }

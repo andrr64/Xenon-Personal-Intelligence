@@ -8,8 +8,10 @@ import com.andreas.smartmoney.domain.model.DebtUrgency
 import com.andreas.smartmoney.domain.model.ExpensePlan
 import com.andreas.smartmoney.domain.model.ExpenseSample
 import com.andreas.smartmoney.domain.model.ForecastInput
+import com.andreas.smartmoney.domain.model.ForecastItemKind
 import com.andreas.smartmoney.domain.model.FutureStatus
 import com.andreas.smartmoney.domain.model.IncomePlan
+import com.andreas.smartmoney.domain.model.MonthItemKey
 import com.andreas.smartmoney.domain.model.RecurringBill
 import com.andreas.smartmoney.domain.model.RecurringRule
 import com.andreas.smartmoney.domain.model.TxType
@@ -78,6 +80,7 @@ class FutureForecasterTest {
         incomeReceivedThisMonth: Long = 0L,
         recurringExpenses: List<RecurringRule> = emptyList(),
         expensePlans: List<ExpensePlan> = emptyList(),
+        reductions: Map<MonthItemKey, Money> = emptyMap(),
     ) = ForecastInput(
         today = today,
         startBalance = Money(startBalance),
@@ -88,6 +91,7 @@ class FutureForecasterTest {
         incomeReceivedThisMonth = Money(incomeReceivedThisMonth),
         recurringExpenses = recurringExpenses,
         expensePlans = expensePlans,
+        reductions = reductions,
     )
 
     private fun rutin(amount: Long, start: YearMonth, end: YearMonth) = RecurringRule(
@@ -357,6 +361,81 @@ class FutureForecasterTest {
         assertEquals(listOf(1L), with.months[0].debts.map { it.id })
         assertTrue(with.months[0].offDebts.isEmpty())
         assertEquals(without.months[0].balance.minor, with.months[0].balance.minor)
+    }
+
+    @Test
+    fun `pengurangan hutang di satu bulan hanya mengurangi bulan itu dan tidak mengubah hutangnya`() {
+        val base = input(
+            startBalance = 10_000_000L,
+            plans = listOf(plan(6_000_000L, october, december)),
+            expenses = constantExpense(1_000_000L),
+            debts = listOf(debt(2, LocalDate.of(2026, 12, 5), 1_000_000L)),
+        )
+        val without = FutureForecaster.forecast(base)
+        val with = FutureForecaster.forecast(
+            base.copy(reductions = mapOf(MonthItemKey(ForecastItemKind.DEBT, 2L, december) to Money(400_000L))),
+        )
+        // Desember: sisa hutang 1 juta dikurangi 400 ribu, jadi 600 ribu. Hutangnya sendiri tetap 1 juta.
+        assertEquals(600_000L, with.months[2].debt.minor)
+        assertEquals(1_000_000L, with.months[2].debts.single().remaining.minor)
+        assertEquals(without.months[2].balance.minor + 400_000L, with.months[2].balance.minor)
+        // November tidak punya pengurangan, jadi saldonya sama dengan tanpa pengurangan.
+        assertEquals(without.months[1].balance.minor, with.months[1].balance.minor)
+    }
+
+    @Test
+    fun `pengurangan rencana pemasukan dan pengeluaran hanya berlaku di bulan itu`() {
+        val base = input(
+            startBalance = 10_000_000L,
+            plans = listOf(plan(6_000_000L, october, december)),
+            expenses = constantExpense(1_000_000L),
+            expensePlans = listOf(expensePlan(500_000L, october, december)),
+        )
+        val without = FutureForecaster.forecast(base)
+        val with = FutureForecaster.forecast(
+            base.copy(
+                reductions = mapOf(
+                    MonthItemKey(ForecastItemKind.INCOME_PLAN, 1L, november) to Money(1_000_000L),
+                    MonthItemKey(ForecastItemKind.EXPENSE_PLAN, 2L, november) to Money(200_000L),
+                ),
+            ),
+        )
+        // November: pemasukan turun 1 juta, rencana turun 200 ribu. Selisih bersihnya saldo turun 800 ribu.
+        assertEquals(5_000_000L, with.months[1].income.minor)
+        assertEquals(300_000L, with.months[1].planned.minor)
+        assertEquals(without.months[1].balance.minor - 800_000L, with.months[1].balance.minor)
+        // Oktober tidak berubah. Desember tetap memakai rencana penuh 500 ribu.
+        assertEquals(without.months[0].balance.minor, with.months[0].balance.minor)
+        assertEquals(500_000L, with.months[2].planned.minor)
+        assertEquals(6_000_000L, with.months[2].income.minor)
+    }
+
+    @Test
+    fun `pengurangan lebih besar dari nominal membuat item nol di bulan itu dan tidak negatif`() {
+        val base = input(
+            startBalance = 10_000_000L,
+            plans = listOf(plan(6_000_000L, october, december)),
+            expenses = constantExpense(1_000_000L),
+            debts = listOf(debt(2, LocalDate.of(2026, 12, 5), 1_000_000L)),
+        )
+        val with = FutureForecaster.forecast(
+            base.copy(reductions = mapOf(MonthItemKey(ForecastItemKind.DEBT, 2L, december) to Money(5_000_000L))),
+        )
+        assertEquals(0L, with.months[2].debt.minor)
+    }
+
+    @Test
+    fun `pemasukan berulang tidak ikut dikurangi walau id-nya sama dengan rencana`() {
+        // Pemasukan berulang memakai id aturan yang bisa sama dengan id rencana. Pengurangan rencana tidak boleh mengenainya.
+        val base = input(
+            startBalance = 10_000_000L,
+            plans = listOf(plan(6_000_000L, october, december).copy(recurring = true)),
+            expenses = constantExpense(1_000_000L),
+        )
+        val with = FutureForecaster.forecast(
+            base.copy(reductions = mapOf(MonthItemKey(ForecastItemKind.INCOME_PLAN, 1L, november) to Money(1_000_000L))),
+        )
+        assertEquals(6_000_000L, with.months[1].income.minor)
     }
 
     @Test

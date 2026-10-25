@@ -40,6 +40,24 @@ data class BackupData(
      */
     val goals: List<GoalDto>? = null,
     val spendLimits: List<SpendLimitDto>? = null,
+    /**
+     * Pengurangan nominal proyeksi Masa depan. Bidang opsional di dalam v6: berkas lama tidak memuatnya dan dianggap
+     * tanpa pengurangan. Pengurangan menempel pada hutang dan rencana yang ikut diganti saat dipulihkan, jadi tabelnya
+     * selalu diganti, tidak dibiarkan apa adanya.
+     */
+    val monthReductions: List<MonthReductionDto> = emptyList(),
+)
+
+/**
+ * Pengurangan nominal satu item pada satu bulan proyeksi. [kind] berisi nama ForecastItemKind; [month] berbentuk yyyyMM.
+ * Bidang opsional, jadi versi lama mengabaikannya (ignoreUnknownKeys).
+ */
+@Serializable
+data class MonthReductionDto(
+    val kind: String,
+    val itemId: Long,
+    val month: Int,
+    val amount: Long,
 )
 
 /** Impian. Foto ikut dalam bentuk Base64 bila ada. Lihat [com.andreas.smartmoney.data.db.GoalEntity]. */
@@ -247,7 +265,7 @@ class BackupPayload(
 /** Tabel yang ikut cadangan (dokumen 04 §8, 09 §4). */
 internal enum class BackupTable {
     WALLETS, CATEGORIES, TRANSACTIONS, TRANSACTION_ATTACHMENTS, INCOME_PLANS, EXPENSE_PLANS, DEBT_PLANS, DEBTS,
-    DEBT_PAYMENT_BATCHES, DEBT_PAYMENTS, RECURRING_RULES, RECURRING_POSTINGS, GOALS, SPEND_LIMITS,
+    DEBT_PAYMENT_BATCHES, DEBT_PAYMENTS, RECURRING_RULES, RECURRING_POSTINGS, GOALS, SPEND_LIMITS, MONTH_REDUCTIONS,
 }
 
 /**
@@ -272,6 +290,8 @@ internal val RESTORE_INSERT_ORDER: List<BackupTable> = listOf(
     // Aturan sebelum kejadiannya, karena kejadian mengacu ke aturan.
     BackupTable.RECURRING_RULES,
     BackupTable.RECURRING_POSTINGS,
+    // Tanpa FK, tetapi diisi sesudah hutang dan rencananya agar pengurangan selalu mengacu ke item yang sudah ada.
+    BackupTable.MONTH_REDUCTIONS,
 )
 
 internal val RESTORE_DELETE_ORDER: List<BackupTable> = RESTORE_INSERT_ORDER.reversed()
