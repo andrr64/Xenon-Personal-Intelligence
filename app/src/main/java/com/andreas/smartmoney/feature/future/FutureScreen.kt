@@ -1,7 +1,10 @@
 package com.andreas.smartmoney.feature.future
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -30,7 +33,7 @@ import com.andreas.smartmoney.core.time.DateFormat
 import com.andreas.smartmoney.core.ui.components.ActionIcon
 import com.andreas.smartmoney.core.ui.components.AmountText
 import com.andreas.smartmoney.core.ui.components.AppCard
-import com.andreas.smartmoney.core.ui.components.BadgeRow
+import com.andreas.smartmoney.core.ui.components.BadgeScrollRow
 import com.andreas.smartmoney.core.ui.components.BalanceChart
 import com.andreas.smartmoney.core.ui.components.BalanceHero
 import com.andreas.smartmoney.core.ui.components.Chevron
@@ -38,6 +41,7 @@ import com.andreas.smartmoney.core.ui.components.DetailScaffold
 import com.andreas.smartmoney.core.ui.components.EmptyAction
 import com.andreas.smartmoney.core.ui.components.EmptyHint
 import com.andreas.smartmoney.core.ui.components.InfoNote
+import com.andreas.smartmoney.core.ui.components.KeyValueRow
 import com.andreas.smartmoney.core.ui.components.ListCard
 import com.andreas.smartmoney.core.ui.components.ListDivider
 import com.andreas.smartmoney.core.ui.components.ListRow
@@ -169,17 +173,9 @@ private fun SummaryCard(result: FutureResult, netWorth: Money) {
             icon = Icons.AutoMirrored.Rounded.TrendingUp,
         )
         AppCard {
-            BadgeRow {
-                StatusPill(stringResource(R.string.future_summary_now_pill, netWorth.formatCompact()), tone = Tone.Neutral)
-                StatusPill(
-                    stringResource(R.string.future_summary_lowest_pill, lowest.month.label(), lowest.balance.formatCompact()),
-                    tone = Tone.Peach,
-                )
-                StatusPill(
-                    stringResource(R.string.future_summary_high_pill, end.balanceHigh.formatCompact()),
-                    tone = Tone.Rose,
-                )
-            }
+            KeyValueRow(stringResource(R.string.future_summary_now), netWorth.formatRupiah())
+            KeyValueRow(stringResource(R.string.future_summary_lowest, lowest.month.label()), lowest.balance.formatRupiah())
+            KeyValueRow(stringResource(R.string.future_summary_end_high, end.month.label()), end.balanceHigh.formatRupiah())
             Text(
                 stringResource(R.string.future_summary_horizon, result.horizonEnd?.label().orEmpty()),
                 style = MaterialTheme.typography.bodySmall,
@@ -211,33 +207,38 @@ private fun MonthList(months: List<MonthForecast>, currentMonth: YearMonth, onOp
                 if (index > 0) ListDivider()
                 // Selisih hanya untuk bulan ke-2 dan seterusnya. Bulan pertama tidak punya bulan sebelumnya di proyeksi.
                 val delta = if (index > 0) item.balance - months[index - 1].balance else null
-                ListRow(
-                    title = item.month.label(),
-                    subtitleContent = {
-                        // Keluar sama dengan garis dasar + rencana + rutin, jadi saldo = masuk - keluar - hutang.
-                        BadgeRow {
-                            if (item.month == currentMonth) {
-                                StatusPill(stringResource(R.string.future_badge_this_month))
-                            }
-                            if (delta != null) {
-                                StatusPill(
-                                    stringResource(R.string.future_badge_delta, delta.signedCompact()),
-                                    tone = if (delta.minor < 0L) Tone.Rose else Tone.Neutral,
-                                )
-                            }
-                            StatusPill(stringResource(R.string.future_badge_in, item.income.formatCompact()), tone = Tone.Mint)
-                            StatusPill(stringResource(R.string.future_badge_out, item.spending.formatCompact()), tone = Tone.Rose)
-                            if (item.debt.minor > 0L) {
-                                StatusPill(stringResource(R.string.future_badge_debt, item.debt.formatCompact()), tone = Tone.Peach)
-                            }
-                        }
-                    },
-                    trailing = {
+                // Judul dan saldo di baris atas, badge di bawahnya memakai lebar penuh supaya tetap satu baris.
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(MaterialTheme.shapes.medium)
+                        .clickable { onOpenMonth(item.month) }
+                        .padding(horizontal = Spacing.sm, vertical = Spacing.sm + Spacing.xxs),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                        Text(item.month.label(), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                         AmountText(item.balance, color = if (item.balance.minor < 0L) money.expense else Color.Unspecified)
                         Chevron()
-                    },
-                    onClick = { onOpenMonth(item.month) },
-                )
+                    }
+                    // Keluar sama dengan garis dasar + rencana + rutin, jadi saldo = masuk - keluar - hutang.
+                    BadgeScrollRow {
+                        if (item.month == currentMonth) {
+                            StatusPill(stringResource(R.string.future_badge_this_month))
+                        }
+                        if (delta != null) {
+                            StatusPill(
+                                stringResource(R.string.future_badge_delta, delta.signedCompact()),
+                                tone = if (delta.minor < 0L) Tone.Rose else Tone.Neutral,
+                            )
+                        }
+                        StatusPill(stringResource(R.string.future_badge_in, item.income.formatCompact()), tone = Tone.Mint)
+                        StatusPill(stringResource(R.string.future_badge_out, item.spending.formatCompact()), tone = Tone.Rose)
+                        if (item.debt.minor > 0L) {
+                            StatusPill(stringResource(R.string.future_badge_debt, item.debt.formatCompact()), tone = Tone.Peach)
+                        }
+                    }
+                }
             }
         }
     }
