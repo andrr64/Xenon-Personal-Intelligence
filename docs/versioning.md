@@ -1,13 +1,13 @@
 # Versioning dan Rilis
 
-> Dokumen ini adalah cara kerja versi dan rilis Smart Money. Sumber kebenaran ada di `app/build.gradle.kts` (`versionCode`, `versionName`) dan di git tag. Jangan menebak nilai dari ingatan; baca file itu. Rilis juga dipublikasikan ke repositori publik `andrr64/smart-money-releases` untuk cek pembaruan di aplikasi, lihat [update-check.md](update-check.md).
+> Dokumen ini adalah cara kerja versi dan rilis Smart Money. Sumber kebenaran ada di `app/build.gradle.kts` (`versionCode`, `versionName`) dan di git tag. Jangan menebak nilai dari ingatan; baca file itu. Rilis juga dipublikasikan ke repositori publik `andrr64/smart-money-releases` untuk cek pembaruan di aplikasi, lihat [update-check.md](update-check.md). Langkah rilis lengkap, dari branch sampai verifikasi endpoint publik, ada di [cara-rilis.md](cara-rilis.md).
 
 ## 1. Empat angka yang berbeda
 
 | Angka | Lokasi | Nilai saat ini | Fungsi |
 |-------|--------|----------------|--------|
-| `versionName` | `app/build.gradle.kts` | 1.5.0 | Versi yang dilihat pengguna |
-| `versionCode` | `app/build.gradle.kts` | 27 | Angka pembaruan Android. Harus naik setiap rilis |
+| `versionName` | `app/build.gradle.kts` | 1.6.0 | Versi yang dilihat pengguna |
+| `versionCode` | `app/build.gradle.kts` | 28 | Angka pembaruan Android. Harus naik setiap rilis |
 | `DB_SCHEMA_VERSION` | `data/db/AppDatabase.kt` | 11 | Versi skema Room. Naik saat tabel atau kolom berubah |
 | `BACKUP_JSON_VERSION` | `data/backup/Backup.kt` | 6 | Versi format berkas cadangan. Naik saat isi berkas berubah |
 
