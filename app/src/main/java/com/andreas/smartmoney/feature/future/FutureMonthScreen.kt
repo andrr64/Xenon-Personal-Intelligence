@@ -6,8 +6,10 @@ import com.andreas.smartmoney.core.ui.components.StatusPill
 import com.andreas.smartmoney.core.ui.components.Tone
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -159,18 +161,20 @@ private fun MonthContent(
                 val reduction = if (item.recurring) null else reductionOf(ForecastItemKind.INCOME_PLAN, item.id)
                 ListRow(
                     title = item.label,
-                    subtitleContent = { ReductionBadges(off = false, reduction = reduction, recurring = item.recurring) },
-                    leading = {
-                        IconBadge(if (item.recurring) Icons.Rounded.Repeat else Icons.Rounded.Receipt, Tone.Neutral)
-                    },
-                    trailing = {
-                        AmountText(MonthReductionRules.effective(item.amount, reduction))
-                        if (!item.recurring) {
-                            ReduceAction {
-                                onReduce(ReductionTarget(ForecastItemKind.INCOME_PLAN, item.id, item.label, item.amount, reduction))
+                    subtitleContent = {
+                        Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                            ReductionBadges(off = false, reduction = reduction, recurring = item.recurring)
+                            if (!item.recurring) {
+                                ReduceAction {
+                                    onReduce(ReductionTarget(ForecastItemKind.INCOME_PLAN, item.id, item.label, item.amount, reduction))
+                                }
                             }
                         }
                     },
+                    leading = {
+                        IconBadge(if (item.recurring) Icons.Rounded.Repeat else Icons.Rounded.Receipt, Tone.Neutral)
+                    },
+                    trailing = { AmountText(MonthReductionRules.effective(item.amount, reduction)) },
                 )
             }
         }
@@ -222,17 +226,21 @@ private fun MonthContent(
                 val reduction = reductionOf(ForecastItemKind.EXPENSE_PLAN, item.id)
                 ListRow(
                     title = item.label,
-                    subtitleContent = { ReductionBadges(off = !active, reduction = reduction) },
-                    leading = { IconBadge(Icons.Rounded.Receipt, Tone.Neutral) },
-                    trailing = {
-                        AmountText(MonthReductionRules.effective(item.amount, reduction))
-                        Switch(checked = active, onCheckedChange = { onPlanActive(item.id, it) })
-                        if (active) {
-                            ReduceAction {
-                                onReduce(ReductionTarget(ForecastItemKind.EXPENSE_PLAN, item.id, item.label, item.amount, reduction))
+                    subtitleContent = {
+                        Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                            ReductionBadges(off = !active, reduction = reduction)
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                                Switch(checked = active, onCheckedChange = { onPlanActive(item.id, it) })
+                                if (active) {
+                                    ReduceAction {
+                                        onReduce(ReductionTarget(ForecastItemKind.EXPENSE_PLAN, item.id, item.label, item.amount, reduction))
+                                    }
+                                }
                             }
                         }
                     },
+                    leading = { IconBadge(Icons.Rounded.Receipt, Tone.Neutral) },
+                    trailing = { AmountText(MonthReductionRules.effective(item.amount, reduction)) },
                 )
             }
         }
@@ -283,19 +291,23 @@ private fun DebtRow(
     ListRow(
         title = debt.title,
         subtitleContent = {
-            BadgeRow {
-                StatusPill(debt.creditor, tone = Tone.Neutral)
-                StatusPill(stringResource(R.string.hutang_badge_due, debt.dueDate.shortLabel()))
-                if (!active) OffBadge()
-                if (reduction != null) ReducedBadge(reduction)
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                BadgeRow {
+                    StatusPill(debt.creditor, tone = Tone.Neutral)
+                    StatusPill(stringResource(R.string.hutang_badge_due, debt.dueDate.shortLabel()))
+                    if (!active) OffBadge()
+                    if (reduction != null) ReducedBadge(reduction)
+                }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                    Switch(checked = active, onCheckedChange = onActiveChange)
+                    if (active) ReduceAction(onReduce)
+                }
             }
         },
         leading = { IconBadge(Icons.Rounded.Receipt, debt.urgency.tone()) },
         trailing = {
             // Yang diproyeksikan adalah sisa hutang, jadi nominal yang tampil juga sisanya setelah pengurangan.
             AmountText(MonthReductionRules.effective(debt.remaining, reduction))
-            Switch(checked = active, onCheckedChange = onActiveChange)
-            if (active) ReduceAction(onReduce)
             Chevron()
         },
         onClick = { onOpenDebt(debt.id) },
