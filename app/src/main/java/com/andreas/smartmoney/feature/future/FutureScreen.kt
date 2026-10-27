@@ -219,8 +219,17 @@ private fun MonthList(months: List<MonthForecast>, currentMonth: YearMonth, onOp
                     horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
                 ) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                        Text(item.month.label(), style = MaterialTheme.typography.titleMedium)
-                        AmountText(item.balance, color = if (item.balance.minor < 0L) money.expense else Color.Unspecified)
+                        // Nama bulan itu teks sekunder, nominal yang jadi fokus kartu.
+                        Text(
+                            item.month.label(),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        AmountText(
+                            item.balance,
+                            style = MaterialTheme.typography.titleLarge,
+                            color = if (item.balance.minor < 0L) money.expense else Color.Unspecified,
+                        )
                         // Keluar sama dengan garis dasar + rencana + rutin, jadi saldo = masuk - keluar - hutang.
                         BadgeScrollRow {
                             if (item.month == currentMonth) {
