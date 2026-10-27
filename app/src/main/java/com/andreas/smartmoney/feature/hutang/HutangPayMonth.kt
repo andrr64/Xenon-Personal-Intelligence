@@ -23,6 +23,7 @@ import com.andreas.smartmoney.core.money.formatRupiah
 import com.andreas.smartmoney.core.ui.components.AmountText
 import com.andreas.smartmoney.core.ui.components.AppBottomSheet
 import com.andreas.smartmoney.core.ui.components.AppButton
+import com.andreas.smartmoney.core.ui.components.ButtonVariant
 import com.andreas.smartmoney.core.ui.components.BadgeRow
 import com.andreas.smartmoney.core.ui.components.FormSection
 import com.andreas.smartmoney.core.ui.components.InfoNote
@@ -50,6 +51,8 @@ internal fun PayMonthButton(count: Int, creditor: String?, onClick: () -> Unit) 
             },
             onClick = onClick,
             enabled = count > 0,
+            // Satu tombol utama per layar: FAB Tambah yang utama, jadi tombol ini tonal.
+            variant = ButtonVariant.Tonal,
             modifier = Modifier.fillMaxWidth(),
         )
         creditor?.let {
