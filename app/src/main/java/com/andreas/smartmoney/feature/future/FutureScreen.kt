@@ -34,12 +34,13 @@ import com.andreas.smartmoney.core.ui.components.ActionIcon
 import com.andreas.smartmoney.core.ui.components.AmountText
 import com.andreas.smartmoney.core.ui.components.AppCard
 import com.andreas.smartmoney.core.ui.components.BadgeScrollRow
-import com.andreas.smartmoney.core.ui.components.BalanceChart
 import com.andreas.smartmoney.core.ui.components.BalanceHero
+import com.andreas.smartmoney.core.ui.components.ChartSeries
 import com.andreas.smartmoney.core.ui.components.Chevron
 import com.andreas.smartmoney.core.ui.components.DetailScaffold
 import com.andreas.smartmoney.core.ui.components.EmptyAction
 import com.andreas.smartmoney.core.ui.components.EmptyHint
+import com.andreas.smartmoney.core.ui.components.GroupedBarChart
 import com.andreas.smartmoney.core.ui.components.InfoNote
 import com.andreas.smartmoney.core.ui.components.KeyValueRow
 import com.andreas.smartmoney.core.ui.components.ListCard
@@ -93,9 +94,32 @@ fun FutureScreen(
                     SectionCard(
                         title = stringResource(R.string.future_chart_title),
                         content = {
-                            BalanceChart(
+                            GroupedBarChart(
+                                visibleCount = 4,
+                                focusIndex = result.months.indexOfFirst { it.month == result.currentMonth }.coerceAtLeast(0),
                                 labels = result.months.map { it.month.shortLabel() },
-                                values = result.months.map { it.balance },
+                                series = listOf(
+                                    ChartSeries(
+                                        label = stringResource(R.string.future_chart_legend_balance),
+                                        color = MaterialTheme.colorScheme.primary,
+                                        values = result.months.map { it.balance },
+                                    ),
+                                    ChartSeries(
+                                        label = stringResource(R.string.common_income),
+                                        color = LocalMoneyColors.current.income,
+                                        values = result.months.map { it.income },
+                                    ),
+                                    ChartSeries(
+                                        label = stringResource(R.string.common_expense),
+                                        color = LocalMoneyColors.current.expense,
+                                        values = result.months.map { it.spending },
+                                    ),
+                                    ChartSeries(
+                                        label = stringResource(R.string.future_chart_legend_debt),
+                                        color = MaterialTheme.colorScheme.tertiary,
+                                        values = result.months.map { it.debt },
+                                    ),
+                                ),
                             )
                         },
                     )
@@ -172,10 +196,10 @@ private fun SummaryCard(result: FutureResult, netWorth: Money) {
             amount = end.balance,
             icon = Icons.AutoMirrored.Rounded.TrendingUp,
         )
-        AppCard {
-            KeyValueRow(stringResource(R.string.future_summary_now), netWorth.formatRupiah())
-            KeyValueRow(stringResource(R.string.future_summary_lowest, lowest.month.label()), lowest.balance.formatRupiah())
-            KeyValueRow(stringResource(R.string.future_summary_end_high, end.month.label()), end.balanceHigh.formatRupiah())
+        AppCard { KeyValueRow(stringResource(R.string.future_summary_now), netWorth.formatRupiah()) }
+        AppCard { KeyValueRow(stringResource(R.string.future_summary_lowest, lowest.month.label()), lowest.balance.formatRupiah()) }
+        AppCard { KeyValueRow(stringResource(R.string.future_summary_end_high, end.month.label()), end.balanceHigh.formatRupiah()) }
+        Column(Modifier.padding(horizontal = Spacing.sm), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
             Text(
                 stringResource(R.string.future_summary_horizon, result.horizonEnd?.label().orEmpty()),
                 style = MaterialTheme.typography.bodySmall,

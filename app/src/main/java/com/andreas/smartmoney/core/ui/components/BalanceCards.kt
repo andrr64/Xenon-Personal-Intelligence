@@ -91,6 +91,26 @@ fun BalanceHero(
                     style = MaterialTheme.typography.labelLarge,
                     color = scheme.onLedgerHead,
                 )
+            }
+            // Ikon mata ada di baris nominal, sejajar vertikal dengan angka saldo. Angka yang panjang diperkecil bertahap
+            // supaya tidak terpotong dan mata tetap di sebelah angka, bukan terdorong ke tepi.
+            val length = amount.formatRupiah().length
+            val amountStyle = when {
+                length > 20 -> BalanceAmountStyle.copy(fontSize = 22.sp, lineHeight = 28.sp)
+                length > 16 -> BalanceAmountStyle.copy(fontSize = 28.sp, lineHeight = 36.sp)
+                else -> BalanceAmountStyle
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+            ) {
+                AmountText(
+                    money = amount,
+                    modifier = Modifier.weight(1f, fill = false),
+                    style = amountStyle,
+                    color = scheme.onLedgerHead,
+                    fontWeight = null,
+                )
                 if (visibility != null) {
                     ActionIcon(
                         icon = if (visibility.hidden) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
@@ -102,13 +122,6 @@ fun BalanceHero(
                     )
                 }
             }
-            val long = amount.formatRupiah().length > 16
-            AmountText(
-                money = amount,
-                style = if (long) BalanceAmountStyle.copy(fontSize = 28.sp, lineHeight = 36.sp) else BalanceAmountStyle,
-                color = scheme.onLedgerHead,
-                fontWeight = null,
-            )
         }
         if (footer != null) {
             Column(

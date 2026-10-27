@@ -128,7 +128,7 @@ private fun DrawScope.drawBar(value: Long, max: Long, chartHeight: Float, left: 
     )
 }
 
-private fun DrawScope.drawLabels(
+internal fun DrawScope.drawLabels(
     measurer: TextMeasurer,
     style: TextStyle,
     labels: List<String>,
@@ -144,7 +144,7 @@ private fun DrawScope.drawLabels(
 }
 
 @Composable
-private fun LegendDot(color: Color, label: String) {
+internal fun LegendDot(color: Color, label: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Canvas(Modifier.size(8.dp)) { drawCircle(color) }
         Spacer(Modifier.width(6.dp))
@@ -283,65 +283,3 @@ fun DonutChart(
     }
 }
 
-/**
- * Batang saldo per bulan. Garis nol mengikuti rentang nilai: bila semua saldo positif, garis nol ada di dasar grafik
- * dan batang tumbuh ke atas dari label. Nilai negatif turun di bawah garis dengan warna pengeluaran.
- */
-@Composable
-fun BalanceChart(
-    labels: List<String>,
-    values: List<Money>,
-    modifier: Modifier = Modifier,
-    height: androidx.compose.ui.unit.Dp = 180.dp,
-) {
-    val colors = LocalMoneyColors.current
-    val maxVal = maxOf(0L, values.maxOfOrNull { it.minor } ?: 0L)
-    val minVal = minOf(0L, values.minOfOrNull { it.minor } ?: 0L)
-    val description = buildString {
-        append(stringResource(R.string.future_chart_description)).append(' ')
-        labels.forEachIndexed { i, label ->
-            append(stringResource(R.string.future_chart_item, label, (values.getOrNull(i) ?: Money.ZERO).formatRupiah()))
-            append(' ')
-        }
-    }
-    val measurer = rememberTextMeasurer()
-    val labelStyle = TextStyle(fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-    val gridColor = MaterialTheme.colorScheme.outlineVariant
-
-    Canvas(modifier.fillMaxWidth().height(height).semantics { contentDescription = description }) {
-        if (labels.isEmpty()) return@Canvas
-        val labelHeight = 22.dp.toPx()
-        val chartHeight = size.height - labelHeight
-        val range = (maxVal - minVal).toFloat()
-        val unit = if (range > 0f) chartHeight / range else 0f
-        val zeroY = maxVal.toFloat() * unit
-        drawLine(gridColor, Offset(0f, zeroY), Offset(size.width, zeroY), strokeWidth = 1.dp.toPx())
-        if (range > 0f) {
-            val groupWidth = size.width / labels.size
-            val barWidth = minOf(groupWidth * 0.5f, 18.dp.toPx())
-            labels.indices.forEach { i ->
-                val value = values.getOrNull(i)?.minor ?: 0L
-                if (value != 0L) {
-                    val left = i * groupWidth + (groupWidth - barWidth) / 2f
-                    val length = maxOf(3.dp.toPx(), kotlin.math.abs(value).toFloat() * unit)
-                    if (value > 0L) {
-                        drawRoundRect(
-                            color = colors.income,
-                            topLeft = Offset(left, zeroY - length),
-                            size = Size(barWidth, length),
-                            cornerRadius = CornerRadius(5.dp.toPx()),
-                        )
-                    } else {
-                        drawRoundRect(
-                            color = colors.expense,
-                            topLeft = Offset(left, zeroY),
-                            size = Size(barWidth, length),
-                            cornerRadius = CornerRadius(5.dp.toPx()),
-                        )
-                    }
-                }
-            }
-        }
-        drawLabels(measurer, labelStyle, labels, size.width, size.height)
-    }
-}
