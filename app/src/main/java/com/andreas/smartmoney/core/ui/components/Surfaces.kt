@@ -6,8 +6,11 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.FlowRowScope
@@ -181,14 +184,31 @@ fun ListRow(
     }
 }
 
+/**
+ * Penanda "buka detail": lingkaran pastel dengan panah kanan di tengahnya. Dipakai di setiap baris yang membuka layar
+ * lain, supaya semua kartu detail memakai tanda yang sama.
+ */
 @Composable
 fun Chevron() {
-    Icon(
-        Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-        contentDescription = null,
-        tint = MaterialTheme.colorScheme.outline,
-    )
+    val scheme = MaterialTheme.colorScheme
+    Box(
+        Modifier
+            .size(CHEVRON_SIZE)
+            .clip(CircleShape)
+            .background(scheme.surfaceContainerHigh),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+            contentDescription = null,
+            tint = scheme.onSurfaceVariant,
+            modifier = Modifier.size(CHEVRON_ICON_SIZE),
+        )
+    }
 }
+
+private val CHEVRON_SIZE = 28.dp
+private val CHEVRON_ICON_SIZE = 18.dp
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
