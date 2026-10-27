@@ -16,7 +16,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -120,11 +119,10 @@ fun BarChart(
 private fun DrawScope.drawBar(value: Long, max: Long, chartHeight: Float, left: Float, width: Float, color: Color) {
     if (value <= 0L) return
     val height = maxOf(3.dp.toPx(), chartHeight * (value.toFloat() / max.toFloat()))
-    drawRoundRect(
+    drawRect(
         color = color,
         topLeft = Offset(left, chartHeight - height),
         size = Size(width, height),
-        cornerRadius = CornerRadius(5.dp.toPx()),
     )
 }
 

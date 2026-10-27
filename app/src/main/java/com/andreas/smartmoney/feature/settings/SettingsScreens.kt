@@ -55,7 +55,7 @@ fun SettingsScreen(
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { padding ->
         Column(Modifier.fillMaxWidth().padding(padding).verticalScroll(rememberScrollState()).padding(bottom = Spacing.xxl)) {
             ScreenHeader(stringResource(R.string.common_settings), subtitle = stringResource(R.string.settings_subtitle))
-            SectionLabel(stringResource(R.string.settings_section_general), Modifier.padding(horizontal = Spacing.textGutter).padding(top = 0.dp))
+            SectionLabel(stringResource(R.string.settings_section_general), Modifier.padding(horizontal = Spacing.textGutter))
             ListCard(Modifier.padding(horizontal = Spacing.gutter)) {
                 SettingRow(Icons.Rounded.Shield, Tone.Lavender, R.string.settings_security_title, R.string.settings_security_subtitle, onSecurity)
                 SettingRow(Icons.Rounded.Palette, Tone.Peach, R.string.settings_appearance_title, R.string.settings_appearance_subtitle, onAppearance)

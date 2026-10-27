@@ -58,7 +58,8 @@ Kalau ragu, cari layar yang sudah ada dengan pola serupa dan tiru strukturnya (l
 | `MonthRangeFields.kt` | `MonthRangeFields` |
 | `YearPicker.kt` | `YearPicker` |
 | `TransactionList.kt` | `DayGroup`, `groupByDay`, `DayHeader`, `TransactionRow`, `transactionGroups` |
-| `Charts.kt` | `BarChart`, `QuarterColumns`, `DonutChart`, `BalanceChart` |
+| `Charts.kt` | `BarChart`, `QuarterColumns`, `DonutChart` |
+| `GroupedBarChart.kt` | `GroupedBarChart` |
 | `NavRow.kt` | `NavRow` |
 | `SwipeToDeleteRow.kt` | `SwipeToDeleteRow` |
 | `Chat.kt` | `ChatBubble`, `ChatBubbleText`, `ChatComposer` |
@@ -644,9 +645,9 @@ Bilah bawah untuk tombol utama dan `ErrorBanner` di layar form. Berjarak `Spacin
 ### 6.11 Grafik (`Charts.kt`)
 
 - `BarChart(labels, first, second, firstLabel, secondLabel, height, selected)`: batang dua seri (pemasukan dan pengeluaran) per periode. `BarChart` tidak menggambar nilai 0 atau negatif.
-- `QuarterColumns(income, expense, selected)`: versi empat kolom untuk kuartal.
+- `QuarterColumns(income, expense, selected)`: versi empat kolom untuk kuartal. Batangnya persegi, sama dengan `BarChart` dan `GroupedBarChart`.
 - `DonutChart(slices, colors, centerLabel, modifier)`: cincin proporsi. Tanpa data, menampilkan keterangan kosong.
-- `BalanceChart(labels, values, modifier, height)`: batang saldo per bulan dengan garis nol. Nilai negatif turun di bawah garis. Dipakai untuk proyeksi saldo di Masa depan.
+- `GroupedBarChart(...)`: batang berkelompok (pemasukan dan pengeluaran) dengan skala linear dan batang persegi. Bisa digeser mendatar. Dipakai di Masa depan (4 bulan tampil) dan Dompet (6 bulan tampil). Menggantikan `BalanceChart`, yang sudah dihapus.
 
 Grafik diletakkan di dalam `AppCard` atau `SectionCard`. Bila tidak ada data, tampilkan `EmptyHint`, bukan grafik kosong.
 
