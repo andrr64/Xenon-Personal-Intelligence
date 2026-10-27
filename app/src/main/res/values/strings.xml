@@ -885,9 +885,6 @@
     <string name="future_summary_end_high">Saldo akhir di %1$s (pengeluaran tinggi)</string>
     <string name="future_summary_lowest">Saldo terendah di %1$s</string>
     <string name="future_summary_history">Dihitung dari %1$d bulan riwayat</string>
-    <string name="future_summary_now_pill">Sekarang %1$s</string>
-    <string name="future_summary_lowest_pill">Terendah %1$s %2$s</string>
-    <string name="future_summary_high_pill">Skenario tinggi %1$s</string>
     <string name="future_chart_title">Saldo akhir tiap bulan</string>
     <string name="future_chart_description">Grafik saldo akhir tiap bulan</string>
     <string name="future_chart_item">%1$s, saldo %2$s</string>

@@ -284,8 +284,8 @@ fun DonutChart(
 }
 
 /**
- * Batang saldo per bulan dengan garis nol di tengah. Nilai negatif turun ke bawah garis dengan warna pengeluaran,
- * jadi berbeda dari [BarChart] yang hanya menggambar nilai positif. Skalanya simetris agar tinggi bisa dibandingkan.
+ * Batang saldo per bulan. Garis nol mengikuti rentang nilai: bila semua saldo positif, garis nol ada di dasar grafik
+ * dan batang tumbuh ke atas dari label. Nilai negatif turun di bawah garis dengan warna pengeluaran.
  */
 @Composable
 fun BalanceChart(
@@ -295,7 +295,8 @@ fun BalanceChart(
     height: androidx.compose.ui.unit.Dp = 180.dp,
 ) {
     val colors = LocalMoneyColors.current
-    val maxAbs = values.maxOfOrNull { kotlin.math.abs(it.minor) } ?: 0L
+    val maxVal = maxOf(0L, values.maxOfOrNull { it.minor } ?: 0L)
+    val minVal = minOf(0L, values.minOfOrNull { it.minor } ?: 0L)
     val description = buildString {
         append(stringResource(R.string.future_chart_description)).append(' ')
         labels.forEachIndexed { i, label ->
@@ -311,17 +312,18 @@ fun BalanceChart(
         if (labels.isEmpty()) return@Canvas
         val labelHeight = 22.dp.toPx()
         val chartHeight = size.height - labelHeight
-        val zeroY = chartHeight / 2f
+        val range = (maxVal - minVal).toFloat()
+        val unit = if (range > 0f) chartHeight / range else 0f
+        val zeroY = maxVal.toFloat() * unit
         drawLine(gridColor, Offset(0f, zeroY), Offset(size.width, zeroY), strokeWidth = 1.dp.toPx())
-        if (maxAbs > 0L) {
-            val half = zeroY
+        if (range > 0f) {
             val groupWidth = size.width / labels.size
             val barWidth = minOf(groupWidth * 0.5f, 18.dp.toPx())
             labels.indices.forEach { i ->
                 val value = values.getOrNull(i)?.minor ?: 0L
                 if (value != 0L) {
                     val left = i * groupWidth + (groupWidth - barWidth) / 2f
-                    val length = maxOf(3.dp.toPx(), half * (kotlin.math.abs(value).toFloat() / maxAbs.toFloat()))
+                    val length = maxOf(3.dp.toPx(), kotlin.math.abs(value).toFloat() * unit)
                     if (value > 0L) {
                         drawRoundRect(
                             color = colors.income,

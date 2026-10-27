@@ -4,9 +4,13 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.FlowRowScope
@@ -23,6 +27,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -179,14 +184,31 @@ fun ListRow(
     }
 }
 
+/**
+ * Penanda "buka detail": lingkaran pastel dengan panah kanan di tengahnya. Dipakai di setiap baris yang membuka layar
+ * lain, supaya semua kartu detail memakai tanda yang sama.
+ */
 @Composable
 fun Chevron() {
-    Icon(
-        Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-        contentDescription = null,
-        tint = MaterialTheme.colorScheme.outline,
-    )
+    val scheme = MaterialTheme.colorScheme
+    Box(
+        Modifier
+            .size(CHEVRON_SIZE)
+            .clip(CircleShape)
+            .background(scheme.surfaceContainerHigh),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+            contentDescription = null,
+            tint = scheme.onSurfaceVariant,
+            modifier = Modifier.size(CHEVRON_ICON_SIZE),
+        )
+    }
 }
+
+private val CHEVRON_SIZE = 28.dp
+private val CHEVRON_ICON_SIZE = 18.dp
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -195,6 +217,20 @@ fun BadgeRow(modifier: Modifier = Modifier, content: @Composable FlowRowScope.()
         modifier,
         horizontalArrangement = Arrangement.spacedBy(Spacing.xs + Spacing.xxs),
         verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+        content = content,
+    )
+}
+
+/**
+ * Deretan badge dalam satu baris yang tidak membungkus. Badge yang tidak muat bisa digulir mendatar, jadi tinggi baris
+ * tetap sama. Pakai untuk daftar yang badgenya banyak, misalnya rincian per bulan.
+ */
+@Composable
+fun BadgeScrollRow(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
+    Row(
+        modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.xs + Spacing.xxs),
+        verticalAlignment = Alignment.CenterVertically,
         content = content,
     )
 }
