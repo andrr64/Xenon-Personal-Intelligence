@@ -77,12 +77,15 @@ fun HutangScreen(
             if (!ui.loaded) {
                 LoadingBox()
             } else {
+                // Satu kartu per angka, sesuai pola ringkasan di design-system §2.
+                AppCard { KeyValueRow(stringResource(R.string.hutang_summary_outstanding), ui.outstanding.formatRupiah()) }
                 AppCard {
-                    KeyValueRow(stringResource(R.string.hutang_summary_outstanding), ui.outstanding.formatRupiah())
                     KeyValueRow(
                         stringResource(R.string.hutang_summary_overdue),
                         if (ui.overdueCount > 0) stringResource(R.string.hutang_summary_overdue_value, ui.overdueCount) else stringResource(R.string.hutang_summary_none),
                     )
+                }
+                AppCard {
                     KeyValueRow(
                         stringResource(R.string.hutang_summary_next),
                         ui.nextDue?.shortLabel() ?: stringResource(R.string.hutang_summary_none),

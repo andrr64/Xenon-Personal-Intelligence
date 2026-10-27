@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -170,7 +171,8 @@ internal fun StatsSection(stats: HutangStats) {
     val primary = MaterialTheme.colorScheme.primary
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
         SectionLabel(stringResource(R.string.hutang_stats_title), Modifier.padding(horizontal = Spacing.xs))
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+        // Kartu sebaris dibuat setinggi yang terpanjang, supaya tepinya rata.
+        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
             StatCard(
                 label = stringResource(R.string.hutang_stats_interest),
                 value = stats.interest.formatRupiah(),
@@ -186,7 +188,7 @@ internal fun StatsSection(stats: HutangStats) {
                 modifier = Modifier.weight(1f),
             )
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
             StatCard(
                 label = stringResource(R.string.hutang_stats_payable),
                 value = stats.totalPayable.formatRupiah(),
@@ -202,7 +204,7 @@ internal fun StatsSection(stats: HutangStats) {
                 modifier = Modifier.weight(1f),
             )
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
             StatCard(
                 label = stringResource(R.string.hutang_stats_due_month),
                 value = stats.dueThisMonth.formatRupiah(),
@@ -218,7 +220,7 @@ internal fun StatsSection(stats: HutangStats) {
                 modifier = Modifier.weight(1f),
             )
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
             StatCard(
                 label = stringResource(R.string.hutang_stats_active),
                 value = stats.activeCount.toString(),
@@ -239,7 +241,7 @@ private fun StatCard(
     accent: Color,
     modifier: Modifier = Modifier,
 ) {
-    AppCard(modifier = modifier, contentPadding = PaddingValues(Spacing.lg), spacing = Spacing.xs) {
+    AppCard(modifier = modifier.fillMaxHeight(), contentPadding = PaddingValues(Spacing.lg), spacing = Spacing.xs) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(value, style = MaterialTheme.typography.titleMedium, color = accent)
         if (note != null) {
