@@ -213,16 +213,16 @@ private fun SummaryPanel(summary: Summary) {
             }
         }
         AppCard {
-        Column {
-            KeyValueRow(stringResource(R.string.tx_summary_count), summary.count.toString())
-            KeyValueRow(stringResource(R.string.tx_summary_average_expense), summary.averageDailyExpense.formatRupiah())
-            val largest = summary.largestExpense.formatRupiah()
-            val largestCategory = summary.largestExpenseCategory
-            KeyValueRow(
-                stringResource(R.string.tx_summary_largest_expense),
-                if (largestCategory == null) largest else stringResource(R.string.tx_summary_largest_category, largest, largestCategory),
-            )
-        }
+            Column {
+                KeyValueRow(stringResource(R.string.tx_summary_count), summary.count.toString())
+                KeyValueRow(stringResource(R.string.tx_summary_average_expense), summary.averageDailyExpense.formatRupiah())
+                val largest = summary.largestExpense.formatRupiah()
+                val largestCategory = summary.largestExpenseCategory
+                KeyValueRow(
+                    stringResource(R.string.tx_summary_largest_expense),
+                    if (largestCategory == null) largest else stringResource(R.string.tx_summary_largest_category, largest, largestCategory),
+                )
+            }
         }
     }
 }
