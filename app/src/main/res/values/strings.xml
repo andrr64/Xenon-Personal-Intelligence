@@ -885,10 +885,11 @@
     <string name="future_summary_end_high">Saldo akhir di %1$s (pengeluaran tinggi)</string>
     <string name="future_summary_lowest">Saldo terendah di %1$s</string>
     <string name="future_summary_history">Dihitung dari %1$d bulan riwayat</string>
-    <string name="future_chart_title">Saldo akhir tiap bulan</string>
-    <string name="future_chart_description">Grafik saldo akhir tiap bulan</string>
-    <string name="future_chart_item">%1$s, saldo %2$s</string>
-    <string name="future_advice_title">Peringatan dan saran</string>
+    <string name="future_chart_title">Saldo dan rincian tiap bulan</string>
+    <string name="future_chart_description">Grafik saldo, pemasukan, pengeluaran, dan hutang tiap bulan</string>
+    <string name="future_chart_item">%1$s: %2$s.</string>
+    <string name="future_chart_legend_balance">Saldo</string>
+    <string name="future_chart_legend_debt">Hutang</string>    <string name="future_advice_title">Peringatan dan saran</string>
     <string name="future_month_title">Rincian per bulan</string>
     <string name="future_badge_in">Masuk %1$s</string>
     <string name="future_badge_this_month">Bulan ini</string>
