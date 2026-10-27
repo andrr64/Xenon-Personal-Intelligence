@@ -4,6 +4,7 @@ package com.andreas.smartmoney.feature.wallets
 
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.andreas.smartmoney.core.ui.components.BadgeRow
+import com.andreas.smartmoney.core.ui.components.Chevron
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -132,7 +133,7 @@ fun WalletsScreen(
                 )
             }
             if (ui.monthly.isNotEmpty()) {
-                item { WalletFlowCard(ui.monthly, Modifier.padding(horizontal = Spacing.gutter).padding(top = Spacing.md)) }
+                item { WalletFlowCard(ui.monthly, Modifier.padding(horizontal = Spacing.gutter).padding(top = Spacing.lg)) }
             }
             item { SectionLabel(stringResource(R.string.wallet_section_active), Modifier.padding(horizontal = Spacing.textGutter)) }
             if (ui.loaded && active.isEmpty()) {
@@ -184,7 +185,10 @@ private fun WalletRow(item: WalletWithBalance, onClick: () -> Unit) {
         onClick = onClick,
         leading = { WalletAvatar(item.wallet.type, item.wallet.colorHex) },
         trailing = {
-            AmountText(item.balance, color = if (item.balance.minor < 0) expense else Color.Unspecified)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                AmountText(item.balance, color = if (item.balance.minor < 0) expense else Color.Unspecified)
+                Chevron()
+            }
         },
     )
 }
@@ -251,12 +255,12 @@ fun WalletDetailScreen(
                 )
             }
             if (ui.monthly.isNotEmpty()) {
-                item { WalletFlowCard(ui.monthly, Modifier.padding(horizontal = Spacing.gutter).padding(top = Spacing.md)) }
+                item { WalletFlowCard(ui.monthly, Modifier.padding(horizontal = Spacing.gutter).padding(top = Spacing.lg)) }
             }
             if (!wallet.wallet.isArchived) {
                 item {
                     Column(
-                        Modifier.padding(horizontal = Spacing.gutter).padding(top = Spacing.md),
+                        Modifier.padding(horizontal = Spacing.gutter).padding(top = Spacing.lg),
                         verticalArrangement = Arrangement.spacedBy(Spacing.sm),
                     ) {
                         AppButton(
@@ -358,7 +362,10 @@ fun WalletFormScreen(vm: WalletFormViewModel, onBack: () -> Unit) {
                     onSelect = vm::onType,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                if (!ui.isEdit) {
+            }
+            if (!ui.isEdit) {
+                // Saldo awal hanya dicatat saat wallet dibuat, jadi kelompok sendiri.
+                AppCard {
                     MoneyField(
                         label = stringResource(R.string.wallet_form_balance_label),
                         digits = ui.balanceDigits,
