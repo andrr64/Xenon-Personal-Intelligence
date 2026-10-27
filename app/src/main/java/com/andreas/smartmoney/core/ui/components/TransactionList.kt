@@ -126,7 +126,7 @@ fun TransactionRow(item: TransactionItem, onClick: () -> Unit, modifier: Modifie
                     StatusPill("${item.currency.name} ${MoneyInput.grouped(whole.toString())}", tone = Tone.Sky)
                 }
                 if (item.note.isNotBlank()) {
-                    StatusPill(item.note, Modifier.weight(1f, fill = false))
+                    StatusPill(item.note)
                 }
             }
         },
