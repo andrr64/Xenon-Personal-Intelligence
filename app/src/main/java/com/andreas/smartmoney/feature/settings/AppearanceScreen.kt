@@ -36,7 +36,7 @@ fun AppearanceScreen(
 ) {
     DetailScaffold(title = stringResource(R.string.appearance_title), onBack = onBack) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            SectionLabel(stringResource(R.string.appearance_section_theme), Modifier.padding(horizontal = Spacing.textGutter).padding(top = 0.dp))
+            SectionLabel(stringResource(R.string.appearance_section_theme), Modifier.padding(horizontal = Spacing.textGutter))
             ListCard(Modifier.padding(horizontal = Spacing.gutter).selectableGroup()) {
                 ThemeMode.entries.forEachIndexed { index, mode ->
                     if (index > 0) ListDivider()
