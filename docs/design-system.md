@@ -860,3 +860,6 @@ Centang semua sebelum menyatakan pekerjaan UI selesai:
 | 2026-10-22 | Badge identitas dipindah ke `Tone.Neutral` | Hijau hanya untuk pemasukan |
 | 2026-10-22 | Sudut diturunkan: kartu 12 dp, dialog 16 dp, tombol 8 dp, pil 6 dp, lencana 8 dp | Tidak bulat penuh |
 | 2026-10-22 | Mosaik hanya di Beranda | Layar lain belum diputuskan |
+| 2026-10-27 | Batang grafik (`BarChart`, `QuarterColumns`) dibuat persegi, sama dengan `GroupedBarChart` | [Rencana revamp](superpowers/plans/2026-10-27-revamp-ui-bertahap.md) tahap 1 |
+| 2026-10-27 | Ringkasan hutang satu kartu per angka. Tombol Lunasi bulan ini jadi tonal supaya satu tombol utama per layar | Rencana tahap 6, aturan §0 nomor 6 |
+| 2026-10-27 | Audit `feature/` bersih: tidak ada komponen Material mentah, `Color(0x…)`, atau `.dp` jarak lepas | Rencana tahap 10, langkah 3 |
