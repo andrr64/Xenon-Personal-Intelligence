@@ -219,10 +219,8 @@ private fun MonthList(months: List<MonthForecast>, currentMonth: YearMonth, onOp
                     horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
                 ) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                            Text(item.month.label(), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                            AmountText(item.balance, color = if (item.balance.minor < 0L) money.expense else Color.Unspecified)
-                        }
+                        Text(item.month.label(), style = MaterialTheme.typography.titleMedium)
+                        AmountText(item.balance, color = if (item.balance.minor < 0L) money.expense else Color.Unspecified)
                         // Keluar sama dengan garis dasar + rencana + rutin, jadi saldo = masuk - keluar - hutang.
                         BadgeScrollRow {
                             if (item.month == currentMonth) {
