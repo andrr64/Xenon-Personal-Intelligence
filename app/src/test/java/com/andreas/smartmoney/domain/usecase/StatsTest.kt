@@ -104,6 +104,34 @@ class StatsTest {
         assertEquals(Money(40), totals.expense)
     }
 
+    @Test
+    fun recentMonths_returns_twelve_months_ending_this_month_oldest_first() {
+        val months = Stats.recentMonths(emptyList(), today, zone)
+        assertEquals(12, months.size)
+        assertEquals(java.time.YearMonth.of(2025, 11), months.first().month)
+        assertEquals(java.time.YearMonth.of(2026, 10), months.last().month)
+        assertEquals(Money.ZERO, months.last().income)
+    }
+
+    @Test
+    fun recentMonths_sums_income_and_expense_per_month_and_skips_transfers_and_old_rows() {
+        val rows = listOf(
+            row(TxType.INCOME, 100, LocalDate.of(2026, 10, 1)),
+            row(TxType.INCOME, 50, LocalDate.of(2026, 10, 9)),
+            row(TxType.EXPENSE, 30, LocalDate.of(2026, 9, 2)),
+            row(TxType.TRANSFER, 999, LocalDate.of(2026, 9, 3)),
+            row(TxType.EXPENSE, 500, LocalDate.of(2025, 10, 31)),
+        )
+        val months = Stats.recentMonths(rows, today, zone)
+        val october = months.last()
+        val september = months[months.size - 2]
+        assertEquals(Money(150), october.income)
+        assertEquals(Money.ZERO, october.expense)
+        assertEquals(Money(30), september.expense)
+        assertEquals(Money.ZERO, september.income)
+        assertEquals(Money.ZERO, months.first().expense)
+    }
+
     private fun item(walletId: Long, type: TxType, amount: Long) = TransactionItem(
         id = 0L,
         type = type,

@@ -886,8 +886,10 @@
     <string name="future_summary_lowest">Saldo terendah di %1$s</string>
     <string name="future_summary_history">Dihitung dari %1$d bulan riwayat</string>
     <string name="future_chart_title">Saldo dan rincian tiap bulan</string>
-    <string name="future_chart_description">Grafik saldo, pemasukan, pengeluaran, dan hutang tiap bulan</string>
-    <string name="future_chart_item">%1$s: %2$s.</string>
+    <string name="chart_bar_description">Grafik batang per bulan.</string>
+    <string name="chart_bar_item">%1$s: %2$s.</string>
+    <string name="wallet_chart_title">Pemasukan dan pengeluaran</string>
+    <string name="wallet_chart_subtitle">12 bulan terakhir</string>
     <string name="future_chart_legend_balance">Saldo</string>
     <string name="future_chart_legend_debt">Hutang</string>    <string name="future_advice_title">Peringatan dan saran</string>
     <string name="future_month_title">Rincian per bulan</string>

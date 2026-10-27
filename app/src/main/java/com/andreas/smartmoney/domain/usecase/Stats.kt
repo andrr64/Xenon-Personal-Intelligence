@@ -5,7 +5,9 @@ import com.andreas.smartmoney.core.time.Periods
 import com.andreas.smartmoney.domain.model.StatRow
 import com.andreas.smartmoney.domain.model.TransactionItem
 import com.andreas.smartmoney.domain.model.TxType
+import java.time.Instant
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.ZoneId
 
 data class Summary(
@@ -24,6 +26,9 @@ data class MonthlyTotals(val income: List<Money>, val expense: List<Money>)
 
 /** Pemasukan dan pengeluaran saja. Transfer tidak ikut (dokumen 02 §5). */
 data class FlowTotals(val income: Money, val expense: Money)
+
+/** Pemasukan dan pengeluaran satu bulan. Bulan tanpa transaksi berisi nol. */
+data class MonthFlow(val month: YearMonth, val income: Money, val expense: Money)
 
 /**
  * Deret periode untuk beranda: 12 bulan atau 4 kuartal.
@@ -114,6 +119,25 @@ object Stats {
             if (row.type == TxType.INCOME) income[month] += row.amount else expense[month] += row.amount
         }
         return MonthlyTotals(income, expense)
+    }
+
+    /**
+     * Pemasukan dan pengeluaran untuk [count] bulan terakhir, berakhir di bulan [today], urut dari yang paling lama.
+     * Transfer tidak ikut. Transaksi di luar rentang diabaikan.
+     */
+    fun recentMonths(rows: List<StatRow>, today: LocalDate, zone: ZoneId, count: Int = 12): List<MonthFlow> {
+        val last = YearMonth.from(today)
+        val months = (count - 1 downTo 0).map { last.minusMonths(it.toLong()) }
+        val income = HashMap<YearMonth, Money>()
+        val expense = HashMap<YearMonth, Money>()
+        for (row in rows) {
+            if (row.type == TxType.TRANSFER) continue
+            val month = YearMonth.from(Instant.ofEpochMilli(row.occurredAt).atZone(zone))
+            if (month !in months) continue
+            val target = if (row.type == TxType.INCOME) income else expense
+            target[month] = (target[month] ?: Money.ZERO) + row.amount
+        }
+        return months.map { MonthFlow(it, income[it] ?: Money.ZERO, expense[it] ?: Money.ZERO) }
     }
 
     /**

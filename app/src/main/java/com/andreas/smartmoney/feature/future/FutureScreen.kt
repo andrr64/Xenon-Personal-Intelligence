@@ -40,7 +40,7 @@ import com.andreas.smartmoney.core.ui.components.Chevron
 import com.andreas.smartmoney.core.ui.components.DetailScaffold
 import com.andreas.smartmoney.core.ui.components.EmptyAction
 import com.andreas.smartmoney.core.ui.components.EmptyHint
-import com.andreas.smartmoney.core.ui.components.ForecastBarChart
+import com.andreas.smartmoney.core.ui.components.GroupedBarChart
 import com.andreas.smartmoney.core.ui.components.InfoNote
 import com.andreas.smartmoney.core.ui.components.KeyValueRow
 import com.andreas.smartmoney.core.ui.components.ListCard
@@ -94,7 +94,9 @@ fun FutureScreen(
                     SectionCard(
                         title = stringResource(R.string.future_chart_title),
                         content = {
-                            ForecastBarChart(
+                            GroupedBarChart(
+                                visibleCount = 4,
+                                focusIndex = result.months.indexOfFirst { it.month == result.currentMonth }.coerceAtLeast(0),
                                 labels = result.months.map { it.month.shortLabel() },
                                 series = listOf(
                                     ChartSeries(
@@ -194,10 +196,10 @@ private fun SummaryCard(result: FutureResult, netWorth: Money) {
             amount = end.balance,
             icon = Icons.AutoMirrored.Rounded.TrendingUp,
         )
-        AppCard {
-            KeyValueRow(stringResource(R.string.future_summary_now), netWorth.formatRupiah())
-            KeyValueRow(stringResource(R.string.future_summary_lowest, lowest.month.label()), lowest.balance.formatRupiah())
-            KeyValueRow(stringResource(R.string.future_summary_end_high, end.month.label()), end.balanceHigh.formatRupiah())
+        AppCard { KeyValueRow(stringResource(R.string.future_summary_now), netWorth.formatRupiah()) }
+        AppCard { KeyValueRow(stringResource(R.string.future_summary_lowest, lowest.month.label()), lowest.balance.formatRupiah()) }
+        AppCard { KeyValueRow(stringResource(R.string.future_summary_end_high, end.month.label()), end.balanceHigh.formatRupiah()) }
+        Column(Modifier.padding(horizontal = Spacing.sm), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
             Text(
                 stringResource(R.string.future_summary_horizon, result.horizonEnd?.label().orEmpty()),
                 style = MaterialTheme.typography.bodySmall,

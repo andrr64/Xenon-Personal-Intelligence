@@ -131,6 +131,9 @@ fun WalletsScreen(
                     modifier = Modifier.padding(horizontal = Spacing.gutter),
                 )
             }
+            if (ui.monthly.isNotEmpty()) {
+                item { WalletFlowCard(ui.monthly, Modifier.padding(horizontal = Spacing.gutter).padding(top = Spacing.md)) }
+            }
             item { SectionLabel(stringResource(R.string.wallet_section_active), Modifier.padding(horizontal = Spacing.textGutter)) }
             if (ui.loaded && active.isEmpty()) {
                 item {
@@ -246,6 +249,9 @@ fun WalletDetailScreen(
                     icon = wallet.wallet.type.icon(),
                     modifier = Modifier.padding(horizontal = Spacing.gutter),
                 )
+            }
+            if (ui.monthly.isNotEmpty()) {
+                item { WalletFlowCard(ui.monthly, Modifier.padding(horizontal = Spacing.gutter).padding(top = Spacing.md)) }
             }
             if (!wallet.wallet.isArchived) {
                 item {
