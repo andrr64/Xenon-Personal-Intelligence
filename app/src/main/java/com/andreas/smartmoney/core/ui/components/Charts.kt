@@ -269,11 +269,14 @@ fun DonutChart(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Canvas(Modifier.size(10.dp)) { drawCircle(colors[i % colors.size]) }
                     Spacer(Modifier.width(8.dp))
-                    Text(name, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                    // Nama di atas, lencana di bawahnya: lencana yang lebar tidak lagi menghimpit nama kategori.
                     val percent = if (total > 0L) (money.minor * 100 / total).toInt() else 0
-                    BadgeRow {
-                        StatusPill(money.formatCompact())
-                        StatusPill("$percent%", tone = Tone.Lavender)
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
+                        Text(name, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        BadgeRow {
+                            StatusPill(money.formatCompact())
+                            StatusPill("$percent%", tone = Tone.Lavender)
+                        }
                     }
                 }
             }
