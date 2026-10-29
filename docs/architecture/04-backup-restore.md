@@ -43,7 +43,7 @@ Setting › Data › Backup
  5. Catat lastBackupAt di DataStore
 ```
 
-Nama berkas bawaan: `smartmoney-AAAA-MM-DD.smbk` (atau `.json`).
+Nama berkas bawaan: `xenon-AAAA-MM-DD.smbk` (atau `.json`).
 
 ## 5. Format berkas
 
@@ -136,7 +136,7 @@ Ada empat angka versi yang berbeda. Jangan tertukar:
 ```
 Setting › Data › Restore
  1. Pilih berkas (ACTION_OPEN_DOCUMENT). Baca 4 byte pertama:
-      "SMBK" → terenkripsi,  '{' → JSON polos,  lainnya → ditolak "bukan berkas Smart Money"
+      "SMBK" → terenkripsi,  '{' → JSON polos,  lainnya → ditolak "bukan berkas Xenon"
  2. Terenkripsi → minta Kode Pemulihan / kata sandi
       salah atau berkas rusak → pesan: "Rahasia salah atau berkas rusak" (tidak dibedakan)
  3. VALIDASI (berkas = input tak tepercaya, lihat bagian 7)
@@ -155,7 +155,7 @@ Mode v1: hanya **"Ganti semua"**. (Menggabungkan dua dataset butuh penyelesaian 
 |---|-------------|---------------|
 | 1 | Ukuran berkas ≤ 64 MiB (dan setelah gzip ≤ 256 MiB; batasi saat membaca) | "Berkas terlalu besar" |
 | 2 | Parameter KDF di header dalam batas: m ≤ 256 MiB, t ≤ 10, p ≤ 4 | "Berkas tidak valid" (mencegah berkas jahat menghabiskan memori) |
-| 3 | `format == "smartmoney-backup"` | "Bukan berkas Smart Money" |
+| 3 | `format == "smartmoney-backup"` | "Bukan berkas Xenon" |
 | 4 | `version ≤` versi yang didukung | "Berkas dari versi aplikasi yang lebih baru. Perbarui aplikasi" |
 | 5 | Semua `amount > 0` dan ≤ `MAX_PER_TRANSACTION` | "Data tidak valid" |
 | 6 | `type` ∈ {INCOME, EXPENSE, TRANSFER}; aturan keadaan sah (dokumen 02 §2.3) | "Data tidak valid" |

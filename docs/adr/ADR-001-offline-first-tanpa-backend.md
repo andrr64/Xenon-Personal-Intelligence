@@ -5,7 +5,7 @@
 **Pemutus:** Derza Andreas
 
 ## Context
-Smart Money menyimpan data keuangan pribadi. Pengembangnya satu orang. Aplikasi harus bisa dipakai tanpa internet. Fitur AI memakai API key milik pengguna sendiri.
+Xenon menyimpan data keuangan pribadi. Pengembangnya satu orang. Aplikasi harus bisa dipakai tanpa internet. Fitur AI memakai API key milik pengguna sendiri.
 
 ## Decision
 Semua data disimpan **di perangkat**. Tidak ada backend, akun, atau sinkronisasi. Satu-satunya lalu lintas jaringan adalah permintaan ke provider AI (atas aksi pengguna) langsung dari ponsel.

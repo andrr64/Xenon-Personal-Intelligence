@@ -62,7 +62,7 @@ Istilah utama:
 | B2 | Wallet tidak akan muncul di pilihan transaksi, tetapi riwayat transaksinya tetap tersimpan. | Dompet tidak akan muncul di pilihan transaksi, tetapi riwayat transaksinya tetap tersimpan. |
 | B2 | Nama wallet | Nama dompet |
 | B2 | Hola, amigo | Selamat datang |
-| B2 | Selamat datang di Smart Money. Catat uang masuk dan keluar, dan lihat total kekayaanmu dalam satu tempat. Semua data tersimpan terenkripsi di ponselmu. | Smart Money membantu kamu mencatat uang masuk dan keluar, lalu melihat total saldomu dalam satu tempat. Semua data tersimpan terenkripsi di ponselmu. |
+| B2 | Selamat datang di Xenon. Catat uang masuk dan keluar, dan lihat total kekayaanmu dalam satu tempat. Semua data tersimpan terenkripsi di ponselmu. | Xenon membantu kamu mencatat uang masuk dan keluar, lalu melihat total saldomu dalam satu tempat. Semua data tersimpan terenkripsi di ponselmu. |
 | B2 | Banyak wallet | Banyak dompet |
 | B2 | Pemasukan, pengeluaran, dan transfer antar wallet, lengkap dengan kategori dan ikon. | Catat pemasukan, pengeluaran, dan transfer antardompet, lengkap dengan kategori dan ikon. |
 | B2 | Pisahkan uang tunai, rekening, e-wallet, dan tabungan. | Pisahkan uang tunai, rekening bank, e-wallet, dan tabungan. |

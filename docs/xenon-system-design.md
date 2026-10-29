@@ -48,7 +48,7 @@ Xenon adalah aplikasi manajemen keuangan pribadi yang **offline-first**: semua d
    - **AI:** satu **provider aktif** (dapat diganti kapan saja di sini), lalu daftar API key (array) milik provider itu dengan base URL kustom opsional, urutan prioritas, dan status; failover otomatis antar key saat kena limit; tombol **Tes** di setiap key. Pada 1.0.0 belum ada fitur AI pemakai: tujuannya memastikan koneksi ke API berfungsi.
    - **Data:** **Backup** dan **Restore** (data didekripsi lebih dulu, lalu pengguna ditanya mau dienkripsi dengan kata sandi cadangan / Kode Pemulihan atau tidak), reset aplikasi.
    - **Lainnya:** bagian yang belum jadi tetap menampilkan "Still under development".
-5. **About** — "Smart Money", versi 1.0.0, pembuat Derza Andreas.
+5. **About** — "Xenon", versi 2.0.0, pembuat Derza Andreas.
 
 **AI (API key)** — Provider: Gemini, OpenAI, Claude, OpenRouter (satu provider aktif pada satu waktu). Lihat bagian 7.
 
@@ -108,8 +108,8 @@ Aturan dependensi: `ui → domain ← data`. Domain tidak mengenal Room, Compose
 ### 3.2 Struktur paket (package-by-feature di dalam layer)
 
 ```
-com.andreas.experimental.dumfuck   (→ rename ke com.andreas.smartmoney, lihat bagian 10)
-├── SmartMoneyApp.kt               Application + AppContainer (manual DI)
+com.andreas.xenon
+├── XenonApp.kt                    Application + AppContainer (manual DI)
 ├── MainActivity.kt                satu Activity, memasang NavHost
 ├── navigation/                    Route (type-safe), AppNavHost, BottomBar
 ├── core/        money/ time/ ui/ (tema, komponen bersama: AmountText, EmptyState, ChartCanvas)
@@ -295,7 +295,7 @@ Migrasi: `exportSchema = true`, tulis `Migration` eksplisit untuk setiap perubah
 ### 5.1 Panduan Material Design 3
 
 **Tema & warna**
-- Satu `SmartMoneyTheme` membungkus `MaterialTheme` (color scheme, typography, shapes). Tidak ada warna hard-coded di layar; semua lewat `MaterialTheme.colorScheme.*`.
+- Satu `XenonTheme` membungkus `MaterialTheme` (color scheme, typography, shapes). Tidak ada warna hard-coded di layar; semua lewat `MaterialTheme.colorScheme.*`.
 - **Dynamic color** (Material You) aktif di Android 12+ (`dynamicLightColorScheme`/`dynamicDarkColorScheme`). Karena minSdk 29, sediakan `lightColorScheme`/`darkColorScheme` cadangan dengan warna seed brand (bangun lewat Material Theme Builder) untuk Android 10–11.
 - Mode terang/gelap mengikuti sistem.
 - Warna semantik uang: pemasukan memakai `tertiary`/hijau, pengeluaran memakai `error`/merah, **selalu disertai tanda (+/−) atau ikon**, bukan hanya warna (aksesibilitas buta warna). Definisikan sebagai ekstensi tema, bukan nilai lepas.
@@ -688,7 +688,7 @@ Prioritas: unit test untuk **logika uang dan kuartal** dulu — di situlah bug y
 ## 10. Perubahan pada proyek saat ini & risiko
 
 ### 10.1 Rapikan identitas proyek (lakukan **sebelum** rilis pertama)
-Saat ini: folder `my-money`, `rootProject.name = "Dumfuck"`, `applicationId`/namespace `com.andreas.experimental.dumfuck`, tema `Theme.Dumfuck`. Ganti menjadi Smart Money (`applicationId` dan namespace = `com.andreas.smartmoney`, `app_name = "Smart Money"`, `Theme.SmartMoney`, `rootProject.name = "SmartMoney"`; pindahkan juga direktori paket `com/andreas/experimental/dumfuck` → `com/andreas/smartmoney`). `applicationId` **tidak bisa diubah** setelah terbit di Play Store. `versionName` → `"1.0.0"` (sekarang `"1.0"`). Perbarui `CLAUDE.md` bagian yang menyebut inkonsistensi.
+Saat ini: folder `my-money`, `rootProject.name = "Dumfuck"`, `applicationId`/namespace `com.andreas.experimental.dumfuck`, tema `Theme.Dumfuck`. Ganti menjadi Xenon (`applicationId` dan namespace = `com.andreas.xenon`, `app_name = "Xenon"`, `Theme.Xenon`, `rootProject.name = "Xenon"`; direktori paket dipindahkan ke `com/andreas/xenon`). `versionName` → `"2.0.0"` (lihat ADR-016). Perbarui `CLAUDE.md` bagian yang menyebut inkonsistensi.
 
 ### 10.2 Dependensi baru (tambahkan ke `gradle/libs.versions.toml`, pin ke versi stabil terbaru saat implementasi)
 - `androidx.room` (runtime, ktx, compiler via **KSP**)
@@ -732,7 +732,7 @@ Saat ini: folder `my-money`, `rootProject.name = "Dumfuck"`, `applicationId`/nam
 
 | M | Isi | Selesai bila |
 |---|-----|--------------|
-| **M0** | `git init`; rename proyek; spike **Room + KSP + SQLCipher + Argon2id (pilih pustaka) + Tink + pepper HMAC Keystore (cek StrongBox)** + Navigation + serialization; `SmartMoneyTheme` M3 (dynamic color + skema cadangan, typography, warna semantik uang) | `assembleDebug` hijau; entity dummy tersimpan di DB terenkripsi dan terbukti tidak terbaca sebagai teks polos |
+| **M0** | `git init`; rename proyek; spike **Room + KSP + SQLCipher + Argon2id (pilih pustaka) + Tink + pepper HMAC Keystore (cek StrongBox)** + Navigation + serialization; `XenonTheme` M3 (dynamic color + skema cadangan, typography, warna semantik uang) | `assembleDebug` hijau; entity dummy tersimpan di DB terenkripsi dan terbukti tidak terbaca sebagai teks polos |
 | **M1** | Domain model, `Money`, Room (entity/DAO/migrasi awal), repository, **`KeyVault` (DEK, Argon2id, pepper Keystore + HKDF, AES-GCM) + `PinPolicy` + `AppLock`**, **unit test saldo, kuartal, dan kripto** | Test hijau |
 | **M2** | Splash + Intro + Fitur + Setup + `InitializeApp` (buat DEK), DataStore flag, routing, layar Lock | Install bersih → onboarding → Dashboard kosong; peluncuran kedua melewati onboarding; dengan PIN aktif diminta PIN |
 | **M3** | Form transaksi (tambah/edit/hapus+undo, transfer), pemilih kategori + "kategori baru" inline, `IconCatalog`, Wallets + Detail | Total & saldo benar setelah CRUD |
@@ -785,7 +785,7 @@ Urutan sengaja mengutamakan **jalur vertikal tipis dulu** (M1–M5 sudah menghas
 | Q2 | Transfer antar-wallet **masuk v1** |
 | Q3 | Kategori **dinamis**: bawaan + kustom, masing-masing punya ikon bawaan aplikasi yang bisa diganti pengguna (juga warna) |
 | Q4 | Cakupan AI 1.0.0: **cukup terkoneksi ke API AI**, dengan tombol **Tes** di setiap API key; fitur AI pemakai ditunda (backlog) |
-| Q5 | Nama paket: `com.andreas.smartmoney` |
+| Q5 | Nama paket: `com.andreas.xenon` |
 | Q6 | **Backup/Restore** ditambahkan dan menjadi syarat 1.0.0 |
 | Q7 | PIN mengenkripsi **seluruh database**. Saat backup/restore data didekripsi, lalu pengguna ditanya mau dienkripsi atau tidak; bila ya, memakai **rahasia khusus cadangan** (lihat Q8) |
 | Q8 | Permintaan awal: PIN 6 digit angka. **Direvisi atas delegasi Anda** ("pakai yang lebih aman"): PIN aplikasi 6–12 digit atau kata sandi, Argon2id + pepper Keystore, blocklist PIN umum; **berkas cadangan tidak memakai PIN 6 digit** melainkan kata sandi kuat atau Kode Pemulihan acak (6.2, 6.3) |

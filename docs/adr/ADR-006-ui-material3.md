@@ -9,7 +9,7 @@ Proyek sudah memakai Jetpack Compose dengan `androidx.compose.material3`. Dibutu
 
 ## Decision
 1. **Material Design 3** lewat `androidx.compose.material3`, dengan **dynamic color** di Android 12+ dan skema cadangan untuk Android 10–11.
-2. Satu `SmartMoneyTheme`; tidak ada warna hard-coded; warna uang lewat `MoneyColors` selalu disertai tanda/ikon.
+2. Satu `XenonTheme`; tidak ada warna hard-coded; warna uang lewat `MoneyColors` selalu disertai tanda/ikon.
 3. Grafik **digambar sendiri dengan Compose Canvas** (batang dan donat), lengkap dengan deskripsi aksesibilitas.
 4. Navigasi: Navigation Compose dengan **rute type-safe** (`@Serializable`), dua tingkat (gerbang + utama).
 5. Ikon kategori: katalog vektor bawaan (ADR-010), bukan `material-icons-extended` penuh.
@@ -38,6 +38,6 @@ Dua grafik sederhana lebih murah digambar sendiri daripada merawat pustaka. Bila
 - Ditinjau ulang bila: butuh zoom/tooltip/animasi kompleks pada grafik; layar besar (tambah `NavigationRail`).
 
 ## Action Items
-1. [ ] `SmartMoneyTheme`, `MoneyColors` (M0).
+1. [x] `XenonTheme`, `MoneyColors` (M0).
 2. [ ] `QuarterBarChart`, `DonutChart` + `@Preview` + deskripsi aksesibilitas (M5).
 3. [ ] Tema XML tetap hanya tema window tanpa action bar (sesuai `CLAUDE.md`).

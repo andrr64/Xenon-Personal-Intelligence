@@ -2,7 +2,7 @@
 
 Aplikasi Android untuk mencatat uang masuk dan uang keluar, dan melihat total kekayaan. Semua data disimpan di ponsel dalam database terenkripsi. Tidak ada server milik proyek ini.
 
-Paket: `com.andreas.xenon` · Versi: **1.6.2** (lihat [Releases](https://github.com/andrr64/xenon-releases/releases)).
+Paket: `com.andreas.xenon` · Versi: **2.0.0** (lihat [Releases](https://github.com/andrr64/xenon-releases/releases)).
 
 ## Fitur
 

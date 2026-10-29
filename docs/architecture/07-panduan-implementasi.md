@@ -16,13 +16,13 @@ Tujuan: membuktikan bahwa teknologi yang dipilih benar-benar jalan **sebelum** m
 
 Checklist:
 - [x] `git init` (sudah). `.gitignore` memuat `local.properties`, `build/`, `.gradle/`. **Commit awal belum dibuat**: menunggu persetujuan Anda.
-- [x] Ganti nama: `rootProject.name = "SmartMoney"`; `namespace` dan `applicationId` = `com.andreas.smartmoney`; direktori paket dipindah; `app_name = "Smart Money"`; tema `Theme.SmartMoney`; `versionName = "1.0.0"`. `CLAUDE.md` sudah diperbarui.
+- [x] Ganti nama ke Xenon: `rootProject.name = "Xenon"`; `namespace` dan `applicationId` = `com.andreas.xenon`; direktori paket dipindah; `app_name = "Xenon"`; tema `Theme.Xenon`; `versionName = "2.0.0"` (lihat ADR-016). `CLAUDE.md` sudah diperbarui.
 - [x] Tambahkan plugin dan pustaka (KSP 2.3.12, Room 2.8.5, SQLCipher 4.19.1, argon2kt 1.6.0). `assembleDebug` berhasil.
 - [x] Spike database: entitas dummy tersimpan di Room + SQLCipher; berkas mentah **tidak** mengandung teks polos; raw key ≈ 116 ms; kunci salah ditolak. *Lolos di emulator Pixel_8_2 (ADR-002).*
 - [~] Spike kripto: Argon2id (**argon2kt**, ADR-003), HKDF, AES-GCM, dua faktor, dan jalur penuh PIN → DEK → database lolos di emulator. Argon2id ≈ 0,44 detik. **Belum diuji di perangkat fisik**: `isInsideSecureHardware` (TEE) dan StrongBox.
 - [ ] Spike Tink: enkripsi/dekripsi aliran dengan kunci 32 byte dari Argon2id. *Ditunda ke M7 (backup). API `subtle` Tink perlu diverifikasi dulu.*
 - [ ] Spike Navigasi: `NavHost` dengan `ViewModelStoreOwner` buatan sendiri. *Ditunda ke M2; tidak dibutuhkan sebelum layar pertama.*
-- [ ] `SmartMoneyTheme` (dynamic color + cadangan, tipografi, `MoneyColors`). *Belum dikerjakan.*
+- [x] `XenonTheme` (dynamic color + cadangan, tipografi, `MoneyColors`).
 - [ ] Tulis hasil spike di dokumen 03 §12 (centang tiap pertanyaan; bila ada yang gagal, buat ADR baru). *Hasil ada di ADR-002 dan ADR-003.*
 
 **Selesai bila:** `.\gradlew.bat :app:assembleDebug` hijau, dan semua pertanyaan di dokumen 03 §12 terjawab tertulis.
@@ -67,7 +67,7 @@ Checklist:
 ### M6 — Setting dan About
 - [ ] Setting › Keamanan (PIN: aktif/ubah/matikan, auto-lock).
 - [ ] Setting › Kategori (editor, pemilih ikon dan warna, arsip/pindah/hapus).
-- [ ] About (Smart Money, 1.0.0, Derza Andreas, lisensi). Baris "Still under development".
+- [x] About (Xenon, 2.0.0, Derza Andreas, lisensi). Baris "Still under development".
 
 **Selesai bila:** siklus PIN lengkap lolos tes; kategori kustom bisa dibuat dan dipakai.
 
