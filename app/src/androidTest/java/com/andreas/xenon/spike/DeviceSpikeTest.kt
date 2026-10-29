@@ -63,8 +63,6 @@ class DeviceSpikeTest {
         createdDatabases.forEach { context.deleteDatabase(it) }
     }
 
-    // ---------- 1. Keystore ----------
-
     @Test
     @Suppress("DEPRECATION")
     fun keystore_pepperDeterministikDanTidakBisaDiekspor() {
@@ -104,8 +102,6 @@ class DeviceSpikeTest {
             Log.i(TAG, "strongbox: TIDAK TERSEDIA (${e.javaClass.simpleName})")
         }
     }
-
-    // ---------- 2. SQLCipher + Room ----------
 
     @Test
     fun sqlCipher_terenkripsiDiDisk_kunciBenarBisaBaca_kunciSalahDitolak() {
@@ -152,8 +148,6 @@ class DeviceSpikeTest {
         Log.i(TAG, "sqlcipher open+query: rawKey=${waktuRaw}ms, passphrase(PBKDF2)=${waktuPass}ms")
     }
 
-    // ---------- 3. Jalur penuh ----------
-
     @Test
     fun jalurPenuh_pinPepperArgon2HkdfUnwrap_bukaDatabase() {
         val pin = "123456".toByteArray()
@@ -192,8 +186,6 @@ class DeviceSpikeTest {
         }
         Log.i(TAG, "PIN salah sampai ditolak (termasuk Argon2id): ${(System.nanoTime() - waktuSalah) / 1_000_000}ms")
     }
-
-    // ---------- helper ----------
 
     private fun buatKunciPepper(): String {
         val alias = "sm_spike_pepper_${System.nanoTime()}"

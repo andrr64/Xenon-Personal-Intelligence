@@ -27,8 +27,6 @@ import com.andreas.xenon.core.ui.theme.isLight
 import com.andreas.xenon.core.ui.theme.shape
 import com.andreas.xenon.domain.model.WalletType
 
-/* ---------- Ikon ---------- */
-
 /**
  * Pasangan warna (latar, isi) untuk lencana ikon dan badge.
  * Multi-Pastel Colorful Soft di Light Mode dan tinta halus redup di Dark Mode.

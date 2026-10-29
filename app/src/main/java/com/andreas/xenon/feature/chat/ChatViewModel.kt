@@ -82,8 +82,6 @@ class ChatViewModel(
         viewModelScope.launch { aiModelSelected.collect { ready -> _ui.update { it.copy(aiModelSelected = ready) } } }
     }
 
-    // ---------- tulis dan kirim
-
     fun onDraft(text: String) = _ui.update { it.copy(draft = text.take(MAX_LENGTH)) }
 
     fun send() = submit(_ui.value.draft, InputSource.TEXT)
@@ -115,8 +113,6 @@ class ChatViewModel(
             _ui.update { it.copy(items = (it.items + item).capped(), working = false) }
         }
     }
-
-    // ---------- konfirmasi
 
     /** Pengguna menyetujui usulan [id]. Hanya usulan PENDING yang bisa dijalankan, dan hanya sekali. */
     fun confirm(id: Long) {
@@ -168,8 +164,6 @@ class ChatViewModel(
         declinePending()
         _ui.update { it.copy(items = emptyList(), draft = "") }
     }
-
-    // ---------- suara
 
     private val listener = object : SpeechToText.Listener {
         override fun onListening() {
@@ -231,8 +225,7 @@ class ChatViewModel(
         it.copy(micPermission = if (blocked) MicPermission.BLOCKED else MicPermission.DENIED)
     }
 
-    // ---------- izin AI (ADR-014)
-
+    // Izin AI (ADR-014)
     /** Menyalakan meminta persetujuan eksplisit dulu; mematikan langsung berlaku. */
     fun onRemoteToggle(enable: Boolean) {
         if (enable) _ui.update { it.copy(askingConsent = true) } else setRemoteAllowed(false)

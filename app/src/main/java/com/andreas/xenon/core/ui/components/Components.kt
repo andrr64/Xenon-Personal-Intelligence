@@ -25,8 +25,6 @@ import com.andreas.xenon.core.ui.labels.labelRes
 import com.andreas.xenon.core.ui.theme.LocalMoneyColors
 import com.andreas.xenon.domain.model.TxType
 
-/* ---------- Nominal ---------- */
-
 /** Nominal dengan tanda dan warna sesuai jenis. Angka tabular agar kolom nominal rata. */
 @Composable
 fun AmountText(
@@ -71,10 +69,6 @@ fun AmountText(
 }
 
 fun String.toComposeColor(): Color? = runCatching { Color(this.toColorInt()) }.getOrNull()
-
-/* ---------- Kartu saldo ---------- */
-
-/* ---------- Teks dan tata letak ---------- */
 
 /** Titik bulat kecil, mis. penanda status. */
 @Composable

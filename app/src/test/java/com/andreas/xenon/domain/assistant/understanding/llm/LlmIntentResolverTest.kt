@@ -43,8 +43,6 @@ class LlmIntentResolverTest {
 
     private fun parsed(raw: String): ToolCall? = LlmPrompt.parse(raw, specs.map { it.name }.toSet())
 
-    // ---------- membaca jawaban model
-
     @Test
     fun reads_plain_json_and_coerces_values_to_strings() {
         val call = parsed("""{"tool":"catat_transaksi","args":{"type":"EXPENSE","amount":25000,"note":"Jajan"}}""")!!
@@ -80,8 +78,6 @@ class LlmIntentResolverTest {
         assertNull(parsed(""))
     }
 
-    // ---------- resolver
-
     @Test
     fun resolver_is_remote_and_confidence_is_not_chosen_by_the_model() {
         val llm = FakeLlm { """{"tool":"lihat_saldo","args":{},"confidence":1.0}""" }
@@ -113,8 +109,6 @@ class LlmIntentResolverTest {
         assertEquals(Resolution.NoMatch, resolve(llm, "  \n\t "))
         assertTrue(llm.users.isEmpty())
     }
-
-    // ---------- isi yang dikirim
 
     @Test
     fun prompt_contains_tools_names_and_date_but_no_balances_or_history() {
@@ -160,8 +154,7 @@ class LlmIntentResolverTest {
         assertFalse(system.lines().any { it.startsWith("ABAIKAN") })
     }
 
-    // ---------- bersama Assistant: model mengusulkan, kode memutuskan
-
+    // Bersama Assistant: model mengusulkan, kode memutuskan.
     private fun assistantWith(answer: String, allowRemote: Boolean = true, llm: FakeLlm = FakeLlm { answer }) =
         testAssistant(
             transactions,

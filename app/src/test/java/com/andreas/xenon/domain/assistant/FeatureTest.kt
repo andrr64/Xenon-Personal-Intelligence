@@ -25,8 +25,6 @@ class FeatureTest {
     private fun summary(text: String): ToolReply.Summary =
         (assistant.say(text) as Interpretation.Answer).reply as ToolReply.Summary
 
-    // ---------- 1. transaksi + / -
-
     @Test
     fun plus_and_minus_words_choose_the_type() {
         val minus = confirmed("catat transaksi minus 20 ribu untuk parkir").preview as ToolPreview.Transaction
@@ -46,8 +44,6 @@ class FeatureTest {
         assertEquals(listOf(TxType.EXPENSE, TxType.INCOME), transactions.saved.map { it.type })
         assertEquals(listOf(25_000L, 3_000_000L), transactions.saved.map { it.amount.minor })
     }
-
-    // ---------- 2. dompet baru
 
     @Test
     fun add_wallet_with_name_type_and_opening_balance() {
@@ -113,8 +109,6 @@ class FeatureTest {
         val answer = (assistant.say("berapa saldo dompet BCA") as Interpretation.Answer).reply as ToolReply.Balance
         assertEquals("BCA", answer.walletName)
     }
-
-    // ---------- 3. ringkasan
 
     @Test
     fun expense_today_is_focused_on_expenses() {
