@@ -22,5 +22,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "SmartMoney"
+rootProject.name = "Xenon"
 include(":app")

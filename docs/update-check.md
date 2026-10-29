@@ -14,10 +14,10 @@ Layar **Pengaturan › Tentang** punya bagian **Pembaruan**. Pengecekan hanya te
 
 | Repositori | Visibilitas | Isi | Dipakai untuk |
 |------------|-------------|-----|----------------|
-| `andrr64/smart-money` | **private** | Source code, dokumen, tag `vX.Y.Z`, branch `release/X.Y.Z` | Kode dan pengembangan |
-| `andrr64/smart-money-releases` | **publik** | Hanya rilis: APK `smart-money-X.Y.Z.apk` dan catatan rilis | Sumber pembaruan aplikasi |
+| `andrr64/xenon` | **private** | Source code, dokumen, tag `vX.Y.Z`, branch `release/X.Y.Z` | Kode dan pengembangan |
+| `andrr64/xenon-releases` | **publik** | Hanya rilis: APK `xenon-X.Y.Z.apk` dan catatan rilis | Sumber pembaruan aplikasi |
 
-Aplikasi membaca **hanya** `andrr64/smart-money-releases`. Endpoint-nya bisa diakses tanpa login. Repositori privat tidak bisa dibaca oleh aplikasi di HP, karena aplikasi tidak punya token GitHub dan tidak boleh punya.
+Aplikasi membaca **hanya** `andrr64/xenon-releases`. Endpoint-nya bisa diakses tanpa login. Repositori privat tidak bisa dibaca oleh aplikasi di HP, karena aplikasi tidak punya token GitHub dan tidak boleh punya.
 
 Akibatnya: kalau repositori rilis diprivatkan atau rilisnya tidak dipublikasikan, aplikasi akan menampilkan "Gagal memeriksa pembaruan", bukan "sudah terbaru".
 
@@ -58,10 +58,10 @@ Catatan rilis:
 Rilis aplikasi **harus** dipublikasikan ke **dua** tempat:
 
 1. Di repositori privat: langkah biasa di [versioning.md](versioning.md) (branch `release/X.Y.Z`, tag `vX.Y.Z`, build APK, cek sertifikat, PR ke master).
-2. Di repositori publik `andrr64/smart-money-releases`, sebagai rilis **biasa** (bukan pra-rilis):
+2. Di repositori publik `andrr64/xenon-releases`, sebagai rilis **biasa** (bukan pra-rilis):
 
    ```bash
-   gh release create vX.Y.Z smart-money-X.Y.Z.apk --repo andrr64/smart-money-releases --title "Smart Money X.Y.Z" --notes-file catatan-X.Y.Z.md
+   gh release create vX.Y.Z xenon-X.Y.Z.apk --repo andrr64/xenon-releases --title "Xenon X.Y.Z" --notes-file catatan-X.Y.Z.md
    ```
 
    Jangan pakai `--target release/X.Y.Z`. Branch itu ada di repositori privat, bukan di repositori publik. Cukup biarkan default branch repositori publik.
@@ -69,7 +69,7 @@ Rilis aplikasi **harus** dipublikasikan ke **dua** tempat:
 Setelah rilis publik dibuat, verifikasi tanpa login:
 
 ```bash
-curl -s https://api.github.com/repos/andrr64/smart-money-releases/releases/latest
+curl -s https://api.github.com/repos/andrr64/xenon-releases/releases/latest
 ```
 
 Balasannya harus berstatus 200 dengan `tag_name` yang benar dan aset `.apk`.
@@ -111,7 +111,7 @@ Uji manual di emulator untuk jalur "versi baru tersedia":
 
 ## 8. Yang tidak boleh dilakukan
 
-- **Jangan** mengarahkan `GitHubReleaseClient` ke `andrr64/smart-money` (privat). Itu akan membuat pengecekan selalu gagal.
+- **Jangan** mengarahkan `GitHubReleaseClient` ke `andrr64/xenon` (privat). Itu akan membuat pengecekan selalu gagal.
 - **Jangan** menyimpan token GitHub di aplikasi. Token dalam APK bisa dibongkar siapa pun.
 - **Jangan** mengubah 404 atau galat menjadi "sudah terbaru". Itu menyembunyikan masalah.
 - **Jangan** menambahkan izin pemasangan paket atau unduhan di dalam aplikasi tanpa keputusan pemilik. Ini mengubah cara kerja dan kepercayaan pengguna.

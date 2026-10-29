@@ -1,11 +1,11 @@
-# Smart Money — Baca Ini Dulu
+# Xenon — Baca Ini Dulu
 
 > Mulai dari sini. Dokumen ini adalah **pintu masuk** ke seluruh dokumentasi arsitektur.
 > Ditulis supaya mudah dipahami pemula, dan cukup tepat agar bisa diikuti asisten kode (AI) tanpa menebak-nebak.
 
-## 1. Apa itu Smart Money? (3 kalimat)
+## 1. Apa itu Xenon? (3 kalimat)
 
-Smart Money adalah aplikasi Android untuk mencatat uang masuk dan uang keluar, dan melihat berapa total kekayaan kita.
+Xenon adalah aplikasi Android untuk mencatat uang masuk dan uang keluar, dan melihat berapa total kekayaan kita.
 Semua data disimpan **di ponsel sendiri** dalam brankas terenkripsi, tidak ada server.
 Pengguna juga bisa menyimpan API key AI (Gemini, OpenAI, Claude, OpenRouter), menguji koneksinya, dan memakai tab Chat untuk mencatat transaksi atau melihat ringkasan dengan bahasa sehari-hari ([08](08-asisten-ai.md)).
 
@@ -21,8 +21,8 @@ Pengguna juga bisa menyimpan API key AI (Gemini, OpenAI, Claude, OpenRouter), me
 | Layar, navigasi, state, grafik, tema | [06-ui-navigasi-state.md](06-ui-navigasi-state.md) | 20 menit |
 | Asisten AI: perintah suara, registry fungsi, konfirmasi, privasi | [08-asisten-ai.md](08-asisten-ai.md) | 15 menit |
 | Urutan mengerjakan, checklist, jebakan | [07-panduan-implementasi.md](07-panduan-implementasi.md) | 15 menit |
-| **Kenapa** sebuah keputusan diambil | [../adr/](../adr/) (ADR-001 s.d. ADR-011) | 3 menit per ADR |
-| Rencana awal dan daftar pertanyaan | [../smart-money-system-design.md](../smart-money-system-design.md) | 30 menit |
+| **Kenapa** sebuah keputusan diambil | [../adr/](../adr/) (ADR-001 s.d. ADR-016) | 3 menit per ADR |
+| Rencana awal dan daftar pertanyaan | [../xenon-system-design.md](../xenon-system-design.md) | 30 menit |
 
 **Jalur cepat:** baru pertama kali? Baca bagian 1–4 di file ini, lalu `01`, lalu `07`. Sisanya dibuka saat dibutuhkan.
 
@@ -65,12 +65,12 @@ Analogi rumah:
 ## 5. Kalau kamu AI / asisten kode: cara memakai dokumen ini
 
 1. **Nama di dokumen = nama di kode.** Gunakan persis nama kelas, file, tabel, dan kolom yang tertulis. Jangan mengganti nama.
-2. **Kalau dua dokumen berbeda**, yang menang berurutan: ADR → dokumen `00`–`07` → `smart-money-system-design.md`.
+2. **Kalau dua dokumen berbeda**, yang menang berurutan: ADR → dokumen `00`–`07` → `xenon-system-design.md`.
 3. **Kerjakan menurut urutan milestone** di `07`. Jangan loncat ke fitur AI sebelum database dan enkripsi jadi.
 4. **Area keamanan dan uang: jangan berimprovisasi.** Kalau langkah tidak jelas, berhenti dan tanyakan.
 5. **Tanda 🔎 VERIFIKASI** artinya: detail API bisa berubah; baca dokumentasi resmi versi terbaru, jangan mengandalkan ingatan.
 6. **Setiap fungsi yang menyentuh uang atau kunci wajib punya unit test** sebelum dianggap selesai.
-7. Paket dasar: `com.andreas.smartmoney`. Lokasi kode: `app/src/main/java/com/andreas/smartmoney/`.
+7. Paket dasar: `com.andreas.xenon`. Lokasi kode: `app/src/main/java/com/andreas/xenon/`.
 
 ## 6. Glosarium (kamus kecil)
 

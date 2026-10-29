@@ -1,0 +1,13 @@
+﻿package com.andreas.xenon.core.result
+
+/**
+ * Pesan untuk pengguna dalam bentuk kunci dan argumen, bukan teks. Kalimat Bahasa Indonesia ada di
+ * res/values/strings.xml, dan dipetakan ke resource di lapisan UI (core/ui/text). Dengan begitu domain
+ * dan data tidak memuat kalimat untuk pengguna (dokumen 01 §8).
+ */
+data class UserMsg(val key: MsgKey, val args: List<Any> = emptyList())
+
+fun userMsg(key: MsgKey, vararg args: Any): UserMsg = UserMsg(key, args.toList())
+
+/** Galat bisnis yang aman ditampilkan. Pesan Exception hanya berisi nama kunci, bukan kalimat. */
+class UserMessageException(val msg: UserMsg) : Exception(msg.key.name)

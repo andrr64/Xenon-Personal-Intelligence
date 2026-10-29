@@ -184,7 +184,7 @@ Teks tepat seperti ini:
 | Elemen | Isi |
 |--------|-----|
 | Ikon aplikasi | `ic_launcher` |
-| Nama | **Smart Money** |
+| Nama | **Xenon** |
 | Versi | **0.2.1** (dibaca dari `BuildConfig.VERSION_NAME`) |
 | Pembuat | **Derza Andreas** |
 | Lisensi | Daftar singkat pustaka pihak ketiga (SQLCipher dll.) |
@@ -193,7 +193,7 @@ Teks tepat seperti ini:
 
 | Aturan | Detail |
 |--------|--------|
-| Pembungkus | Satu `SmartMoneyTheme` membungkus `MaterialTheme` (color scheme, typography, shapes) |
+| Pembungkus | Satu `XenonTheme` membungkus `MaterialTheme` (color scheme, typography, shapes) |
 | Warna | Dynamic color di Android 12+; skema terang/gelap cadangan dari warna seed untuk Android 10–11; mengikuti mode sistem |
 | Dilarang | Warna hard-coded di layar. Selalu `MaterialTheme.colorScheme.*` atau `MoneyColors` |
 | Warna uang | `MoneyColors.income` (hijau/tertiary) dan `MoneyColors.expense` (merah/error) lewat ekstensi tema. **Selalu disertai tanda `+`/`−` atau ikon** (aksesibilitas buta warna) |

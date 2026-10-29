@@ -115,7 +115,7 @@ Konfigurasi modul `:app` yang perlu ditambah: plugin `ksp` dan `kotlin-serializa
 |--------|----------------------|
 | Build debug | `.\gradlew.bat :app:assembleDebug` |
 | Unit test | `.\gradlew.bat :app:testDebugUnitTest` |
-| Satu kelas test | `.\gradlew.bat :app:testDebugUnitTest --tests "com.andreas.smartmoney.core.time.QuarterRangeTest"` |
+| Satu kelas test | `.\gradlew.bat :app:testDebugUnitTest --tests "com.andreas.xenon.core.time.QuarterRangeTest"` |
 | Tes di perangkat/emulator | `.\gradlew.bat :app:connectedDebugAndroidTest` |
 | Lint | `.\gradlew.bat :app:lintDebug` |
 
@@ -143,7 +143,7 @@ Konfigurasi modul `:app` yang perlu ditambah: plugin `ksp` dan `kotlin-serializa
 
 ## 6. Daftar periksa rilis 1.0.0
 
-- [ ] `applicationId = com.andreas.smartmoney`, `versionName = 1.0.0`.
+- [ ] `applicationId = com.andreas.xenon`, `versionName = 1.0.0`.
 - [ ] `allowBackup=false`, `dataExtractionRules`, `usesCleartextTraffic=false`, hanya izin `INTERNET`.
 - [ ] R8 aktif, `debuggable=false`; build rilis dites penuh (R8 bisa merusak refleksi/serialisasi).
 - [ ] Tidak ada log yang memuat nominal, catatan, PIN, kunci, atau API key (cari manual).

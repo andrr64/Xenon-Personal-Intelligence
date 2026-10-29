@@ -1,0 +1,287 @@
+﻿package com.andreas.xenon.core.ui.components
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.FlowRowScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.andreas.xenon.core.money.Money
+import com.andreas.xenon.core.ui.theme.BadgeSize
+import com.andreas.xenon.core.ui.theme.LocalMoneyColors
+import com.andreas.xenon.core.ui.theme.PillShape
+import com.andreas.xenon.core.ui.theme.Sizes
+import com.andreas.xenon.core.ui.theme.Spacing
+import com.andreas.xenon.core.ui.theme.isLight
+import com.andreas.xenon.domain.model.TxType
+
+@Composable
+fun AppCard(
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(Spacing.cardPadding),
+    spacing: Dp = Spacing.lg,
+    onClick: (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val shape = MaterialTheme.shapes.large
+    val color = scheme.surfaceContainerLowest
+    val border = if (scheme.isLight) null else BorderStroke(1.dp, scheme.outlineVariant)
+    val inner: @Composable () -> Unit = {
+        Column(Modifier.padding(contentPadding), verticalArrangement = Arrangement.spacedBy(spacing), content = content)
+    }
+    if (onClick != null) {
+        Surface(onClick = onClick, modifier = modifier.fillMaxWidth(), shape = shape, color = color, border = border, content = inner)
+    } else {
+        Surface(modifier = modifier.fillMaxWidth(), shape = shape, color = color, border = border, content = inner)
+    }
+}
+
+/**
+ * Wadah baris daftar bergaya Open List (Google Play & Gemini): transparan tanpa kotak pembungkus,
+ * memberi jarak vertikal halus antar baris.
+ */
+@Composable
+fun ListCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(Spacing.xxs),
+        content = content,
+    )
+}
+
+/**
+ * Dalam pendekatan Open List modern, baris tidak dipisah garis melintang.
+ * Fungsi ini dipertahankan sebagai no-op agar seluruh pemanggil tetap kompatibel tanpa garis pembatas.
+ */
+@Composable
+fun ListDivider(modifier: Modifier = Modifier, inset: Boolean = true) = Unit
+
+@Composable
+fun SectionCard(
+    title: String,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    icon: ImageVector? = null,
+    tone: Tone = Tone.Lavender,
+    trailing: (@Composable RowScope.() -> Unit)? = null,
+    content: (@Composable ColumnScope.() -> Unit)? = null,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val border = if (scheme.isLight) null else BorderStroke(1.dp, scheme.outlineVariant)
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = scheme.surfaceContainerLowest,
+        border = border,
+    ) {
+        Column {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .then(if (content != null) Modifier.background(scheme.surfaceContainerLow) else Modifier)
+                    .padding(horizontal = Spacing.xl, vertical = if (content != null) Spacing.md else Spacing.xl),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+            ) {
+                if (icon != null) IconBadge(icon, tone, size = if (content != null) BadgeSize.Small else BadgeSize.Medium)
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        title,
+                        style = if (icon != null) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall,
+                        color = if (icon != null) scheme.onSurface else scheme.onSurfaceVariant,
+                    )
+                    subtitle?.let {
+                        Text(it, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+                    }
+                }
+                trailing?.invoke(this)
+            }
+            if (content != null) {
+                Column(
+                    Modifier.padding(Spacing.cardPadding),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+                    content = content,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun ListRow(
+    title: String,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    leading: (@Composable () -> Unit)? = null,
+    trailing: (@Composable RowScope.() -> Unit)? = null,
+    onClick: (() -> Unit)? = null,
+    enabled: Boolean = true,
+    role: Role? = null,
+    titleColor: Color = Color.Unspecified,
+    subtitleContent: (@Composable () -> Unit)? = null,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.medium)
+            .then(if (onClick != null) Modifier.clickable(enabled = enabled, role = role, onClick = onClick) else Modifier)
+            .heightIn(min = Sizes.listRowMin)
+            .padding(horizontal = Spacing.sm, vertical = Spacing.sm + Spacing.xxs)
+            .then(if (enabled) Modifier else Modifier.alpha(0.5f)),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.md + Spacing.xxs),
+    ) {
+        leading?.invoke()
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
+            Text(
+                title,
+                style = MaterialTheme.typography.titleMedium,
+                color = titleColor,
+            )
+            when {
+                subtitleContent != null -> subtitleContent()
+                subtitle != null -> Text(
+                    subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        trailing?.invoke(this)
+    }
+}
+
+/**
+ * Penanda "buka detail": lingkaran pastel dengan panah kanan di tengahnya. Dipakai di setiap baris yang membuka layar
+ * lain, supaya semua kartu detail memakai tanda yang sama.
+ */
+@Composable
+fun Chevron() {
+    val scheme = MaterialTheme.colorScheme
+    Box(
+        Modifier
+            .size(CHEVRON_SIZE)
+            .clip(CircleShape)
+            .background(scheme.surfaceContainerHigh),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+            contentDescription = null,
+            tint = scheme.onSurfaceVariant,
+            modifier = Modifier.size(CHEVRON_ICON_SIZE),
+        )
+    }
+}
+
+private val CHEVRON_SIZE = 28.dp
+private val CHEVRON_ICON_SIZE = 18.dp
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun BadgeRow(modifier: Modifier = Modifier, content: @Composable FlowRowScope.() -> Unit) {
+    FlowRow(
+        modifier,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.xs + Spacing.xxs),
+        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+        content = content,
+    )
+}
+
+/**
+ * Deretan badge dalam satu baris yang tidak membungkus. Badge yang tidak muat bisa digulir mendatar, jadi tinggi baris
+ * tetap sama. Pakai untuk daftar yang badgenya banyak, misalnya rincian per bulan.
+ */
+@Composable
+fun BadgeScrollRow(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
+    Row(
+        modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.xs + Spacing.xxs),
+        verticalAlignment = Alignment.CenterVertically,
+        content = content,
+    )
+}
+
+@Composable
+fun StatusPill(text: String, modifier: Modifier = Modifier, tone: Tone = Tone.Neutral, dot: Boolean = false) {
+    Row(
+        modifier
+            .background(tone.container(), PillShape)
+            .padding(horizontal = Spacing.sm + Spacing.xs, vertical = Spacing.xxs + 1.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.xs + Spacing.xxs),
+    ) {
+        if (dot) Dot(tone.onContainer())
+        Text(
+            text,
+            style = MaterialTheme.typography.labelSmall,
+            color = tone.onContainer(),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+fun MetricTile(label: String, amount: Money, type: TxType, modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    val tone = if (type == TxType.INCOME) Tone.Mint else Tone.Rose
+    val light = scheme.isLight
+    val textColor = if (light) tone.onContainer() else Color.Unspecified
+    Column(
+        modifier
+            .clip(MaterialTheme.shapes.large)
+            .background(if (light) tone.container() else scheme.surfaceContainerLowest)
+            .then(if (light) Modifier else Modifier.border(1.dp, scheme.outlineVariant, MaterialTheme.shapes.large))
+            .padding(Spacing.lg),
+        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+    ) {
+        Text(label, style = MaterialTheme.typography.labelMedium, color = if (light) textColor else scheme.onSurfaceVariant)
+        // Ringkasan periode ikut disembunyikan saat saldo disembunyikan. Nominal transaksi di daftar tetap terlihat.
+        if (LocalBalanceVisibility.current?.hidden == true) {
+            val money = LocalMoneyColors.current
+            val sign = if (type == TxType.INCOME) "+ " else "− "
+            val maskedColor = when {
+                textColor != Color.Unspecified -> textColor
+                type == TxType.INCOME -> money.income
+                else -> money.expense
+            }
+            Text("${sign}Rp $BALANCE_MASK", style = MaterialTheme.typography.titleMedium, color = maskedColor)
+        } else {
+            AmountText(amount, type = type, style = MaterialTheme.typography.titleMedium, color = textColor)
+        }
+    }
+}

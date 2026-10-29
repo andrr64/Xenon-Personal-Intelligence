@@ -1,8 +1,8 @@
-# Smart Money
+# Xenon
 
 Aplikasi Android untuk mencatat uang masuk dan uang keluar, dan melihat total kekayaan. Semua data disimpan di ponsel dalam database terenkripsi. Tidak ada server milik proyek ini.
 
-Paket: `com.andreas.smartmoney` · Versi terbaru: **0.4.10** (pre-release, lihat [Releases](https://github.com/andrr64/smart-money/releases)).
+Paket: `com.andreas.xenon` · Versi: **1.6.2** (lihat [Releases](https://github.com/andrr64/xenon-releases/releases)).
 
 ## Fitur
 

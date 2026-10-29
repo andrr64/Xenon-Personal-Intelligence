@@ -11,7 +11,7 @@
 
     <!-- allowBackup dimatikan: database terikat Keystore perangkat (dokumen 04 §1, 03 §10). -->
     <application
-        android:name=".SmartMoneyApp"
+        android:name=".XenonApp"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:enableOnBackInvokedCallback="true"
@@ -20,7 +20,7 @@
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.SmartMoney"
+        android:theme="@style/Theme.Xenon"
         android:usesCleartextTraffic="false">
         <!-- Keyboard ditangani aplikasi lewat inset (imePadding), bukan oleh sistem. Tanpa ini, sistem ikut menyesuaikan
              jendela saat keyboard muncul, dan tinggi keyboard terhitung dua kali (kolom chat naik terlalu tinggi). -->

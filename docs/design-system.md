@@ -1,6 +1,6 @@
-# Design System Smart Money
+# Design System Xenon
 
-Dokumen ini adalah **aturan wajib** untuk semua kode UI di aplikasi Smart Money (Jetpack Compose, Material 3).
+Dokumen ini adalah **aturan wajib** untuk semua kode UI di aplikasi Xenon (Jetpack Compose, Material 3).
 Tujuannya: setiap layar terlihat seragam, siapa pun (manusia atau model AI) yang menulisnya.
 
 Baca dokumen ini **sebelum** menulis atau mengubah kode di `feature/**` atau `core/ui/**`.
@@ -34,8 +34,8 @@ Kalau ragu, cari layar yang sudah ada dengan pola serupa dan tiru strukturnya (l
 
 | Berkas | Isi |
 |--------|-----|
-| `Theme.kt` | Skema warna terang dan gelap (`LightScheme`, `DarkScheme`), `MoneyColors` (`income`, `expense`), `LocalMoneyColors`, `SmartMoneyTheme` |
-| `Type.kt` | Tipografi (`SmartMoneyTypography`), `BalanceAmountStyle`, bentuk sudut (`SmartMoneyShapes`), `ControlShape`, `PillShape` |
+| `Theme.kt` | Skema warna terang dan gelap (`LightScheme`, `DarkScheme`), `MoneyColors` (`income`, `expense`), `LocalMoneyColors`, `XenonTheme` |
+| `Type.kt` | Tipografi (`XenonTypography`), `BalanceAmountStyle`, bentuk sudut (`XenonShapes`), `ControlShape`, `PillShape` |
 | `Dimens.kt` | Token jarak (`Spacing`), ukuran (`Sizes`), ukuran lencana (`BadgeSize`), dan helper `isLight`, `raised`, `ledgerHead`, `onLedgerHead` |
 
 ### 1.2 Komponen (`core/ui/components/`)
@@ -64,8 +64,8 @@ Kalau ragu, cari layar yang sudah ada dengan pola serupa dan tiru strukturnya (l
 | `SwipeToDeleteRow.kt` | `SwipeToDeleteRow` |
 | `Chat.kt` | `ChatBubble`, `ChatBubbleText`, `ChatComposer` |
 
-Semua komponen berada di paket `com.andreas.smartmoney.core.ui.components`.
-Token berada di paket `com.andreas.smartmoney.core.ui.theme`.
+Semua komponen berada di paket `com.andreas.xenon.core.ui.components`.
+Token berada di paket `com.andreas.xenon.core.ui.theme`.
 
 ---
 
@@ -745,7 +745,7 @@ Yang **boleh** dipakai langsung: `Text`, `Icon` (di dalam komponen), `Row`, `Col
 ## 10. Teks dan bahasa
 
 - Semua teks UI dalam **Bahasa Indonesia**. Sapaan: **kamu** (bukan "Anda").
-- Huruf kapital hanya di awal kalimat atau label: "Tambah wallet", bukan "Tambah Wallet". Pengecualian: nama fitur atau produk ("Kode Pemulihan", "Smart Money", "API key").
+- Huruf kapital hanya di awal kalimat atau label: "Tambah wallet", bukan "Tambah Wallet". Pengecualian: nama fitur atau produk ("Kode Pemulihan", "Xenon", "API key").
 - Label tombol berupa kata kerja singkat: "Simpan", "Hapus", "Tambah wallet", "Catat transaksi".
 - Judul dialog konfirmasi berupa pertanyaan: "Hapus transaksi?".
 - Placeholder berisi contoh: "Misalnya: BCA, GoPay, Dompet".

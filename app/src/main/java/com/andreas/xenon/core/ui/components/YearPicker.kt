@@ -1,0 +1,58 @@
+﻿package com.andreas.xenon.core.ui.components
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.font.FontWeight
+import com.andreas.xenon.R
+import com.andreas.xenon.core.ui.theme.shape
+
+/** Pemilih tahun berbentuk pil kecil dengan menu. */
+@Composable
+fun YearPicker(years: List<Int>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+    var expanded by remember { mutableStateOf(false) }
+    Box(modifier) {
+        PillChip(
+            label = selected.toString(),
+            selected = true,
+            onClick = { expanded = true },
+            trailingIcon = Icons.Rounded.ExpandMore,
+            contentDescription = stringResource(R.string.ui_year_picker_desc, selected),
+        )
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            shape = MaterialTheme.shapes.medium,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+        ) {
+            years.ifEmpty { listOf(selected) }.forEach { year ->
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            year.toString(),
+                            fontWeight = if (year == selected) FontWeight.SemiBold else null,
+                            color = if (year == selected) MaterialTheme.colorScheme.primary else Color.Unspecified,
+                        )
+                    },
+                    onClick = {
+                        onSelect(year)
+                        expanded = false
+                    },
+                )
+            }
+        }
+    }
+}

@@ -69,7 +69,7 @@ Opsi lain:
 
 | Perintah | Fungsi |
 |----------|--------|
-| `.\scripts\test-avd.ps1 -Filter DebtPayMonthTest` | Hanya kelas itu. Nama kelas harus di paket `com.andreas.smartmoney`. |
+| `.\scripts\test-avd.ps1 -Filter DebtPayMonthTest` | Hanya kelas itu. Nama kelas harus di paket `com.andreas.xenon`. |
 | `.\scripts\test-avd.ps1 -UnitOnly` | Hanya unit test. Tidak butuh perangkat. |
 | `.\scripts\test-avd.ps1 -Avd Pixel_8` | Memakai AVD lain bila belum berjalan. |
 

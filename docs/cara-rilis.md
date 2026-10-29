@@ -1,4 +1,4 @@
-# Cara rilis Smart Money
+# Cara rilis Xenon
 
 > Panduan langkah demi langkah untuk membuat rilis. Aturan versinya ada di [versioning.md](versioning.md). Cara kerja cek pembaruan di aplikasi ada di [update-check.md](update-check.md). Ikuti urutannya; jangan lewati langkah.
 
@@ -6,8 +6,8 @@ Setiap rilis dibuat di **dua repositori**:
 
 | Repositori | Visibilitas | Untuk apa |
 |------------|-------------|-----------|
-| `andrr64/smart-money` | privat | Source code, branch `release/X.Y.Z`, tag `vX.Y.Z` |
-| `andrr64/smart-money-releases` | **publik** | APK dan catatan rilis. Aplikasi membaca dari sini untuk cek pembaruan |
+| `andrr64/xenon` | privat | Source code, branch `release/X.Y.Z`, tag `vX.Y.Z` |
+| `andrr64/xenon-releases` | **publik** | APK dan catatan rilis. Aplikasi membaca dari sini untuk cek pembaruan |
 
 Repositori publik harus tetap publik. Kalau diprivatkan, cek pembaruan di aplikasi berhenti bekerja dan menampilkan "Gagal memeriksa pembaruan".
 
@@ -62,7 +62,7 @@ Pastikan `git status` bersih, dan tidak ada berkas hasil build atau `.superpower
 
 ## 4. APK dan cek sertifikat
 
-APK rilis ada di `app/build/outputs/apk/release/app-release.apk`. Beri nama `smart-money-X.Y.Z.apk`.
+APK rilis ada di `app/build/outputs/apk/release/app-release.apk`. Beri nama `xenon-X.Y.Z.apk`.
 
 Cek sertifikatnya:
 
@@ -84,7 +84,7 @@ git push origin vX.Y.Z
 Tulis `catatan-X.Y.Z.md` (di luar repo, misalnya di scratchpad). Format:
 
 ```
-Rilis (versionCode N, skema database versi M). Unduh APK `smart-money-X.Y.Z.apk` di bawah, lalu pasang.
+Rilis (versionCode N, skema database versi M). Unduh APK `xenon-X.Y.Z.apk` di bawah, lalu pasang.
 
 **Catatan instalasi**
 - Sertifikat sama dengan rilis sebelumnya (SHA-256 `b6ff2f7a…`), jadi pembaruan bisa langsung menimpa versi sebelumnya.
@@ -101,7 +101,7 @@ Catatan ditampilkan aplikasi dengan renderer sederhana. Yang didukung: judul `#`
 Rilis biasa, **bukan pra-rilis**:
 
 ```bash
-gh release create vX.Y.Z smart-money-X.Y.Z.apk --repo andrr64/smart-money --target release/X.Y.Z --title "Smart Money X.Y.Z" --notes-file catatan-X.Y.Z.md
+gh release create vX.Y.Z xenon-X.Y.Z.apk --repo andrr64/xenon --target release/X.Y.Z --title "Xenon X.Y.Z" --notes-file catatan-X.Y.Z.md
 ```
 
 ## 8. Rilis di repositori publik
@@ -109,7 +109,7 @@ gh release create vX.Y.Z smart-money-X.Y.Z.apk --repo andrr64/smart-money --targ
 Rilis biasa, **bukan pra-rilis**. **Jangan** pakai `--target`. Branch `release/X.Y.Z` tidak ada di repositori publik.
 
 ```bash
-gh release create vX.Y.Z smart-money-X.Y.Z.apk --repo andrr64/smart-money-releases --title "Smart Money X.Y.Z" --notes-file catatan-X.Y.Z.md
+gh release create vX.Y.Z xenon-X.Y.Z.apk --repo andrr64/xenon-releases --title "Xenon X.Y.Z" --notes-file catatan-X.Y.Z.md
 ```
 
 ## 9. Verifikasi endpoint publik
@@ -117,10 +117,10 @@ gh release create vX.Y.Z smart-money-X.Y.Z.apk --repo andrr64/smart-money-releas
 Ini harus lulus, tanpa login. Aplikasi memakai endpoint yang sama.
 
 ```bash
-curl -s https://api.github.com/repos/andrr64/smart-money-releases/releases/latest
+curl -s https://api.github.com/repos/andrr64/xenon-releases/releases/latest
 ```
 
-Balasan harus HTTP 200 dengan `tag_name` yang baru dan aset `smart-money-X.Y.Z.apk`. Kalau yang muncul masih versi lama, atau 404, jangan lanjut. Cek dulu apakah repositori publik masih publik.
+Balasan harus HTTP 200 dengan `tag_name` yang baru dan aset `xenon-X.Y.Z.apk`. Kalau yang muncul masih versi lama, atau 404, jangan lanjut. Cek dulu apakah repositori publik masih publik.
 
 ## 10. PR rilis dan merge
 

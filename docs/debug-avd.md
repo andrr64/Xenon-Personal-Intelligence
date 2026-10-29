@@ -69,7 +69,7 @@ Hasilnya:
 
 ```bash
 .\gradlew.bat :app:installDebug
-"<ADB>" shell am start -n com.andreas.smartmoney/.MainActivity
+"<ADB>" shell am start -n com.andreas.xenon/.MainActivity
 ```
 
 ### f. Baca log aplikasi
@@ -77,7 +77,7 @@ Hasilnya:
 Ambil PID aplikasi, lalu filter logcat ke PID itu:
 
 ```bash
-"<ADB>" shell pidof -s com.andreas.smartmoney
+"<ADB>" shell pidof -s com.andreas.xenon
 "<ADB>" logcat --pid=<PID>
 ```
 
@@ -88,20 +88,20 @@ Konvensi log di `docs/architecture/01` §11: hanya `Log.d` di build debug, lewat
 Hapus data aplikasi supaya aplikasi kembali ke onboarding:
 
 ```bash
-"<ADB>" shell pm clear com.andreas.smartmoney
+"<ADB>" shell pm clear com.andreas.xenon
 ```
 
 Untuk menghapus aplikasinya sepenuhnya:
 
 ```bash
-"<ADB>" uninstall com.andreas.smartmoney
+"<ADB>" uninstall com.andreas.xenon
 ```
 
 Kedua perintah ini menghapus data aplikasi, termasuk database terenkripsi. Data itu tidak bisa dipulihkan kecuali dari cadangan.
 
 ## 3. Hal yang perlu diingat
 
-- **Build debug dan rilis memakai `applicationId` yang sama** (`com.andreas.smartmoney`, tanpa suffix), tetapi ditandatangani kunci berbeda. Memasang debug di atas rilis (atau sebaliknya) gagal dengan `INSTALL_FAILED_UPDATE_INCOMPATIBLE`. Uninstall dulu, lalu pasang ulang.
+- **Build debug dan rilis memakai `applicationId` yang sama** (`com.andreas.xenon`, tanpa suffix), tetapi ditandatangani kunci berbeda. Memasang debug di atas rilis (atau sebaliknya) gagal dengan `INSTALL_FAILED_UPDATE_INCOMPATIBLE`. Uninstall dulu, lalu pasang ulang.
 - **Keystore di emulator tidak sama dengan HP.** Tes di `spike` (misalnya `DeviceSpikeTest.keystore_strongBoxTersediaAtauTidak`) berjalan di emulator, jadi hasilnya tidak mewakili HP fisik, terutama soal StrongBox.
 - **Tes spike ikut jalan** di `connectedDebugAndroidTest`. Itu normal, dan tidak perlu dihapus untuk menjalankan tes lain.
 - **Kalau `connectedDebugAndroidTest` gagal dengan pesan "no devices"**, periksa lagi `adb devices -l`. Pastikan emulator sudah selesai boot.

@@ -47,10 +47,10 @@ Aturan: pelanggan tidak boleh masuk gudang. Layar tidak boleh memanggil DAO.
 
 ## 3. Struktur folder (kanonik)
 
-Semua jalur di bawah relatif terhadap `app/src/main/java/com/andreas/smartmoney/`.
+Semua jalur di bawah relatif terhadap `app/src/main/java/com/andreas/xenon/`.
 
 ```
-SmartMoneyApp.kt             Application: membuat AppContainer
+XenonApp.kt                  Application: membuat AppContainer
 MainActivity.kt              Satu-satunya Activity. Memasang "gerbang" (AppRoot)
 
 di/

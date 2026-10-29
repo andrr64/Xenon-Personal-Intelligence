@@ -12,7 +12,7 @@
 
 .PARAMETER Filter
   Nama kelas tes sederhana, misalnya DebtPayMonthTest. Membatasi unit dan instrumented test ke kelas itu.
-  Kelas harus berada di paket com.andreas.smartmoney, atau di-set sendiri lewat argumen runner.
+  Kelas harus berada di paket com.andreas.xenon, atau di-set sendiri lewat argumen runner.
 
 .PARAMETER UnitOnly
   Hanya menjalankan unit test, tanpa perangkat.
@@ -96,7 +96,7 @@ $gradleArgs = @()
 if ($Filter) { $gradleArgs += @(":app:testDebugUnitTest", "--tests", "*$Filter*") } else { $gradleArgs += ":app:testDebugUnitTest" }
 if (-not $UnitOnly) {
     $gradleArgs += ":app:connectedDebugAndroidTest"
-    if ($Filter) { $gradleArgs += "-Pandroid.testInstrumentationRunnerArguments.class=com.andreas.smartmoney.$Filter" }
+    if ($Filter) { $gradleArgs += "-Pandroid.testInstrumentationRunnerArguments.class=com.andreas.xenon.$Filter" }
 }
 $gradleArgs += "--console=plain"
 

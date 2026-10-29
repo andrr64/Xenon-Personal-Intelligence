@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Semua teks UI dan pesan untuk pengguna. Dibangkitkan dari fragmen batch; ubah lewat sumbernya. -->
-    <string name="app_name">Smart Money</string>
+    <string name="app_name">Xenon</string>
 
     <!-- Kunci umum -->
     <string name="common_amount">Jumlah</string>
@@ -221,7 +221,7 @@
     <string name="onboarding_feature_wallet_body">Pisahkan uang tunai, rekening bank, e-wallet, dan tabungan. Saldo dihitung otomatis.</string>
     <string name="onboarding_feature_wallet_title">Banyak dompet</string>
     <string name="onboarding_finish">Selesai</string>
-    <string name="onboarding_intro_body">Smart Money membantu kamu mencatat uang masuk dan keluar, lalu melihat total saldomu dalam satu tempat. Semua data tersimpan terenkripsi di ponselmu.</string>
+    <string name="onboarding_intro_body">Xenon membantu kamu mencatat uang masuk dan keluar, lalu melihat total saldomu dalam satu tempat. Semua data tersimpan terenkripsi di ponselmu.</string>
     <string name="onboarding_intro_title">Selamat datang</string>
     <string name="onboarding_name_label">Nama dompet</string>
     <string name="onboarding_setup_body">Mulai dari satu dompet. Kamu bisa menambah dompet lain nanti.</string>
@@ -487,7 +487,7 @@
     <string name="msg_backup_income_invalid">Data rencana pemasukan tidak valid.</string>
     <string name="msg_backup_expense_invalid">Data rencana pengeluaran tidak valid.</string>
     <string name="msg_backup_note_too_long">Catatan terlalu panjang. Maksimal %1$d karakter.</string>
-    <string name="msg_backup_not_backup_file">Bukan berkas cadangan Smart Money.</string>
+    <string name="msg_backup_not_backup_file">Bukan berkas cadangan Xenon.</string>
     <string name="msg_backup_password_digits_only">Kata sandi tidak boleh hanya berisi angka.</string>
     <string name="msg_backup_password_too_short">Kata sandi cadangan minimal %1$d karakter.</string>
     <string name="msg_backup_provider_invalid">Penyedia AI tidak valid.</string>

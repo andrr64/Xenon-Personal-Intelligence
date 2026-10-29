@@ -1,6 +1,6 @@
 # ADR-011: Identitas proyek — Smart Money, `com.andreas.smartmoney`
 
-**Status:** Accepted
+**Status:** Superseded by [ADR-016](ADR-016-rename-xenon.md)
 **Tanggal:** 2026-10-14
 **Pemutus:** Derza Andreas
 
