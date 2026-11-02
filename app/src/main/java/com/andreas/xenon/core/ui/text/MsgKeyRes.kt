@@ -157,9 +157,6 @@ fun MsgKey.resId(): Int = when (this) {
     MsgKey.FUTURE_EMERGENCY_LOW -> R.string.msg_future_emergency_low
     MsgKey.FUTURE_SAVINGS_LOW -> R.string.msg_future_savings_low
     MsgKey.FUTURE_SAVINGS_NEGATIVE -> R.string.msg_future_savings_negative
-    MsgKey.FUTURE_TOP_CATEGORY -> R.string.msg_future_top_category
     MsgKey.FUTURE_DEBT_OVERDUE -> R.string.msg_future_debt_overdue
     MsgKey.FUTURE_DEBT_ORDER -> R.string.msg_future_debt_order
-    MsgKey.FUTURE_NO_HISTORY -> R.string.msg_future_no_history
-    MsgKey.FUTURE_DATA_LIMITED -> R.string.msg_future_data_limited
 }

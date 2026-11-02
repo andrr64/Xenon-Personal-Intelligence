@@ -158,33 +158,6 @@ class RecurringPostingTest {
     }
 
     @Test
-    fun pengeluaranRutinTidakMasukStatistikFuture() = runBlocking {
-        categories.seedDefaults { it }
-        val walletId = wallets.create(WalletDraft("Tunai", WalletType.CASH, Money(1_000_000L), null))
-        val food = categories.all().first { it.systemKey == "expense_food" }.id
-        val bills = categories.all().first { it.systemKey == "expense_bills" }.id
-        val ruleId = recurring.save(
-            null,
-            RecurringDraft(
-                type = TxType.EXPENSE,
-                title = "Listrik",
-                amount = Money(350_000L),
-                walletId = walletId,
-                categoryId = bills,
-                startMonth = YearMonth.of(2026, 1),
-                endMonth = YearMonth.of(2026, 3),
-            ),
-        )
-        recurring.pay(ruleId, YearMonth.of(2026, 2), at(LocalDate.of(2026, 2, 5)))
-        val february = LocalDate.of(2026, 2, 10).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
-        transactions.save(null, TransactionDraft(TxType.EXPENSE, Money(70_000L), walletId, null, food, "", february))
-
-        // Hanya pengeluaran biasa yang masuk baseline Future. Listrik berulang dimodelkan sendiri.
-        val samples = transactions.observeExpenseSamples(YearMonth.of(2025, 12), YearMonth.of(2026, 4)).first()
-        assertEquals(listOf(Money(70_000L)), samples.map { it.amount })
-    }
-
-    @Test
     fun menghapusAturanTidakMenghapusTransaksiYangSudahDibayar() = runBlocking {
         categories.seedDefaults { it }
         val walletId = tunai()

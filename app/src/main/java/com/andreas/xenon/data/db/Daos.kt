@@ -145,19 +145,6 @@ interface TransactionDao {
     )
     fun observeStatRows(from: Long, to: Long): Flow<List<StatDbRow>>
 
-    /** Pengeluaran dalam rentang, tanpa transaksi yang dipakai untuk melunasi hutang (dokumen 09 §2.4). */
-    @Query(
-        """
-        SELECT t.occurredAt AS occurredAt, t.amount AS amount, t.categoryId AS categoryId, c.name AS categoryName
-        FROM transactions t
-        LEFT JOIN categories c ON c.id = t.categoryId
-        WHERE t.type = 'EXPENSE' AND t.occurredAt >= :from AND t.occurredAt < :to
-          AND t.id NOT IN (SELECT transactionId FROM debt_payments)
-          AND t.id NOT IN (SELECT transactionId FROM recurring_postings WHERE transactionId IS NOT NULL)
-        """,
-    )
-    fun observeExpenseRows(from: Long, to: Long): Flow<List<ExpenseDbRow>>
-
     @Query("SELECT COUNT(*) FROM debt_payments WHERE transactionId = :id")
     suspend fun linkedDebtCount(id: Long): Int
 
@@ -278,10 +265,3 @@ private const val QUARTER_SQL = """
     FROM transactions
     WHERE occurredAt >= :b0 AND occurredAt < :b4
 """
-
-data class ExpenseDbRow(
-    val occurredAt: Long,
-    val amount: Long,
-    val categoryId: Long?,
-    val categoryName: String?,
-)

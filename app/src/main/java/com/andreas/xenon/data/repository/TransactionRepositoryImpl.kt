@@ -19,7 +19,6 @@ import com.andreas.xenon.domain.model.Currency
 import com.andreas.xenon.domain.model.RateSource
 import com.andreas.xenon.domain.model.TxFx
 import java.math.BigDecimal
-import com.andreas.xenon.domain.model.ExpenseSample
 import com.andreas.xenon.domain.model.QuarterTotals
 import com.andreas.xenon.domain.model.StatRow
 import com.andreas.xenon.domain.model.TransactionAttachment
@@ -70,29 +69,6 @@ class TransactionRepositoryImpl(private val db: AppDatabase, private val clock: 
 
     override fun observeStatRows(range: TimeRange): Flow<List<StatRow>> =
         dao.observeStatRows(range.fromMillis, range.toMillis).map { rows -> rows.map { it.toStat() } }
-
-    override fun observeExpenseSamples(since: YearMonth, until: YearMonth): Flow<List<ExpenseSample>> {
-        val zone = Periods.zone()
-        val from = since.atDay(1).atStartOfDay(zone).toInstant().toEpochMilli()
-        val to = until.atDay(1).atStartOfDay(zone).toInstant().toEpochMilli()
-        return dao.observeExpenseRows(from, to).map { rows ->
-            rows.map {
-                ExpenseSample(
-                    month = YearMonth.from(Instant.ofEpochMilli(it.occurredAt).atZone(zone)),
-                    amount = Money(it.amount),
-                    categoryId = it.categoryId,
-                    categoryName = it.categoryName,
-                )
-            }
-        }
-    }
-
-    override fun observeFirstTransactionMonth(): Flow<YearMonth?> {
-        val zone = Periods.zone()
-        return dao.observeEarliest().map { millis ->
-            millis?.let { YearMonth.from(Instant.ofEpochMilli(it).atZone(zone)) }
-        }
-    }
 
     override suspend fun get(id: Long): TransactionRecord? = dao.byId(id)?.toRecord()
 

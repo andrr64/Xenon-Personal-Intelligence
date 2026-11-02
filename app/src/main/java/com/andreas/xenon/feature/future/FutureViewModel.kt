@@ -7,7 +7,6 @@ import com.andreas.xenon.core.time.AppClock
 import com.andreas.xenon.core.time.Periods
 import com.andreas.xenon.domain.model.Debt
 import com.andreas.xenon.domain.model.ExpensePlan
-import com.andreas.xenon.domain.model.ExpenseSample
 import com.andreas.xenon.domain.model.ForecastInput
 import com.andreas.xenon.domain.model.ForecastItemKind
 import com.andreas.xenon.domain.model.ForecastOverrides
@@ -46,15 +45,13 @@ data class FutureUi(
 /** Masukan yang diambil dari repository, sebelum digabung dengan pemasukan bulan ini. */
 private data class Sources(
     val netWorth: Money,
-    val expenses: List<ExpenseSample>,
-    val firstMonth: YearMonth?,
     val debts: List<Debt>,
     val plans: List<IncomePlan>,
     val expensePlans: List<ExpensePlan>,
 )
 
 /**
- * Proyeksi Masa depan: saldo, riwayat pengeluaran, hutang, rencana pemasukan dan pengeluaran, serta pengingat berulang
+ * Proyeksi Masa depan: saldo, hutang, rencana pemasukan dan pengeluaran, serta pengingat berulang
  * digabung menjadi satu hasil (dokumen 09 §2). Proyeksi dimulai dari bulan [today]. Perhitungannya ada di
  * FutureForecaster. Dipakai layar Masa depan dan kartu di Beranda, supaya angkanya selalu sama.
  */
@@ -69,24 +66,16 @@ fun observeFutureUi(
     /** Nonaktif dan pengurangan per bulan khusus Masa depan. Kosong bila tidak dipakai. */
     overrides: Flow<ForecastOverrides> = flowOf(ForecastOverrides.NONE),
 ): Flow<FutureUi> {
-    val currentMonth = YearMonth.from(today)
-
     val planFlows = combine(incomePlans.observe(), expensePlans.observe()) { income, expense ->
         income to expense
     }
 
     val sources = combine(
         wallets.observeNetWorth(),
-        // Sampai bulan ini ikut dimuat: pengeluaran bulan ini dipakai untuk menghitung sisanya.
-        transactions.observeExpenseSamples(
-            since = currentMonth.minusMonths(FutureForecaster.HISTORY_MONTHS.toLong()),
-            until = currentMonth.plusMonths(1),
-        ),
-        transactions.observeFirstTransactionMonth(),
         debts.observeDebts(),
         planFlows,
-    ) { netWorth, expenses, first, rows, (income, expense) ->
-        Sources(netWorth, expenses, first, rows, income, expense)
+    ) { netWorth, rows, (income, expense) ->
+        Sources(netWorth, rows, income, expense)
     }
 
     val receivedThisMonth = transactions
@@ -108,8 +97,6 @@ fun observeFutureUi(
                 startBalance = src.netWorth,
                 // Pemasukan berulang ikut sebagai rencana pemasukan, supaya juga dihitung untuk gerbang dan horizon.
                 incomePlans = src.plans + RecurringRules.incomePlans(rules),
-                expenses = src.expenses,
-                firstTransactionMonth = src.firstMonth,
                 unpaidDebts = src.debts.filter { !it.isPaid },
                 incomeReceivedThisMonth = received,
                 recurringExpenses = rules.filter { it.type == TxType.EXPENSE },
