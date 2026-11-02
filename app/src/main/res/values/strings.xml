@@ -35,18 +35,23 @@
 
     <!-- Area: about -->
     <string name="about_author_name">Derza Andreas</string>
-    <string name="about_description">Aplikasi pengelola keuangan pribadi yang tetap berjalan tanpa internet. Data disimpan terenkripsi di ponselmu. Fitur AI memakai API key milikmu sendiri.</string>
+    <string name="about_tagline">Pengelola keuangan pribadi yang tetap jalan tanpa internet.</string>
+    <string name="about_section_info">Info</string>
+    <string name="about_row_data">Data</string>
+    <string name="about_row_data_value">Terenkripsi dan hanya tersimpan di ponsel ini</string>
+    <string name="about_row_ai">Asisten AI</string>
+    <string name="about_row_ai_value">Memakai API key milikmu sendiri</string>
     <string name="about_libraries">SQLCipher (BSD-style), argon2kt (Argon2id), Room, Jetpack Compose, OkHttp.</string>
     <string name="about_section_author">Pembuat</string>
     <string name="about_section_libraries">Pustaka pihak ketiga</string>
     <string name="about_title">Tentang</string>
     <string name="about_version">Versi %1$s</string>
     <string name="update_section_title">Pembaruan</string>
-    <string name="update_installed_label">Versi terpasang</string>
     <string name="update_check">Cek pembaruan</string>
     <string name="update_checking">Memeriksa pembaruan…</string>
-    <string name="update_recheck">Cek lagi</string>
-    <string name="update_retry">Coba lagi</string>
+    <string name="update_idle_hint">Ketuk untuk memeriksa versi terbaru</string>
+    <string name="update_badge_latest">Terbaru</string>
+    <string name="update_badge_new">Baru</string>
     <string name="update_up_to_date">Aplikasi sudah versi terbaru.</string>
     <string name="update_failed">Gagal memeriksa pembaruan. Periksa koneksi lalu coba lagi.</string>
     <string name="update_available">Versi %1$s tersedia</string>
