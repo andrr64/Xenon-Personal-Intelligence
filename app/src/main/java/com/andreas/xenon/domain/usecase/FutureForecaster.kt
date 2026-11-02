@@ -8,7 +8,6 @@ import com.andreas.xenon.domain.model.Advice
 import com.andreas.xenon.domain.model.AdviceSeverity
 import com.andreas.xenon.domain.model.Debt
 import com.andreas.xenon.domain.model.ExpensePlan
-import com.andreas.xenon.domain.model.ExpenseSample
 import com.andreas.xenon.domain.model.ForecastInput
 import com.andreas.xenon.domain.model.ForecastItemKind
 import com.andreas.xenon.domain.model.FixedOutItem
@@ -16,7 +15,6 @@ import com.andreas.xenon.domain.model.FutureResult
 import com.andreas.xenon.domain.model.FutureStatus
 import com.andreas.xenon.domain.model.IncomePlan
 import com.andreas.xenon.domain.model.MonthForecast
-import com.andreas.xenon.domain.model.PredictedCategory
 import com.andreas.xenon.domain.model.RecurringRule
 import com.andreas.xenon.domain.model.TxType
 import java.time.LocalDate
@@ -25,17 +23,14 @@ import kotlin.math.max
 
 /**
  * Proyeksi saldo bulanan (dokumen 09 §2). Semua fungsi di sini murni: masukan dari repository,
- * keluaran hanya data. Uang tetap Long; Double hanya dipakai di dalam statistik dan dibulatkan lagi.
+ * keluaran hanya data. Uang tetap Long. Tidak ada prediksi pengeluaran dari riwayat: yang dihitung hanya pemasukan,
+ * rencana pengeluaran, pengeluaran rutin, dan hutang.
  */
 object FutureForecaster {
-    const val HISTORY_MONTHS = 12
-    const val MIN_CONFIDENT_MONTHS = 3
-
     private const val DEBT_RATIO_WARNING = 30L
     private const val DEBT_RATIO_CRITICAL = 40L
     private const val EMERGENCY_MONTHS = 3L
     private const val SAVINGS_TARGET_PERCENT = 20L
-    private const val TOP_CATEGORY_PERCENT = 30L
 
     fun forecast(input: ForecastInput): FutureResult {
         val current = YearMonth.from(input.today)
@@ -48,17 +43,12 @@ object FutureForecaster {
             return blocked(FutureStatus.NEEDS_PLAN, input, current, firstUncovered = gap, horizonEnd = horizonEnd)
         }
 
-        val history = buildHistory(input, current)
-        val categories = categoryForecasts(input, history, current)
-        val expectedTotal = categories.sumOf { it.estimate.expected }
-        val highTotal = categories.sumOf { it.estimate.high }
         val dueByMonth = dueDebtsByMonth(input.unpaidDebts, current, horizonEnd)
 
         var balance = input.startBalance
-        var balanceHigh = input.startBalance
         // Proyeksi dimulai dari bulan ini. Saldo sekarang sudah memuat pemasukan dan pengeluaran yang tercatat
         // bulan ini, jadi bulan ini hanya memproyeksikan sisanya (tidak boleh dihitung dua kali).
-        // Setiap bulan: saldo = saldo bulan lalu + pemasukan - (prediksi + rencana + rutin) - hutang.
+        // Setiap bulan: saldo = saldo bulan lalu + pemasukan - (rencana + rutin) - hutang.
         val months = (0..monthsBetween(current, horizonEnd)).map { k ->
             val month = current.plusMonths(k.toLong())
             val isCurrent = k == 0
@@ -66,26 +56,6 @@ object FutureForecaster {
             val incomePlans = input.incomePlans.filter { IncomePlanRules.isActive(it, month) }
             val incomeTotal = Money.sum(incomePlans.map { incomeOf(input, it, month) })
             val income = Money(max(0L, incomeTotal.minor - received))
-            // Bulan ini: prediksi dikurangi yang sudah dibayar. Bulan lain: prediksi penuh.
-            val baselineItems = categories.map { c ->
-                if (isCurrent) {
-                    PredictedCategory(
-                        categoryId = c.categoryId,
-                        name = c.name,
-                        amount = Money(max(0L, c.estimate.expected - c.spent)),
-                        spent = Money(c.spent),
-                        confident = c.estimate.confident,
-                    )
-                } else {
-                    PredictedCategory(c.categoryId, c.name, Money(c.estimate.expected), confident = c.estimate.confident)
-                }
-            }.sortedByDescending { it.amount.minor }
-            val baseline = Money.sum(baselineItems.map { it.amount })
-            val high = if (isCurrent) {
-                Money.sum(categories.map { Money(max(0L, it.estimate.high - it.spent)) })
-            } else {
-                Money(highTotal)
-            }
             val allDue = dueByMonth[month].orEmpty()
             val dueDebts = allDue.filter { (it.id to month) !in input.offDebtMonths }
             val offDebts = allDue - dueDebts.toSet()
@@ -97,16 +67,12 @@ object FutureForecaster {
             val fixed = Money.sum(fixedItems.map { it.amount })
             val plannedItems = ExpensePlanRules.activeIn(input.expensePlans, month)
             val planned = Money.sum(plannedItems.map { expensePlanOf(input, it, month) })
-            balance = balance + income - baseline - planned - debt - fixed
-            balanceHigh = balanceHigh + income - high - planned - debt - fixed
+            balance = balance + income - planned - debt - fixed
             MonthForecast(
                 month = month,
                 income = income,
-                baseline = baseline,
-                baselineHigh = high,
                 debt = debt,
                 balance = balance,
-                balanceHigh = balanceHigh,
                 debts = dueDebts,
                 offDebts = offDebts,
                 offPlannedItems = ExpensePlanRules.offIn(input.expensePlans, month),
@@ -116,33 +82,25 @@ object FutureForecaster {
                 fixedItems = fixedItems,
                 planned = planned,
                 plannedItems = plannedItems,
-                baselineItems = baselineItems,
             )
         }
 
         val advice = buildList {
-            months.firstOrNull { it.balanceHigh.minor < 0L }?.let {
+            months.firstOrNull { it.balance.minor < 0L }?.let {
                 add(Advice(AdviceSeverity.CRITICAL, userMsg(MsgKey.FUTURE_NEGATIVE_BALANCE, label(it.month))))
             }
             debtRatioAdvice(months)?.let { add(it) }
             val nextMonth = current.plusMonths(1)
-            val typicalOutflow = expectedTotal +
-                fixedFullIn(input.recurringExpenses, nextMonth).minor +
+            val typicalOutflow = fixedFullIn(input.recurringExpenses, nextMonth).minor +
                 ExpensePlanRules.activeIn(input.expensePlans, nextMonth).sumOf { expensePlanOf(input, it, nextMonth).minor }
             emergencyAdvice(months, input.startBalance, typicalOutflow)?.let { add(it) }
             savingsAdvice(months)?.let { add(it) }
-            topCategoryAdvice(history)?.let { add(it) }
             if (input.unpaidDebts.any { DebtRules.isOverdue(it, input.today) }) {
                 val count = input.unpaidDebts.count { DebtRules.isOverdue(it, input.today) }
                 add(Advice(AdviceSeverity.CRITICAL, userMsg(MsgKey.FUTURE_DEBT_OVERDUE, count)))
             }
             if (input.unpaidDebts.isNotEmpty()) {
                 add(Advice(AdviceSeverity.INFO, userMsg(MsgKey.FUTURE_DEBT_ORDER)))
-            }
-            when {
-                history.months.isEmpty() -> add(Advice(AdviceSeverity.WARNING, userMsg(MsgKey.FUTURE_NO_HISTORY)))
-                history.months.size < MIN_CONFIDENT_MONTHS ->
-                    add(Advice(AdviceSeverity.INFO, userMsg(MsgKey.FUTURE_DATA_LIMITED, history.months.size)))
             }
         }.sortedByDescending { it.severity.ordinal }
 
@@ -153,9 +111,7 @@ object FutureForecaster {
             firstUncovered = null,
             horizonEnd = horizonEnd,
             months = months,
-            historyMonths = history.months.size,
             advice = advice,
-            lastMonthSpend = Money(input.expenses.filter { it.month == current.minusMonths(1) }.sumOf { it.amount.minor }),
         )
     }
 
@@ -192,7 +148,6 @@ object FutureForecaster {
         firstUncovered = firstUncovered,
         horizonEnd = horizonEnd,
         months = emptyList(),
-        historyMonths = 0,
         advice = emptyList(),
     )
 
@@ -274,8 +229,8 @@ object FutureForecaster {
     }
 
     /**
-     * Dana darurat dibandingkan dengan pengeluaran bulan depan penuh (bukan sisa bulan ini), yaitu prediksi pengeluaran,
-     * rencana, dan rutin, ditambah hutang bulan depan (dokumen 09 §2.7).
+     * Dana darurat dibandingkan dengan pengeluaran bulan depan penuh (bukan sisa bulan ini), yaitu rencana dan rutin,
+     * ditambah hutang bulan depan (dokumen 09 §2.7).
      */
     private fun emergencyAdvice(months: List<MonthForecast>, startBalance: Money, typicalOutflow: Long): Advice? {
         val essential = typicalOutflow + (months.getOrNull(1)?.debt?.minor ?: 0L)
@@ -297,63 +252,4 @@ object FutureForecaster {
             null
         }
     }
-
-    private fun topCategoryAdvice(history: History): Advice? {
-        if (history.months.size < MIN_CONFIDENT_MONTHS) return null
-        val total = history.samples.sumOf { it.amount.minor }
-        if (total <= 0L) return null
-        val byName = history.samples
-            .filter { it.categoryName != null }
-            .groupBy { it.categoryName!! }
-            .mapValues { (_, items) -> items.sumOf { it.amount.minor } }
-        val (name, top) = byName.maxByOrNull { it.value } ?: return null
-        val percent = top * 100L / total
-        return if (percent > TOP_CATEGORY_PERCENT) {
-            Advice(AdviceSeverity.INFO, userMsg(MsgKey.FUTURE_TOP_CATEGORY, name, percent))
-        } else {
-            null
-        }
-    }
-
-    /**
-     * Prediksi per kategori. Riwayat tiap kategori diurutkan per bulan dan bulan tanpa pengeluaran dihitung nol,
-     * supaya rata-rata tidak terlalu tinggi. Pengeluaran bulan ini (yang sudah terjadi) dipisah sebagai [CategoryForecast.spent].
-     */
-    private fun categoryForecasts(input: ForecastInput, history: History, current: YearMonth): List<CategoryForecast> {
-        val byCategory = input.expenses.groupBy { it.categoryId }
-        return byCategory.map { (categoryId, samples) ->
-            val series = history.months.map { month ->
-                samples.filter { it.month == month }.sumOf { it.amount.minor }
-            }
-            CategoryForecast(
-                categoryId = categoryId,
-                name = samples.firstNotNullOfOrNull { it.categoryName },
-                estimate = ExpensePredictor.next(series),
-                spent = samples.filter { it.month == current }.sumOf { it.amount.minor },
-            )
-        }
-    }
-
-    /** Riwayat bulan penuh sebelum bulan ini: maksimal [HISTORY_MONTHS] bulan, dimulai dari transaksi pertama. */
-    private fun buildHistory(input: ForecastInput, current: YearMonth): History {
-        val first = input.firstTransactionMonth ?: return History.EMPTY
-        val start = maxOf(first, current.minusMonths(HISTORY_MONTHS.toLong()))
-        if (!start.isBefore(current)) return History.EMPTY
-        val months = generateSequence(start) { it.plusMonths(1) }.takeWhile { it.isBefore(current) }.toList()
-        val samples = input.expenses.filter { !it.month.isBefore(start) && it.month.isBefore(current) }
-        return History(months, samples)
-    }
-
-    private class History(val months: List<YearMonth>, val samples: List<ExpenseSample>) {
-        companion object {
-            val EMPTY = History(emptyList(), emptyList())
-        }
-    }
-
-    private class CategoryForecast(
-        val categoryId: Long?,
-        val name: String?,
-        val estimate: ExpensePredictor.Estimate,
-        val spent: Long,
-    )
 }

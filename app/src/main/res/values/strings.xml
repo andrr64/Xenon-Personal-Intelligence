@@ -689,11 +689,8 @@
     <string name="msg_future_emergency_low">Saldo sekarang baru cukup untuk sekitar %1$d bulan pengeluaran. Targetnya minimal %2$d bulan pengeluaran.</string>
     <string name="msg_future_savings_low">Rata-rata tabungan hanya %1$d%% dari pemasukan. Targetnya minimal %2$d%% (aturan 50/30/20).</string>
     <string name="msg_future_savings_negative">Pengeluaran diperkirakan lebih besar dari pemasukan selama periode ini.</string>
-    <string name="msg_future_top_category">Pengeluaran terbesarmu ada di %1$s, sekitar %2$d%% dari total. Apakah sepenting itu?</string>
     <string name="msg_future_debt_overdue">Ada %1$d hutang yang sudah lewat jatuh tempo. Lunasi segera.</string>
     <string name="msg_future_debt_order">Urutan pelunasan: dahulukan urgensi primer, lalu cicilan dengan bunga tertinggi.</string>
-    <string name="msg_future_no_history">Belum ada riwayat pengeluaran. Proyeksi hanya memakai rencana gaji dan hutang.</string>
-    <string name="msg_future_data_limited">Riwayat baru %1$d bulan, jadi perkiraan pengeluaran belum kuat.</string>
     <!-- Hutang, Future, dan rencana pemasukan (dokumen 09). -->
     <string name="dashboard_plan_title">Rencana keuangan</string>
     <string name="dashboard_future_title">Masa depan</string>
@@ -882,9 +879,7 @@
     <string name="future_summary_now">Saldo sekarang</string>
     <string name="future_summary_horizon">Perkiraan sampai %1$s</string>
     <string name="future_summary_end_normal">Saldo akhir di %1$s</string>
-    <string name="future_summary_end_high">Saldo akhir di %1$s (pengeluaran tinggi)</string>
     <string name="future_summary_lowest">Saldo terendah di %1$s</string>
-    <string name="future_summary_history">Dihitung dari %1$d bulan riwayat</string>
     <string name="future_chart_title">Saldo dan rincian tiap bulan</string>
     <string name="chart_bar_description">Grafik batang per bulan.</string>
     <string name="chart_bar_item">%1$s: %2$s.</string>
@@ -943,20 +938,14 @@
     <string name="income_form_months_hint">Bulan akhir tidak boleh sebelum bulan mulai.</string>
     <!-- Rincian satu bulan di Future. -->
     <string name="future_month_income">Pemasukan</string>
-    <string name="future_month_baseline">Prediksi pengeluaran</string>
-    <string name="future_baseline_title">Prediksi pengeluaran per kategori</string>
-    <string name="future_baseline_spent">Sudah %1$s</string>
-    <string name="future_baseline_unsure">Perkiraan, riwayatnya masih sedikit</string>
     <string name="future_month_fixed">Pengeluaran rutin</string>
     <string name="future_month_fixed_title">Pengeluaran rutin bulan ini dan seterusnya</string>
-    <string name="future_month_last_spend">Perkiraan pengeluaran bulan ini (sama dengan bulan lalu)</string>
     <string name="future_month_debt_total">Hutang jatuh tempo</string>
     <string name="future_month_total_out">Total keluar (termasuk hutang)</string>
     <string name="future_month_planned">Rencana pengeluaran</string>
     <string name="future_month_planned_title">Rencana pengeluaran bulan ini</string>
     <string name="future_month_net">Selisih</string>
     <string name="future_month_balance">Saldo akhir</string>
-    <string name="future_month_balance_high">Saldo akhir (pengeluaran tinggi)</string>
     <string name="future_month_debt_ratio">Rasio cicilan</string>
     <string name="future_month_savings_ratio">Rasio tabungan</string>
     <string name="future_month_percent">%1$d%%</string>

@@ -16,7 +16,6 @@ import com.andreas.xenon.domain.model.DebtEditDraft
 import com.andreas.xenon.domain.model.DebtPayment
 import com.andreas.xenon.domain.model.DebtPaymentRecord
 import com.andreas.xenon.domain.model.DebtPlan
-import com.andreas.xenon.domain.model.ExpenseSample
 import com.andreas.xenon.domain.model.IncomePlan
 import com.andreas.xenon.domain.model.IncomePlanDraft
 import com.andreas.xenon.domain.model.ExpensePlan
@@ -76,13 +75,6 @@ interface TransactionRepository {
     fun observeQuarterTotals(year: Int): Flow<QuarterTotals>
     fun observeYears(): Flow<List<Int>>
     fun observeStatRows(range: TimeRange): Flow<List<StatRow>>
-    /**
-     * Pengeluaran dalam rentang bulan [since, until), tanpa transaksi pelunasan hutang dan tanpa transaksi hasil
-     * transaksi berulang. Yang berulang dimodelkan sendiri di Future (dokumen 09 §2.5 dan §4).
-     */
-    fun observeExpenseSamples(since: YearMonth, until: YearMonth): Flow<List<ExpenseSample>>
-    /** Bulan transaksi pertama dari semua jenis, atau null bila belum ada transaksi. */
-    fun observeFirstTransactionMonth(): Flow<YearMonth?>
     suspend fun get(id: Long): TransactionRecord?
     /**
      * Menyimpan transaksi beserta lampirannya dalam satu transaksi database: lampiran baru ditambahkan dan lampiran

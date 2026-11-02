@@ -5,7 +5,6 @@ import com.andreas.xenon.core.time.AppClock
 import com.andreas.xenon.core.time.TimeRange
 import com.andreas.xenon.domain.model.AttachmentFile
 import com.andreas.xenon.domain.model.Category
-import com.andreas.xenon.domain.model.ExpenseSample
 import com.andreas.xenon.domain.model.TransactionAttachment
 import com.andreas.xenon.domain.model.CategoryKind
 import com.andreas.xenon.domain.model.QuarterTotals
@@ -62,8 +61,6 @@ internal class FakeTransactions(var rows: List<StatRow> = emptyList()) : Transac
         lastRange = range
         return flowOf(rows)
     }
-    override fun observeExpenseSamples(since: YearMonth, until: YearMonth): Flow<List<ExpenseSample>> = flowOf(emptyList())
-    override fun observeFirstTransactionMonth(): Flow<YearMonth?> = flowOf(null)
 
     override suspend fun get(id: Long): TransactionRecord? = null
     override suspend fun save(id: Long?, draft: TransactionDraft): Long {

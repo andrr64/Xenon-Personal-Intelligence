@@ -1,6 +1,6 @@
 # 09 — Future dan Hutang
 
-> **Intinya:** *Future* memperkirakan saldo beberapa bulan ke depan dari saldo sekarang, rencana pemasukan dan pengeluaran (keduanya bisa dinonaktifkan per bulan), rata-rata pengeluaran dari riwayat, transaksi berulang, dan kewajiban hutang. *Hutang* mencatat pinjaman sekali bayar atau cicilan; melunasi hutang otomatis membuat transaksi pengeluaran di dompet yang dipilih.
+> **Intinya:** *Future* memperkirakan saldo beberapa bulan ke depan dari saldo sekarang, rencana pemasukan dan pengeluaran (keduanya bisa dinonaktifkan per bulan), transaksi berulang, dan kewajiban hutang. Tidak ada prediksi pengeluaran dari riwayat (dihapus November 2026, lihat 2.4). *Hutang* mencatat pinjaman sekali bayar atau cicilan; melunasi hutang otomatis membuat transaksi pengeluaran di dompet yang dipilih.
 > Dokumen ini adalah sumber kebenaran untuk perilaku kedua fitur. Angka dan rumus di sini harus sama dengan kode dan tes.
 
 Status: **Diusulkan** (disetujui pemilik untuk dikerjakan; belum disimpan ke git).
@@ -116,8 +116,7 @@ Proyeksi dimulai dari **bulan ini** dan berakhir di **bulan B**, yaitu bulan akh
 | Saldo awal `S0` | Total Kekayaan saat ini (saldo semua dompet tidak diarsipkan) | |
 | Rencana pemasukan | Tabel `income_plans`: label, jumlah per bulan, bulan mulai, bulan akhir, bulan nonaktif | Wajib (lihat 2.3). Bulan nonaktif tidak dihitung (lihat 2.3a) |
 | Rencana pengeluaran | Tabel `expense_plans`: label, jumlah per bulan, bulan mulai, bulan akhir, bulan nonaktif | Opsional. Ditambahkan sebagai pengeluaran di setiap bulan aktif (lihat 2.3b) |
-| Riwayat pengeluaran | Transaksi `EXPENSE` per bulan, **tidak termasuk** transaksi pelunasan hutang | Maksimal 12 bulan penuh sebelum bulan ini |
-| Pengeluaran dan pemasukan bulan ini | Transaksi bulan ini yang sudah tercatat (`EXPENSE` dan `INCOME`) | Sudah ada di saldo sekarang; hanya dipakai untuk menghitung sisa bulan ini |
+| Pemasukan bulan ini | Transaksi `INCOME` bulan ini yang sudah tercatat | Sudah ada di saldo sekarang; hanya dipakai untuk menghitung sisa pemasukan bulan ini |
 | Kewajiban hutang | Hutang belum lunas (sekali dan cicilan) | Dimasukkan ke bulan jatuh tempo |
 | Transaksi berulang | Aturan pemasukan dan pengeluaran tetap (lihat 4) | Pemasukan ikut sebagai rencana pemasukan, pengeluaran sebagai arus keluar tetap |
 
@@ -141,33 +140,22 @@ Proyeksi dimulai dari **bulan ini** dan berakhir di **bulan B**, yaitu bulan akh
 
 - Bentuknya sama dengan rencana pemasukan: label, jumlah per bulan, bulan mulai, bulan akhir, dan bulan nonaktif. Label 1–40 karakter; jumlah > 0 dan ≤ `Money.MAX_PER_TRANSACTION`; bulan mulai ≤ bulan akhir.
 - Rencana pengeluaran tidak menentukan gerbang atau bulan B. Pengeluaran yang jatuh di luar bulan B tidak dihitung.
-- Di proyeksi, jumlah rencana pengeluaran yang aktif pada suatu bulan dijumlahkan dan dikurangkan dari saldo bulan itu, terpisah dari garis dasar (2.4).
+- Di proyeksi, jumlah rencana pengeluaran yang aktif pada suatu bulan dijumlahkan dan dikurangkan dari saldo bulan itu.
 - Untuk bulan ini, rencana dihitung penuh, karena rencana tidak tercatat otomatis. Bila pengeluaran itu sudah tercatat sebagai transaksi di bulan ini, nonaktifkan bulan ini supaya tidak terhitung dua kali.
-- Rencana pengeluaran tidak masuk ke riwayat statistik pengeluaran (2.4).
 
-### 2.4 Statistik pengeluaran (rata-rata)
+### 2.4 Tanpa prediksi pengeluaran
 
-Diambil dari riwayat `EXPENSE` bulanan (bulan penuh, tanpa pelunasan hutang). Jendela: maksimal 12 bulan terakhir sebelum bulan ini; bulan sebelum transaksi pertama **tidak** dihitung sebagai nol.
+Versi sebelumnya menambahkan *garis dasar*, yaitu prediksi pengeluaran per kategori dari riwayat `EXPENSE` 12 bulan, beserta skenario pengeluaran tinggi. Atas permintaan pemilik (November 2026), garis dasar, skenario tinggi, dan saran yang bergantung pada riwayat (`TOP_CATEGORY`, `DATA_LIMITED`, `NO_HISTORY`) dihapus. Pengeluaran proyeksi kini hanya rencana pengeluaran (2.3b), transaksi berulang (4.3), dan hutang (2.5). Pengeluaran harian yang tidak direncanakan dicatat sebagai rencana pengeluaran bila ingin ikut dihitung.
 
-| Langkah | Rumus | Alasan |
-|---------|-------|--------|
-| Level | **Rata-rata** dari deret bulanan | Permintaan pemilik: pengeluaran dasar adalah rata-rata per bulan. Menggantikan median (versi sebelumnya) |
-| Tren | Tidak dipakai | Versi sebelumnya memakai Theil–Sen. Dihapus agar setiap bulan proyeksi memakai nilai yang sama |
-| Garis dasar | `dasar = max(0, rata-rata)`, sama untuk semua bulan proyeksi | |
-| Sebaran | `σ = 1,4826 × MAD`, dengan MAD = median dari `|y_i − median(y)|`. Skenario pengeluaran *tinggi* = `max(0, rata-rata + 1,2816 × σ)` | Simpangan median absolut (MAD) tetap tahan terhadap nilai ekstrem untuk sebarannya |
-
-- Jumlah bulan < 3: estimasi ditandai **data terbatas**, dan saran menyebutkannya. Bila 0 bulan, garis dasar = 0 dan diberi peringatan.
-- Bulan ini (bulan ke-0) hanya memproyeksikan **sisanya**, karena saldo sekarang sudah mencerminkan yang sudah tercatat:
-  - Pengeluaran dasar bulan ini = `max(0, rata-rata − pengeluaran bulan ini yang sudah tercatat)`, dengan skenario tinggi memakai cara yang sama.
-  - Pemasukan bulan ini = `max(0, rencana bulan ini − pemasukan bulan ini yang sudah tercatat)`, agar gaji yang sudah masuk tidak dihitung dua kali.
-- Bulan berikutnya memakai rata-rata dan rencana penuh.
-- Dana darurat dibandingkan dengan pengeluaran bulan depan penuh (garis dasar, rencana pengeluaran, dan rutin), ditambah hutang bulan depan (lihat 2.7).
+- Bulan ini (bulan ke-0) hanya memproyeksikan **sisanya**, karena saldo sekarang sudah mencerminkan yang sudah tercatat: pemasukan bulan ini = `max(0, rencana bulan ini − pemasukan bulan ini yang sudah tercatat)`, agar gaji yang sudah masuk tidak dihitung dua kali.
+- Bulan berikutnya memakai rencana penuh.
+- Dana darurat dibandingkan dengan pengeluaran bulan depan penuh (rencana pengeluaran dan rutin), ditambah hutang bulan depan (lihat 2.7).
 
 ### 2.5 Hutang dalam proyeksi
 
 - Setiap hutang belum lunas dengan jatuh tempo di bulan m ditambahkan sebagai pengeluaran bulan m.
 - Hutang yang sudah lewat jatuh tempo, atau jatuh tempo bulan ini dan belum lunas, dimasukkan ke **bulan 0** (bulan ini), karena saldo sekarang belum dikurangi.
-- Pengeluaran transaksi berulang dimasukkan sebagai arus keluar tetap per bulan, terpisah dari garis dasar. Lihat 4.3. Rencana pengeluaran (2.3b) juga terpisah dari garis dasar.
+- Pengeluaran transaksi berulang dimasukkan sebagai arus keluar tetap per bulan. Lihat 4.3.
 
 ### 2.6 Proyeksi saldo
 
@@ -175,20 +163,19 @@ Diambil dari riwayat `EXPENSE` bulanan (bulan penuh, tanpa pelunasan hutang). Je
 S_{-1} = saldo sekarang
 for m in 0..n:                      (m = 0 adalah bulan ini)
     pemasukan_m   = Σ rencana pemasukan aktif di bulan m (m = 0: dikurangi yang sudah tercatat)
-    dasar_m       = rata-rata pengeluaran (skenario dipilih: normal / tinggi; m = 0: dikurangi yang sudah tercatat)
     rencana_m     = Σ rencana pengeluaran aktif di bulan m (penuh, termasuk m = 0)
     rutin_m       = Σ transaksi berulang pengeluaran di bulan m (m = 0: hanya yang belum tercatat)
     hutang_m      = Σ kewajiban hutang di bulan m (termasuk tunggakan di bulan 0)
-    pengeluaran_m = dasar_m + rencana_m + rutin_m
+    pengeluaran_m = rencana_m + rutin_m
     selisih_m     = pemasukan_m − pengeluaran_m − hutang_m
     S_m           = S_{m−1} + selisih_m
 ```
 
-Dengan kata lain, saldo bulan ini = sisa saldo keseluruhan bulan ini, dan saldo bulan berikutnya = saldo bulan lalu + pemasukan − rata-rata pengeluaran − rencana pengeluaran − rutin − hutang.
+Dengan kata lain, saldo bulan ini = sisa saldo keseluruhan bulan ini, dan saldo bulan berikutnya = saldo bulan lalu + pemasukan − rencana pengeluaran − rutin − hutang.
 
-Keluaran per bulan: pemasukan, pengeluaran (tanpa hutang, yaitu dasar + rencana + rutin), hutang, selisih, saldo akhir, rasio cicilan (`hutang_m ÷ pemasukan_m`), dan rasio tabungan (`selisih_m ÷ pemasukan_m`).
+Keluaran per bulan: pemasukan, pengeluaran (tanpa hutang, yaitu rencana + rutin), hutang, selisih, saldo akhir, rasio cicilan (`hutang_m ÷ pemasukan_m`), dan rasio tabungan (`selisih_m ÷ pemasukan_m`).
 
-Keluaran ringkas: saldo akhir pada bulan B (skenario normal dan pengeluaran tinggi), saldo terendah beserta bulannya, dan bulan pertama yang saldonya negatif.
+Keluaran ringkas: saldo akhir pada bulan B, saldo terendah beserta bulannya, dan bulan pertama yang saldonya negatif.
 
 ### 2.7 Saran dan peringatan
 
@@ -196,25 +183,22 @@ Setiap saran punya tingkat: `INFO`, `WARNING`, atau `CRITICAL`. Saran diurutkan 
 
 | Kode | Kondisi | Tingkat | Dasar |
 |------|---------|---------|-------|
-| `NEGATIVE_BALANCE` | Saldo proyeksi (skenario pengeluaran tinggi) < 0 pada suatu bulan | CRITICAL | Logika kas: saldo minus berarti kewajiban tidak tertutup |
+| `NEGATIVE_BALANCE` | Saldo proyeksi < 0 pada suatu bulan | CRITICAL | Logika kas: saldo minus berarti kewajiban tidak tertutup |
 | `DEBT_RATIO_HIGH` | Rasio cicilan > 30% pada suatu bulan | WARNING | Patokan 30% sebagai batas waspada ([OCBC, Jan 2026](https://www.ocbc.id/id/article/2026/01/06/cicilan-yang-sehat-berapa-persen-dari-gaji-ini-cara-menghitungnya); [Detik](https://www.detik.com/properti/kepemilikan-rumah/d-8297228/berapa-cicilan-kpr-yang-masih-aman-ini-batas-idealnya/amp)) |
 | `DEBT_RATIO_CRITICAL` | Rasio cicilan > 40% | CRITICAL | Zona risiko di sumber yang sama; dianjurkan melunasi sebelum mengambil cicilan baru |
-| `EMERGENCY_FUND_LOW` | Saldo sekarang ÷ (dasar bulan 1 + rencana dan rutin bulan 1 + hutang bulan 1) < 3 | WARNING | Dana darurat 3–6 kali pengeluaran bulanan ([Bisnis, One Shield Consulting](https://finansial.bisnis.com/read/20200512/55/1239506/berapa-jumlah-dana-darurat-yang-harus-disiapkan-di-masa-pandemi-covid-19/1); [Bisnis 2018](https://finansial.bisnis.com/read/20181211/55/868402/bagaimana-menghitung-dana-darurat)) |
+| `EMERGENCY_FUND_LOW` | Saldo sekarang ÷ (rencana dan rutin bulan 1 + hutang bulan 1) < 3 | WARNING | Dana darurat 3–6 kali pengeluaran bulanan ([Bisnis, One Shield Consulting](https://finansial.bisnis.com/read/20200512/55/1239506/berapa-jumlah-dana-darurat-yang-harus-disiapkan-di-masa-pandemi-covid-19/1); [Bisnis 2018](https://finansial.bisnis.com/read/20181211/55/868402/bagaimana-menghitung-dana-darurat)) |
 | `SAVINGS_LOW` | Rata-rata rasio tabungan bulan proyeksi < 20% | WARNING | Porsi 20% untuk tabungan dan pelunasan utang dalam metode 50/30/20 ([Bareksa](https://www.bareksa.com/berita/belajar-investasi/2022-06-17/agar-tak-boros-ini-cara-atur-keuangan-dengan-metode-50-30-20/amp), sumber aslinya Elizabeth Warren, *All Your Worth*, 2005) |
 | `SAVINGS_NEGATIVE` | Rata-rata selisih bulan proyeksi < 0 | CRITICAL | Pengeluaran melebihi pemasukan terus-menerus |
-| `TOP_CATEGORY` | Satu kategori > 30% total pengeluaran riwayat (minimal 3 bulan) | INFO | Aturan praktis: kategori dominan layak ditinjau ("apakah sepenting itu?") |
 | `DEBT_OVERDUE` | Ada hutang lewat jatuh tempo | CRITICAL | Jatuh tempo terlewat |
 | `DEBT_ORDER` | Ada hutang belum lunas | INFO | Urutan pelunasan: urgensi `PRIMER` dulu, lalu bunga tertinggi (metode bunga tertinggi dulu, aturan praktis umum) |
-| `DATA_LIMITED` | Riwayat < 3 bulan | INFO | Pengguna tahu estimasi belum kuat |
 
-Catatan: ambang 30%, 40%, 3 kali pengeluaran, dan 20% berasal dari sumber di atas. Ambang 30% untuk kategori dominan dan metode urutan pelunasan adalah aturan praktis buatan aplikasi. Ambang kategori dominan dibuat sama dengan batas cicilan agar mudah diingat, bukan karena sumber mengatakannya.
+Catatan: ambang 30%, 40%, 3 kali pengeluaran, dan 20% berasal dari sumber di atas. Metode urutan pelunasan adalah aturan praktis buatan aplikasi.
 
 ### 2.8 Visual
 
-- Batang saldo akhir per bulan (skenario normal) dengan garis nol. Batang negatif diberi warna dan tanda minus.
+- Batang saldo akhir per bulan dengan garis nol. Batang negatif diberi warna dan tanda minus.
 - Badge per bulan dalam daftar: Masuk (pemasukan), Keluar (pengeluaran tanpa hutang), dan Hutang bila ada. Saldo akhir tampil di kanan baris. Selisih dan rincian ada di layar bulan.
-- Rincian per bulan dalam daftar: pemasukan, pengeluaran (dasar, rencana, rutin), hutang, selisih, dan saldo akhir.
-- Rentang saldo (persentil ke-10 sampai ke-90) ditampilkan sebagai teks, bukan grafik kedua, agar layar tidak padat.
+- Rincian per bulan dalam daftar: pemasukan, pengeluaran (rencana, rutin), hutang, selisih, dan saldo akhir.
 
 ---
 
@@ -264,7 +248,7 @@ Pemasukan atau pengeluaran tetap yang dicatat otomatis setiap bulan. Setiap keja
 ### 4.3 Di Future
 
 - Pemasukan berulang ikut sebagai rencana pemasukan. Dengan demikian ikut memenuhi gerbang dan horizon.
-- Pengeluaran berulang menjadi arus keluar tetap per bulan. Garis dasar dan statistik pengeluaran tidak memuat kejadian berulang, supaya tidak terhitung dua kali.
+- Pengeluaran berulang menjadi arus keluar tetap per bulan.
 - Untuk bulan ini, hanya kejadian yang tanggalnya setelah hari ini yang dihitung sebagai arus keluar. Yang sudah tercatat sudah ada di saldo sekarang.
 - Bulan nonaktif (2.3a) tidak berlaku untuk transaksi berulang.
 

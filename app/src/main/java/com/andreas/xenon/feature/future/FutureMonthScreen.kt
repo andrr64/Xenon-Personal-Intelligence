@@ -83,7 +83,6 @@ fun FutureMonthScreen(
                     forecast = forecast,
                     today = ui.today,
                     isCurrent = ui.result?.currentMonth == month,
-                    lastMonthSpend = ui.result?.lastMonthSpend ?: Money.ZERO,
                     onOpenDebt = onOpenDebt,
                     // Saklar menyatakan aktif; nilai nonaktif yang disimpan adalah kebalikannya.
                     onDebtActive = { id, active -> vm.setDebtOff(id, month, off = !active) },
@@ -111,7 +110,6 @@ private fun MonthContent(
     forecast: MonthForecast,
     today: LocalDate,
     isCurrent: Boolean,
-    lastMonthSpend: Money,
     onOpenDebt: (Long) -> Unit,
     onDebtActive: (Long, Boolean) -> Unit,
     onPlanActive: (Long, Boolean) -> Unit,
@@ -127,19 +125,14 @@ private fun MonthContent(
     if (isCurrent) InfoNote(stringResource(R.string.future_month_current_note))
     AppCard {
         KeyValueRow(stringResource(R.string.future_month_income), forecast.income.formatRupiah())
-        KeyValueRow(stringResource(R.string.future_month_baseline), forecast.baseline.formatRupiah())
         KeyValueRow(stringResource(R.string.future_month_planned), forecast.planned.formatRupiah())
         KeyValueRow(stringResource(R.string.future_month_debt_total), forecast.debt.formatRupiah())
         KeyValueRow(stringResource(R.string.future_month_fixed), forecast.fixedOut.formatRupiah())
         KeyValueRow(stringResource(R.string.future_month_total_out), total.formatRupiah())
-        if (isCurrent) {
-            KeyValueRow(stringResource(R.string.future_month_last_spend), lastMonthSpend.formatRupiah())
-        }
         KeyValueRow(stringResource(R.string.future_month_net), forecast.net.formatRupiah())
     }
     AppCard {
         KeyValueRow(stringResource(R.string.future_month_balance), forecast.balance.formatRupiah())
-        KeyValueRow(stringResource(R.string.future_month_balance_high), forecast.balanceHigh.formatRupiah())
     }
     AppCard {
         KeyValueRow(
@@ -175,29 +168,6 @@ private fun MonthContent(
                         IconBadge(if (item.recurring) Icons.Rounded.Repeat else Icons.Rounded.Receipt, Tone.Neutral)
                     },
                     trailing = { AmountText(MonthReductionRules.effective(item.amount, reduction)) },
-                )
-            }
-        }
-    }
-    if (forecast.baselineItems.isNotEmpty()) {
-        SectionLabel(stringResource(R.string.future_baseline_title), Modifier.padding(horizontal = Spacing.xs))
-        ListCard {
-            forecast.baselineItems.forEachIndexed { index, item ->
-                if (index > 0) ListDivider()
-                ListRow(
-                    title = item.name ?: stringResource(R.string.tx_uncategorized),
-                    subtitleContent = {
-                        BadgeRow {
-                            if (isCurrent) {
-                                StatusPill(stringResource(R.string.future_baseline_spent, item.spent.formatRupiah()))
-                            }
-                            if (!item.confident) {
-                                StatusPill(stringResource(R.string.future_baseline_unsure), tone = Tone.Peach)
-                            }
-                        }
-                    },
-                    leading = { IconBadge(Icons.Rounded.Receipt, Tone.Neutral) },
-                    trailing = { AmountText(item.amount) },
                 )
             }
         }

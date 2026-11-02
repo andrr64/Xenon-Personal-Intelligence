@@ -183,8 +183,8 @@ private fun StatusBlock(result: FutureResult, noPlans: Boolean, onAddPlan: () ->
 }
 
 /**
- * Ringkasan di atas Future: satu kartu hero berisi saldo akhir, lalu badge untuk saldo sekarang, titik terendah, dan
- * skenario pengeluaran tinggi. Rinciannya tetap ada di kartu lain, jadi di sini hanya angka kunci.
+ * Ringkasan di atas Future: satu kartu hero berisi saldo akhir, lalu badge untuk saldo sekarang dan titik terendah.
+ * Rinciannya tetap ada di kartu lain, jadi di sini hanya angka kunci.
  */
 @Composable
 private fun SummaryCard(result: FutureResult, netWorth: Money) {
@@ -198,15 +198,9 @@ private fun SummaryCard(result: FutureResult, netWorth: Money) {
         )
         AppCard { KeyValueRow(stringResource(R.string.future_summary_now), netWorth.formatRupiah()) }
         AppCard { KeyValueRow(stringResource(R.string.future_summary_lowest, lowest.month.label()), lowest.balance.formatRupiah()) }
-        AppCard { KeyValueRow(stringResource(R.string.future_summary_end_high, end.month.label()), end.balanceHigh.formatRupiah()) }
         Column(Modifier.padding(horizontal = Spacing.sm), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
             Text(
                 stringResource(R.string.future_summary_horizon, result.horizonEnd?.label().orEmpty()),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                stringResource(R.string.future_summary_history, result.historyMonths),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
