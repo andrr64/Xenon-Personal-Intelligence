@@ -539,6 +539,16 @@
     <string name="msg_tx_target_not_transfer">Hanya transfer yang punya dompet tujuan.</string>
     <string name="msg_tx_transfer_has_category">Transfer tidak memakai kategori.</string>
     <string name="msg_tx_transfer_same_wallet">Dompet tujuan harus berbeda dari dompet asal.</string>
+    <string name="msg_tx_split_sum_mismatch">Total alokasi kategori harus sama dengan nominal transaksi.</string>
+    <string name="msg_tx_split_amount_invalid">Nominal setiap alokasi kategori harus lebih dari Rp 0.</string>
+    <string name="tx_category_add">Tambah Kategori</string>
+    <string name="tx_category_new">Kategori Baru</string>
+    <string name="tx_category_splits_title">Alokasi Kategori</string>
+    <string name="tx_category_split_evenly">Bagi Rata</string>
+    <string name="tx_category_split_remaining">Sisa alokasi %s</string>
+    <string name="tx_category_split_overflow">Alokasi berlebih %s</string>
+    <string name="tx_category_split_balanced">Alokasi pas (%s)</string>
+    <string name="tx_category_remove">Hapus dari alokasi</string>
     <string name="msg_wallet_archived">Dompet sudah diarsipkan.</string>
     <string name="msg_wallet_archive_not_zero">Saldo dompet harus Rp 0 sebelum diarsipkan.</string>
     <string name="msg_wallet_not_found">Dompet tidak ditemukan.</string>
@@ -1066,8 +1076,23 @@
     <string name="limit_delete">Hapus batas</string>
     <string name="limit_delete_title">Hapus batas ini?</string>
     <string name="limit_delete_text">Batas untuk kategori ini dihapus. Transaksinya tetap ada.</string>
+    <string name="limit_see_more">Lihat semua</string>
     <!-- Sembunyikan saldo (mirip mBanking). -->
     <string name="balance_hide">Sembunyikan saldo</string>
     <string name="balance_show">Tampilkan saldo</string>
     <string name="balance_hidden_description">Saldo disembunyikan</string>
+    <!-- Mode Delta (hitung dari saldo akhir) pada transaksi -->
+    <string name="tx_amount_mode_direct">Nominal</string>
+    <string name="tx_amount_mode_delta">Saldo Akhir</string>
+    <string name="tx_delta_target_label">Saldo akhir dompet</string>
+    <string name="tx_delta_target_hint">Ketik saldo akhir dompet setelah transaksi</string>
+    <string name="tx_delta_current_balance">Saldo saat ini di %1$s: %2$s</string>
+    <string name="tx_delta_current_balance_prefix">Saldo saat ini di</string>
+    <string name="tx_delta_preview_direct">Saldo di %1$s akan menjadi %2$s</string>
+    <string name="tx_delta_result_expense">Pengeluaran: %1$s</string>
+    <string name="tx_delta_result_income">Pemasukan: %1$s</string>
+    <string name="tx_delta_diff_detail">Selisih dari %1$s ke %2$s</string>
+    <string name="tx_delta_error_expense_too_high">Saldo akhir harus lebih kecil dari saldo saat ini (%1$s) untuk pengeluaran.</string>
+    <string name="tx_delta_error_income_too_low">Saldo akhir harus lebih besar dari saldo saat ini (%1$s) untuk pemasukan.</string>
+    <string name="tx_delta_error_empty">Masukkan saldo akhir dompet untuk menghitung selisih.</string>
 </resources>

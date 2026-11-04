@@ -79,11 +79,12 @@ fun AmountEntry(
     focusRequester: FocusRequester? = null,
     /** Awalan nominal: "Rp" untuk rupiah, atau kode mata uang asing. */
     prefix: String = "Rp",
+    label: String = stringResource(R.string.common_amount),
 ) {
     val style = MaterialTheme.typography.displaySmall.copy(color = accent)
     val amountDesc = stringResource(R.string.ui_amount_desc)
     Column(modifier.fillMaxWidth()) {
-        Text(stringResource(R.string.common_amount), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = Spacing.xs)) {
             Text(
                 prefix,

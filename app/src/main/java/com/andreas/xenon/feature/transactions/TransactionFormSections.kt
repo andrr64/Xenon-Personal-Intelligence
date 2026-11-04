@@ -8,6 +8,22 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AttachFile
 import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.automirrored.rounded.CallSplit
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.material3.Text
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.unit.dp
+import com.andreas.xenon.core.money.Money
+import com.andreas.xenon.core.money.formatRupiah
+import com.andreas.xenon.core.ui.theme.BadgeSize
+import com.andreas.xenon.core.ui.components.CategoryAvatar
+import com.andreas.xenon.core.ui.components.MoneyField
+import com.andreas.xenon.core.ui.components.StatusPill
 import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.NightsStay
 import androidx.compose.material.icons.rounded.PhotoCamera
@@ -61,6 +77,7 @@ internal fun WalletCategorySection(
     ui: TransactionFormViewModel.Ui,
     onAddWallet: () -> Unit,
     onManageCategories: () -> Unit,
+    onAddCategory: () -> Unit,
 ) {
     val isTransfer = ui.type == TxType.TRANSFER
     val destinations = ui.wallets.filter { it.id != ui.walletId }
@@ -92,9 +109,93 @@ internal fun WalletCategorySection(
             FormSection(stringResource(R.string.common_category)) {
                 CategoryPicker(
                     categories = ui.categories,
-                    selectedId = ui.categoryId,
-                    onSelect = vm::onCategory,
+                    selectedIds = ui.selectedCategoryIds.toSet(),
+                    onToggle = vm::onCategoryToggle,
+                    onAddCategory = onAddCategory,
                     emptyAction = EmptyAction(stringResource(R.string.tx_category_manage_action), onManageCategories, Icons.Rounded.Category),
+                )
+            }
+        }
+    }
+}
+
+/** Tampilan alokasi per kategori ketika lebih dari satu kategori dipilih. */
+@Composable
+internal fun CategorySplitsSection(
+    ui: TransactionFormViewModel.Ui,
+    vm: TransactionFormViewModel,
+) {
+    val totalAmount = ui.transactionTotalMinor
+    val allocated = ui.totalAllocatedMinor
+    val diff = totalAmount - allocated
+
+    AppCard(spacing = Spacing.md) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    stringResource(R.string.tx_category_splits_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Spacer(Modifier.height(Spacing.xxs))
+                if (diff == 0L) {
+                    StatusPill(
+                        stringResource(R.string.tx_category_split_balanced, Money(totalAmount).formatRupiah()),
+                        tone = Tone.Mint,
+                    )
+                } else if (diff > 0L) {
+                    StatusPill(
+                        stringResource(R.string.tx_category_split_remaining, Money(diff).formatRupiah()),
+                        tone = Tone.Peach,
+                    )
+                } else {
+                    StatusPill(
+                        stringResource(R.string.tx_category_split_overflow, Money(-diff).formatRupiah()),
+                        tone = Tone.Rose,
+                    )
+                }
+            }
+            AppButton(
+                stringResource(R.string.tx_category_split_evenly),
+                onClick = vm::splitEvenly,
+                variant = ButtonVariant.Tonal,
+                size = ButtonSize.Medium,
+                icon = Icons.AutoMirrored.Rounded.CallSplit,
+            )
+        }
+
+        ListDivider()
+
+        val selectedCats = ui.categories.filter { it.id in ui.selectedCategoryIds }
+            .sortedBy { ui.selectedCategoryIds.indexOf(it.id) }
+
+        selectedCats.forEach { category ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+            ) {
+                CategoryAvatar(category.iconKey, category.colorHex, size = BadgeSize.Small)
+                Text(
+                    category.name,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.weight(1f),
+                )
+                MoneyField(
+                    label = "",
+                    digits = ui.categoryAllocations[category.id].orEmpty(),
+                    onDigitsChange = { vm.onSplitAllocationChange(category.id, it) },
+                    modifier = Modifier.width(140.dp),
+                )
+                ActionIcon(
+                    Icons.Rounded.Close,
+                    contentDescription = stringResource(R.string.tx_category_remove),
+                    onClick = { vm.onCategoryToggle(category.id) },
                 )
             }
         }

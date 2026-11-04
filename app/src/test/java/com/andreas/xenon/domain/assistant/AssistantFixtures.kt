@@ -22,6 +22,8 @@ import com.andreas.xenon.domain.repository.TransactionRepository
 import com.andreas.xenon.domain.repository.WalletRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneOffset
@@ -103,10 +105,17 @@ internal class FakeWallets(
     override suspend fun archive(id: Long) = error("tidak dipakai")
 }
 
-internal class FakeCategories(private val all: List<Category> = testCategories) : CategoryRepository {
-    override fun observe(kind: CategoryKind?): Flow<List<Category>> = flowOf(all.filter { kind == null || it.kind == kind })
-    override suspend fun all(): List<Category> = all
-    override suspend fun create(name: String, kind: CategoryKind, iconKey: String, colorHex: String?): Long = error("tidak dipakai")
+internal class FakeCategories(initial: List<Category> = testCategories) : CategoryRepository {
+    val listFlow = kotlinx.coroutines.flow.MutableStateFlow(initial)
+    override fun observe(kind: CategoryKind?): Flow<List<Category>> =
+        listFlow.map { list -> list.filter { kind == null || it.kind == kind } }
+    override suspend fun all(): List<Category> = listFlow.value
+    override suspend fun create(name: String, kind: CategoryKind, iconKey: String, colorHex: String?): Long {
+        val newId = (listFlow.value.maxOfOrNull { it.id } ?: 0L) + 1L
+        val cat = Category(newId, name, kind, iconKey, colorHex, null, false)
+        listFlow.update { it + cat }
+        return newId
+    }
     override suspend fun update(id: Long, name: String, iconKey: String, colorHex: String?) = error("tidak dipakai")
     override suspend fun setArchived(id: Long, archived: Boolean) = error("tidak dipakai")
     override suspend fun usageCount(id: Long): Int = 0

@@ -26,7 +26,7 @@ internal fun NavGraphBuilder.homeRoutes(
     container: AppContainer,
 ) {
     composable<DashboardRoute> {
-        val vm = viewModelFor(scope) { DashboardViewModel(scope.wallets, scope.transactions, container.clock) }
+        val vm = viewModelFor(scope) { DashboardViewModel(scope.wallets, scope.transactions, container.clock, scope.spendLimits) }
         WithBalanceVisibility(container) {
             DashboardScreen(
                 vm = vm,
@@ -38,6 +38,7 @@ internal fun NavGraphBuilder.homeRoutes(
                 onRecurring = { nav.navigate(RecurringRoute) },
                 onGoals = { nav.navigate(GoalsRoute) },
                 onSpendLimits = { nav.navigate(SpendLimitsRoute) },
+                onOpenLimit = { nav.navigate(SpendLimitFormRoute(limitId = it)) },
             )
         }
     }

@@ -74,7 +74,7 @@ interface CategoryDao {
     @Query("SELECT * FROM categories WHERE id = :id")
     suspend fun byId(id: Long): CategoryEntity?
 
-    @Query("SELECT COUNT(*) FROM transactions WHERE categoryId = :id")
+    @Query("SELECT COUNT(*) FROM (SELECT id FROM transactions WHERE categoryId = :id UNION SELECT transactionId AS id FROM transaction_categories WHERE categoryId = :id)")
     suspend fun usageCount(id: Long): Int
 
     /** Nama unik per jenis, tanpa membedakan huruf besar-kecil (dokumen 02 §2.2). */
@@ -98,6 +98,9 @@ interface CategoryDao {
 
     @Query("UPDATE transactions SET categoryId = :toId WHERE categoryId = :fromId")
     suspend fun moveTransactions(fromId: Long, toId: Long)
+
+    @Query("UPDATE transaction_categories SET categoryId = :toId WHERE categoryId = :fromId")
+    suspend fun moveTransactionCategories(fromId: Long, toId: Long)
 
     @Query("SELECT * FROM categories WHERE systemKey = :key")
     suspend fun bySystemKey(key: String): CategoryEntity?
@@ -136,10 +139,16 @@ interface TransactionDao {
 
     @Query(
         """
-        SELECT t.type AS type, t.amount AS amount, t.occurredAt AS occurredAt, t.categoryId AS categoryId,
-               c.name AS categoryName, c.iconKey AS iconKey, c.colorHex AS colorHex
+        SELECT t.type AS type, 
+               COALESCE(tc.amount, t.amount) AS amount, 
+               t.occurredAt AS occurredAt, 
+               COALESCE(tc.categoryId, t.categoryId) AS categoryId,
+               c.name AS categoryName, 
+               c.iconKey AS iconKey, 
+               c.colorHex AS colorHex
         FROM transactions t
-        LEFT JOIN categories c ON c.id = t.categoryId
+        LEFT JOIN transaction_categories tc ON tc.transactionId = t.id
+        LEFT JOIN categories c ON c.id = COALESCE(tc.categoryId, t.categoryId)
         WHERE t.occurredAt >= :from AND t.occurredAt < :to
         """,
     )
@@ -165,6 +174,15 @@ interface TransactionDao {
 
     @Query("DELETE FROM transactions")
     suspend fun deleteAll()
+
+    @Insert
+    suspend fun insertCategorySplits(splits: List<TransactionCategoryEntity>)
+
+    @Query("DELETE FROM transaction_categories WHERE transactionId = :transactionId")
+    suspend fun deleteCategorySplits(transactionId: Long)
+
+    @Query("SELECT * FROM transaction_categories WHERE transactionId = :transactionId ORDER BY id ASC")
+    suspend fun categorySplits(transactionId: Long): List<TransactionCategoryEntity>
 }
 
 @Dao

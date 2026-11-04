@@ -90,6 +90,8 @@ class SpendLimitRepositoryImpl(private val db: AppDatabase, private val clock: A
         categoryName = categoryName,
         amount = Money(limit.amount),
         period = SpendLimitPeriod.valueOf(limit.period),
+        categoryIconKey = categoryIconKey,
+        categoryColorHex = categoryColorHex,
     )
 
     private companion object {

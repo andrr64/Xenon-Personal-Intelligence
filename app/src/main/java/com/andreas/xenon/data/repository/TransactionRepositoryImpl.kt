@@ -11,6 +11,8 @@ import com.andreas.xenon.core.time.TimeRange
 import com.andreas.xenon.data.db.AppDatabase
 import com.andreas.xenon.data.db.StatDbRow
 import com.andreas.xenon.data.db.TransactionAttachmentEntity
+import com.andreas.xenon.data.db.TransactionCategoryEntity
+import com.andreas.xenon.domain.model.CategorySplit
 import com.andreas.xenon.data.db.TransactionEntity
 import com.andreas.xenon.data.db.TransactionRow
 import com.andreas.xenon.data.db.readBytes
@@ -70,7 +72,13 @@ class TransactionRepositoryImpl(private val db: AppDatabase, private val clock: 
     override fun observeStatRows(range: TimeRange): Flow<List<StatRow>> =
         dao.observeStatRows(range.fromMillis, range.toMillis).map { rows -> rows.map { it.toStat() } }
 
-    override suspend fun get(id: Long): TransactionRecord? = dao.byId(id)?.toRecord()
+    override suspend fun get(id: Long): TransactionRecord? {
+        val entity = dao.byId(id) ?: return null
+        val splits = dao.categorySplits(id).map {
+            CategorySplit(categoryId = it.categoryId, amount = Money(it.amount))
+        }
+        return entity.toRecord().copy(splits = splits)
+    }
 
     override suspend fun save(id: Long?, draft: TransactionDraft): Long {
         val now = clock.nowMillis()
@@ -86,13 +94,18 @@ class TransactionRepositoryImpl(private val db: AppDatabase, private val clock: 
             TransactionRules.validateAttachments(clean, existingIds)?.let { throw UserMessageException(it) }
 
             val createdAt = if (id == null) now else (dao.byId(id)?.createdAt ?: now)
+            val primaryCategoryId = if (clean.type == TxType.TRANSFER) {
+                null
+            } else {
+                clean.splits.firstOrNull()?.categoryId ?: clean.categoryId
+            }
             val entity = TransactionEntity(
                 id = id ?: 0L,
                 type = clean.type.name,
                 amount = clean.amount.minor,
                 walletId = clean.walletId,
                 toWalletId = clean.toWalletId,
-                categoryId = clean.categoryId,
+                categoryId = primaryCategoryId,
                 note = clean.note,
                 occurredAt = clean.occurredAt,
                 createdAt = createdAt,
@@ -107,6 +120,31 @@ class TransactionRepositoryImpl(private val db: AppDatabase, private val clock: 
             } else {
                 dao.update(entity)
                 id
+            }
+            dao.deleteCategorySplits(txId)
+            if (clean.type != TxType.TRANSFER) {
+                val splitsToInsert = if (clean.splits.isNotEmpty()) {
+                    clean.splits.map { split ->
+                        TransactionCategoryEntity(
+                            transactionId = txId,
+                            categoryId = split.categoryId,
+                            amount = split.amount.minor,
+                        )
+                    }
+                } else if (clean.categoryId != null) {
+                    listOf(
+                        TransactionCategoryEntity(
+                            transactionId = txId,
+                            categoryId = clean.categoryId,
+                            amount = clean.amount.minor,
+                        ),
+                    )
+                } else {
+                    emptyList()
+                }
+                if (splitsToInsert.isNotEmpty()) {
+                    dao.insertCategorySplits(splitsToInsert)
+                }
             }
             existingIds.filter { it in clean.removedAttachmentIds }.forEach { attachments.delete(it) }
             clean.newAttachments.forEach { file ->
@@ -138,12 +176,16 @@ class TransactionRepositoryImpl(private val db: AppDatabase, private val clock: 
     override suspend fun delete(id: Long): TransactionRecord = db.withTransaction {
         val entity = dao.byId(id) ?: throw UserMessageException(userMsg(MsgKey.TX_NOT_FOUND))
         if (dao.linkedDebtCount(id) > 0) throw UserMessageException(userMsg(MsgKey.DEBT_TX_LINKED))
-        // Lampiran dihapus eksplisit, tidak hanya lewat CASCADE, supaya simpanannya bisa dibawa ke record undo.
+        // Lampiran dan split kategori disimpan ke record undo sebelum dihapus.
+        val removedSplits = dao.categorySplits(id).map {
+            CategorySplit(categoryId = it.categoryId, amount = Money(it.amount))
+        }
+        dao.deleteCategorySplits(id)
         val removed = attachments.metaOfTransaction(id)
         val files = removed.map { AttachmentFile(it.fileName, it.mimeType, attachments.readBytes(it.id, it.sizeBytes)) }
         removed.forEach { attachments.delete(it.id) }
         dao.delete(id)
-        entity.toRecord().copy(attachments = files)
+        entity.toRecord().copy(attachments = files, splits = removedSplits)
     }
 
     override suspend fun restore(record: TransactionRecord) = db.withTransaction {
@@ -165,6 +207,28 @@ class TransactionRepositoryImpl(private val db: AppDatabase, private val clock: 
                 rateSource = record.fx.source?.name,
             ),
         )
+        dao.deleteCategorySplits(record.id)
+        if (record.splits.isNotEmpty()) {
+            dao.insertCategorySplits(
+                record.splits.map {
+                    TransactionCategoryEntity(
+                        transactionId = record.id,
+                        categoryId = it.categoryId,
+                        amount = it.amount.minor,
+                    )
+                },
+            )
+        } else if (record.categoryId != null) {
+            dao.insertCategorySplits(
+                listOf(
+                    TransactionCategoryEntity(
+                        transactionId = record.id,
+                        categoryId = record.categoryId,
+                        amount = record.amount.minor,
+                    ),
+                ),
+            )
+        }
         val now = clock.nowMillis()
         record.attachments.forEach { file ->
             attachments.insert(

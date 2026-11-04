@@ -18,6 +18,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -143,17 +144,18 @@ fun PillChip(
     }
 }
 
-/** Chip kategori berlencana, mengalir ke baris berikutnya. Bila kosong, tampil [EmptyHint] dengan [emptyAction]. */
+/** Chip kategori berlencana, mengalir ke baris berikutnya. Mendukung multi-pilihan dan tombol tambah kategori baru. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CategoryPicker(
     categories: List<Category>,
-    selectedId: Long?,
-    onSelect: (Long) -> Unit,
+    selectedIds: Set<Long>,
+    onToggle: (Long) -> Unit,
     modifier: Modifier = Modifier,
+    onAddCategory: (() -> Unit)? = null,
     emptyAction: EmptyAction? = null,
 ) {
-    if (categories.isEmpty()) {
+    if (categories.isEmpty() && onAddCategory == null) {
         EmptyHint(
             title = stringResource(R.string.ui_category_picker_empty_title),
             message = stringResource(R.string.ui_category_picker_empty_message),
@@ -168,15 +170,51 @@ fun CategoryPicker(
         horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
         verticalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {
+        if (onAddCategory != null) {
+            PillChip(
+                label = stringResource(R.string.tx_category_new),
+                selected = false,
+                onClick = onAddCategory,
+                leading = {
+                    Icon(
+                        Icons.Rounded.Add,
+                        contentDescription = stringResource(R.string.tx_category_add),
+                        modifier = Modifier.size(16.dp),
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                },
+            )
+        }
         categories.forEach { category ->
+            val isSelected = category.id in selectedIds
             PillChip(
                 label = category.name,
-                selected = category.id == selectedId,
-                onClick = { onSelect(category.id) },
+                selected = isSelected,
+                onClick = { onToggle(category.id) },
                 leading = { CategoryAvatar(category.iconKey, category.colorHex, size = BadgeSize.XSmall) },
             )
         }
     }
+}
+
+/** Chip kategori untuk single-selection (kompatibilitas dengan form sederhana). */
+@Composable
+fun CategoryPicker(
+    categories: List<Category>,
+    selectedId: Long?,
+    onSelect: (Long) -> Unit,
+    modifier: Modifier = Modifier,
+    onAddCategory: (() -> Unit)? = null,
+    emptyAction: EmptyAction? = null,
+) {
+    CategoryPicker(
+        categories = categories,
+        selectedIds = if (selectedId != null) setOf(selectedId) else emptySet(),
+        onToggle = onSelect,
+        modifier = modifier,
+        onAddCategory = onAddCategory,
+        emptyAction = emptyAction,
+    )
 }
 
 /**

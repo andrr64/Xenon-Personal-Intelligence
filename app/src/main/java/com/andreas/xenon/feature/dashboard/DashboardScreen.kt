@@ -1,16 +1,22 @@
 package com.andreas.xenon.feature.dashboard
 
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -24,6 +30,8 @@ import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -32,20 +40,28 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.andreas.xenon.R
 import com.andreas.xenon.core.money.Money
+import com.andreas.xenon.core.money.formatRupiah
 import com.andreas.xenon.core.time.DateFormat
 import com.andreas.xenon.core.time.Periods
 import com.andreas.xenon.core.ui.components.ActionIcon
 import com.andreas.xenon.core.ui.components.AppCard
+import com.andreas.xenon.core.ui.components.BALANCE_MASK
 import com.andreas.xenon.core.ui.components.BalanceHero
 import com.andreas.xenon.core.ui.components.BarChart
 import com.andreas.xenon.core.ui.components.CatatButton
+import com.andreas.xenon.core.ui.components.CategoryAvatar
 import com.andreas.xenon.core.ui.components.EmptyAction
 import com.andreas.xenon.core.ui.components.EmptyHint
+import com.andreas.xenon.core.ui.components.LocalBalanceVisibility
 import com.andreas.xenon.core.ui.components.MetricTile
 import com.andreas.xenon.core.ui.components.NavTile
 import com.andreas.xenon.core.ui.components.QuarterColumns
@@ -56,14 +72,20 @@ import com.andreas.xenon.core.ui.components.StatusPill
 import com.andreas.xenon.core.ui.components.Tone
 import com.andreas.xenon.core.ui.components.YearPicker
 import com.andreas.xenon.core.ui.components.groupByDay
+import com.andreas.xenon.core.ui.components.onContainer
 import com.andreas.xenon.core.ui.components.transactionGroups
 import com.andreas.xenon.core.ui.text.UiText
 import com.andreas.xenon.core.ui.text.asString
 import com.andreas.xenon.core.ui.text.uiText
+import com.andreas.xenon.core.ui.theme.BadgeSize
+import com.andreas.xenon.core.ui.theme.LocalMoneyColors
 import com.andreas.xenon.core.ui.theme.Spacing
 import com.andreas.xenon.core.ui.theme.accentRingBrush
+import com.andreas.xenon.domain.model.SpendLimitLevel
+import com.andreas.xenon.domain.model.SpendLimitStatus
 import com.andreas.xenon.domain.model.TransactionItem
 import com.andreas.xenon.domain.model.TxType
+import com.andreas.xenon.feature.limits.fraction
 
 /** Cara melihat pemasukan dan pengeluaran di beranda: per bulan (12 periode) atau per kuartal (4 periode). */
 enum class PeriodMode(@StringRes val labelRes: Int) { MONTH(R.string.common_month), QUARTER(R.string.common_quarter) }
@@ -79,6 +101,7 @@ data class DashboardUi(
     /** Indeks periode yang ditampilkan di ubin. */
     val selected: Int = 0,
     val recent: List<TransactionItem> = emptyList(),
+    val limits: List<SpendLimitStatus> = emptyList(),
     val loaded: Boolean = false,
 ) {
     val periodLabel: UiText
@@ -107,10 +130,16 @@ fun DashboardScreen(
     onRecurring: () -> Unit,
     onGoals: () -> Unit,
     onSpendLimits: () -> Unit,
+    onOpenLimit: (Long) -> Unit = {},
 ) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val groups = remember(ui.recent) { groupByDay(ui.recent) }
     val monthLabels = remember { List(12) { DateFormat.monthShort(it) } }
+    val sortedLimits = remember(ui.limits) {
+        ui.limits.sortedByDescending {
+            if (it.limit.amount.minor <= 0L) 0.0 else (it.spent.minor.toDouble() / it.limit.amount.minor.toDouble())
+        }
+    }
     // Label mode dihitung di sini (konteks Composable), karena SegmentedChoice meminta lambda biasa.
     val monthLabel = stringResource(PeriodMode.MONTH.labelRes)
     val quarterLabel = stringResource(PeriodMode.QUARTER.labelRes)
@@ -138,14 +167,22 @@ fun DashboardScreen(
                     YearPicker(ui.years, ui.year, vm::selectYear)
                 }
             }
-            item { BalanceHero(stringResource(R.string.dashboard_total_balance), ui.netWorth, Modifier.padding(horizontal = Spacing.gutter)) }
-            // Mosaik: dua ubin angka sejajar tepat di bawah kartu saldo.
-            if (ui.income.isNotEmpty()) {
-                item {
-                    Row(
-                        Modifier.fillMaxWidth().padding(horizontal = Spacing.gutter).padding(top = Spacing.lg),
-                        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-                    ) {
+            item {
+                BalanceHero(
+                    stringResource(R.string.dashboard_total_balance),
+                    ui.netWorth,
+                    Modifier.padding(horizontal = Spacing.gutter).padding(top = Spacing.sm),
+                )
+            }
+            item {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = Spacing.gutter)
+                        .padding(top = Spacing.lg),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                ) {
+                    if (ui.income.isNotEmpty()) {
                         MetricTile(stringResource(R.string.common_income), ui.income[ui.selected], TxType.INCOME, Modifier.weight(1f))
                         MetricTile(stringResource(R.string.common_expense), ui.expense[ui.selected], TxType.EXPENSE, Modifier.weight(1f))
                     }
@@ -209,6 +246,72 @@ fun DashboardScreen(
                     }
                 }
             }
+
+            // Daftar batas pengeluaran (maksimal 3, diurutkan dari yang paling mendekati limit)
+            if (sortedLimits.isNotEmpty()) {
+                val topLimits = sortedLimits.take(3)
+                val hasMore = sortedLimits.size > 3
+                item {
+                    SectionLabel(
+                        text = stringResource(R.string.dashboard_limit_title),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = Spacing.textGutter)
+                            .padding(top = Spacing.lg),
+                    )
+                }
+                item {
+                    AppCard(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = Spacing.gutter)
+                            .padding(top = Spacing.xs),
+                    ) {
+                        topLimits.forEachIndexed { index, status ->
+                            if (index > 0) {
+                                HorizontalDivider(
+                                    modifier = Modifier.padding(vertical = Spacing.xs),
+                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                                )
+                            }
+                            LimiterDashboardRow(
+                                status = status,
+                                onClick = { onOpenLimit(status.limit.id) },
+                            )
+                        }
+                        if (hasMore) {
+                            HorizontalDivider(
+                                modifier = Modifier.padding(top = Spacing.xs),
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                            )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(MaterialTheme.shapes.small)
+                                    .clickable(onClick = onSpendLimits)
+                                    .padding(vertical = Spacing.sm),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.limit_see_more),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                                Spacer(Modifier.width(Spacing.xs))
+                                Icon(
+                                    imageVector = Icons.Rounded.ChevronRight,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
             item {
                 AppCard(Modifier.padding(horizontal = Spacing.gutter).padding(top = Spacing.lg)) {
                     SegmentedChoice(PeriodMode.entries, ui.mode, { modeLabels.getValue(it) }, vm::selectMode)
@@ -244,6 +347,98 @@ fun DashboardScreen(
                 }
             }
             transactionGroups(groups, onOpen = onOpenTransaction)
+        }
+    }
+}
+
+/**
+ * Baris ringkasan batas pengeluaran di beranda:
+ * - Baris atas: Icon Kategori di kiri, Nama Kategori & Nominal terpakai / Batas di kanan
+ * - Baris bawah: Progres bar di kiri, persentase di kanan
+ */
+@Composable
+private fun LimiterDashboardRow(
+    status: SpendLimitStatus,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val limit = status.limit
+    val fraction = status.fraction()
+    val percent = if (limit.amount.minor <= 0L) 0 else ((status.spent.minor.toFloat() / limit.amount.minor.toFloat()) * 100).toInt()
+    val isHidden = LocalBalanceVisibility.current?.hidden == true
+
+    val progressColor = when (status.level) {
+        SpendLimitLevel.OK -> LocalMoneyColors.current.income
+        SpendLimitLevel.NEAR -> Tone.Peach.onContainer()
+        SpendLimitLevel.OVER -> MaterialTheme.colorScheme.error
+    }
+
+    val spentText = if (isHidden) "Rp $BALANCE_MASK" else status.spent.formatRupiah()
+    val limitText = if (isHidden) "Rp $BALANCE_MASK" else limit.amount.formatRupiah()
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.medium)
+            .clickable(onClick = onClick)
+            .padding(vertical = Spacing.xs),
+        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+        ) {
+            CategoryAvatar(
+                iconKey = limit.categoryIconKey,
+                colorHex = limit.categoryColorHex,
+                size = BadgeSize.Medium,
+            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(Spacing.xxs),
+            ) {
+                Text(
+                    text = limit.categoryName,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = "$spentText / $limitText",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+        ) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(Spacing.sm)
+                    .clip(MaterialTheme.shapes.extraSmall)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(fraction)
+                        .fillMaxHeight()
+                        .clip(MaterialTheme.shapes.extraSmall)
+                        .background(progressColor),
+                )
+            }
+            Text(
+                text = "$percent%",
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                color = progressColor,
+            )
         }
     }
 }
