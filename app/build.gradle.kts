@@ -19,8 +19,8 @@ android {
         applicationId = "com.andreas.xenon"
         minSdk = 29
         targetSdk = 36
-        versionCode = 34
-        versionName = "2.0.3"
+        versionCode = 35
+        versionName = "2.0.4"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
