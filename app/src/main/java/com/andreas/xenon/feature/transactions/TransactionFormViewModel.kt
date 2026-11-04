@@ -19,8 +19,9 @@ import com.andreas.xenon.core.money.formatRupiah
 import com.andreas.xenon.core.result.UserMessageException
 import com.andreas.xenon.core.time.Periods
 import com.andreas.xenon.domain.model.AttachmentFile
-import com.andreas.xenon.domain.model.Category
 import com.andreas.xenon.domain.model.CategoryKind
+import com.andreas.xenon.domain.model.CategorySplit
+import com.andreas.xenon.domain.model.Category
 import com.andreas.xenon.domain.model.Currency
 import com.andreas.xenon.domain.model.ExchangeRate
 import com.andreas.xenon.domain.model.RateSource
@@ -76,6 +77,8 @@ class TransactionFormViewModel(
         val walletId: Long? = null,
         val toWalletId: Long? = null,
         val categoryId: Long? = null,
+        val selectedCategoryIds: List<Long> = emptyList(),
+        val categoryAllocations: Map<Long, String> = emptyMap(),
         val note: String = "",
         val occurredAt: Long = 0L,
         val wallets: List<Wallet> = emptyList(),
@@ -108,7 +111,21 @@ class TransactionFormViewModel(
         val manualRate: String = "",
         /** Perkiraan rupiah untuk nominal yang diisi, dengan kurs yang sedang dipakai. */
         val previewIdr: Money? = null,
-    )
+    ) {
+        val totalAllocatedMinor: Long
+            get() = selectedCategoryIds.sumOf { id ->
+                MoneyInput.parse(categoryAllocations[id].orEmpty())?.minor ?: 0L
+            }
+
+        val transactionTotalMinor: Long
+            get() = previewIdr?.minor ?: (MoneyInput.parse(amountDigits)?.minor ?: 0L)
+
+        val splitDifferenceMinor: Long
+            get() = transactionTotalMinor - totalAllocatedMinor
+
+        val isSplitBalanced: Boolean
+            get() = selectedCategoryIds.size <= 1 || splitDifferenceMinor == 0L
+    }
 
     private val zone = Periods.zone()
     private val _ui = MutableStateFlow(
@@ -167,6 +184,20 @@ class TransactionFormViewModel(
                             walletId = record.walletId,
                             toWalletId = record.toWalletId,
                             categoryId = record.categoryId,
+                            selectedCategoryIds = if (record.splits.isNotEmpty()) {
+                                record.splits.map { it.categoryId }
+                            } else if (record.categoryId != null) {
+                                listOf(record.categoryId)
+                            } else {
+                                emptyList()
+                            },
+                            categoryAllocations = if (record.splits.isNotEmpty()) {
+                                record.splits.associate { it.categoryId to it.amount.minor.toString() }
+                            } else if (record.categoryId != null) {
+                                mapOf(record.categoryId to record.amount.minor.toString())
+                            } else {
+                                emptyMap()
+                            },
                             note = record.note,
                             occurredAt = record.occurredAt,
                             currency = saved.currency,
@@ -201,19 +232,41 @@ class TransactionFormViewModel(
     }
 
     fun onType(value: TxType) = _ui.update { current ->
-        val keepCategory = current.categories.any { it.id == current.categoryId }
         val newMode = if (value == TxType.TRANSFER) AmountEntryMode.DIRECT else current.amountMode
+        val newSelected = if (value == TxType.TRANSFER) {
+            emptyList()
+        } else {
+            current.selectedCategoryIds.filter { id -> current.categories.any { it.id == id } }
+        }
+        val newAllocations = if (value == TxType.TRANSFER) {
+            emptyMap()
+        } else {
+            current.categoryAllocations.filterKeys { it in newSelected }
+        }
+        val keepCategory = newSelected.contains(current.categoryId)
         current.copy(
             type = value,
             amountMode = newMode,
-            categoryId = if (value == TxType.TRANSFER || !keepCategory) null else current.categoryId,
+            categoryId = if (value == TxType.TRANSFER || !keepCategory) newSelected.firstOrNull() else current.categoryId,
+            selectedCategoryIds = newSelected,
+            categoryAllocations = newAllocations,
             toWalletId = if (value == TxType.TRANSFER) current.toWalletId else null,
             error = null,
         ).recalculateDelta()
     }
 
-    fun onAmount(digits: String) = _ui.update {
-        it.copy(amountDigits = MoneyInput.digitsOnly(digits), error = null).withPreview()
+    fun onAmount(digits: String) = _ui.update { current ->
+        val cleanDigits = MoneyInput.digitsOnly(digits)
+        val updatedAllocations = if (current.selectedCategoryIds.size == 1) {
+            mapOf(current.selectedCategoryIds.first() to cleanDigits)
+        } else {
+            current.categoryAllocations
+        }
+        current.copy(
+            amountDigits = cleanDigits,
+            categoryAllocations = updatedAllocations,
+            error = null,
+        ).withPreview()
     }
 
     fun onAmountMode(mode: AmountEntryMode) = _ui.update { current ->
@@ -268,7 +321,81 @@ class TransactionFormViewModel(
     }
 
     fun onToWallet(id: Long) = _ui.update { it.copy(toWalletId = id, error = null) }
-    fun onCategory(id: Long) = _ui.update { it.copy(categoryId = id, error = null) }
+    fun onCategoryToggle(id: Long) = _ui.update { current ->
+        val selected = current.selectedCategoryIds.toMutableList()
+        val allocations = current.categoryAllocations.toMutableMap()
+        val totalMinor = MoneyInput.parse(current.amountDigits)?.minor ?: 0L
+
+        if (id in selected) {
+            selected.remove(id)
+            allocations.remove(id)
+            if (selected.size == 1) {
+                allocations[selected.first()] = current.amountDigits
+            }
+        } else {
+            selected.add(id)
+            if (selected.size == 1) {
+                allocations[id] = current.amountDigits
+            } else if (selected.size > 1 && totalMinor > 0L) {
+                val count = selected.size
+                val base = totalMinor / count
+                val rem = totalMinor % count
+                selected.forEachIndexed { index, catId ->
+                    val amt = if (index == 0) base + rem else base
+                    allocations[catId] = amt.toString()
+                }
+            }
+        }
+        val primary = selected.firstOrNull()
+        current.copy(
+            categoryId = primary,
+            selectedCategoryIds = selected,
+            categoryAllocations = allocations,
+            error = null,
+        )
+    }
+
+    fun onCategory(id: Long) = onCategoryToggle(id)
+
+    fun onSplitAllocationChange(categoryId: Long, digits: String) = _ui.update { current ->
+        val clean = MoneyInput.digitsOnly(digits)
+        val updated = current.categoryAllocations.toMutableMap()
+        updated[categoryId] = clean
+        current.copy(categoryAllocations = updated, error = null)
+    }
+
+    fun splitEvenly() = _ui.update { current ->
+        val selected = current.selectedCategoryIds
+        if (selected.isEmpty()) return@update current
+        val totalMinor = MoneyInput.parse(current.amountDigits)?.minor ?: 0L
+        if (totalMinor <= 0L) return@update current
+        val count = selected.size
+        val base = totalMinor / count
+        val rem = totalMinor % count
+        val newAllocations = selected.mapIndexed { index, id ->
+            val amt = if (index == 0) base + rem else base
+            id to amt.toString()
+        }.toMap()
+        current.copy(categoryAllocations = newAllocations, error = null)
+    }
+
+    fun createCategory(
+        name: String,
+        kind: CategoryKind,
+        iconKey: String,
+        colorHex: String?,
+        onDone: () -> Unit,
+    ) {
+        viewModelScope.launch {
+            try {
+                val newId = categories.create(name, kind, iconKey, colorHex)
+                onCategoryToggle(newId)
+                onDone()
+            } catch (e: UserMessageException) {
+                _ui.update { it.copy(error = e.toUiText()) }
+            }
+        }
+    }
     fun onNote(text: String) = _ui.update { it.copy(note = text.take(TransactionRules.MAX_NOTE_LENGTH)) }
 
     /** Memilih mata uang nominal. Rupiah tidak memerlukan kurs; mata uang lain mengambil kurs untuk tanggalnya. */
@@ -419,12 +546,40 @@ class TransactionFormViewModel(
             val source = if (manual != null) RateSource.MANUAL else state.rate?.source ?: RateSource.AUTO
             fxValue = TxFx(state.currency, originalMinor, rateValue, source)
         }
+        val splits = if (state.type == TxType.TRANSFER) {
+            emptyList()
+        } else if (state.selectedCategoryIds.size > 1) {
+            val sum = state.selectedCategoryIds.sumOf {
+                MoneyInput.parse(state.categoryAllocations[it].orEmpty())?.minor ?: 0L
+            }
+            if (sum != amount.minor) {
+                _ui.update { it.copy(error = uiText(R.string.msg_tx_split_sum_mismatch)) }
+                return
+            }
+            state.selectedCategoryIds.map { id ->
+                val splitMinor = MoneyInput.parse(state.categoryAllocations[id].orEmpty())?.minor ?: 0L
+                if (splitMinor <= 0L) {
+                    _ui.update { it.copy(error = uiText(R.string.msg_tx_split_amount_invalid)) }
+                    return
+                }
+                CategorySplit(id, Money(splitMinor))
+            }
+        } else if (state.selectedCategoryIds.size == 1) {
+            listOf(CategorySplit(state.selectedCategoryIds.first(), amount))
+        } else if (state.categoryId != null) {
+            listOf(CategorySplit(state.categoryId, amount))
+        } else {
+            emptyList()
+        }
+
+        val primaryCategory = if (state.type == TxType.TRANSFER) null else (splits.firstOrNull()?.categoryId ?: state.categoryId)
         val draft = TransactionDraft(
             type = state.type,
             amount = amount,
             walletId = walletId,
             toWalletId = if (state.type == TxType.TRANSFER) state.toWalletId else null,
-            categoryId = if (state.type == TxType.TRANSFER) null else state.categoryId,
+            categoryId = primaryCategory,
+            splits = splits,
             note = state.note,
             occurredAt = state.occurredAt,
             newAttachments = state.pendingAttachments,

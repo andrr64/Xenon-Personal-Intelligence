@@ -50,6 +50,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.andreas.xenon.core.ui.text.resolve
 import com.andreas.xenon.R
+import com.andreas.xenon.core.icons.CategoryPalette
 import com.andreas.xenon.core.icons.IconCatalog
 import com.andreas.xenon.core.ui.components.ActionIcon
 import com.andreas.xenon.core.ui.components.AddFab
@@ -200,7 +201,7 @@ private fun CategoryKind.labelRes(): Int =
 
 /** Label jenis untuk SegmentedChoice, yang lambda labelnya tidak boleh memanggil stringResource. */
 @Composable
-private fun categoryKindLabels(): Map<CategoryKind, String> = mapOf(
+internal fun categoryKindLabels(): Map<CategoryKind, String> = mapOf(
     CategoryKind.EXPENSE to stringResource(CategoryKind.EXPENSE.labelRes()),
     CategoryKind.INCOME to stringResource(CategoryKind.INCOME.labelRes()),
 )
@@ -269,7 +270,7 @@ private fun CategoryRow(category: Category, onEdit: () -> Unit, onToggleArchived
 }
 
 @Composable
-private fun CategoryEditorSheet(
+internal fun CategoryEditorSheet(
     initial: Category?,
     defaultKind: CategoryKind,
     onSave: (Long?, String, CategoryKind, String, String?) -> Unit,
@@ -278,7 +279,9 @@ private fun CategoryEditorSheet(
     var name by remember { mutableStateOf(initial?.name.orEmpty()) }
     var kind by remember { mutableStateOf(initial?.kind ?: defaultKind) }
     var iconKey by remember { mutableStateOf(initial?.iconKey ?: "other") }
-    var colorHex by remember { mutableStateOf(initial?.colorHex) }
+    var colorHex by remember {
+        mutableStateOf<String?>(initial?.colorHex ?: CategoryPalette.defaultColorFor(initial?.kind ?: defaultKind))
+    }
     val kindLocked = initial != null
     val kindLabels = categoryKindLabels()
     val untitled = stringResource(R.string.category_name_untitled)
@@ -313,7 +316,13 @@ private fun CategoryEditorSheet(
                     items = listOf(CategoryKind.EXPENSE, CategoryKind.INCOME),
                     selected = kind,
                     label = { kindLabels.getValue(it) },
-                    onSelect = { kind = it },
+                    onSelect = { newKind ->
+                        val oldDefault = CategoryPalette.defaultColorFor(kind)
+                        if (colorHex == null || colorHex == oldDefault) {
+                            colorHex = CategoryPalette.defaultColorFor(newKind)
+                        }
+                        kind = newKind
+                    },
                 )
             }
         }

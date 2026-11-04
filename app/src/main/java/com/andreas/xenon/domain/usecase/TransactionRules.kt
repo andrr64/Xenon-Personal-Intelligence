@@ -88,16 +88,32 @@ object TransactionRules {
         if (toId == draft.walletId) return userMsg(MsgKey.TX_TRANSFER_SAME_WALLET)
         val target = wallets[toId] ?: return userMsg(MsgKey.WALLET_TARGET_NOT_FOUND)
         if (target.isArchived) return userMsg(MsgKey.WALLET_TARGET_ARCHIVED)
-        if (draft.categoryId != null) return userMsg(MsgKey.TX_TRANSFER_HAS_CATEGORY)
+        if (draft.categoryId != null || draft.splits.isNotEmpty()) return userMsg(MsgKey.TX_TRANSFER_HAS_CATEGORY)
         return null
     }
 
     private fun validateIncomeOrExpense(draft: TransactionDraft, categories: Map<Long, Category>): UserMsg? {
         if (draft.toWalletId != null) return userMsg(MsgKey.TX_TARGET_NOT_TRANSFER)
+        val expected = if (draft.type == TxType.INCOME) CategoryKind.INCOME else CategoryKind.EXPENSE
+
+        if (draft.splits.isNotEmpty()) {
+            var sum = 0L
+            for (split in draft.splits) {
+                if (split.amount.minor <= 0L) return userMsg(MsgKey.TX_SPLIT_AMOUNT_INVALID)
+                val category = categories[split.categoryId] ?: return userMsg(MsgKey.CATEGORY_NOT_FOUND)
+                if (category.isArchived) return userMsg(MsgKey.CATEGORY_ARCHIVED)
+                if (category.kind != expected) return userMsg(MsgKey.TX_CATEGORY_KIND_MISMATCH)
+                sum += split.amount.minor
+            }
+            if (sum != draft.amount.minor) {
+                return userMsg(MsgKey.TX_SPLIT_SUM_MISMATCH)
+            }
+            return null
+        }
+
         val categoryId = draft.categoryId ?: return userMsg(MsgKey.CATEGORY_REQUIRED)
         val category = categories[categoryId] ?: return userMsg(MsgKey.CATEGORY_NOT_FOUND)
         if (category.isArchived) return userMsg(MsgKey.CATEGORY_ARCHIVED)
-        val expected = if (draft.type == TxType.INCOME) CategoryKind.INCOME else CategoryKind.EXPENSE
         if (category.kind != expected) return userMsg(MsgKey.TX_CATEGORY_KIND_MISMATCH)
         return null
     }

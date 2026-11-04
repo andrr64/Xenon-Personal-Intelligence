@@ -18,10 +18,11 @@ import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
  * 8 = tambah spend_limits (batas pengeluaran per kategori);
  * 9 = mata uang transaksi (kolom currency, originalAmount, idrPerUnit, rateSource) dan cache kurs exchange_rates;
  * 10 = hutang yang dinonaktifkan per bulan di proyeksi Masa depan (debt_off_months);
- * 11 = pengurangan nominal per item per bulan di proyeksi Masa depan (month_reductions).
+ * 11 = pengurangan nominal per item per bulan di proyeksi Masa depan (month_reductions);
+ * 12 = alokasi nominal per kategori untuk transaksi multi-kategori (transaction_categories).
  * Bukan versi format cadangan (dokumen 04 §5.3).
  */
-const val DB_SCHEMA_VERSION = 11
+const val DB_SCHEMA_VERSION = 12
 
 @Database(
     entities = [
@@ -46,6 +47,7 @@ const val DB_SCHEMA_VERSION = 11
         ExchangeRateEntity::class,
         DebtOffMonthEntity::class,
         MonthReductionEntity::class,
+        TransactionCategoryEntity::class,
     ],
     version = DB_SCHEMA_VERSION,
     exportSchema = true,
@@ -293,6 +295,31 @@ val MIGRATION_10_11: Migration = object : Migration(10, 11) {
 }
 
 /**
+ * Alokasi nominal per kategori untuk transaksi multi-kategori (versi 12).
+ * Transaksi lama yang berkategori dibuatkan baris split 100% di transaction_categories.
+ */
+val MIGRATION_11_12: Migration = object : Migration(11, 12) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `transaction_categories` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`transactionId` INTEGER NOT NULL, `categoryId` INTEGER NOT NULL, `amount` INTEGER NOT NULL, " +
+                "FOREIGN KEY(`transactionId`) REFERENCES `transactions`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE, " +
+                "FOREIGN KEY(`categoryId`) REFERENCES `categories`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT)",
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_transaction_categories_transactionId` ON `transaction_categories` (`transactionId`)",
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_transaction_categories_categoryId` ON `transaction_categories` (`categoryId`)",
+        )
+        db.execSQL(
+            "INSERT INTO `transaction_categories` (`transactionId`, `categoryId`, `amount`) " +
+                "SELECT `id`, `categoryId`, `amount` FROM `transactions` WHERE `categoryId` IS NOT NULL",
+        )
+    }
+}
+
+/**
  * Membuka database terenkripsi SQLCipher dengan DEK sebagai raw key (ADR-002, ADR-003).
  * Raw key `x'<64 hex>'` melewati PBKDF2 bawaan SQLCipher (≈ 1,7 detik vs ≈ 0,1 detik).
  */
@@ -328,6 +355,7 @@ object DatabaseFactory {
                 MIGRATION_8_9,
                 MIGRATION_9_10,
                 MIGRATION_10_11,
+                MIGRATION_11_12,
             )
             .build()
     }

@@ -70,6 +70,7 @@ class CategoryRepositoryImpl(private val db: AppDatabase, private val clock: App
                     ?: throw UserMessageException(userMsg(MsgKey.CATEGORY_TARGET_NOT_FOUND))
                 CategoryRules.transferError(category, targetCategory)?.let { throw UserMessageException(it) }
                 dao.moveTransactions(fromId = id, toId = target)
+                dao.moveTransactionCategories(fromId = id, toId = target)
             }
             dao.delete(id)
         }

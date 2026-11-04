@@ -39,6 +39,11 @@ data class Category(
     val isArchived: Boolean,
 )
 
+data class CategorySplit(
+    val categoryId: Long,
+    val amount: Money,
+)
+
 data class TransactionRecord(
     val id: Long,
     val type: TxType,
@@ -54,6 +59,8 @@ data class TransactionRecord(
     val attachments: List<AttachmentFile> = emptyList(),
     /** Mata uang asal dan kurs yang dipakai saat transaksi dicatat. [amount] tetap dalam rupiah. */
     val fx: TxFx = TxFx.RUPIAH,
+    /** Rincian pembagian kategori untuk transaksi multi-kategori. */
+    val splits: List<CategorySplit> = emptyList(),
 )
 
 data class TransactionDraft(
@@ -70,6 +77,8 @@ data class TransactionDraft(
     val removedAttachmentIds: Set<Long> = emptySet(),
     /** Mata uang asal dan kurs. [amount] dihitung dari sini di formulir, jadi selalu dalam rupiah. */
     val fx: TxFx = TxFx.RUPIAH,
+    /** Rincian pembagian kategori untuk transaksi multi-kategori. */
+    val splits: List<CategorySplit> = emptyList(),
 )
 
 /** Isi satu lampiran. Bisa berupa berkas yang baru dipilih, atau yang dibaca dari database. */

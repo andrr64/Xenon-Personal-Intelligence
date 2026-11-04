@@ -1,6 +1,7 @@
 ﻿package com.andreas.xenon.core.icons
 
 import androidx.compose.material.icons.Icons
+import com.andreas.xenon.domain.model.CategoryKind
 import androidx.compose.material.icons.rounded.AccountBalance
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.Build
@@ -101,4 +102,9 @@ object CategoryPalette {
     val hexes: List<String> = listOf(
         "#C62828", "#EF6C00", "#F9A825", "#2E7D32", "#00838F", "#1565C0", "#6A1B9A", "#AD1457",
     )
+    const val EXPENSE_RED = "#C62828"
+    const val INCOME_GREEN = "#2E7D32"
+
+    fun defaultColorFor(kind: CategoryKind): String =
+        if (kind == CategoryKind.EXPENSE) EXPENSE_RED else INCOME_GREEN
 }

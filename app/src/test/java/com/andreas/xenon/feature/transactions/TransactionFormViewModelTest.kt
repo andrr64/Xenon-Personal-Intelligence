@@ -234,4 +234,83 @@ class TransactionFormViewModelTest {
         assertNotNull(vm.ui.value.error)
         assertFalse(vm.ui.value.done)
     }
+
+    @Test
+    fun multiCategoryToggleDanAutoBagiRata() {
+        val vm = vm()
+        vm.onAmount("100000")
+        vm.onCategoryToggle(10L)
+        assertEquals(listOf(10L), vm.ui.value.selectedCategoryIds)
+        assertEquals("100000", vm.ui.value.categoryAllocations[10L])
+        assertTrue(vm.ui.value.isSplitBalanced)
+
+        // Tambah kategori kedua -> otomatis terbagi 50.000 & 50.000
+        vm.onCategoryToggle(11L)
+        assertEquals(listOf(10L, 11L), vm.ui.value.selectedCategoryIds)
+        assertEquals("50000", vm.ui.value.categoryAllocations[10L])
+        assertEquals("50000", vm.ui.value.categoryAllocations[11L])
+        assertTrue(vm.ui.value.isSplitBalanced)
+        assertEquals(0L, vm.ui.value.splitDifferenceMinor)
+    }
+
+    @Test
+    fun splitEvenlyMembagiNominalRataDenganSisa() {
+        val vm = vm()
+        vm.onAmount("100000")
+        vm.onCategoryToggle(10L)
+        vm.onCategoryToggle(11L)
+        vm.onCategoryToggle(13L)
+        vm.splitEvenly()
+
+        val sum = vm.ui.value.selectedCategoryIds.sumOf {
+            vm.ui.value.categoryAllocations[it]?.toLong() ?: 0L
+        }
+        assertEquals(100_000L, sum)
+        assertTrue(vm.ui.value.isSplitBalanced)
+    }
+
+    @Test
+    fun manualAllocationChangeDanValidasiKeseimbangan() {
+        val transactions = FakeTransactions()
+        val vm = vm(transactions = transactions)
+        vm.onAmount("100000")
+        vm.onCategoryToggle(10L)
+        vm.onCategoryToggle(11L)
+
+        // Ubah manual: 70k dan 20k -> selisih 10k
+        vm.onSplitAllocationChange(10L, "70000")
+        vm.onSplitAllocationChange(11L, "20000")
+        assertFalse(vm.ui.value.isSplitBalanced)
+        assertEquals(10_000L, vm.ui.value.splitDifferenceMinor)
+
+        // Simpan ditolak bila tidak seimbang
+        vm.save()
+        assertNotNull(vm.ui.value.error)
+        assertFalse(vm.ui.value.done)
+
+        // Buat pas: 70k dan 30k -> pas
+        vm.onSplitAllocationChange(11L, "30000")
+        assertTrue(vm.ui.value.isSplitBalanced)
+        assertEquals(0L, vm.ui.value.splitDifferenceMinor)
+
+        vm.save()
+        assertTrue(vm.ui.value.done)
+        val saved = transactions.saved.single()
+        assertEquals(2, saved.splits.size)
+        assertEquals(70_000L, saved.splits[0].amount.minor)
+        assertEquals(30_000L, saved.splits[1].amount.minor)
+    }
+
+    @Test
+    fun tambahKategoriLangsungOtomatisTerpilih() {
+        val vm = vm()
+        vm.onAmount("50000")
+        var done = false
+        vm.createCategory("Camilan", com.andreas.xenon.domain.model.CategoryKind.EXPENSE, "food", "#ff0000") {
+            done = true
+        }
+        assertTrue(done)
+        assertTrue(vm.ui.value.selectedCategoryIds.isNotEmpty())
+        assertEquals("50000", vm.ui.value.categoryAllocations[vm.ui.value.selectedCategoryIds.first()])
+    }
 }

@@ -104,6 +104,8 @@ fun MsgKey.resId(): Int = when (this) {
     MsgKey.TX_TARGET_NOT_TRANSFER -> R.string.msg_tx_target_not_transfer
     MsgKey.TX_TRANSFER_HAS_CATEGORY -> R.string.msg_tx_transfer_has_category
     MsgKey.TX_TRANSFER_SAME_WALLET -> R.string.msg_tx_transfer_same_wallet
+    MsgKey.TX_SPLIT_SUM_MISMATCH -> R.string.msg_tx_split_sum_mismatch
+    MsgKey.TX_SPLIT_AMOUNT_INVALID -> R.string.msg_tx_split_amount_invalid
     MsgKey.WALLET_ARCHIVED -> R.string.msg_wallet_archived
     MsgKey.WALLET_ARCHIVE_NOT_ZERO -> R.string.msg_wallet_archive_not_zero
     MsgKey.WALLET_NOT_FOUND -> R.string.msg_wallet_not_found

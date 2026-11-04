@@ -43,8 +43,9 @@ interface SpendLimitDao {
      * transactions, jadi grup ini ikut terpicu ulang saat transaksi berubah.
      */
     @Query(
-        "SELECT COALESCE(SUM(amount), 0) FROM transactions " +
-            "WHERE type = 'EXPENSE' AND categoryId = :categoryId AND occurredAt >= :from AND occurredAt < :to",
+        "SELECT COALESCE(SUM(tc.amount), 0) FROM transaction_categories tc " +
+            "JOIN transactions t ON t.id = tc.transactionId " +
+            "WHERE t.type = 'EXPENSE' AND tc.categoryId = :categoryId AND t.occurredAt >= :from AND t.occurredAt < :to",
     )
     suspend fun spentIn(categoryId: Long, from: Long, to: Long): Long
 

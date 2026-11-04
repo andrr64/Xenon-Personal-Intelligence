@@ -116,6 +116,38 @@ data class TransactionAttachmentEntity(
     val createdAt: Long,
 )
 
+/**
+ * Alokasi nominal per kategori untuk transaksi multi-kategori (versi 12).
+ * Jika transaksi memiliki lebih dari satu kategori, rincian nominal tiap kategori disimpan di sini.
+ */
+@Entity(
+    tableName = "transaction_categories",
+    foreignKeys = [
+        ForeignKey(
+            entity = TransactionEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["transactionId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+        ForeignKey(
+            entity = CategoryEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["categoryId"],
+            onDelete = ForeignKey.RESTRICT,
+        ),
+    ],
+    indices = [
+        Index(value = ["transactionId"]),
+        Index(value = ["categoryId"]),
+    ],
+)
+data class TransactionCategoryEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val transactionId: Long,
+    val categoryId: Long,
+    val amount: Long,
+)
+
 @Entity(tableName = "ai_credentials", indices = [Index(value = ["provider", "priority"])])
 data class AiCredentialEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,

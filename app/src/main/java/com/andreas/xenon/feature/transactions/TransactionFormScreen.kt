@@ -42,6 +42,8 @@ import com.andreas.xenon.core.ui.components.container
 import com.andreas.xenon.core.ui.components.onContainer
 import com.andreas.xenon.core.ui.components.WalletAvatar
 import com.andreas.xenon.core.ui.theme.BadgeSize
+import com.andreas.xenon.domain.model.CategoryKind
+import com.andreas.xenon.feature.settings.CategoryEditorSheet
 import com.andreas.xenon.domain.model.Currency
 import com.andreas.xenon.domain.model.Wallet
 import androidx.compose.material.icons.rounded.Mic
@@ -97,6 +99,7 @@ fun TransactionFormScreen(
     val ui by vm.ui.collectAsStateWithLifecycle()
     var showDatePicker by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
+    var showAddCategory by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     val amountFocus = remember { FocusRequester() }
     val money = LocalMoneyColors.current
@@ -211,7 +214,13 @@ fun TransactionFormScreen(
         bottomBar = {
             BottomActionBar {
                 ui.error?.let { ErrorBanner(it.asString()) }
-                AppButton(stringResource(R.string.common_save), vm::save, modifier = Modifier.fillMaxWidth(), loading = ui.busy, enabled = !ui.busy)
+                AppButton(
+                    stringResource(R.string.common_save),
+                    vm::save,
+                    modifier = Modifier.fillMaxWidth(),
+                    loading = ui.busy,
+                    enabled = !ui.busy && ui.isSplitBalanced,
+                )
             }
         },
     ) { padding ->
@@ -277,7 +286,11 @@ fun TransactionFormScreen(
                 ui = ui,
                 onAddWallet = onAddWallet,
                 onManageCategories = onManageCategories,
+                onAddCategory = { showAddCategory = true },
             )
+            if (ui.type != TxType.TRANSFER && ui.selectedCategoryIds.size > 1) {
+                CategorySplitsSection(ui = ui, vm = vm)
+            }
             AppCard {
                 DateTimeFields(
                     occurredAt = ui.occurredAt,
@@ -336,6 +349,19 @@ fun TransactionFormScreen(
             },
             onDismiss = { confirmDelete = false },
             destructive = true,
+        )
+    }
+
+    if (showAddCategory) {
+        CategoryEditorSheet(
+            initial = null,
+            defaultKind = if (ui.type == TxType.INCOME) CategoryKind.INCOME else CategoryKind.EXPENSE,
+            onSave = { _, name, kind, icon, color ->
+                vm.createCategory(name, kind, icon, color) {
+                    showAddCategory = false
+                }
+            },
+            onDismiss = { showAddCategory = false },
         )
     }
 }
