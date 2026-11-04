@@ -1,24 +1,26 @@
-﻿package com.andreas.xenon.feature.dashboard
+package com.andreas.xenon.feature.dashboard
 
-import androidx.compose.runtime.getValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.andreas.xenon.domain.repository.WalletRepository
-import com.andreas.xenon.domain.repository.TransactionRepository
 import com.andreas.xenon.core.time.AppClock
 import com.andreas.xenon.core.time.Periods
+import com.andreas.xenon.core.ui.state.stateInUi
+import com.andreas.xenon.domain.repository.SpendLimitRepository
+import com.andreas.xenon.domain.repository.TransactionRepository
+import com.andreas.xenon.domain.repository.WalletRepository
 import com.andreas.xenon.domain.usecase.Stats
 import kotlinx.coroutines.flow.MutableStateFlow
-import com.andreas.xenon.core.ui.state.stateInUi
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
 
 class DashboardViewModel(
     private val wallets: WalletRepository,
     private val transactions: TransactionRepository,
     private val clock: AppClock,
+    private val spendLimits: SpendLimitRepository? = null,
 ) : ViewModel() {
     private val zone = Periods.zone()
     private val year = MutableStateFlow(clock.currentYear(zone))
@@ -29,14 +31,14 @@ class DashboardViewModel(
 
     private val statRows = year.flatMapLatest { transactions.observeStatRows(Periods.yearRange(it, zone)) }
     private val selection = combine(year, mode, picked) { y, m, p -> Triple(y, m, p) }
+    private val limitsFlow = spendLimits?.observeStatuses(clock.today(zone)) ?: flowOf(emptyList())
 
     val ui: StateFlow<DashboardUi> = combine(
-        wallets.observeNetWorth(),
-        transactions.observeYears(),
-        statRows,
-        transactions.observeRecent(RECENT_LIMIT),
-        selection,
-    ) { netWorth, years, rows, recent, (selectedYear, selectedMode, pick) ->
+        combine(wallets.observeNetWorth(), transactions.observeYears(), ::Pair),
+        combine(statRows, transactions.observeRecent(RECENT_LIMIT), ::Pair),
+        combine(limitsFlow, selection, ::Pair),
+    ) { (netWorth, years), (rows, recent), (limitStatuses, sel) ->
+        val (selectedYear, selectedMode, pick) = sel
         val series = Stats.periods(
             rows = rows,
             year = selectedYear,
@@ -53,6 +55,7 @@ class DashboardViewModel(
             expense = series.expense,
             selected = (pick ?: series.defaultIndex).coerceIn(0, series.income.lastIndex),
             recent = recent,
+            limits = limitStatuses,
             loaded = true,
         )
     }.stateInUi(viewModelScope, DashboardUi(year = year.value))

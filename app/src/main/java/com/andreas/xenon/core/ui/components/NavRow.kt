@@ -8,19 +8,20 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.andreas.xenon.core.ui.theme.BadgeSize
 import com.andreas.xenon.core.ui.theme.Spacing
 import com.andreas.xenon.core.ui.theme.isLight
 
@@ -46,7 +47,7 @@ fun NavRow(
 }
 
 /**
- * Ubin persegi untuk membuka layar atau fitur: ikon berlatar di atas dan judul di bawah.
+ * Ubin persegi untuk membuka layar atau fitur: ikon langsung berukuran besar di atas dan judul di bawah (tanpa wrapper).
  * Dipakai di Beranda untuk pintasan fitur yang ringkas dalam tata letak kisi atau baris.
  */
 @Composable
@@ -56,18 +57,13 @@ fun NavTile(
     tone: Tone,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    badgeSize: BadgeSize = BadgeSize.Small,
+    iconSize: Dp = 32.dp,
 ) {
     val scheme = MaterialTheme.colorScheme
     val border = if (scheme.isLight) {
         BorderStroke(1.dp, tone.onContainer().copy(alpha = 0.08f))
     } else {
         BorderStroke(1.dp, tone.onContainer().copy(alpha = 0.22f))
-    }
-    val badgeContainer = if (scheme.isLight) {
-        Color.White.copy(alpha = 0.70f)
-    } else {
-        Color.White.copy(alpha = 0.12f)
     }
     Surface(
         onClick = onClick,
@@ -82,11 +78,12 @@ fun NavTile(
                 .padding(horizontal = Spacing.xs, vertical = Spacing.sm),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            IconBadge(
-                icon = icon,
-                container = badgeContainer,
-                content = tone.onContainer(),
-                size = badgeSize,
+            Spacer(Modifier.height(Spacing.xxs))
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = tone.onContainer(),
+                modifier = Modifier.size(iconSize),
             )
             Spacer(Modifier.height(Spacing.xs))
             Box(

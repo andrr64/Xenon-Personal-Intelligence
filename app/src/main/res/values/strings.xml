@@ -1066,8 +1066,23 @@
     <string name="limit_delete">Hapus batas</string>
     <string name="limit_delete_title">Hapus batas ini?</string>
     <string name="limit_delete_text">Batas untuk kategori ini dihapus. Transaksinya tetap ada.</string>
+    <string name="limit_see_more">Lihat semua</string>
     <!-- Sembunyikan saldo (mirip mBanking). -->
     <string name="balance_hide">Sembunyikan saldo</string>
     <string name="balance_show">Tampilkan saldo</string>
     <string name="balance_hidden_description">Saldo disembunyikan</string>
+    <!-- Mode Delta (hitung dari saldo akhir) pada transaksi -->
+    <string name="tx_amount_mode_direct">Nominal</string>
+    <string name="tx_amount_mode_delta">Saldo Akhir</string>
+    <string name="tx_delta_target_label">Saldo akhir dompet</string>
+    <string name="tx_delta_target_hint">Ketik saldo akhir dompet setelah transaksi</string>
+    <string name="tx_delta_current_balance">Saldo saat ini di %1$s: %2$s</string>
+    <string name="tx_delta_current_balance_prefix">Saldo saat ini di</string>
+    <string name="tx_delta_preview_direct">Saldo di %1$s akan menjadi %2$s</string>
+    <string name="tx_delta_result_expense">Pengeluaran: %1$s</string>
+    <string name="tx_delta_result_income">Pemasukan: %1$s</string>
+    <string name="tx_delta_diff_detail">Selisih dari %1$s ke %2$s</string>
+    <string name="tx_delta_error_expense_too_high">Saldo akhir harus lebih kecil dari saldo saat ini (%1$s) untuk pengeluaran.</string>
+    <string name="tx_delta_error_income_too_low">Saldo akhir harus lebih besar dari saldo saat ini (%1$s) untuk pemasukan.</string>
+    <string name="tx_delta_error_empty">Masukkan saldo akhir dompet untuk menghitung selisih.</string>
 </resources>

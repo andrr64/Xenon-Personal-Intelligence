@@ -11,18 +11,20 @@ import kotlinx.coroutines.flow.Flow
 data class SpendLimitRow(
     @Embedded val limit: SpendLimitEntity,
     val categoryName: String,
+    val categoryIconKey: String? = null,
+    val categoryColorHex: String? = null,
 )
 
 @Dao
 interface SpendLimitDao {
     @Query(
-        "SELECT l.*, c.name AS categoryName FROM spend_limits l " +
+        "SELECT l.*, c.name AS categoryName, c.iconKey AS categoryIconKey, c.colorHex AS categoryColorHex FROM spend_limits l " +
             "JOIN categories c ON c.id = l.categoryId ORDER BY l.id ASC",
     )
     fun observeAll(): Flow<List<SpendLimitRow>>
 
     @Query(
-        "SELECT l.*, c.name AS categoryName FROM spend_limits l " +
+        "SELECT l.*, c.name AS categoryName, c.iconKey AS categoryIconKey, c.colorHex AS categoryColorHex FROM spend_limits l " +
             "JOIN categories c ON c.id = l.categoryId WHERE l.id = :id",
     )
     suspend fun row(id: Long): SpendLimitRow?

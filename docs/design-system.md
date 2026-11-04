@@ -290,8 +290,9 @@ Beranda (`feature/dashboard/DashboardScreen.kt`) adalah satu-satunya layar yang 
 2. `BalanceHero`: satu kartu saldo.
 3. **Baris ubin**: dua `MetricTile` sejajar (pemasukan dan pengeluaran periode terpilih), jarak `Spacing.sm`, tepi `Spacing.gutter`.
 4. **Kisi ubin fitur**: ubin persegi `NavTile` (Masa depan, Hutang, Berulang, Impian, Batas) dalam tata letak maksimal 4 card per baris.
-5. `AppCard` berisi `SegmentedChoice` (Bulan atau Kuartal), `PeriodStepper`, dan grafik (`BarChart` atau `QuarterColumns`).
-6. `SectionLabel` + daftar transaksi per hari (`transactionGroups`).
+5. **Pratinjau batas pengeluaran**: `SectionLabel("Batas pengeluaran")` + `AppCard` berisi hingga 3 batas pengeluaran teratas yang paling mendekati batas pemakaian (`LimiterDashboardRow`), dilengkapi tautan "Lihat semua" bila total batas > 3.
+6. `AppCard` berisi `SegmentedChoice` (Bulan atau Kuartal), `PeriodStepper`, dan grafik (`BarChart` atau `QuarterColumns`).
+7. `SectionLabel` + daftar transaksi per hari (`transactionGroups`).
 
 Layar lain tidak memakai mosaik. Mereka tetap memakai `ListCard`, `SectionCard`, dan `AppCard`. Jangan memaksakan ubin di layar lain tanpa keputusan pemilik.
 
@@ -545,8 +546,8 @@ Untuk PIN, kata sandi, API key. Sudah punya tombol tampil/sembunyikan. Jangan me
 #### `MoneyField(label, digits, onDigitsChange, error, supportingText, enabled)`
 Field nominal kecil (saldo awal). `digits` adalah string angka mentah; titik ribuan hanya tampilan, dan kursor dipetakan lewat `MoneyInput` supaya tetap di tempat pengguna mengetik. Simpan `digits` lewat `MoneyInput.normalize`. Jangan menaruh `MoneyInput.grouped(...)` sebagai nilai field.
 
-#### `AmountEntry(digits, onDigitsChange, accent, modifier, error, focusRequester)`
-Nominal besar di form transaksi. Memakai pemetaan kursor yang sama dengan `MoneyField`. Bungkus dengan `AppCard`.
+#### `AmountEntry(digits, onDigitsChange, accent, modifier, error, focusRequester, prefix, label)`
+Nominal besar di form transaksi. Memakai pemetaan kursor yang sama dengan `MoneyField`. Bungkus dengan `AppCard`. Pada form transaksi pemasukan dan pengeluaran, dilengkapi pilihan mode: mode nominal langsung dan mode delta (mengetik saldo akhir dompet untuk mendeteksi nominal transaksi otomatis secara selisih).
 
 #### `Dropdown(label, items, selected, itemLabel, onSelect, modifier, enabled, placeholder)`
 Pilihan dari daftar (lebih dari ±4 pilihan, atau pilihan berteks panjang). Tidak bisa diketik.
@@ -662,7 +663,7 @@ Grafik diletakkan di dalam `AppCard` atau `SectionCard`. Bila tidak ada data, ta
 ### 6.13 Navigasi dan daftar lain
 
 - `NavRow(title, icon, tone, onClick, subtitle)` (`NavRow.kt`): baris navigasi dengan lencana ikon dan chevron. Dipakai di daftar menu (Setting). Dibungkus `ListCard`.
-- `NavTile(title, icon, tone, onClick, modifier, badgeSize)` (`NavRow.kt`): ubin navigasi persegi berlatar warna sesuai tone fitur (`tone.container()`) dengan lencana ikon beraksen dan label `tone.onContainer()`. Dipakai di Beranda untuk pintasan fitur yang ringkas, hidup, dan mudah dikenali.
+- `NavTile(title, icon, tone, onClick, modifier, iconSize)` (`NavRow.kt`): ubin navigasi persegi berlatar warna sesuai tone fitur (`tone.container()`) dengan ikon langsung berukuran besar (32 dp, tanpa wrapper) di atas dan label `tone.onContainer()` di bawah. Dipakai di Beranda untuk pintasan fitur yang ringkas, bersih, dan menonjol.
 - `SwipeToDeleteRow(onDelete, modifier, background, content)` (`SwipeToDeleteRow.kt`): geser untuk hapus. Wajib ada padanannya di layar detail (lihat §11).
 
 ### 6.14 Chat (`Chat.kt`)

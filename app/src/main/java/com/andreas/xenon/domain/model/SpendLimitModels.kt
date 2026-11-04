@@ -18,6 +18,8 @@ data class SpendLimit(
     val categoryName: String,
     val amount: Money,
     val period: SpendLimitPeriod,
+    val categoryIconKey: String? = null,
+    val categoryColorHex: String? = null,
 )
 
 /** Rentang tanggal periode, kedua ujungnya ikut terhitung. */

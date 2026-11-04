@@ -161,4 +161,77 @@ class TransactionFormViewModelTest {
         assertEquals(SpeechError.NO_SPEECH, vm.ui.value.speechError)
         assertEquals("", vm.ui.value.note)
     }
+
+    @Test
+    fun modeDeltaPengeluaranMenghitungSelisihDanMenolakBilaSaldoAkhirLebihBesar() {
+        val vm = vm()
+        vm.onAmountMode(AmountEntryMode.DELTA)
+        assertEquals(AmountEntryMode.DELTA, vm.ui.value.amountMode)
+
+        // Valid: saldo sekarang 100.000, saldo akhir 90.000 -> pengeluaran 10.000
+        vm.onTargetBalance("90000")
+        assertEquals("10000", vm.ui.value.amountDigits)
+        assertEquals(null, vm.ui.value.deltaError)
+
+        // Invalid: saldo akhir 100.000 (sama dengan saldo sekarang) -> ditolak
+        vm.onTargetBalance("100000")
+        assertEquals("", vm.ui.value.amountDigits)
+        assertNotNull(vm.ui.value.deltaError)
+
+        // Invalid: saldo akhir 150.000 (lebih besar dari saldo sekarang) -> ditolak
+        vm.onTargetBalance("150000")
+        assertEquals("", vm.ui.value.amountDigits)
+        assertNotNull(vm.ui.value.deltaError)
+    }
+
+    @Test
+    fun modeDeltaPemasukanMenghitungSelisihDanMenolakBilaSaldoAkhirLebihKecil() {
+        val vm = vm()
+        vm.onType(TxType.INCOME)
+        vm.onAmountMode(AmountEntryMode.DELTA)
+
+        // Valid: saldo sekarang 100.000, saldo akhir 150.000 -> pemasukan 50.000
+        vm.onTargetBalance("150000")
+        assertEquals("50000", vm.ui.value.amountDigits)
+        assertEquals(null, vm.ui.value.deltaError)
+
+        // Invalid: saldo akhir 100.000 (sama dengan saldo sekarang) -> ditolak
+        vm.onTargetBalance("100000")
+        assertEquals("", vm.ui.value.amountDigits)
+        assertNotNull(vm.ui.value.deltaError)
+
+        // Invalid: saldo akhir 80.000 (lebih kecil dari saldo sekarang) -> ditolak
+        vm.onTargetBalance("80000")
+        assertEquals("", vm.ui.value.amountDigits)
+        assertNotNull(vm.ui.value.deltaError)
+    }
+
+    @Test
+    fun gantiDompetPadaModeDeltaMenghitungUlangSelisih() {
+        val vm = vm()
+        vm.onAmountMode(AmountEntryMode.DELTA)
+        vm.onTargetBalance("80000")
+        assertEquals("20000", vm.ui.value.amountDigits)
+
+        // Ganti ke wallet 2L (bca: 900_000)
+        vm.onWallet(2L)
+        // 900_000 - 80_000 = 820_000
+        assertEquals("820000", vm.ui.value.amountDigits)
+    }
+
+    @Test
+    fun simpanDitolakBilaModeDeltaKosongAtauGalat() {
+        val vm = vm()
+        vm.onAmountMode(AmountEntryMode.DELTA)
+        // Kosong
+        vm.save()
+        assertNotNull(vm.ui.value.error)
+        assertFalse(vm.ui.value.done)
+
+        // Galat validasi
+        vm.onTargetBalance("200000")
+        vm.save()
+        assertNotNull(vm.ui.value.error)
+        assertFalse(vm.ui.value.done)
+    }
 }
