@@ -1,4 +1,4 @@
-﻿package com.andreas.xenon.feature.dashboard
+package com.andreas.xenon.feature.dashboard
 
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.annotation.StringRes
@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -45,10 +46,8 @@ import com.andreas.xenon.core.ui.components.BarChart
 import com.andreas.xenon.core.ui.components.CatatButton
 import com.andreas.xenon.core.ui.components.EmptyAction
 import com.andreas.xenon.core.ui.components.EmptyHint
-import com.andreas.xenon.core.ui.components.ListCard
-import com.andreas.xenon.core.ui.components.ListDivider
 import com.andreas.xenon.core.ui.components.MetricTile
-import com.andreas.xenon.core.ui.components.NavRow
+import com.andreas.xenon.core.ui.components.NavTile
 import com.andreas.xenon.core.ui.components.QuarterColumns
 import com.andreas.xenon.core.ui.components.ScreenHeader
 import com.andreas.xenon.core.ui.components.SectionLabel
@@ -152,48 +151,62 @@ fun DashboardScreen(
                     }
                 }
             }
-            item { SectionLabel(stringResource(R.string.dashboard_plan_title), Modifier.padding(horizontal = Spacing.textGutter)) }
             item {
-                ListCard(Modifier.padding(horizontal = Spacing.gutter)) {
-                    NavRow(
-                        title = stringResource(R.string.dashboard_future_title),
-                        subtitle = stringResource(R.string.dashboard_future_desc),
-                        icon = Icons.Rounded.Insights,
-                        tone = Tone.Lavender,
-                        onClick = onFuture,
-                    )
-                    ListDivider()
-                    NavRow(
-                        title = stringResource(R.string.dashboard_debt_title),
-                        subtitle = stringResource(R.string.dashboard_debt_desc),
-                        icon = Icons.Rounded.Payments,
-                        tone = Tone.Rose,
-                        onClick = onDebts,
-                    )
-                    ListDivider()
-                    NavRow(
-                        title = stringResource(R.string.dashboard_recurring_title),
-                        subtitle = stringResource(R.string.dashboard_recurring_desc),
-                        icon = Icons.Rounded.Repeat,
-                        tone = Tone.Butter,
-                        onClick = onRecurring,
-                    )
-                    ListDivider()
-                    NavRow(
-                        title = stringResource(R.string.dashboard_goals_title),
-                        subtitle = stringResource(R.string.dashboard_goals_desc),
-                        icon = Icons.Rounded.Star,
-                        tone = Tone.Sky,
-                        onClick = onGoals,
-                    )
-                    ListDivider()
-                    NavRow(
-                        title = stringResource(R.string.dashboard_limit_title),
-                        subtitle = stringResource(R.string.dashboard_limit_desc),
-                        icon = Icons.Rounded.Speed,
-                        tone = Tone.Mint,
-                        onClick = onSpendLimits,
-                    )
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = Spacing.gutter)
+                        .padding(top = Spacing.lg),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                    ) {
+                        NavTile(
+                            title = stringResource(R.string.dashboard_future_title),
+                            icon = Icons.Rounded.Insights,
+                            tone = Tone.Lavender,
+                            onClick = onFuture,
+                            modifier = Modifier.weight(1f),
+                        )
+                        NavTile(
+                            title = stringResource(R.string.dashboard_debt_title),
+                            icon = Icons.Rounded.Payments,
+                            tone = Tone.Rose,
+                            onClick = onDebts,
+                            modifier = Modifier.weight(1f),
+                        )
+                        NavTile(
+                            title = stringResource(R.string.dashboard_recurring_title),
+                            icon = Icons.Rounded.Repeat,
+                            tone = Tone.Butter,
+                            onClick = onRecurring,
+                            modifier = Modifier.weight(1f),
+                        )
+                        NavTile(
+                            title = stringResource(R.string.dashboard_goals_title),
+                            icon = Icons.Rounded.Star,
+                            tone = Tone.Sky,
+                            onClick = onGoals,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                    ) {
+                        NavTile(
+                            title = stringResource(R.string.dashboard_limit_title),
+                            icon = Icons.Rounded.Speed,
+                            tone = Tone.Mint,
+                            onClick = onSpendLimits,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Spacer(Modifier.weight(1f))
+                        Spacer(Modifier.weight(1f))
+                        Spacer(Modifier.weight(1f))
+                    }
                 }
             }
             item {

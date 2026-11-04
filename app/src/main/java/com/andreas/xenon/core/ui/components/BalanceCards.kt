@@ -1,6 +1,11 @@
 ﻿package com.andreas.xenon.core.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.blur
+import com.andreas.xenon.core.ui.theme.heroAmbientAuraBrush
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -41,20 +46,39 @@ import com.andreas.xenon.core.ui.theme.isLight
 import com.andreas.xenon.core.ui.theme.onLedgerHead
 
 /**
- * Kartu besar bergaya featured card Google Play untuk satu hal yang paling penting di layar (saldo):
- * sudut paling besar (24 dp), border tipis di mode gelap.
+ * Kartu besar untuk satu hal yang paling penting di layar (saldo):
+ * sudut 24 dp, aksen frosted glass, dan pendaran ambient aura blur khas Spotify di belakang kartu.
  */
 @Composable
 fun HeroCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     val scheme = MaterialTheme.colorScheme
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.extraLarge)
-            .background(scheme.surfaceContainerLowest)
-            .then(if (scheme.isLight) Modifier else Modifier.border(1.dp, scheme.outlineVariant, MaterialTheme.shapes.extraLarge)),
-        content = content,
-    )
+    Box(
+        modifier = modifier.fillMaxWidth(),
+        contentAlignment = Alignment.Center,
+    ) {
+        // Pendaran ambient aura blur khas Spotify di belakang kartu
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .padding(horizontal = Spacing.sm, vertical = Spacing.xs)
+                .background(scheme.heroAmbientAuraBrush, MaterialTheme.shapes.extraLarge)
+                .blur(radius = 28.dp, edgeTreatment = BlurredEdgeTreatment.Unbounded),
+        )
+        // Badan kartu beraksen frosted glass
+        val border = if (scheme.isLight) {
+            null
+        } else {
+            BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = 0.7f))
+        }
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(MaterialTheme.shapes.extraLarge)
+                .background(scheme.surfaceContainerLowest.copy(alpha = if (scheme.isLight) 0.95f else 0.88f))
+                .then(if (border != null) Modifier.border(border, MaterialTheme.shapes.extraLarge) else Modifier),
+            content = content,
+        )
+    }
 }
 
 /**
