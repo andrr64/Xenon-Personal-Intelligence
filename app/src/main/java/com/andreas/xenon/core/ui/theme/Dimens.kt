@@ -119,6 +119,34 @@ val ColorScheme.geminiAmbientBrush: Brush
         Brush.verticalGradient(listOf(Color.Transparent, Color(0x441E1B4B), Color(0x88312E81)))
     }
 
+/**
+ * Pendaran ambient aura blur di belakang HeroCard bergaya Spotify (warna identitas Xenon: ungu & tosca):
+ * - Light: pendaran lembut pastel sky, lavender, dan mint
+ * - Dark: pendaran lembut indigo, violet, dan tosca Xenon yang menyatu ke latar hitam OLED
+ */
+val ColorScheme.heroAmbientAuraBrush: Brush
+    get() = if (isLight) {
+        Brush.radialGradient(
+            listOf(
+                Color(0x38B4C8FF),
+                Color(0x28D7C4F8),
+                Color(0x18A7F3D0),
+                Color.Transparent,
+            ),
+            radius = 700f,
+        )
+    } else {
+        Brush.radialGradient(
+            listOf(
+                Color(0x456366F1),
+                Color(0x328B5CF6),
+                Color(0x2014B8A6),
+                Color.Transparent,
+            ),
+            radius = 750f,
+        )
+    }
+
 /** Cincin gradien warna-warni bergaya Instagram / Gemini untuk tombol/lencana asisten AI. */
 val ColorScheme.accentRingBrush: Brush
     get() = if (isLight) {

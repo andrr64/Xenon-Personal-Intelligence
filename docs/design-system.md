@@ -60,7 +60,7 @@ Kalau ragu, cari layar yang sudah ada dengan pola serupa dan tiru strukturnya (l
 | `TransactionList.kt` | `DayGroup`, `groupByDay`, `DayHeader`, `TransactionRow`, `transactionGroups` |
 | `Charts.kt` | `BarChart`, `QuarterColumns`, `DonutChart` |
 | `GroupedBarChart.kt` | `GroupedBarChart` |
-| `NavRow.kt` | `NavRow` |
+| `NavRow.kt` | `NavRow`, `NavTile` |
 | `SwipeToDeleteRow.kt` | `SwipeToDeleteRow` |
 | `Chat.kt` | `ChatBubble`, `ChatBubbleText`, `ChatComposer` |
 
@@ -134,6 +134,7 @@ Bentuk lencana adalah *squircle* proporsional (`8 dp` s.d. `26 dp` via `BadgeSiz
 - `MaterialTheme.colorScheme.raised`: permukaan "terangkat" (putih di terang, lebih terang dari kartu di gelap).
 - `MaterialTheme.colorScheme.ledgerHead` / `onLedgerHead`: latar dan teks kepala kartu saldo.
 - `MaterialTheme.colorScheme.heroBrush`: gradien kartu hero (Pastel Sky → Lavender → Blossom di mode terang; Deep Indigo → Violet → Obsidian di mode gelap).
+- `MaterialTheme.colorScheme.heroAmbientAuraBrush`: gradien radial pendaran ambient aura blur di belakang kartu hero bergaya Spotify (Pastel Sky → Lavender → Mint di mode terang; Indigo → Violet → Tosca Xenon di mode gelap).
 - `MaterialTheme.colorScheme.geminiAmbientBrush`: gradien glow bawah layar Chat ala Gemini Mobile.
 - `MaterialTheme.colorScheme.accentRingBrush`: cincin gradien aksen multi-warna ala Instagram/Gemini.
 - `MaterialTheme.colorScheme.navIndicatorColor` / `onNavIndicatorColor`: warna kapsul indikator tab navigasi bawah (Pastel Sky di terang, `#004A77` di gelap).
@@ -288,7 +289,7 @@ Beranda (`feature/dashboard/DashboardScreen.kt`) adalah satu-satunya layar yang 
 1. `ScreenHeader` (judul, subjudul, aksi chat dan pemilih tahun).
 2. `BalanceHero`: satu kartu saldo.
 3. **Baris ubin**: dua `MetricTile` sejajar (pemasukan dan pengeluaran periode terpilih), jarak `Spacing.sm`, tepi `Spacing.gutter`.
-4. `SectionLabel` + `ListCard` berisi `NavRow` (Rencana, Hutang, Berulang).
+4. **Kisi ubin fitur**: ubin persegi `NavTile` (Masa depan, Hutang, Berulang, Impian, Batas) dalam tata letak maksimal 4 card per baris.
 5. `AppCard` berisi `SegmentedChoice` (Bulan atau Kuartal), `PeriodStepper`, dan grafik (`BarChart` atau `QuarterColumns`).
 6. `SectionLabel` + daftar transaksi per hari (`transactionGroups`).
 
@@ -517,7 +518,7 @@ Ubin angka untuk mosaik beranda: label kecil dan satu nominal bertanda. Di mode 
 
 ### 6.5 Kartu saldo dan ringkasan (`BalanceCards.kt`)
 
-- `HeroCard(modifier, content)`: kartu putih bersudut 16 dp dengan kepala `ledgerHead` (sage di terang, abu gelap di gelap).
+- `HeroCard(modifier, content)`: kartu bersudut 24 dp (`shapes.extraLarge`) dengan pendaran ambient aura blur bergaya Spotify (`heroAmbientAuraBrush`) di belakang kartu dan aksen frosted glass (transparansi halus + border tipis di mode gelap).
 - `BalanceHero(title, amount, icon, modifier)`: `HeroCard` dengan satu angka besar di badan. Hanya satu kartu hero per layar, di bagian atas.
 - `BalanceSummary(title, amount, incomeLabel, income, expenseLabel, expense, modifier, icon)`: kartu saldo plus baris mutasi pemasukan dan pengeluaran.
 - `FlowTiles(incomeLabel, income, expenseLabel, expense, modifier, onHero)`: dua baris mutasi dengan badge label di kiri dan nominal bertanda di kanan, dipisah garis putus-putus (`dashedTopLine`). Dipakai di dalam `AppCard` atau di kartu saldo (`onHero = true`).
@@ -660,7 +661,8 @@ Grafik diletakkan di dalam `AppCard` atau `SectionCard`. Bila tidak ada data, ta
 
 ### 6.13 Navigasi dan daftar lain
 
-- `NavRow(title, icon, tone, onClick, subtitle)` (`NavRow.kt`): baris navigasi dengan lencana ikon dan chevron. Dipakai di daftar menu (Rencana, Hutang, Berulang, Setting). Dibungkus `ListCard`.
+- `NavRow(title, icon, tone, onClick, subtitle)` (`NavRow.kt`): baris navigasi dengan lencana ikon dan chevron. Dipakai di daftar menu (Setting). Dibungkus `ListCard`.
+- `NavTile(title, icon, tone, onClick, modifier, badgeSize)` (`NavRow.kt`): ubin navigasi persegi berlatar warna sesuai tone fitur (`tone.container()`) dengan lencana ikon beraksen dan label `tone.onContainer()`. Dipakai di Beranda untuk pintasan fitur yang ringkas, hidup, dan mudah dikenali.
 - `SwipeToDeleteRow(onDelete, modifier, background, content)` (`SwipeToDeleteRow.kt`): geser untuk hapus. Wajib ada padanannya di layar detail (lihat §11).
 
 ### 6.14 Chat (`Chat.kt`)
