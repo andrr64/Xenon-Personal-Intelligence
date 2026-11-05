@@ -2,7 +2,7 @@
 
 Sistem Personal Intelligence lokal untuk Android yang mengintegrasikan 3 pilar kedaulatan data pribadi: **Keuangan (Finance)**, **Manajemen Waktu & Tugas (Time-Management & Tasks)**, dan **Kalender (Calendars)**. Semua data disimpan secara zero-knowledge di ponsel dalam database terenkripsi, tanpa backend atau pelacak pihak ketiga.
 
-Paket: `com.andreas.xenon` · Versi: **2.0.4** (lihat [Releases](https://github.com/andrr64/Xenon-Personal-Intelligence/releases)).
+Paket: `com.andreas.xenon` · Versi: **2.1.1** (lihat [Releases](https://github.com/andrr64/Xenon-Personal-Intelligence/releases)).
 
 ## Tiga Dimensi Personal Intelligence
 
