@@ -5,9 +5,9 @@
 
 ## 1. Apa itu Xenon? (3 kalimat)
 
-Xenon adalah aplikasi Android untuk mencatat uang masuk dan uang keluar, dan melihat berapa total kekayaan kita.
+Xenon adalah platform Personal Intelligence untuk Android yang menyatukan 3 dimensi: Keuangan (Finance), Waktu & Tugas (Time-Management & Tasks), dan Kalender (Calendars).
 Semua data disimpan **di ponsel sendiri** dalam brankas terenkripsi, tidak ada server.
-Pengguna juga bisa menyimpan API key AI (Gemini, OpenAI, Claude, OpenRouter), menguji koneksinya, dan memakai tab Chat untuk mencatat transaksi atau melihat ringkasan dengan bahasa sehari-hari ([08](08-asisten-ai.md)).
+Pengguna juga bisa menyimpan API key AI (Gemini, OpenAI, Claude, OpenRouter), menguji koneksinya, dan memakai tab Chat untuk berinteraksi dengan asisten dalam bahasa sehari-hari ([08](08-asisten-ai.md)).
 
 ## 2. Peta dokumen
 

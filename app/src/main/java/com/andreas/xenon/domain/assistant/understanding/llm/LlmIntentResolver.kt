@@ -1,4 +1,4 @@
-﻿package com.andreas.xenon.domain.assistant.understanding.llm
+package com.andreas.xenon.domain.assistant.understanding.llm
 
 import com.andreas.xenon.domain.assistant.AssistantContext
 import com.andreas.xenon.domain.assistant.ParamType
@@ -94,7 +94,7 @@ object LlmPrompt {
     private fun name(text: String) = clean(text).replace(OPEN, "").replace(CLOSE, "").trim().take(MAX_NAME)
 
     fun system(specs: List<ToolSpec>, ctx: AssistantContext): String = buildString {
-        appendLine("Kamu penerjemah perintah untuk aplikasi pencatat keuangan pribadi. Tugasmu hanya mengubah satu perintah pengguna (Bahasa Indonesia) menjadi SATU pemanggilan fungsi.")
+        appendLine("Kamu penerjemah perintah untuk asisten personal intelligence (keuangan, waktu & tugas, dan kalender). Tugasmu hanya mengubah satu perintah pengguna (Bahasa Indonesia) menjadi SATU pemanggilan fungsi.")
         appendLine()
         appendLine("ATURAN:")
         appendLine("1. Balas HANYA satu objek JSON: {\"tool\": \"<nama fungsi>\", \"args\": {\"<param>\": \"<nilai>\"}}. Jika tidak ada fungsi yang cocok, balas {\"tool\": null}.")

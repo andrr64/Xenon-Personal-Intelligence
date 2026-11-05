@@ -1,4 +1,4 @@
-﻿package com.andreas.xenon.core.ui.theme
+package com.andreas.xenon.core.ui.theme
 
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
@@ -96,7 +96,7 @@ val ColorScheme.ledgerHead: Color get() = if (isLight) primaryContainer else sur
 val ColorScheme.onLedgerHead: Color get() = if (isLight) onPrimaryContainer else onSurface
 
 /**
- * Gradien lembut untuk kartu Hero (BalanceHero) dan layar Intro:
+ * Gradien lembut untuk kartu Hero (BalanceHero):
  * - Light: Pastel Sky (#DCE7FF) → Pastel Lavender (#EADFF8) → Pastel Blossom (#FFE0EA)
  * - Dark: Deep Indigo (#182238) → Obsidian Violet (#221A36) → Dark Surface (#14161D)
  */

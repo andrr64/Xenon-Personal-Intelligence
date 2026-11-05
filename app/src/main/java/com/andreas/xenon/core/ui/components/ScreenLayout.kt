@@ -1,4 +1,4 @@
-﻿package com.andreas.xenon.core.ui.components
+package com.andreas.xenon.core.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,15 +41,17 @@ fun ScreenHeader(
     title: String,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
+    navigationIcon: (@Composable () -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(start = Spacing.textGutter, end = Spacing.gutter, top = Spacing.md, bottom = Spacing.md),
+            .padding(start = if (navigationIcon != null) Spacing.gutter else Spacing.textGutter, end = Spacing.gutter, top = Spacing.md, bottom = Spacing.md),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {
+        navigationIcon?.invoke()
         Column(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(Spacing.xxs),

@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
@@ -25,6 +27,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Insights
+import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.Repeat
@@ -61,8 +64,10 @@ import com.andreas.xenon.core.ui.components.CatatButton
 import com.andreas.xenon.core.ui.components.CategoryAvatar
 import com.andreas.xenon.core.ui.components.EmptyAction
 import com.andreas.xenon.core.ui.components.EmptyHint
+import com.andreas.xenon.core.ui.components.ListCard
 import com.andreas.xenon.core.ui.components.LocalBalanceVisibility
 import com.andreas.xenon.core.ui.components.MetricTile
+import com.andreas.xenon.core.ui.components.NavRow
 import com.andreas.xenon.core.ui.components.NavTile
 import com.andreas.xenon.core.ui.components.QuarterColumns
 import com.andreas.xenon.core.ui.components.ScreenHeader
@@ -71,6 +76,7 @@ import com.andreas.xenon.core.ui.components.SegmentedChoice
 import com.andreas.xenon.core.ui.components.StatusPill
 import com.andreas.xenon.core.ui.components.Tone
 import com.andreas.xenon.core.ui.components.YearPicker
+import com.andreas.xenon.core.ui.components.container
 import com.andreas.xenon.core.ui.components.groupByDay
 import com.andreas.xenon.core.ui.components.onContainer
 import com.andreas.xenon.core.ui.components.transactionGroups
@@ -80,7 +86,6 @@ import com.andreas.xenon.core.ui.text.uiText
 import com.andreas.xenon.core.ui.theme.BadgeSize
 import com.andreas.xenon.core.ui.theme.LocalMoneyColors
 import com.andreas.xenon.core.ui.theme.Spacing
-import com.andreas.xenon.core.ui.theme.accentRingBrush
 import com.andreas.xenon.domain.model.SpendLimitLevel
 import com.andreas.xenon.domain.model.SpendLimitStatus
 import com.andreas.xenon.domain.model.TransactionItem
@@ -131,6 +136,7 @@ fun DashboardScreen(
     onGoals: () -> Unit,
     onSpendLimits: () -> Unit,
     onOpenLimit: (Long) -> Unit = {},
+    onOpenDrawer: () -> Unit = {},
 ) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val groups = remember(ui.recent) { groupByDay(ui.recent) }
@@ -156,13 +162,23 @@ fun DashboardScreen(
             contentPadding = PaddingValues(bottom = Spacing.fabClearance),
         ) {
             item {
-                ScreenHeader(stringResource(R.string.app_name), subtitle = stringResource(R.string.dashboard_subtitle)) {
+                ScreenHeader(
+                    title = stringResource(R.string.app_name),
+                    subtitle = stringResource(R.string.dashboard_subtitle),
+                    navigationIcon = {
+                        ActionIcon(
+                            icon = Icons.Rounded.Menu,
+                            contentDescription = stringResource(R.string.menu_open_description),
+                            onClick = onOpenDrawer,
+                            tonal = true,
+                        )
+                    },
+                ) {
                     ActionIcon(
                         icon = Icons.Rounded.Mic,
                         contentDescription = stringResource(R.string.chat_open_description),
                         onClick = onChat,
                         tonal = true,
-                        modifier = Modifier.border(2.dp, MaterialTheme.colorScheme.accentRingBrush, CircleShape),
                     )
                     YearPicker(ui.years, ui.year, vm::selectYear)
                 }
@@ -188,78 +204,19 @@ fun DashboardScreen(
                     }
                 }
             }
+            // Bagian Batas Pengeluaran (Limiter) langsung di Beranda
             item {
-                Column(
+                SectionLabel(
+                    text = stringResource(R.string.dashboard_limit_title),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = Spacing.gutter)
+                        .padding(horizontal = Spacing.textGutter)
                         .padding(top = Spacing.lg),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-                    ) {
-                        NavTile(
-                            title = stringResource(R.string.dashboard_future_title),
-                            icon = Icons.Rounded.Insights,
-                            tone = Tone.Lavender,
-                            onClick = onFuture,
-                            modifier = Modifier.weight(1f),
-                        )
-                        NavTile(
-                            title = stringResource(R.string.dashboard_debt_title),
-                            icon = Icons.Rounded.Payments,
-                            tone = Tone.Rose,
-                            onClick = onDebts,
-                            modifier = Modifier.weight(1f),
-                        )
-                        NavTile(
-                            title = stringResource(R.string.dashboard_recurring_title),
-                            icon = Icons.Rounded.Repeat,
-                            tone = Tone.Butter,
-                            onClick = onRecurring,
-                            modifier = Modifier.weight(1f),
-                        )
-                        NavTile(
-                            title = stringResource(R.string.dashboard_goals_title),
-                            icon = Icons.Rounded.Star,
-                            tone = Tone.Sky,
-                            onClick = onGoals,
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-                    ) {
-                        NavTile(
-                            title = stringResource(R.string.dashboard_limit_title),
-                            icon = Icons.Rounded.Speed,
-                            tone = Tone.Mint,
-                            onClick = onSpendLimits,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Spacer(Modifier.weight(1f))
-                        Spacer(Modifier.weight(1f))
-                        Spacer(Modifier.weight(1f))
-                    }
-                }
+                )
             }
-
-            // Daftar batas pengeluaran (maksimal 3, diurutkan dari yang paling mendekati limit)
             if (sortedLimits.isNotEmpty()) {
                 val topLimits = sortedLimits.take(3)
                 val hasMore = sortedLimits.size > 3
-                item {
-                    SectionLabel(
-                        text = stringResource(R.string.dashboard_limit_title),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = Spacing.textGutter)
-                            .padding(top = Spacing.lg),
-                    )
-                }
                 item {
                     AppCard(
                         modifier = Modifier
@@ -307,6 +264,52 @@ fun DashboardScreen(
                                     modifier = Modifier.size(16.dp),
                                 )
                             }
+                        }
+                    }
+                }
+            } else {
+                item {
+                    AppCard(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = Spacing.gutter)
+                            .padding(top = Spacing.xs),
+                        onClick = onSpendLimits,
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(Spacing.md),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Speed,
+                                contentDescription = null,
+                                tint = Tone.Mint.onContainer(),
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .background(Tone.Mint.container(), shape = MaterialTheme.shapes.small)
+                                    .padding(Spacing.sm),
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(R.string.limit_empty_title),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                                Text(
+                                    text = stringResource(R.string.limit_add),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    fontWeight = FontWeight.Medium,
+                                )
+                            }
+                            Icon(
+                                imageVector = Icons.Rounded.Add,
+                                contentDescription = stringResource(R.string.limit_add),
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
                         }
                     }
                 }

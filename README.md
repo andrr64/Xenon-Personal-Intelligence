@@ -1,17 +1,29 @@
-# Xenon
+# Xenon — Personal Intelligence
 
-Aplikasi Android untuk mencatat uang masuk dan uang keluar, dan melihat total kekayaan. Semua data disimpan di ponsel dalam database terenkripsi. Tidak ada server milik proyek ini.
+Sistem Personal Intelligence lokal untuk Android yang mengintegrasikan 3 pilar kedaulatan data pribadi: **Keuangan (Finance)**, **Manajemen Waktu & Tugas (Time-Management & Tasks)**, dan **Kalender (Calendars)**. Semua data disimpan secara zero-knowledge di ponsel dalam database terenkripsi, tanpa backend atau pelacak pihak ketiga.
 
-Paket: `com.andreas.xenon` · Versi: **2.0.0** (lihat [Releases](https://github.com/andrr64/xenon-releases/releases)).
+Paket: `com.andreas.xenon` · Versi: **2.0.4** (lihat [Releases](https://github.com/andrr64/Xenon-Personal-Intelligence/releases)).
 
-## Fitur
+## Tiga Dimensi Personal Intelligence
 
-- **Dompet dan transaksi**: pemasukan, pengeluaran, dan transfer antar dompet. Transaksi punya jam, lampiran berkas, foto dari galeri atau kamera, dan catatan yang bisa diisi dengan suara.
-- **Kategori**: bawaan dan kustom, dengan ikon dari katalog bawaan aplikasi.
-- **Hutang**: hutang sekali bayar dan cicilan, dengan filter, grafik, dan statistik. Pembayaran bisa penuh atau sebagian. "Lunasi bulan ini" bisa membagi nominal total secara merata ke beberapa hutang, dan sumber dana bisa campuran per hutang.
-- **Transaksi berulang**: pengingat tagihan rutin. Tagihan menjadi transaksi saat ditekan Bayar.
-- **Masa depan**: proyeksi saldo mulai dari bulan ini, rencana pemasukan dan pengeluaran, dan pengeluaran rutin.
-- **Asisten** (opsional): chat dengan teks atau suara untuk mencatat transaksi atau melihat ringkasan.
+1. **Keuangan (Finance)**:
+   - **Dompet dan transaksi**: pemasukan, pengeluaran, dan transfer antar dompet. Transaksi punya jam, lampiran berkas, foto dari galeri atau kamera, dan catatan yang bisa diisi dengan suara.
+   - **Kategori**: bawaan dan kustom, dengan ikon dari katalog bawaan aplikasi.
+   - **Hutang**: hutang sekali bayar dan cicilan, dengan filter, grafik, dan statistik. Pembayaran bisa penuh atau sebagian. "Lunasi bulan ini" bisa membagi nominal total secara merata ke beberapa hutang, dan sumber dana bisa campuran per hutang.
+   - **Transaksi berulang**: pengingat tagihan rutin. Tagihan menjadi transaksi saat ditekan Bayar.
+   - **Masa depan**: proyeksi saldo mulai dari bulan ini, rencana pemasukan dan pengeluaran, dan pengeluaran rutin.
+
+2. **Waktu & Tugas (Time-Management & Tasks)**:
+   - Pelacakan tugas dan prioritas mandiri yang sepenuhnya tersimpan lokal tanpa ketergantungan cloud.
+   - Manajemen fokus dan alokasi waktu untuk produktivitas pribadi.
+
+3. **Kalender (Calendars)**:
+   - Manajemen agenda dan komitmen terjadwal yang terhubung dengan konteks hidup pengguna.
+   - Penjadwalan berulang dan integrasi batas waktu tugas serta tagihan rutin.
+
+## Kecerdasan & Keamanan
+
+- **Asisten AI** (opsional): chat dengan teks atau suara untuk berinteraksi dengan multi-dimensi context (BYOK: Gemini, OpenAI, Claude, OpenRouter).
 - **Cadangan terenkripsi**: ekspor dan pulihkan data dengan kata sandi atau Kode Pemulihan.
 - **PIN dan kunci otomatis**: database hanya terbuka saat aplikasi dipakai.
 

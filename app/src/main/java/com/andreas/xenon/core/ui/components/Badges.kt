@@ -1,4 +1,4 @@
-﻿package com.andreas.xenon.core.ui.components
+package com.andreas.xenon.core.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -43,6 +43,36 @@ fun Tone.container(): Color = with(MaterialTheme.colorScheme) {
         Tone.Rose -> errorContainer
         Tone.Butter -> if (isLight) Color(0xFFFFF2C2) else Color(0xFF332B12)
         Tone.Neutral -> surfaceContainerHigh
+    }
+}
+
+/**
+ * Latar kartu bernada lembut (Tint tipis) untuk [AppCard], [MetricTile], [NavTile], dsb.
+ * Mode terang: warna pastel sangat lembut agar teks di atasnya tetap berpenampilan kontras tinggi.
+ * Mode gelap: semburat warna gelap halus di atas permukaan OLED.
+ */
+@Composable
+fun Tone.cardContainer(): Color = with(MaterialTheme.colorScheme) {
+    if (isLight) {
+        when (this@cardContainer) {
+            Tone.Mint -> Color(0xFFE6F7ED)
+            Tone.Rose -> Color(0xFFFDE8EC)
+            Tone.Peach -> Color(0xFFFDF0E4)
+            Tone.Sky -> Color(0xFFEBF2FF)
+            Tone.Butter -> Color(0xFFFFF7DB)
+            Tone.Lavender -> Color(0xFFF1ECFE)
+            Tone.Neutral -> surfaceContainerLow
+        }
+    } else {
+        when (this@cardContainer) {
+            Tone.Mint -> Color(0xFF13221B)
+            Tone.Rose -> Color(0xFF241519)
+            Tone.Peach -> Color(0xFF241A13)
+            Tone.Sky -> Color(0xFF141C2A)
+            Tone.Butter -> Color(0xFF241E10)
+            Tone.Lavender -> Color(0xFF1D172A)
+            Tone.Neutral -> surfaceContainerLowest
+        }
     }
 }
 

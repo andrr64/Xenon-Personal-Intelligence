@@ -1,4 +1,4 @@
-﻿@file:OptIn(ExperimentalMaterial3Api::class)
+@file:OptIn(ExperimentalMaterial3Api::class)
 
 package com.andreas.xenon.feature.wallets
 
@@ -82,7 +82,6 @@ import com.andreas.xenon.core.ui.components.icon
 import com.andreas.xenon.core.ui.components.transactionGroups
 import com.andreas.xenon.core.ui.theme.BadgeSize
 import com.andreas.xenon.core.ui.theme.LocalMoneyColors
-import com.andreas.xenon.core.ui.theme.accentRingBrush
 import com.andreas.xenon.core.ui.theme.Spacing
 import com.andreas.xenon.domain.model.TransactionRecord
 import com.andreas.xenon.domain.model.WalletType
@@ -117,7 +116,6 @@ fun WalletsScreen(
                         contentDescription = stringResource(R.string.wallet_new),
                         onClick = onAddWallet,
                         tonal = true,
-                        modifier = Modifier.border(2.dp, MaterialTheme.colorScheme.accentRingBrush, CircleShape),
                     )
                 }
             }

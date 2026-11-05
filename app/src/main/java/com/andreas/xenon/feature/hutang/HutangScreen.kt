@@ -1,4 +1,4 @@
-﻿package com.andreas.xenon.feature.hutang
+package com.andreas.xenon.feature.hutang
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -10,6 +10,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Payments
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -35,6 +37,7 @@ import com.andreas.xenon.core.ui.components.ListDivider
 import com.andreas.xenon.core.ui.components.LoadingBox
 import com.andreas.xenon.core.ui.components.SectionCard
 import com.andreas.xenon.core.ui.components.SectionLabel
+import com.andreas.xenon.core.ui.components.Tone
 import com.andreas.xenon.core.ui.components.toComposeColor
 import com.andreas.xenon.core.ui.text.resolve
 import com.andreas.xenon.core.ui.theme.Spacing
@@ -77,15 +80,14 @@ fun HutangScreen(
             if (!ui.loaded) {
                 LoadingBox()
             } else {
-                // Satu kartu per angka, sesuai pola ringkasan di design-system §2.
-                AppCard { KeyValueRow(stringResource(R.string.hutang_summary_outstanding), ui.outstanding.formatRupiah()) }
-                AppCard {
+                AppCard(spacing = Spacing.xs) {
+                    KeyValueRow(stringResource(R.string.hutang_summary_outstanding), ui.outstanding.formatRupiah())
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                     KeyValueRow(
                         stringResource(R.string.hutang_summary_overdue),
                         if (ui.overdueCount > 0) stringResource(R.string.hutang_summary_overdue_value, ui.overdueCount) else stringResource(R.string.hutang_summary_none),
                     )
-                }
-                AppCard {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                     KeyValueRow(
                         stringResource(R.string.hutang_summary_next),
                         ui.nextDue?.shortLabel() ?: stringResource(R.string.hutang_summary_none),

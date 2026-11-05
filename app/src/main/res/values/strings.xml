@@ -26,6 +26,7 @@
     <string name="common_save">Simpan</string>
     <string name="common_settings">Pengaturan</string>
     <string name="common_today">Hari ini</string>
+    <string name="common_tools">Alat</string>
     <string name="common_total">Total</string>
     <string name="common_transactions">Transaksi</string>
     <string name="common_transfer">Transfer</string>
@@ -33,9 +34,18 @@
     <string name="common_wallet">Dompet</string>
     <string name="common_yesterday">Kemarin</string>
 
+    <!-- Navigation Drawer & Tools -->
+    <string name="tools_subtitle">Pusat perencanaan &amp; alat finansial</string>
+    <string name="tools_section_planning">Perencanaan &amp; Komitmen</string>
+    <string name="tools_section_management">Manajemen &amp; Kontrol</string>
+    <string name="menu_open_description">Buka menu navigasi</string>
+    <string name="drawer_title_settings">Pengaturan</string>
+    <string name="drawer_title_other">Lainnya</string>
+    <string name="drawer_app_tagline">Personal Intelligence</string>
+
     <!-- Area: about -->
     <string name="about_author_name">Derza Andreas</string>
-    <string name="about_tagline">Pengelola keuangan pribadi yang tetap jalan tanpa internet.</string>
+    <string name="about_tagline">Personal intelligence lokal untuk keuangan, waktu &amp; tugas, serta kalender yang tetap berjalan tanpa internet.</string>
     <string name="about_section_info">Info</string>
     <string name="about_row_data">Data</string>
     <string name="about_row_data_value">Terenkripsi dan hanya tersimpan di ponsel ini</string>
@@ -226,7 +236,7 @@
     <string name="onboarding_feature_wallet_body">Pisahkan uang tunai, rekening bank, e-wallet, dan tabungan. Saldo dihitung otomatis.</string>
     <string name="onboarding_feature_wallet_title">Banyak dompet</string>
     <string name="onboarding_finish">Selesai</string>
-    <string name="onboarding_intro_body">Xenon membantu kamu mencatat uang masuk dan keluar, lalu melihat total saldomu dalam satu tempat. Semua data tersimpan terenkripsi di ponselmu.</string>
+    <string name="onboarding_intro_body">Xenon adalah asisten personal intelligence mandiri untuk mengelola keuangan, waktu &amp; tugas, serta kalender dalam satu tempat yang aman dan terenkripsi.</string>
     <string name="onboarding_intro_title">Selamat datang</string>
     <string name="onboarding_name_label">Nama dompet</string>
     <string name="onboarding_setup_body">Mulai dari satu dompet. Kamu bisa menambah dompet lain nanti.</string>

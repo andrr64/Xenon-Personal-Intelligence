@@ -1,11 +1,7 @@
-﻿package com.andreas.xenon.core.ui.components
+package com.andreas.xenon.core.ui.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.ui.draw.BlurredEdgeTreatment
-import androidx.compose.ui.draw.blur
-import com.andreas.xenon.core.ui.theme.heroAmbientAuraBrush
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -47,38 +43,24 @@ import com.andreas.xenon.core.ui.theme.onLedgerHead
 
 /**
  * Kartu besar untuk satu hal yang paling penting di layar (saldo):
- * sudut 24 dp, aksen frosted glass, dan pendaran ambient aura blur khas Spotify di belakang kartu.
+ * sudut 24 dp, aksen permukaan rapi tanpa lag blur latar belakang.
  */
 @Composable
 fun HeroCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     val scheme = MaterialTheme.colorScheme
-    Box(
-        modifier = modifier.fillMaxWidth(),
-        contentAlignment = Alignment.Center,
-    ) {
-        // Pendaran ambient aura blur khas Spotify di belakang kartu
-        Box(
-            modifier = Modifier
-                .matchParentSize()
-                .padding(horizontal = Spacing.sm, vertical = Spacing.xs)
-                .background(scheme.heroAmbientAuraBrush, MaterialTheme.shapes.extraLarge)
-                .blur(radius = 28.dp, edgeTreatment = BlurredEdgeTreatment.Unbounded),
-        )
-        // Badan kartu beraksen frosted glass
-        val border = if (scheme.isLight) {
-            null
-        } else {
-            BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = 0.7f))
-        }
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(MaterialTheme.shapes.extraLarge)
-                .background(scheme.surfaceContainerLowest.copy(alpha = if (scheme.isLight) 0.95f else 0.88f))
-                .then(if (border != null) Modifier.border(border, MaterialTheme.shapes.extraLarge) else Modifier),
-            content = content,
-        )
+    val border = if (scheme.isLight) {
+        null
+    } else {
+        BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = 0.7f))
     }
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.extraLarge)
+            .background(scheme.surfaceContainerLowest)
+            .then(if (border != null) Modifier.border(border, MaterialTheme.shapes.extraLarge) else Modifier),
+        content = content,
+    )
 }
 
 /**
@@ -116,8 +98,7 @@ fun BalanceHero(
                     color = scheme.onLedgerHead,
                 )
             }
-            // Ikon mata ada di baris nominal, sejajar vertikal dengan angka saldo. Angka yang panjang diperkecil bertahap
-            // supaya tidak terpotong dan mata tetap di sebelah angka, bukan terdorong ke tepi.
+            // Ikon mata dipisah ke sisi kanan kartu (space-between), sejajar vertikal dengan angka saldo.
             val length = amount.formatRupiah().length
             val amountStyle = when {
                 length > 20 -> BalanceAmountStyle.copy(fontSize = 22.sp, lineHeight = 28.sp)
@@ -125,12 +106,13 @@ fun BalanceHero(
                 else -> BalanceAmountStyle
             }
             Row(
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 AmountText(
                     money = amount,
-                    modifier = Modifier.weight(1f, fill = false),
+                    modifier = Modifier.weight(1f),
                     style = amountStyle,
                     color = scheme.onLedgerHead,
                     fontWeight = null,

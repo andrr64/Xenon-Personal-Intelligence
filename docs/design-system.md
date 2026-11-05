@@ -43,9 +43,9 @@ Kalau ragu, cari layar yang sudah ada dengan pola serupa dan tiru strukturnya (l
 | Berkas | Isi |
 |--------|-----|
 | `Components.kt` | `AmountText`, `Dot`, `String.toComposeColor` |
-| `Badges.kt` | `Tone` (dan `container()`, `onContainer()`), `IconBadge`, `TintedBadge`, `CategoryAvatar`, `WalletType.icon()`, `WalletAvatar`, `TransferAvatar` |
+| `Badges.kt` | `Tone` (dan `container()`, `onContainer()`, `cardContainer()`), `IconBadge`, `TintedBadge`, `CategoryAvatar`, `WalletType.icon()`, `WalletAvatar`, `TransferAvatar` |
 | `Buttons.kt` | `AppButton`, `ButtonVariant`, `ButtonSize`, `ActionIcon`, `AddFab`, `CatatButton` |
-| `Surfaces.kt` | `AppCard`, `ListCard`, `ListDivider`, `SectionCard`, `ListRow`, `Chevron`, `BadgeRow`, `StatusPill`, `MetricTile` |
+| `Surfaces.kt` | `AppCard` (mendukung `tone`), `ListCard`, `ListDivider`, `SectionCard`, `ListRow`, `Chevron`, `BadgeRow`, `StatusPill`, `MetricTile` |
 | `BalanceCards.kt` | `HeroCard`, `BalanceHero`, `BalanceSummary`, `FlowTiles`, `Modifier.dashedTopLine` |
 | `Feedback.kt` | `EmptyAction`, `EmptyState`, `EmptyHint`, `NoteKind`, `InfoNote`, `ErrorBanner` |
 | `Dialogs.kt` | `SoftDialog`, `ConfirmDialog`, `DialogText`, `AppBottomSheet` |
@@ -192,9 +192,9 @@ Di mode gelap, tombol utama dan FAB adalah biru pastel lembut (`#A8C7FA` dengan 
 | `colorScheme.outline` | Teks paling redup (placeholder, chevron) |
 | `colorScheme.error` / `errorContainer` | Hanya untuk aksi merusak dan galat |
 
-### 3.4 `Tone`: pasangan warna lencana (Multi-Pastel Soft)
+### 3.4 `Tone`: pasangan warna lencana & kartu (Multi-Pastel Soft)
 
-`Tone` dipakai untuk lencana ikon (`IconBadge`), badge (`StatusPill`), `InfoNote`, dan `MetricTile`. Setiap `Tone` punya latar (`tone.container()`) dan isi (`tone.onContainer()`).
+`Tone` dipakai untuk lencana ikon (`IconBadge`), badge (`StatusPill`), `InfoNote`, `MetricTile`, `NavTile`, dan kartu bertint lembut (`AppCard(tone = ...)`). Setiap `Tone` punya latar lencana (`tone.container()`), isi (`tone.onContainer()`), serta latar kartu lembut (`tone.cardContainer()`).
 
 | Tone | Terang (latar / isi) | Gelap (latar / isi) | Arti yang disarankan |
 |------|----------------------|---------------------|----------------------|

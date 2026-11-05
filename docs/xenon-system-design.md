@@ -9,7 +9,7 @@
 
 ## 1. Ringkasan & keputusan utama
 
-Xenon adalah aplikasi manajemen keuangan pribadi yang **offline-first**: semua data tersimpan di perangkat (Room di atas SQLite yang **terenkripsi AES-256**, dengan PIN opsional). Fitur AI bersifat **BYOK (Bring Your Own Key)**: pengguna memasukkan satu atau lebih API key sendiri untuk satu provider aktif (dengan base URL kustom opsional), dan aplikasi memanggil provider (Gemini, OpenAI, Claude, OpenRouter) langsung dari perangkat; bila satu key kena limit, aplikasi otomatis pindah ke key berikutnya. Tidak ada backend milik kita.
+Xenon adalah platform **Personal Intelligence** yang **offline-first** dan berdaulat, mengintegrasikan 3 dimensi personal: **Keuangan (Finance)**, **Manajemen Waktu & Tugas (Time-Management & Tasks)**, dan **Kalender (Calendars)**. Semua data tersimpan di perangkat (Room di atas SQLite yang **terenkripsi AES-256**, dengan PIN opsional). Fitur AI bersifat **BYOK (Bring Your Own Key)**: pengguna memasukkan satu atau lebih API key sendiri untuk satu provider aktif (dengan base URL kustom opsional), dan aplikasi memanggil provider (Gemini, OpenAI, Claude, OpenRouter) langsung dari perangkat; bila satu key kena limit, aplikasi otomatis pindah ke key berikutnya. Tidak ada backend milik kita.
 
 | # | Keputusan | Alasan singkat |
 |---|-----------|----------------|
