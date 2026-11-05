@@ -27,7 +27,7 @@ class GitHubReleaseClientTest {
 
     private fun client() = GitHubReleaseClient(
         http = OkHttpClient(),
-        repo = "andrr64/xenon-releases",
+        repo = "andrr64/Xenon-Personal-Intelligence",
         baseUrl = server.url("/").toString().trimEnd('/'),
     )
 
@@ -51,7 +51,7 @@ class GitHubReleaseClientTest {
 
         val release = client().latestRelease()!!
 
-        assertEquals("/repos/andrr64/xenon-releases/releases/latest", server.takeRequest().path)
+        assertEquals("/repos/andrr64/Xenon-Personal-Intelligence/releases/latest", server.takeRequest().path)
         assertEquals("1.4.0", release.version)
         assertEquals("Perbaikan bug", release.notes)
         assertEquals("https://dl/xenon-1.4.0.apk", release.downloadUrl)

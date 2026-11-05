@@ -1,11 +1,13 @@
 package com.andreas.xenon.core.ui.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -47,29 +49,29 @@ fun NavRow(
 }
 
 /**
- * Ubin persegi untuk membuka layar atau fitur: ikon langsung berukuran besar di atas dan judul di bawah (tanpa wrapper).
- * Dipakai di Beranda untuk pintasan fitur yang ringkas dalam tata letak kisi atau baris.
+ * Ubin persegi untuk membuka layar atau fitur: ikon langsung di atas dan judul di bawah.
+ * Desain kartu bersih, netral, dan proporsional untuk pintasan beranda tanpa distraksi warna.
  */
 @Composable
 fun NavTile(
     title: String,
     icon: ImageVector,
-    tone: Tone,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    iconSize: Dp = 32.dp,
+    tone: Tone = Tone.Neutral,
+    iconSize: Dp = 26.dp,
 ) {
     val scheme = MaterialTheme.colorScheme
     val border = if (scheme.isLight) {
-        BorderStroke(1.dp, tone.onContainer().copy(alpha = 0.08f))
+        BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = 0.5f))
     } else {
-        BorderStroke(1.dp, tone.onContainer().copy(alpha = 0.22f))
+        BorderStroke(1.dp, scheme.outlineVariant)
     }
     Surface(
         onClick = onClick,
         modifier = modifier.aspectRatio(1f),
         shape = MaterialTheme.shapes.large,
-        color = tone.container(),
+        color = scheme.surfaceContainerLowest,
         border = border,
     ) {
         Column(
@@ -82,7 +84,7 @@ fun NavTile(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = tone.onContainer(),
+                tint = scheme.primary,
                 modifier = Modifier.size(iconSize),
             )
             Spacer(Modifier.height(Spacing.xs))
@@ -94,7 +96,7 @@ fun NavTile(
                     text = title,
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Medium,
-                    color = tone.onContainer(),
+                    color = scheme.onSurface,
                     textAlign = TextAlign.Center,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,

@@ -1,4 +1,4 @@
-﻿package com.andreas.xenon.core.ui.components
+package com.andreas.xenon.core.ui.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -52,13 +52,22 @@ fun AppCard(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(Spacing.cardPadding),
     spacing: Dp = Spacing.lg,
+    tone: Tone? = null,
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     val shape = MaterialTheme.shapes.large
-    val color = scheme.surfaceContainerLowest
-    val border = if (scheme.isLight) null else BorderStroke(1.dp, scheme.outlineVariant)
+    val color = tone?.cardContainer() ?: scheme.surfaceContainerLowest
+    val border = if (scheme.isLight) {
+        tone?.let { BorderStroke(1.dp, it.onContainer().copy(alpha = 0.08f)) }
+    } else {
+        if (tone != null) {
+            BorderStroke(1.dp, tone.onContainer().copy(alpha = 0.18f))
+        } else {
+            BorderStroke(1.dp, scheme.outlineVariant)
+        }
+    }
     val inner: @Composable () -> Unit = {
         Column(Modifier.padding(contentPadding), verticalArrangement = Arrangement.spacedBy(spacing), content = content)
     }

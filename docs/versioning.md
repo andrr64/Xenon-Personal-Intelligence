@@ -1,6 +1,6 @@
 # Versioning dan Rilis
 
-> Dokumen ini adalah cara kerja versi dan rilis Xenon. Sumber kebenaran ada di `app/build.gradle.kts` (`versionCode`, `versionName`) dan di git tag. Jangan menebak nilai dari ingatan; baca file itu. Rilis juga dipublikasikan ke repositori publik `andrr64/xenon-releases` untuk cek pembaruan di aplikasi, lihat [update-check.md](update-check.md). Langkah rilis lengkap, dari branch sampai verifikasi endpoint publik, ada di [cara-rilis.md](cara-rilis.md).
+> Dokumen ini adalah cara kerja versi dan rilis Xenon. Sumber kebenaran ada di `app/build.gradle.kts` (`versionCode`, `versionName`) dan di git tag. Jangan menebak nilai dari ingatan; baca file itu. Rilis juga dipublikasikan ke repositori publik `andrr64/Xenon-Personal-Intelligence` untuk cek pembaruan di aplikasi, lihat [update-check.md](update-check.md). Langkah rilis lengkap, dari branch sampai verifikasi endpoint publik, ada di [cara-rilis.md](cara-rilis.md).
 
 ## 1. Empat angka yang berbeda
 
@@ -40,16 +40,16 @@ Keempatnya **tidak terkait** dan naik sendiri-sendiri. `DB_SCHEMA_VERSION` dan `
    `apksigner` ada di `<SDK>\build-tools\<versi>\`, tidak di PATH. Di mesin ini versinya 37.0.0.
    Bandingkan `SHA-256 digest`-nya. Sertifikat rilis saat ini adalah `CN=Smart Money Release, O=andrr64, C=ID` dengan SHA-256 `b6ff2f7a056363c945020810ceaf09276fa8e571eb94e03bcb95ca806c4f08bd`. Kalau sertifikat berubah, pengguna tidak bisa menimpa tanpa uninstall. Tulis itu di catatan rilis.
 7. **Push.** `git push -u origin release/X.Y.Z`, lalu `git push origin vX.Y.Z`.
-8. **GitHub release di dua repositori.** APK diberi nama `xenon-X.Y.Z.apk`. Rilis dibuat di repositori privat, dan juga di repositori publik `andrr64/xenon-releases`. Aplikasi hanya membaca repositori publik untuk cek pembaruan, jadi langkah kedua wajib. Detailnya di [update-check.md](update-check.md), bagian 4.
+8. **GitHub release di dua repositori.** APK diberi nama `xenon-X.Y.Z.apk`. Rilis dibuat di repositori privat, dan juga di repositori publik `andrr64/Xenon-Personal-Intelligence`. Aplikasi hanya membaca repositori publik untuk cek pembaruan, jadi langkah kedua wajib. Detailnya di [update-check.md](update-check.md), bagian 4.
    - Repositori privat (rilis biasa, bukan pra-rilis):
      ```bash
      gh release create vX.Y.Z xenon-X.Y.Z.apk --target release/X.Y.Z --title "Xenon X.Y.Z" --notes-file catatan.md
      ```
    - Repositori publik (jangan pakai `--target`, karena branch release ada di repositori privat):
      ```bash
-     gh release create vX.Y.Z xenon-X.Y.Z.apk --repo andrr64/xenon-releases --title "Xenon X.Y.Z" --notes-file catatan.md
+     gh release create vX.Y.Z xenon-X.Y.Z.apk --repo andrr64/Xenon-Personal-Intelligence --title "Xenon X.Y.Z" --notes-file catatan.md
      ```
-   - Verifikasi tanpa login: `curl -s https://api.github.com/repos/andrr64/xenon-releases/releases/latest` harus berstatus 200 dengan tag baru.
+   - Verifikasi tanpa login: `curl -s https://api.github.com/repos/andrr64/Xenon-Personal-Intelligence/releases/latest` harus berstatus 200 dengan tag baru.
 
 ## 4. Format catatan rilis
 

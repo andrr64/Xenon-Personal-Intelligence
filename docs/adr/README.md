@@ -22,6 +22,7 @@ ADR = *Architecture Decision Record*: satu berkas, satu keputusan penting. Tujua
 | [ADR-014](ADR-014-llm-sebagai-pengusul-perintah.md) | LLM sebagai pengusul perintah; kode yang memutuskan | Proposed |
 | [ADR-015](ADR-015-chat-dan-widget-hasil.md) | Tab Chat dengan widget hasil per tool | Proposed |
 | [ADR-016](ADR-016-rename-xenon.md) | Identitas proyek: Rename ke Xenon, `com.andreas.xenon` | Accepted |
+| [ADR-017](ADR-017-reposition-personal-intelligence.md) | Reposisi produk: Personal Intelligence (Finance, Time &amp; Tasks, Calendars) | Accepted |
 
 **Status:** *Proposed* = usulan; *Accepted* = disetujui pemilik (Derza Andreas) atau terbukti lewat spike; *Superseded* = digantikan ADR lain.
 

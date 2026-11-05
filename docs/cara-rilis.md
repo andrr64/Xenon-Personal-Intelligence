@@ -7,7 +7,7 @@ Setiap rilis dibuat di **dua repositori**:
 | Repositori | Visibilitas | Untuk apa |
 |------------|-------------|-----------|
 | `andrr64/xenon` | privat | Source code, branch `release/X.Y.Z`, tag `vX.Y.Z` |
-| `andrr64/xenon-releases` | **publik** | APK dan catatan rilis. Aplikasi membaca dari sini untuk cek pembaruan |
+| `andrr64/Xenon-Personal-Intelligence` | **publik** | APK dan catatan rilis. Aplikasi membaca dari sini untuk cek pembaruan |
 
 Repositori publik harus tetap publik. Kalau diprivatkan, cek pembaruan di aplikasi berhenti bekerja dan menampilkan "Gagal memeriksa pembaruan".
 
@@ -109,7 +109,7 @@ gh release create vX.Y.Z xenon-X.Y.Z.apk --repo andrr64/xenon --target release/X
 Rilis biasa, **bukan pra-rilis**. **Jangan** pakai `--target`. Branch `release/X.Y.Z` tidak ada di repositori publik.
 
 ```bash
-gh release create vX.Y.Z xenon-X.Y.Z.apk --repo andrr64/xenon-releases --title "Xenon X.Y.Z" --notes-file catatan-X.Y.Z.md
+gh release create vX.Y.Z xenon-X.Y.Z.apk --repo andrr64/Xenon-Personal-Intelligence --title "Xenon X.Y.Z" --notes-file catatan-X.Y.Z.md
 ```
 
 ## 9. Verifikasi endpoint publik
@@ -117,7 +117,7 @@ gh release create vX.Y.Z xenon-X.Y.Z.apk --repo andrr64/xenon-releases --title "
 Ini harus lulus, tanpa login. Aplikasi memakai endpoint yang sama.
 
 ```bash
-curl -s https://api.github.com/repos/andrr64/xenon-releases/releases/latest
+curl -s https://api.github.com/repos/andrr64/Xenon-Personal-Intelligence/releases/latest
 ```
 
 Balasan harus HTTP 200 dengan `tag_name` yang baru dan aset `xenon-X.Y.Z.apk`. Kalau yang muncul masih versi lama, atau 404, jangan lanjut. Cek dulu apakah repositori publik masih publik.

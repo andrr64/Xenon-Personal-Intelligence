@@ -34,7 +34,7 @@ private data class GitHubAsset(
  */
 class GitHubReleaseClient(
     private val http: OkHttpClient,
-    private val repo: String = "andrr64/xenon-releases",
+    private val repo: String = "andrr64/Xenon-Personal-Intelligence",
     private val baseUrl: String = "https://api.github.com",
 ) : UpdateRepository {
     private val json = Json { ignoreUnknownKeys = true }

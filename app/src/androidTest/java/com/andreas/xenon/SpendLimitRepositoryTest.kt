@@ -1,4 +1,4 @@
-﻿package com.andreas.xenon
+package com.andreas.xenon
 
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -10,6 +10,7 @@ import com.andreas.xenon.core.time.Periods
 import com.andreas.xenon.core.time.SystemAppClock
 import com.andreas.xenon.data.db.AppDatabase
 import com.andreas.xenon.data.db.CategoryEntity
+import com.andreas.xenon.data.db.TransactionCategoryEntity
 import com.andreas.xenon.data.db.TransactionEntity
 import com.andreas.xenon.data.db.WalletEntity
 import com.andreas.xenon.data.repository.SpendLimitRepositoryImpl
@@ -62,7 +63,7 @@ class SpendLimitRepositoryTest {
 
     private suspend fun expense(categoryId: Long, amount: Long, day: LocalDate) {
         val millis = day.atStartOfDay(Periods.zone()).toInstant().toEpochMilli()
-        db.transactionDao().insert(
+        val txId = db.transactionDao().insert(
             TransactionEntity(
                 type = "EXPENSE",
                 amount = amount,
@@ -72,6 +73,15 @@ class SpendLimitRepositoryTest {
                 occurredAt = millis,
                 createdAt = millis,
                 updatedAt = millis,
+            ),
+        )
+        db.transactionDao().insertCategorySplits(
+            listOf(
+                TransactionCategoryEntity(
+                    transactionId = txId,
+                    categoryId = categoryId,
+                    amount = amount,
+                ),
             ),
         )
     }

@@ -1,4 +1,4 @@
-﻿package com.andreas.xenon.navigation
+package com.andreas.xenon.navigation
 
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavGraphBuilder
@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.map
 internal fun NavGraphBuilder.homeRoutes(
     nav: NavHostController,
     goTab: (Any) -> Unit,
+    onOpenDrawer: () -> Unit,
     scope: UnlockedScope,
     container: AppContainer,
 ) {
@@ -39,6 +40,7 @@ internal fun NavGraphBuilder.homeRoutes(
                 onGoals = { nav.navigate(GoalsRoute) },
                 onSpendLimits = { nav.navigate(SpendLimitsRoute) },
                 onOpenLimit = { nav.navigate(SpendLimitFormRoute(limitId = it)) },
+                onOpenDrawer = onOpenDrawer,
             )
         }
     }

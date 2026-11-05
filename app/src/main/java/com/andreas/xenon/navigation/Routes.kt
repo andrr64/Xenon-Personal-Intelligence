@@ -1,4 +1,4 @@
-﻿package com.andreas.xenon.navigation
+package com.andreas.xenon.navigation
 
 import kotlinx.serialization.Serializable
 
@@ -9,6 +9,7 @@ import kotlinx.serialization.Serializable
 @Serializable data object SetupRoute
 
 @Serializable data object DashboardRoute
+@Serializable data object ToolsRoute
 @Serializable data object WalletsRoute
 @Serializable data object TransactionsRoute
 @Serializable data object SettingsRoute
