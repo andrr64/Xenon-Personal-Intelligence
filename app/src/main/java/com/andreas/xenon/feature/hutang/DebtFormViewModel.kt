@@ -136,7 +136,8 @@ class DebtFormViewModel(
                 if (existing != null) {
                     // Satu cicilan pun yang lunas sudah berarti ada pembayaran, untuk seluruh kredit.
                     val siblings = existing.planId?.let { debts.installments(it) } ?: listOf(existing)
-                    val editable = DebtRules.editableFields(hasPayment = siblings.any { it.settled > Money.ZERO })
+                    val hasPayment = existing.isPaid || siblings.any { it.settled > Money.ZERO }
+                    val editable = DebtRules.editableFields(hasPayment = hasPayment, isInstallment = existing.isInstallment)
                     val planCategory = existing.planId?.let { debts.plan(it)?.category }
                     state.update {
                         it.copy(
@@ -230,7 +231,7 @@ class DebtFormViewModel(
                 val amount = MoneyInput.parse(current.amountDigits) ?: Money.ZERO
                 val editId = current.editId
                 if (editId != null) {
-                    // Hanya teks yang disimpan. Jumlah, jatuh tempo, dan urgensi tetap seperti data tersimpan.
+                    // Hanya teks yang disimpan, kecuali tanggal jatuh tempo untuk hutang satuan yang belum dilunasi.
                     debts.updateDebt(
                         editId,
                         DebtEditDraft(
@@ -238,6 +239,7 @@ class DebtFormViewModel(
                             description = current.description,
                             creditor = current.creditor,
                             category = if (current.editingInstallment) current.category else null,
+                            dueDate = if (!current.editingInstallment && current.editable.dueDate) current.dueDate else null,
                         ),
                     )
                 } else if (current.installment) {

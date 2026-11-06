@@ -227,22 +227,40 @@ object DebtRules {
     data class EditableFields(
         /** Urgensi, yang menentukan urutan pelunasan. Hanya bisa diisi saat membuat hutang. */
         val urgency: Boolean,
-        /** Jumlah dan jatuh tempo. Hanya bisa diisi saat membuat hutang. */
-        val principalAndDue: Boolean,
+        /** Jumlah pokok hutang. Hanya bisa diisi saat membuat hutang. */
+        val principal: Boolean,
+        /** Tanggal jatuh tempo. Bisa diubah untuk hutang satuan yang belum dilunasi. */
+        val dueDate: Boolean,
         /** Sudah ada pembayaran atau transaksi. Dipakai untuk menjelaskan kunci di form. */
         val locked: Boolean,
-    )
+    ) {
+        @Deprecated("Gunakan principal dan dueDate secara terpisah")
+        constructor(urgency: Boolean, principalAndDue: Boolean, locked: Boolean) : this(
+            urgency = urgency,
+            principal = principalAndDue,
+            dueDate = principalAndDue,
+            locked = locked,
+        )
+
+        val principalAndDue: Boolean get() = principal && dueDate
+    }
 
     /** Hutang baru: semua isian boleh diisi. */
-    val CREATE_FIELDS = EditableFields(urgency = true, principalAndDue = true, locked = false)
+    val CREATE_FIELDS = EditableFields(urgency = true, principal = true, dueDate = true, locked = false)
 
     /**
-     * Isian yang bisa diubah saat mengubah hutang (dokumen 09 §1.5). Keputusan pemilik: hanya judul, deskripsi, dan
-     * kreditur, dengan atau tanpa pembayaran. Jumlah, jatuh tempo, urgensi, dan jadwal cicilan dikunci, karena
-     * menjadi dasar riwayat pelunasan dan urutan pelunasan. [hasPayment] hanya menentukan pesan di form.
+     * Isian yang bisa diubah saat mengubah hutang (dokumen 09 §1.5). Keputusan pemilik: judul, deskripsi, dan
+     * kreditur selalu boleh diubah. Untuk hutang satuan yang belum dilunasi, tanggal jatuh tempo juga boleh diubah.
+     * Jumlah, urgensi, dan jadwal cicilan dikunci, karena menjadi dasar riwayat pelunasan dan urutan pelunasan.
+     * [hasPayment] menentukan apakah hutang sudah pernah dibayar/dicatat lunas.
      */
-    fun editableFields(hasPayment: Boolean): EditableFields =
-        EditableFields(urgency = false, principalAndDue = false, locked = hasPayment)
+    fun editableFields(hasPayment: Boolean, isInstallment: Boolean = false): EditableFields =
+        EditableFields(
+            urgency = false,
+            principal = false,
+            dueDate = !isInstallment && !hasPayment,
+            locked = hasPayment,
+        )
 
     /** Validasi ubah hutang. Hanya judul, deskripsi, dan kreditur yang diperiksa, karena hanya itu yang bisa diubah. */
     fun validateEdit(draft: DebtEditDraft): UserMsg? = commonIssue(draft.title, draft.description, draft.creditor)

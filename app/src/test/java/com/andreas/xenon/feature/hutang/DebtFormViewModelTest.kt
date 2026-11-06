@@ -226,4 +226,58 @@ class DebtFormViewModelTest {
         vm.save()
         assertNull(debts.edits.single().second.category)
     }
+
+    @Test
+    fun ubahHutangSekaliBayar_bisaMengubahTanggalJatuhTempo() {
+        val classic = Debt(
+            id = 2L,
+            planId = null,
+            installmentNo = null,
+            title = "Pinjaman Budi",
+            description = "",
+            creditor = "Budi",
+            urgency = DebtUrgency.PRIMER,
+            amount = Money(500_000),
+            dueDate = LocalDate.of(2026, 11, 20),
+            paidAt = null,
+        )
+        val debts = FakeDebts(rows = listOf(classic))
+        val vm = vm(debts, debtId = 2L)
+        assertTrue(vm.ui.value.editable.dueDate)
+        assertFalse(vm.ui.value.editable.principal)
+        assertFalse(vm.ui.value.editable.urgency)
+
+        val newDate = LocalDate.of(2026, 12, 1)
+        vm.onDate(newDate)
+        vm.save()
+
+        val (id, draft) = debts.edits.single()
+        assertEquals(2L, id)
+        assertEquals(newDate, draft.dueDate)
+    }
+
+    @Test
+    fun ubahHutangLunas_tidakBisaMengubahTanggalJatuhTempo() {
+        val paid = Debt(
+            id = 3L,
+            planId = null,
+            installmentNo = null,
+            title = "Pinjaman Lunas",
+            description = "",
+            creditor = "Budi",
+            urgency = DebtUrgency.PRIMER,
+            amount = Money(500_000),
+            dueDate = LocalDate.of(2026, 11, 20),
+            paidAt = 1_700_000_000_000L,
+        )
+        val debts = FakeDebts(rows = listOf(paid))
+        val vm = vm(debts, debtId = 3L)
+        assertFalse(vm.ui.value.editable.dueDate)
+
+        vm.onDate(LocalDate.of(2026, 12, 1))
+        vm.save()
+
+        val (id, draft) = debts.edits.single()
+        assertNull(draft.dueDate)
+    }
 }

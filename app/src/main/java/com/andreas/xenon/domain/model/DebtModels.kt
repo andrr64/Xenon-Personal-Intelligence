@@ -1,4 +1,4 @@
-﻿package com.andreas.xenon.domain.model
+package com.andreas.xenon.domain.model
 
 import com.andreas.xenon.core.money.Money
 import java.time.LocalDate
@@ -86,6 +86,7 @@ data class DebtEditDraft(
     val description: String,
     val creditor: String,
     val category: InstallmentCategory? = null,
+    val dueDate: LocalDate? = null,
 )
 
 data class InstallmentPlanDraft(

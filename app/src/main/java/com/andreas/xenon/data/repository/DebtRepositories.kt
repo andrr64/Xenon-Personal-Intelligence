@@ -95,7 +95,20 @@ class DebtRepositoryImpl(private val db: AppDatabase, private val clock: AppCloc
         val creditor = draft.creditor.trim()
         val planId = existing.planId
         if (planId == null) {
-            debts.update(existing.copy(title = title, description = description, creditor = creditor))
+            val hasPayment = existing.paidAt != null || payments.countForDebt(id) > 0
+            val dueEpochDay = if (!hasPayment && draft.dueDate != null) {
+                draft.dueDate.toEpochDay()
+            } else {
+                existing.dueEpochDay
+            }
+            debts.update(
+                existing.copy(
+                    title = title,
+                    description = description,
+                    creditor = creditor,
+                    dueEpochDay = dueEpochDay,
+                ),
+            )
             return@withTransaction
         }
         // Induk dan semua cicilan memakai teks yang sama, supaya tidak ada cicilan yang namanya berbeda.

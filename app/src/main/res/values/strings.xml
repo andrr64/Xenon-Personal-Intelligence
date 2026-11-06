@@ -860,6 +860,7 @@
     <string name="hutang_form_creditor_hint">Pilih kreditur yang sudah pernah dipakai, atau ketik yang baru.</string>
     <string name="hutang_form_locked_paid">Sudah ada pembayaran. Jumlah, jatuh tempo, dan urgensi dikunci. Hanya judul, deskripsi, dan kreditur yang bisa diubah.</string>
     <string name="hutang_form_locked_debt">Jumlah, jatuh tempo, dan urgensi dikunci, dengan atau tanpa pembayaran. Hanya judul, deskripsi, dan kreditur yang bisa diubah.</string>
+    <string name="hutang_form_locked_classic">Jumlah dan urgensi dikunci. Judul, deskripsi, kreditur, dan tanggal jatuh tempo bisa diubah.</string>
     <string name="hutang_form_locked_schedule">Judul, deskripsi, kreditur, dan jenis cicilan bisa diubah. Pokok, bunga, jangka waktu, dan jadwal cicilan tetap, dengan atau tanpa pembayaran. Untuk mengubahnya, hapus lalu buat ulang kredit.</string>
     <string name="hutang_form_amount_label">Jumlah</string>
     <string name="hutang_form_principal_label">Pokok (sebelum bunga)</string>

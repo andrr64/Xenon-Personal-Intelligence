@@ -225,18 +225,30 @@ class DebtRulesTest {
     }
 
     @Test
-    fun `tanpa pembayaran hanya judul, deskripsi, dan kreditur yang bisa diubah`() {
+    fun `hutang satuan tanpa pembayaran boleh ubah tanggal jatuh tempo`() {
         assertEquals(
-            DebtRules.EditableFields(urgency = false, principalAndDue = false, locked = false),
-            DebtRules.editableFields(hasPayment = false),
+            DebtRules.EditableFields(urgency = false, principal = false, dueDate = true, locked = false),
+            DebtRules.editableFields(hasPayment = false, isInstallment = false),
         )
     }
 
     @Test
-    fun `sesudah ada pembayaran hanya judul, deskripsi, dan kreditur yang bisa diubah, dan ditandai terkunci`() {
+    fun `cicilan tanpa pembayaran mengunci tanggal jatuh tempo`() {
         assertEquals(
-            DebtRules.EditableFields(urgency = false, principalAndDue = false, locked = true),
-            DebtRules.editableFields(hasPayment = true),
+            DebtRules.EditableFields(urgency = false, principal = false, dueDate = false, locked = false),
+            DebtRules.editableFields(hasPayment = false, isInstallment = true),
+        )
+    }
+
+    @Test
+    fun `sesudah ada pembayaran jatuh tempo dikunci dan ditandai terkunci`() {
+        assertEquals(
+            DebtRules.EditableFields(urgency = false, principal = false, dueDate = false, locked = true),
+            DebtRules.editableFields(hasPayment = true, isInstallment = false),
+        )
+        assertEquals(
+            DebtRules.EditableFields(urgency = false, principal = false, dueDate = false, locked = true),
+            DebtRules.editableFields(hasPayment = true, isInstallment = true),
         )
     }
 

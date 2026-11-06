@@ -86,7 +86,7 @@ internal fun DebtFormFields(
                 ),
                 digits = ui.amountDigits,
                 onDigitsChange = vm::onAmount,
-                enabled = ui.editable.principalAndDue,
+                enabled = ui.editable.principal,
             )
         }
         if (ui.editable.urgency) {
@@ -109,7 +109,7 @@ internal fun DebtFormFields(
                 value = ui.dueDate.shortLabel(),
                 icon = Icons.Rounded.Event,
                 onClick = vm::openDate,
-                enabled = ui.editable.principalAndDue,
+                enabled = ui.editable.dueDate,
             )
         }
     }
@@ -130,6 +130,7 @@ internal fun DebtFormFields(
         val note = when {
             ui.editingInstallment -> R.string.hutang_form_locked_schedule
             ui.editable.locked -> R.string.hutang_form_locked_paid
+            ui.editable.dueDate -> R.string.hutang_form_locked_classic
             else -> R.string.hutang_form_locked_debt
         }
         InfoNote(stringResource(note))
