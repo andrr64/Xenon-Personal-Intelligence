@@ -1,4 +1,4 @@
-﻿package com.andreas.xenon.core.ui.components
+package com.andreas.xenon.core.ui.components
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
@@ -212,6 +212,90 @@ fun QuarterColumns(
     }
 }
 
+/**
+ * Kolom deret bulan (misal 3 bulan): pasangan batang dengan nominal ringkas di bawahnya.
+ * Semua kolom memakai skala yang sama sehingga tinggi batang bisa dibandingkan.
+ */
+@Composable
+fun MonthColumns(
+    labels: List<String>,
+    income: List<Money>,
+    expense: List<Money>,
+    modifier: Modifier = Modifier,
+    selected: Int? = null,
+) {
+    val colors = LocalMoneyColors.current
+    val max = (income + expense).maxOfOrNull { it.minor } ?: 0L
+    val gridColor = MaterialTheme.colorScheme.outlineVariant
+    val description = labels.indices.map { i ->
+        stringResource(
+            R.string.ui_chart_bar_item,
+            labels[i],
+            stringResource(R.string.common_income),
+            income.getOrNull(i)?.formatRupiah() ?: "-",
+            stringResource(R.string.common_expense),
+            expense.getOrNull(i)?.formatRupiah() ?: "-",
+        )
+    }.joinToString(". ")
+
+    Column(modifier.fillMaxWidth().semantics { contentDescription = description }) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(bottom = Spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            LegendDot(colors.income, stringResource(R.string.common_income))
+            Spacer(Modifier.width(Spacing.lg))
+            LegendDot(colors.expense, stringResource(R.string.common_expense))
+            Spacer(Modifier.weight(1f))
+            if (max > 0L) {
+                Text(
+                    stringResource(R.string.ui_chart_max, Money(max).formatCompact()),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+        ) {
+            labels.indices.forEach { i ->
+                val inc = income.getOrNull(i) ?: Money.ZERO
+                val exp = expense.getOrNull(i) ?: Money.ZERO
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Canvas(Modifier.fillMaxWidth().height(96.dp)) {
+                        val base = size.height
+                        drawLine(gridColor, Offset(0f, base), Offset(size.width, base), strokeWidth = 1.dp.toPx())
+                        if (max > 0L) {
+                            val barWidth = 16.dp.toPx()
+                            val gap = 3.dp.toPx()
+                            val left = (size.width - barWidth * 2 - gap) / 2f
+                            val fade = if (selected == null || selected == i) 1f else 0.45f
+                            drawBar(inc.minor, max, base, left, barWidth, colors.income.copy(alpha = fade))
+                            drawBar(exp.minor, max, base, left + barWidth + gap, barWidth, colors.expense.copy(alpha = fade))
+                        }
+                    }
+                    Text(labels[i], style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 6.dp))
+                    Text(
+                        "+ ${inc.formatCompact()}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.income,
+                        maxLines = 1,
+                        overflow = TextOverflow.Clip,
+                    )
+                    Text(
+                        "− ${exp.formatCompact()}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.expense,
+                        maxLines = 1,
+                        overflow = TextOverflow.Clip,
+                    )
+                }
+            }
+        }
+    }
+}
+
 /** Donat pengeluaran per kategori. Irisan kecil digabung oleh pemanggil. */
 @Composable
 fun DonutChart(
@@ -229,13 +313,19 @@ fun DonutChart(
         }.joinToString(". ")
     }
     val track = MaterialTheme.colorScheme.surfaceContainerHigh
-    Row(
-        modifier.fillMaxWidth().semantics { contentDescription = description },
-        verticalAlignment = Alignment.CenterVertically,
+    Column(
+        modifier = modifier.fillMaxWidth().semantics { contentDescription = description },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
-        Box(Modifier.size(132.dp), contentAlignment = Alignment.Center) {
-            Canvas(Modifier.size(132.dp)) {
-                val stroke = 16.dp.toPx()
+        Box(
+            modifier = Modifier
+                .padding(vertical = Spacing.xs)
+                .size(144.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Canvas(Modifier.size(144.dp)) {
+                val stroke = 18.dp.toPx()
                 val inset = stroke / 2f
                 val arcSize = Size(size.width - stroke, size.height - stroke)
                 drawArc(track, startAngle = 0f, sweepAngle = 360f, useCenter = false, topLeft = Offset(inset, inset), size = arcSize, style = Stroke(stroke))
@@ -263,24 +353,35 @@ fun DonutChart(
                 Text(Money(total).formatCompact(), style = MaterialTheme.typography.titleLarge)
             }
         }
-        Spacer(Modifier.width(20.dp))
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+        ) {
             slices.forEachIndexed { i, (name, money) ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Canvas(Modifier.size(10.dp)) { drawCircle(colors[i % colors.size]) }
-                    Spacer(Modifier.width(8.dp))
-                    // Nama di atas, lencana di bawahnya: lencana yang lebar tidak lagi menghimpit nama kategori.
+                    Spacer(Modifier.width(Spacing.sm))
+                    Text(
+                        text = name,
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Spacer(Modifier.width(Spacing.sm))
                     val percent = if (total > 0L) (money.minor * 100 / total).toInt() else 0
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
-                        Text(name, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        BadgeRow {
-                            StatusPill(money.formatCompact())
-                            StatusPill("$percent%", tone = Tone.Lavender)
-                        }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+                    ) {
+                        StatusPill(money.formatCompact())
+                        StatusPill("$percent%", tone = Tone.Lavender)
                     }
                 }
             }
         }
     }
 }
-

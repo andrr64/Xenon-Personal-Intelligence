@@ -6,8 +6,8 @@
 
 | Angka | Lokasi | Nilai saat ini | Fungsi |
 |-------|--------|----------------|--------|
-| `versionName` | `app/build.gradle.kts` | 2.1.1 | Versi yang dilihat pengguna |
-| `versionCode` | `app/build.gradle.kts` | 37 | Angka pembaruan Android. Harus naik setiap rilis |
+| `versionName` | `app/build.gradle.kts` | 2.1.2 | Versi yang dilihat pengguna |
+| `versionCode` | `app/build.gradle.kts` | 38 | Angka pembaruan Android. Harus naik setiap rilis |
 | `DB_SCHEMA_VERSION` | `data/db/AppDatabase.kt` | 12 | Versi skema Room. Naik saat tabel atau kolom berubah |
 | `BACKUP_JSON_VERSION` | `data/backup/Backup.kt` | 6 | Versi format berkas cadangan. Naik saat isi berkas berubah |
 
