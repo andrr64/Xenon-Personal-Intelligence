@@ -1,4 +1,4 @@
-﻿@file:OptIn(ExperimentalMaterial3Api::class)
+@file:OptIn(ExperimentalMaterial3Api::class)
 
 package com.andreas.xenon.feature.transactions
 
@@ -16,6 +16,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.ChevronLeft
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.DonutLarge
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -33,16 +35,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import com.andreas.xenon.core.ui.text.resolve
 import com.andreas.xenon.core.ui.labels.labelRes
 import com.andreas.xenon.core.money.formatRupiah
+import com.andreas.xenon.core.ui.components.ActionIcon
 import com.andreas.xenon.core.ui.components.AmountText
 import com.andreas.xenon.core.ui.components.AppCard
 import com.andreas.xenon.core.ui.components.CatatButton
-import com.andreas.xenon.core.ui.components.BarChart
 import com.andreas.xenon.core.ui.components.DonutChart
-import com.andreas.xenon.core.time.DateFormat
-import com.andreas.xenon.domain.usecase.MonthlyTotals
+import com.andreas.xenon.core.ui.components.MonthColumns
 import com.andreas.xenon.core.ui.components.EmptyAction
 import com.andreas.xenon.core.ui.components.EmptyHint
 import com.andreas.xenon.core.ui.components.HeroCard
@@ -61,6 +64,7 @@ import com.andreas.xenon.core.ui.components.PillChip
 import com.andreas.xenon.core.ui.components.ScreenHeader
 import com.andreas.xenon.core.ui.components.SectionCard
 import com.andreas.xenon.core.ui.components.SectionLabel
+import com.andreas.xenon.core.ui.components.StatusPill
 import com.andreas.xenon.core.ui.components.Tone
 import com.andreas.xenon.core.ui.components.YearPicker
 import com.andreas.xenon.core.ui.components.groupByDay
@@ -72,7 +76,6 @@ import com.andreas.xenon.domain.usecase.Summary
 import com.andreas.xenon.R
 import com.andreas.xenon.core.ui.text.UiText
 import com.andreas.xenon.core.ui.text.asString
-import kotlinx.coroutines.flow.map
 
 /** Terjemahan UiText di luar Composable (di dalam coroutine); padanan asString(). */
 @Composable
@@ -118,39 +121,42 @@ fun TransactionsScreen(
             }
             if (summary != null && ui.loaded) {
                 item { SummaryPanel(summary) }
-                // Dua grafik dalam satu baris yang bisa digeser: per bulan, lalu per kategori.
                 item {
-                    LazyRow(
-                        modifier = Modifier.padding(top = Spacing.md),
-                        contentPadding = PaddingValues(horizontal = Spacing.gutter),
-                        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                    MonthlyChartCard(
+                        chart = ui.rollingChart,
+                        onPrevious = { vm.stepMonth(-1) },
+                        onNext = { vm.stepMonth(1) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = Spacing.gutter)
+                            .padding(top = Spacing.sm),
+                    )
+                }
+                item {
+                    SectionCard(
+                        title = stringResource(R.string.tx_chart_title),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = Spacing.gutter)
+                            .padding(top = Spacing.sm),
                     ) {
-                        item { MonthlyChartCard(ui.monthly, ui.year, Modifier.fillParentMaxWidth(0.86f)) }
-                        item {
-                            SectionCard(
-                                title = stringResource(R.string.tx_chart_title),
-                                modifier = Modifier.fillParentMaxWidth(0.86f),
-                            ) {
-                                if (ui.slices.isEmpty()) {
-                                    EmptyHint(
-                                        title = stringResource(R.string.tx_chart_empty_title),
-                                        message = stringResource(R.string.tx_chart_empty_message, ui.year),
-                                        icon = Icons.Rounded.DonutLarge,
-                                    )
-                                } else {
-                                    // Nama slice: null = tanpa kategori, isOther = gabungan "Lainnya" (kontrak B8a).
-                                    val sliceNames = ui.slices.map { slice ->
-                                        if (slice.isOther) stringResource(R.string.common_other) else slice.name ?: stringResource(R.string.tx_uncategorized)
-                                    }
-                                    DonutChart(
-                                        slices = ui.slices.mapIndexed { i, slice -> sliceNames[i] to slice.amount },
-                                        colors = ui.slices.mapIndexed { i, slice ->
-                                            slice.colorHex?.toComposeColor() ?: fallback[i % fallback.size]
-                                        },
-                                        centerLabel = stringResource(R.string.common_total),
-                                    )
-                                }
+                        if (ui.slices.isEmpty()) {
+                            EmptyHint(
+                                title = stringResource(R.string.tx_chart_empty_title),
+                                message = stringResource(R.string.tx_chart_empty_message, ui.year),
+                                icon = Icons.Rounded.DonutLarge,
+                            )
+                        } else {
+                            val sliceNames = ui.slices.map { slice ->
+                                if (slice.isOther) stringResource(R.string.common_other) else slice.name ?: stringResource(R.string.tx_uncategorized)
                             }
+                            DonutChart(
+                                slices = ui.slices.mapIndexed { i, slice -> sliceNames[i] to slice.amount },
+                                colors = ui.slices.mapIndexed { i, slice ->
+                                    slice.colorHex?.toComposeColor() ?: fallback[i % fallback.size]
+                                },
+                                centerLabel = stringResource(R.string.common_total),
+                            )
                         }
                     }
                 }
@@ -227,25 +233,65 @@ private fun SummaryPanel(summary: Summary) {
     }
 }
 
-/** Grafik batang pemasukan dan pengeluaran per bulan. Kosong bila belum ada data di tahun ini. */
+/** Grafik batang pemasukan dan pengeluaran 3 bulan (2 bulan sebelum dan bulan ini) dengan panah periode. */
 @Composable
-private fun MonthlyChartCard(monthly: MonthlyTotals?, year: Int, modifier: Modifier = Modifier) {
+private fun MonthlyChartCard(
+    chart: TransactionsViewModel.RollingChart?,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     SectionCard(title = stringResource(R.string.tx_chart_monthly_title), modifier = modifier) {
-        val hasData = monthly != null && (monthly.income + monthly.expense).any { it.minor != 0L }
-        if (monthly == null || !hasData) {
+        if (chart == null) return@SectionCard
+
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(bottom = Spacing.md),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ActionIcon(
+                icon = Icons.Rounded.ChevronLeft,
+                contentDescription = stringResource(R.string.period_previous),
+                onClick = onPrevious,
+                enabled = chart.canStepBack,
+                tonal = true,
+            )
+            Column(
+                modifier = Modifier.weight(1f),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    text = chart.focusLabel,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    textAlign = TextAlign.Center,
+                )
+                StatusPill(
+                    text = chart.rangeLabel,
+                    modifier = Modifier.padding(top = Spacing.xs),
+                )
+            }
+            ActionIcon(
+                icon = Icons.Rounded.ChevronRight,
+                contentDescription = stringResource(R.string.period_next),
+                onClick = onNext,
+                enabled = chart.canStepForward,
+                tonal = true,
+            )
+        }
+
+        val hasData = chart.months.any { it.income.minor > 0L || it.expense.minor > 0L }
+        if (!hasData) {
             EmptyHint(
                 title = stringResource(R.string.tx_chart_empty_title),
-                message = stringResource(R.string.tx_chart_empty_message, year),
+                message = stringResource(R.string.tx_chart_empty_message, chart.focusMonth.year),
                 icon = Icons.Rounded.DonutLarge,
             )
         } else {
-            BarChart(
-                labels = List(12) { DateFormat.monthShort(it) },
-                first = monthly.income,
-                second = monthly.expense,
-                firstLabel = stringResource(R.string.common_income),
-                secondLabel = stringResource(R.string.common_expense),
-                height = 150.dp,
+            MonthColumns(
+                labels = chart.months.map { it.label },
+                income = chart.months.map { it.income },
+                expense = chart.months.map { it.expense },
+                selected = 2,
             )
         }
     }
