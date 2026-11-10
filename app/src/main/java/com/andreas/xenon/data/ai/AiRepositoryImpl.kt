@@ -29,6 +29,7 @@ import kotlin.random.Random
  * Pool API key per penyedia dengan failover (dokumen 05 §7–§8).
  * Tombol Tes memeriksa satu key saja; tombol Uji pool memakai failover.
  */
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class AiRepositoryImpl(
     private val db: AppDatabase,
     private val prefs: AppPreferences,

@@ -46,6 +46,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.PlatformImeOptions
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
@@ -141,6 +142,7 @@ fun SecretField(
             keyboardType = if (numeric) KeyboardType.NumberPassword else KeyboardType.Password,
             imeAction = if (imeDone) ImeAction.Done else ImeAction.Default,
             autoCorrectEnabled = false,
+            platformImeOptions = PlatformImeOptions("flagNoPersonalizedLearning"),
         ),
         keyboardActions = keyboardActions,
         trailingIcon = {

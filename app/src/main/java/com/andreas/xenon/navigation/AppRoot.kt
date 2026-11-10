@@ -46,14 +46,12 @@ import kotlinx.coroutines.launch
 fun AppRoot(container: AppContainer) {
     val state by container.lock.state.collectAsStateWithLifecycle()
     val scope by container.scope.collectAsStateWithLifecycle()
-    val pinEnabled by container.lock.pinEnabled.collectAsStateWithLifecycle()
     val activity = LocalActivity.current
 
-    // FLAG_SECURE saat PIN aktif: tidak ada screenshot dan pratinjau Recent Apps (dokumen 03 §9).
-    DisposableEffect(pinEnabled) {
+    // FLAG_SECURE: cegah screenshot dan pratinjau Recent Apps untuk melindungi data finansial (dokumen 03 §9).
+    DisposableEffect(Unit) {
         val window = activity?.window
-        if (pinEnabled) window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        else window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         onDispose { }
     }
 

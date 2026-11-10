@@ -1,12 +1,10 @@
 ﻿package com.andreas.xenon.navigation
 
-import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import com.andreas.xenon.core.ui.viewModelFor
-import com.andreas.xenon.data.speech.AndroidSpeechToText
 import com.andreas.xenon.di.AppContainer
 import com.andreas.xenon.di.UnlockedScope
 import com.andreas.xenon.domain.model.TxType
@@ -33,7 +31,6 @@ internal fun NavGraphBuilder.transactionRoutes(
         val route = backStack.toRoute<TransactionFormRoute>()
         // Kunci per pembukaan (id entri back stack), bukan per argumen: form baru tidak boleh berbagi
         // ViewModel dengan form sebelumnya, karena `done` dan isian lama ikut terbawa.
-        val appContext = LocalContext.current.applicationContext
         val vm = viewModelFor(scope, key = "tx-${backStack.id}") {
             TransactionFormViewModel(
                 transactions = scope.transactions,
@@ -41,7 +38,7 @@ internal fun NavGraphBuilder.transactionRoutes(
                 categories = scope.categories,
                 fx = scope.fx,
                 clock = container.clock,
-                speech = AndroidSpeechToText(appContext),
+                speech = container.createSpeechToText(),
                 txId = route.txId.takeIf { it > 0 },
                 initialWalletId = route.walletId.takeIf { it > 0 },
                 initialType = TxType.valueOf(route.type),

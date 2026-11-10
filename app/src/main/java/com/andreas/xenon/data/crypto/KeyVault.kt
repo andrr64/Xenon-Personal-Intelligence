@@ -1,6 +1,5 @@
 package com.andreas.xenon.data.crypto
 
-import android.os.Build
 import com.lambdapioneer.argon2kt.Argon2Kt
 import com.lambdapioneer.argon2kt.Argon2Mode
 import java.nio.ByteBuffer
@@ -167,7 +166,7 @@ class KeyVault {
         )
             .setDigests(android.security.keystore.KeyProperties.DIGEST_SHA256)
             .setKeySize(256)
-        if (strongBox && Build.VERSION.SDK_INT >= 28) spec.setIsStrongBoxBacked(true)
+        if (strongBox) spec.setIsStrongBoxBacked(true)
         generator.init(spec.build())
         generator.generateKey()
     }
@@ -207,14 +206,22 @@ class KeyVault {
             var t = ByteArray(0)
             var position = 0
             var counter = 1
-            while (position < length) {
-                t = hmac(prk, t + info + byteArrayOf(counter.toByte()))
-                val n = minOf(t.size, length - position)
-                t.copyInto(okm, position, 0, n)
-                position += n
-                counter++
+            try {
+                while (position < length) {
+                    val stepData = t + info + byteArrayOf(counter.toByte())
+                    t.fill(0)
+                    t = hmac(prk, stepData)
+                    stepData.fill(0)
+                    val n = minOf(t.size, length - position)
+                    t.copyInto(okm, position, 0, n)
+                    position += n
+                    counter++
+                }
+                return okm
+            } finally {
+                prk.fill(0)
+                t.fill(0)
             }
-            return okm
         }
 
         private fun hmac(key: ByteArray, data: ByteArray): ByteArray =

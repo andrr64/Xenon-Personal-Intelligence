@@ -93,8 +93,8 @@ fun IntroScreen(onNext: () -> Unit) {
 private data class FeaturePage(
     val icon: ImageVector,
     val tone: Tone,
-    @StringRes val titleRes: Int,
-    @StringRes val bodyRes: Int,
+    @param:StringRes val titleRes: Int,
+    @param:StringRes val bodyRes: Int,
 )
 
 private val featurePages = listOf(
