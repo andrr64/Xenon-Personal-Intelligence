@@ -174,10 +174,24 @@ class AppLockController(
     }
 
     private suspend fun verifyPin(pin: CharArray) {
+        val now = clock.nowMillis()
+        val until = prefs.lockUntil()
+        if (now < until) {
+            throw UserMessageException(userMsg(MsgKey.LOCK_WAIT, (until - now + 999) / 1000))
+        }
         val blob = prefs.wrappedKey() ?: throw UserMessageException(userMsg(MsgKey.KEY_LOST))
         try {
             withContext(Dispatchers.Default) { keyVault.unwrap(blob, pin).fill(0) }
+            prefs.clearFailures()
         } catch (e: WrongPinException) {
+            val failures = prefs.failures() + 1
+            val wait = PinThrottle.waitMillisAfter(failures)
+            val newUntil = if (wait > 0) now + wait else 0L
+            prefs.saveFailures(failures, newUntil)
+            if (wait > 0) {
+                lockNow()
+                state.value = AppLockState.Locked(newUntil.takeIf { it > 0L }, failures)
+            }
             throw UserMessageException(userMsg(MsgKey.PIN_WRONG))
         }
     }

@@ -13,6 +13,11 @@ internal class AutoLockObserver(private val controller: AppLockController) : Def
     private var stoppedAt: Long? = null
 
     override fun onStop(owner: LifecycleOwner) {
+        if (controller.autoLockMinutes.value == 0) {
+            controller.lockNow()
+            stoppedAt = null
+            return
+        }
         stoppedAt = SystemClock.elapsedRealtime()
     }
 
@@ -21,6 +26,6 @@ internal class AutoLockObserver(private val controller: AppLockController) : Def
         stoppedAt = null
         val minutes = controller.autoLockMinutes.value
         val away = SystemClock.elapsedRealtime() - since
-        if (minutes == 0 || away >= minutes * 60_000L) controller.lockNow()
+        if (away >= minutes * 60_000L) controller.lockNow()
     }
 }

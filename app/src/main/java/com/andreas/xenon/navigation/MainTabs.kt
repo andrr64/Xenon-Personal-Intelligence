@@ -18,7 +18,7 @@ import com.andreas.xenon.R
 
 internal data class Tab(
     val route: Any,
-    @StringRes val labelRes: Int,
+    @param:StringRes val labelRes: Int,
     val icon: androidx.compose.ui.graphics.vector.ImageVector,
     val selectedIcon: androidx.compose.ui.graphics.vector.ImageVector,
 )

@@ -1,12 +1,10 @@
 package com.andreas.xenon.navigation
 
-import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
 import com.andreas.xenon.BuildConfig
 import com.andreas.xenon.core.ui.viewModelFor
-import com.andreas.xenon.data.speech.AndroidSpeechToText
 import com.andreas.xenon.feature.about.UpdateViewModel
 import com.andreas.xenon.di.AppContainer
 import com.andreas.xenon.di.AssistantFactory
@@ -45,12 +43,11 @@ internal fun NavGraphBuilder.homeRoutes(
         }
     }
     composable<ChatRoute> {
-        val appContext = LocalContext.current.applicationContext
         // Tab: satu ViewModel selama aplikasi terbuka, jadi riwayat chat bertahan antar tab dan hilang saat terkunci.
         val vm = viewModelFor(scope) {
             ChatViewModel(
                 assistant = AssistantFactory.create(scope, container),
-                speech = AndroidSpeechToText(appContext),
+                speech = container.createSpeechToText(),
                 remoteAllowed = container.assistantRemoteAllowed,
                 setRemoteAllowed = container::setAssistantRemoteAllowed,
                 aiModelSelected = scope.ai.observeConfig().map { it.model != null },

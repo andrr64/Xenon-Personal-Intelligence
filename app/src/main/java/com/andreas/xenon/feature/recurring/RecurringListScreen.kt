@@ -17,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -185,7 +186,7 @@ private fun BillRow(bill: RecurringBill, onPay: () -> Unit) {
 @Composable
 private fun PayBillDialog(bill: RecurringBill, onConfirm: (Long) -> Unit, onDismiss: () -> Unit) {
     val income = bill.rule.type == TxType.INCOME
-    var occurredAt by remember { mutableStateOf(System.currentTimeMillis()) }
+    var occurredAt by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var showDate by remember { mutableStateOf(false) }
     var showTime by remember { mutableStateOf(false) }
     val localTime = Instant.ofEpochMilli(occurredAt).atZone(Periods.zone())

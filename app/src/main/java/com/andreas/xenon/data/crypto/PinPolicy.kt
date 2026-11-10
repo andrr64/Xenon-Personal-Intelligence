@@ -14,22 +14,36 @@ object PinPolicy {
 
     /** Mengembalikan pesan untuk pengguna, atau null bila PIN boleh dipakai. */
     fun validate(pin: CharArray): UserMsg? {
-        val text = String(pin)
-        if (text.isEmpty()) return userMsg(MsgKey.PIN_EMPTY)
-        if (text.all { it.isDigit() }) {
-            if (text.length !in 6..12) return userMsg(MsgKey.PIN_LENGTH)
-            if (text.toSet().size <= 2) return userMsg(MsgKey.PIN_REPEATED)
-            if (isSequence(text)) return userMsg(MsgKey.PIN_SEQUENCE)
-        } else if (text.length < 8) {
+        if (pin.isEmpty()) return userMsg(MsgKey.PIN_EMPTY)
+        if (pin.all { it.isDigit() }) {
+            if (pin.size !in 6..12) return userMsg(MsgKey.PIN_LENGTH)
+            if (pin.toSet().size <= 2) return userMsg(MsgKey.PIN_REPEATED)
+            if (isSequence(pin)) return userMsg(MsgKey.PIN_SEQUENCE)
+        } else if (pin.size < 8) {
             return userMsg(MsgKey.PIN_PASSWORD_TOO_SHORT)
         }
-        if (text.lowercase() in commonPins) return userMsg(MsgKey.PIN_COMMON)
+        if (isCommon(pin)) return userMsg(MsgKey.PIN_COMMON)
         return null
     }
 
-    private fun isSequence(text: String): Boolean {
-        val steps = text.zipWithNext { a, b -> b - a }
-        return steps.all { it == 1 } || steps.all { it == -1 }
+    private fun isSequence(pin: CharArray): Boolean {
+        if (pin.size < 2) return false
+        val firstDiff = pin[1] - pin[0]
+        if (firstDiff != 1 && firstDiff != -1) return false
+        for (i in 1 until pin.size - 1) {
+            if (pin[i + 1] - pin[i] != firstDiff) return false
+        }
+        return true
+    }
+
+    private fun isCommon(pin: CharArray): Boolean {
+        return commonPins.any { common ->
+            if (common.length != pin.size) return@any false
+            for (i in pin.indices) {
+                if (common[i] != pin[i].lowercaseChar()) return@any false
+            }
+            true
+        }
     }
 }
 

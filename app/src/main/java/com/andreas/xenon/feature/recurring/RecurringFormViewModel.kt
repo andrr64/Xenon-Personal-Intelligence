@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.YearMonth
 
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class RecurringFormViewModel(
     private val recurring: RecurringRepository,
     wallets: WalletRepository,

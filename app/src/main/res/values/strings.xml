@@ -326,7 +326,6 @@
     <string name="tx_fx_manual_label">Kurs sendiri (kosongkan untuk otomatis)</string>
     <string name="tx_fx_manual_hint">Misalnya: 16250</string>
     <string name="tx_fx_preview">Perkiraan %1$s</string>
-    <string name="tx_fx_currency_label">Mata uang</string>
     <string name="tx_date_confirm">Pilih</string>
     <string name="tx_delete_confirm_message">Transaksi ini akan dihapus permanen dari riwayat.</string>
     <string name="tx_delete_confirm_title">Hapus transaksi?</string>
@@ -373,7 +372,6 @@
     <string name="tx_summary_count">Jumlah transaksi</string>
     <string name="tx_summary_largest_category">%1$s (%2$s)</string>
     <string name="tx_summary_largest_expense">Pengeluaran terbesar</string>
-    <string name="tx_summary_net">Arus kas bersih</string>
     <string name="tx_to_wallet_empty_message">Transfer butuh minimal dua dompet aktif.</string>
     <string name="tx_to_wallet_empty_message_single">Transfer butuh minimal dua dompet aktif, sedangkan saat ini hanya ada \"%1$s\".</string>
     <string name="tx_to_wallet_empty_title">Tidak ada dompet tujuan</string>
@@ -590,18 +588,10 @@
     <string name="voice_line_initial_balance_label">Saldo awal</string>
 
     <!-- Perintah suara -->
-    <string name="voice_title">Perintah suara</string>
-    <string name="voice_open_description">Perintah suara</string>
-    <string name="voice_command_title">Perintah</string>
-    <string name="voice_command_subtitle">Ucapkan atau ketik, lalu jalankan.</string>
-    <string name="voice_command_label">Perintah</string>
-    <string name="voice_command_placeholder">Contoh: catat pengeluaran 25 ribu untuk makan siang</string>
-    <string name="voice_run">Jalankan</string>
     <string name="voice_mic_start">Mulai bicara</string>
     <string name="voice_mic_stop">Selesai bicara</string>
     <string name="voice_listening">Mendengarkan</string>
     <string name="voice_listening_hint">Silakan bicara.</string>
-    <string name="voice_examples_title">Yang bisa diucapkan</string>
     <string name="voice_privacy_title">Privasi</string>
     <string name="voice_privacy">Suara dikenali di ponsel ini dan tidak dikirim ke server. Perintah yang mengubah data selalu meminta persetujuanmu dulu.</string>
     <string name="voice_unavailable">Pengenalan suara di perangkat belum tersedia di ponsel ini (butuh Android 12 atau lebih baru dan paket bahasa Indonesia). Kamu tetap bisa mengetik perintah.</string>
@@ -614,28 +604,13 @@
     <string name="voice_error_language">Paket bahasa Indonesia untuk pengenalan suara di perangkat belum terpasang. Pasang lewat pengaturan suara ponsel, atau ketik perintahnya.</string>
     <string name="voice_error_other">Pengenalan suara gagal. Coba lagi atau ketik perintahnya.</string>
     <string name="voice_confirm_title">Catat transaksi ini?</string>
-    <string name="voice_line_amount">%1$s %2$s</string>
-    <string name="voice_line_wallet">Dompet: %1$s</string>
-    <string name="voice_line_category">Kategori: %1$s</string>
-    <string name="voice_line_note">Catatan: %1$s</string>
-    <string name="voice_line_date">Tanggal: %1$s</string>
-    <string name="voice_saved_title">Transaksi tercatat</string>
-    <string name="voice_saved_message">%1$s %2$s di %3$s, kategori %4$s.</string>
     <string name="voice_balance_all">Total saldo</string>
-    <string name="voice_balance_subtitle">Saldo saat ini</string>
-    <string name="voice_balance_label">Saldo</string>
-    <string name="voice_summary_subtitle">Ringkasan periode</string>
     <string name="voice_summary_empty_title">Belum ada transaksi</string>
     <string name="voice_summary_empty_message">Tidak ada pemasukan atau pengeluaran di periode ini. Coba periode lain atau catat transaksi dulu.</string>
     <string name="voice_summary_net">Selisih</string>
     <string name="voice_summary_count">Jumlah transaksi</string>
     <string name="voice_summary_top">Pengeluaran terbesar</string>
     <string name="voice_confirm_wallet_title">Buat dompet ini?</string>
-    <string name="voice_line_name">Nama: %1$s</string>
-    <string name="voice_line_type">Jenis: %1$s</string>
-    <string name="voice_line_initial_balance">Saldo awal: %1$s</string>
-    <string name="voice_wallet_created_title">Dompet dibuat</string>
-    <string name="voice_wallet_created_message">%1$s (%2$s) dibuat dengan saldo awal %3$s.</string>
     <string name="voice_period_last_week">Minggu lalu</string>
     <string name="voice_period_quarter">Kuartal ini</string>
     <string name="voice_period_last_quarter">Kuartal lalu</string>
@@ -649,9 +624,6 @@
     <string name="voice_period_month">Bulan ini</string>
     <string name="voice_period_last_month">Bulan lalu</string>
     <string name="voice_period_year">Tahun ini</string>
-    <string name="voice_ai_title">Pahami dengan AI</string>
-    <string name="voice_ai_subtitle">Opsional. Bila aturan di ponsel tidak paham, AI penyedia pilihanmu membantu menerjemahkan perintah.</string>
-    <string name="voice_ai_toggle">Izinkan AI membantu memahami perintah</string>
     <string name="voice_ai_no_model">Belum ada model AI yang dipilih. Pilih penyedia, API key, dan model di Setting, bagian AI.</string>
     <string name="voice_ai_consent_title">Izinkan AI memahami perintah?</string>
     <string name="voice_ai_consent_text">Hanya bila aturan di ponsel tidak paham, hal berikut dikirim ke penyedia AI yang kamu pilih memakai API key-mu: teks perintah, daftar fungsi aplikasi, tanggal hari ini, serta nama dompet dan kategori.\n\nTidak dikirim: saldo, riwayat transaksi, PIN, dan API key. AI hanya mengusulkan; setiap perintah yang mengubah data tetap menunggu persetujuanmu. Kamu bisa mematikannya kapan saja.</string>
@@ -717,7 +689,6 @@
     <string name="msg_future_debt_overdue">Ada %1$d hutang yang sudah lewat jatuh tempo. Lunasi segera.</string>
     <string name="msg_future_debt_order">Urutan pelunasan: dahulukan urgensi primer, lalu cicilan dengan bunga tertinggi.</string>
     <!-- Hutang, Future, dan rencana pemasukan (dokumen 09). -->
-    <string name="dashboard_plan_title">Rencana keuangan</string>
     <string name="dashboard_future_title">Masa depan</string>
     <string name="dashboard_future_desc">Perkiraan saldo beberapa bulan ke depan</string>
     <string name="dashboard_debt_title">Hutang</string>
@@ -790,7 +761,6 @@
     <string name="hutang_plan_hint">Setiap cicilan dilunasi sendiri saat jatuh tempo. Buka cicilan untuk membayarnya.</string>
     <string name="hutang_installment_title">Cicilan ke-%1$d dari %2$d</string>
     <string name="hutang_installment_hint">Cicilan ini bagian dari kredit %1$s. Lunasi saat jatuh tempo.</string>
-    <string name="hutang_kv_creditor">Kreditur</string>
     <string name="hutang_kv_amount">Jumlah</string>
     <string name="hutang_kv_principal">Pokok (sebelum bunga)</string>
     <string name="hutang_kv_interest">Bunga per bulan</string>
@@ -848,7 +818,6 @@
     <string name="hutang_pay_month_confirm">Lunasi %1$d hutang</string>
     <string name="hutang_pay_month_confirm_none">Centang minimal satu hutang</string>
     <string name="hutang_deleted_message">Hutang dihapus.</string>
-    <string name="hutang_saved_message">Hutang disimpan.</string>
     <string name="hutang_form_new_title">Hutang baru</string>
     <string name="hutang_form_edit_title">Ubah hutang</string>
     <string name="hutang_form_type">Jenis</string>
@@ -901,7 +870,6 @@
     <string name="future_status_expired_title">Rencana gaji sudah lewat</string>
     <string name="future_status_expired_message">Perbarui rencana gaji supaya Masa depan bisa dipakai lagi.</string>
     <string name="future_status_action">Atur rencana gaji</string>
-    <string name="future_summary_title">Ringkasan</string>
     <string name="future_summary_now">Saldo sekarang</string>
     <string name="future_summary_horizon">Perkiraan sampai %1$s</string>
     <string name="future_summary_end_normal">Saldo akhir di %1$s</string>
@@ -959,8 +927,6 @@
     <string name="income_form_delete">Hapus rencana</string>
     <string name="income_form_delete_title">Hapus rencana pemasukan?</string>
     <string name="income_form_delete_text">Bulan yang tercakup rencana ini akan kembali kosong.</string>
-    <string name="income_saved_message">Rencana pemasukan disimpan.</string>
-    <string name="income_deleted_message">Rencana pemasukan dihapus.</string>
     <string name="income_form_months_hint">Bulan akhir tidak boleh sebelum bulan mulai.</string>
     <!-- Rincian satu bulan di Future. -->
     <string name="future_month_income">Pemasukan</string>
@@ -1097,7 +1063,6 @@
     <string name="tx_amount_mode_delta">Saldo Akhir</string>
     <string name="tx_delta_target_label">Saldo akhir dompet</string>
     <string name="tx_delta_target_hint">Ketik saldo akhir dompet setelah transaksi</string>
-    <string name="tx_delta_current_balance">Saldo saat ini di %1$s: %2$s</string>
     <string name="tx_delta_current_balance_prefix">Saldo saat ini di</string>
     <string name="tx_delta_preview_direct">Saldo di %1$s akan menjadi %2$s</string>
     <string name="tx_delta_result_expense">Pengeluaran: %1$s</string>

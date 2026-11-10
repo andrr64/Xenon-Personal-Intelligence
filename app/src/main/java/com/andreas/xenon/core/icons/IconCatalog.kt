@@ -21,7 +21,8 @@ import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.LocalCafe
 import androidx.compose.material.icons.rounded.LocalGasStation
 import androidx.compose.material.icons.rounded.LocalHospital
-import androidx.compose.material.icons.rounded.MenuBook
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
+import androidx.compose.material.icons.automirrored.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Payments
@@ -36,7 +37,6 @@ import androidx.compose.material.icons.rounded.Smartphone
 import androidx.compose.material.icons.rounded.Spa
 import androidx.compose.material.icons.rounded.Store
 import androidx.compose.material.icons.rounded.Subscriptions
-import androidx.compose.material.icons.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.VolunteerActivism
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material.icons.rounded.Wifi
@@ -69,13 +69,13 @@ object IconCatalog {
         "health" to Icons.Rounded.LocalHospital,
         "fitness" to Icons.Rounded.FitnessCenter,
         "education" to Icons.Rounded.School,
-        "book" to Icons.Rounded.MenuBook,
+        "book" to Icons.AutoMirrored.Rounded.MenuBook,
         "work" to Icons.Rounded.Work,
         "salary" to Icons.Rounded.Payments,
-        "bonus" to Icons.Rounded.TrendingUp,
+        "bonus" to Icons.AutoMirrored.Rounded.TrendingUp,
         "gift" to Icons.Rounded.CardGiftcard,
         "savings" to Icons.Rounded.Savings,
-        "investment" to Icons.Rounded.TrendingUp,
+        "investment" to Icons.AutoMirrored.Rounded.TrendingUp,
         "travel" to Icons.Rounded.Flight,
         "pet" to Icons.Rounded.Pets,
         "baby" to Icons.Rounded.ChildCare,

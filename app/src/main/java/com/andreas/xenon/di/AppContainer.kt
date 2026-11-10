@@ -8,8 +8,10 @@ import com.andreas.xenon.data.backup.BackupRepositoryImpl
 import com.andreas.xenon.data.fx.ExchangeRateRepositoryImpl
 import com.andreas.xenon.data.repository.ForecastOverrideRepositoryImpl
 import com.andreas.xenon.data.fx.FrankfurterClient
+import com.andreas.xenon.data.speech.AndroidSpeechToText
 import com.andreas.xenon.data.update.GitHubReleaseClient
 import com.andreas.xenon.domain.repository.UpdateRepository
+import com.andreas.xenon.domain.speech.SpeechToText
 import com.andreas.xenon.data.crypto.AppLockController
 import com.andreas.xenon.data.crypto.KeyVault
 import com.andreas.xenon.data.db.DatabaseFactory
@@ -56,6 +58,9 @@ class AppContainer(context: Context, private val appScope: CoroutineScope) {
 
     /** Pengecekan pembaruan dari GitHub. Tidak butuh data terbuka, jadi hidup di tingkat aplikasi. */
     val updates: UpdateRepository = GitHubReleaseClient(http)
+
+    /** Pengenal suara on-device. Disediakan lewat container agar layar tidak mengimpor data/ (SOL-01). */
+    fun createSpeechToText(): SpeechToText = AndroidSpeechToText(appContext)
 
     private val scopeHolder = MutableStateFlow<UnlockedScope?>(null)
     val scope: StateFlow<UnlockedScope?> = scopeHolder.asStateFlow()

@@ -93,7 +93,7 @@ import com.andreas.xenon.domain.model.TxType
 import com.andreas.xenon.feature.limits.fraction
 
 /** Cara melihat pemasukan dan pengeluaran di beranda: per bulan (12 periode) atau per kuartal (4 periode). */
-enum class PeriodMode(@StringRes val labelRes: Int) { MONTH(R.string.common_month), QUARTER(R.string.common_quarter) }
+enum class PeriodMode(@param:StringRes val labelRes: Int) { MONTH(R.string.common_month), QUARTER(R.string.common_quarter) }
 
 data class DashboardUi(
     val netWorth: Money = Money.ZERO,

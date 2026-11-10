@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class AiViewModel(private val ai: AiRepository) : ViewModel() {
     data class Ui(
         val provider: AiProviderId = AiProviderId.OPENAI,
