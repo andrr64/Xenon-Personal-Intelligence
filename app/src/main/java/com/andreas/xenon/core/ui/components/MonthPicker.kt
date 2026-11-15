@@ -100,7 +100,7 @@ private fun MonthCell(
         modifier
             .heightIn(min = Sizes.field)
             .clip(ControlShape)
-            .background(if (selected) scheme.primaryContainer else scheme.surfaceContainerLow, ControlShape)
+            .background(if (selected) scheme.primaryContainer else scheme.surfaceContainer, ControlShape)
             .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
             .alpha(if (enabled) 1f else 0.38f),
         contentAlignment = Alignment.Center,

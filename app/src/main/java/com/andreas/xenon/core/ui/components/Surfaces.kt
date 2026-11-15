@@ -1,8 +1,6 @@
 package com.andreas.xenon.core.ui.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -58,23 +56,14 @@ fun AppCard(
 ) {
     val scheme = MaterialTheme.colorScheme
     val shape = MaterialTheme.shapes.large
-    val color = tone?.cardContainer() ?: scheme.surfaceContainerLowest
-    val border = if (scheme.isLight) {
-        tone?.let { BorderStroke(1.dp, it.onContainer().copy(alpha = 0.08f)) }
-    } else {
-        if (tone != null) {
-            BorderStroke(1.dp, tone.onContainer().copy(alpha = 0.18f))
-        } else {
-            BorderStroke(1.dp, scheme.outlineVariant)
-        }
-    }
+    val color = tone?.cardContainer() ?: scheme.surfaceContainerLow
     val inner: @Composable () -> Unit = {
         Column(Modifier.padding(contentPadding), verticalArrangement = Arrangement.spacedBy(spacing), content = content)
     }
     if (onClick != null) {
-        Surface(onClick = onClick, modifier = modifier.fillMaxWidth(), shape = shape, color = color, border = border, content = inner)
+        Surface(onClick = onClick, modifier = modifier.fillMaxWidth(), shape = shape, color = color, content = inner)
     } else {
-        Surface(modifier = modifier.fillMaxWidth(), shape = shape, color = color, border = border, content = inner)
+        Surface(modifier = modifier.fillMaxWidth(), shape = shape, color = color, content = inner)
     }
 }
 
@@ -109,19 +98,21 @@ fun SectionCard(
     content: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val border = if (scheme.isLight) null else BorderStroke(1.dp, scheme.outlineVariant)
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
-        color = scheme.surfaceContainerLowest,
-        border = border,
+        color = scheme.surfaceContainerLow,
     ) {
         Column {
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .then(if (content != null) Modifier.background(scheme.surfaceContainerLow) else Modifier)
-                    .padding(horizontal = Spacing.xl, vertical = if (content != null) Spacing.md else Spacing.xl),
+                    .padding(
+                        start = Spacing.xl,
+                        end = Spacing.xl,
+                        top = Spacing.lg,
+                        bottom = if (content != null) Spacing.xs else Spacing.lg,
+                    ),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Spacing.md),
             ) {
@@ -140,7 +131,12 @@ fun SectionCard(
             }
             if (content != null) {
                 Column(
-                    Modifier.padding(Spacing.cardPadding),
+                    Modifier.padding(
+                        start = Spacing.cardPadding,
+                        end = Spacing.cardPadding,
+                        top = Spacing.sm,
+                        bottom = Spacing.cardPadding,
+                    ),
                     verticalArrangement = Arrangement.spacedBy(Spacing.lg),
                     content = content,
                 )
@@ -273,8 +269,7 @@ fun MetricTile(label: String, amount: Money, type: TxType, modifier: Modifier = 
     Column(
         modifier
             .clip(MaterialTheme.shapes.large)
-            .background(if (light) tone.container() else scheme.surfaceContainerLowest)
-            .then(if (light) Modifier else Modifier.border(1.dp, scheme.outlineVariant, MaterialTheme.shapes.large))
+            .background(tone.cardContainer())
             .padding(Spacing.lg),
         verticalArrangement = Arrangement.spacedBy(Spacing.xs),
     ) {

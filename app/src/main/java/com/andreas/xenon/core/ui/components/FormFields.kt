@@ -2,8 +2,6 @@
 
 package com.andreas.xenon.core.ui.components
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -24,10 +22,11 @@ import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuAnchorType
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldColors
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,7 +38,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -49,23 +47,30 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.PlatformImeOptions
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.unit.dp
 import com.andreas.xenon.R
 import com.andreas.xenon.core.money.MoneyInput
 import com.andreas.xenon.core.ui.theme.Sizes
 import com.andreas.xenon.core.ui.theme.Spacing
-import com.andreas.xenon.core.ui.theme.shape
+import com.andreas.xenon.core.ui.theme.isLight
 
-/** Warna field standar: latar putih lembut, garis tipis, garis primer saat fokus. */
+/** Warna field standar gaya Gemini: latar tonal lembut, membulat penuh tanpa garis tepi atau garis bawah. */
 @Composable
-private fun fieldColors() = OutlinedTextFieldDefaults.colors(
-    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-    disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-    errorContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-    disabledBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-)
+private fun fieldColors(): TextFieldColors {
+    val scheme = MaterialTheme.colorScheme
+    return TextFieldDefaults.colors(
+        focusedContainerColor = scheme.surfaceContainerHigh,
+        unfocusedContainerColor = scheme.surfaceContainer,
+        disabledContainerColor = scheme.surfaceContainerLow,
+        errorContainerColor = scheme.errorContainer.copy(alpha = 0.55f),
+        focusedIndicatorColor = Color.Transparent,
+        unfocusedIndicatorColor = Color.Transparent,
+        disabledIndicatorColor = Color.Transparent,
+        errorIndicatorColor = Color.Transparent,
+        focusedLabelColor = scheme.primary,
+        unfocusedLabelColor = scheme.onSurfaceVariant,
+        errorLabelColor = scheme.error,
+    )
+}
 
 /**
  * Field teks standar. [error] menggantikan [supportingText] bila ada. Semua field di aplikasi memakai ini,
@@ -92,7 +97,7 @@ fun AppTextField(
     visualTransformation: VisualTransformation = VisualTransformation.None,
 ) {
     val support = error ?: supportingText
-    OutlinedTextField(
+    TextField(
         value = value,
         onValueChange = onValueChange,
         label = { Text(label) },
@@ -187,7 +192,11 @@ fun <T> Dropdown(
             expanded = expanded,
             onDismissRequest = { expanded = false },
             shape = MaterialTheme.shapes.medium,
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+            containerColor = if (MaterialTheme.colorScheme.isLight) {
+                MaterialTheme.colorScheme.surfaceContainerLowest
+            } else {
+                MaterialTheme.colorScheme.surfaceContainerLow
+            },
         ) {
             items.forEach { item ->
                 val isSelected = item == selected
@@ -254,7 +263,11 @@ fun SuggestField(
             expanded = open,
             onDismissRequest = { expanded = false },
             shape = MaterialTheme.shapes.medium,
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+            containerColor = if (MaterialTheme.colorScheme.isLight) {
+                MaterialTheme.colorScheme.surfaceContainerLowest
+            } else {
+                MaterialTheme.colorScheme.surfaceContainerLow
+            },
         ) {
             matches.forEach { name ->
                 DropdownMenuItem(
@@ -328,8 +341,7 @@ fun SelectField(
         enabled = enabled,
         modifier = modifier.fillMaxWidth().heightIn(min = Sizes.field),
         shape = MaterialTheme.shapes.small,
-        color = if (enabled) MaterialTheme.colorScheme.surfaceContainerLowest else MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        color = if (enabled) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         Row(
             Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm + Spacing.xxs),

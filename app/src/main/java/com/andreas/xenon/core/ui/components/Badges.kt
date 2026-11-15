@@ -37,7 +37,7 @@ enum class Tone { Lavender, Sky, Mint, Peach, Rose, Butter, Neutral }
 fun Tone.container(): Color = with(MaterialTheme.colorScheme) {
     when (this@container) {
         Tone.Lavender -> if (isLight) Color(0xFFE6DEFF) else Color(0xFF232038)
-        Tone.Sky -> if (isLight) primaryContainer else Color(0xFF162947)
+        Tone.Sky -> primaryContainer
         Tone.Mint -> secondaryContainer
         Tone.Peach -> tertiaryContainer
         Tone.Rose -> errorContainer
@@ -48,30 +48,30 @@ fun Tone.container(): Color = with(MaterialTheme.colorScheme) {
 
 /**
  * Latar kartu bernada lembut (Tint tipis) untuk [AppCard], [MetricTile], [NavTile], dsb.
- * Mode terang: warna pastel sangat lembut agar teks di atasnya tetap berpenampilan kontras tinggi.
- * Mode gelap: semburat warna gelap halus di atas permukaan OLED.
+ * Mode terang: warna pastel sangat lembut agar teks di atasnya tetap kontras tinggi.
+ * Mode gelap: semburat warna gelap halus harmonis dengan latar #131314 & permukaan #1E1F20.
  */
 @Composable
 fun Tone.cardContainer(): Color = with(MaterialTheme.colorScheme) {
     if (isLight) {
         when (this@cardContainer) {
-            Tone.Mint -> Color(0xFFE6F7ED)
-            Tone.Rose -> Color(0xFFFDE8EC)
-            Tone.Peach -> Color(0xFFFDF0E4)
-            Tone.Sky -> Color(0xFFEBF2FF)
-            Tone.Butter -> Color(0xFFFFF7DB)
-            Tone.Lavender -> Color(0xFFF1ECFE)
+            Tone.Mint -> Color(0xFFE8F5ED)
+            Tone.Rose -> Color(0xFFFCECEF)
+            Tone.Peach -> Color(0xFFFDF1E6)
+            Tone.Sky -> Color(0xFFEEF4FE)
+            Tone.Butter -> Color(0xFFFFF8DE)
+            Tone.Lavender -> Color(0xFFF2EEFD)
             Tone.Neutral -> surfaceContainerLow
         }
     } else {
         when (this@cardContainer) {
-            Tone.Mint -> Color(0xFF13221B)
-            Tone.Rose -> Color(0xFF241519)
-            Tone.Peach -> Color(0xFF241A13)
-            Tone.Sky -> Color(0xFF141C2A)
-            Tone.Butter -> Color(0xFF241E10)
-            Tone.Lavender -> Color(0xFF1D172A)
-            Tone.Neutral -> surfaceContainerLowest
+            Tone.Mint -> Color(0xFF15251D)
+            Tone.Rose -> Color(0xFF28171B)
+            Tone.Peach -> Color(0xFF271C15)
+            Tone.Sky -> Color(0xFF172133)
+            Tone.Butter -> Color(0xFF262012)
+            Tone.Lavender -> Color(0xFF201A2E)
+            Tone.Neutral -> surfaceContainerLow
         }
     }
 }
@@ -80,7 +80,7 @@ fun Tone.cardContainer(): Color = with(MaterialTheme.colorScheme) {
 fun Tone.onContainer(): Color = with(MaterialTheme.colorScheme) {
     when (this@onContainer) {
         Tone.Lavender -> if (isLight) Color(0xFF2E1A6E) else Color(0xFFD3C4FF)
-        Tone.Sky -> if (isLight) onPrimaryContainer else Color(0xFFA8C7FA)
+        Tone.Sky -> onPrimaryContainer
         Tone.Mint -> onSecondaryContainer
         Tone.Peach -> onTertiaryContainer
         Tone.Rose -> onErrorContainer

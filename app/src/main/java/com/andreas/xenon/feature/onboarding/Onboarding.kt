@@ -25,6 +25,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Lock
@@ -58,6 +59,7 @@ import com.andreas.xenon.core.ui.components.Tone
 import com.andreas.xenon.core.ui.components.WalletAvatar
 import com.andreas.xenon.core.ui.theme.BadgeSize
 import com.andreas.xenon.core.ui.theme.Spacing
+import com.andreas.xenon.core.ui.theme.heroAmbientAuraBrush
 import com.andreas.xenon.core.ui.theme.ledgerHead
 import com.andreas.xenon.domain.model.WalletType
 import kotlinx.coroutines.launch
@@ -68,7 +70,8 @@ fun IntroScreen(onNext: () -> Unit) {
     Box(
         Modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(scheme.ledgerHead, scheme.background), endY = 1600f)),
+            .background(Brush.verticalGradient(listOf(scheme.ledgerHead, scheme.background), endY = 1600f))
+            .background(scheme.heroAmbientAuraBrush),
     ) {
         Column(
             modifier = Modifier
@@ -77,7 +80,7 @@ fun IntroScreen(onNext: () -> Unit) {
                 .padding(Spacing.xxl + Spacing.xs),
             verticalArrangement = Arrangement.Bottom,
         ) {
-            IconBadge(Icons.Rounded.AccountBalanceWallet, scheme.surfaceContainerLowest, scheme.primary, size = BadgeSize.Hero)
+            IconBadge(Icons.Rounded.AutoAwesome, scheme.primaryContainer, scheme.onPrimaryContainer, size = BadgeSize.Hero)
             Text(stringResource(R.string.onboarding_intro_title), style = MaterialTheme.typography.displayMedium, modifier = Modifier.padding(top = Spacing.xxl + Spacing.xs))
             Text(
                 stringResource(R.string.onboarding_intro_body),
@@ -135,7 +138,7 @@ fun FeaturesScreen(onNext: () -> Unit) {
                 val active = index == pagerState.currentPage
                 val width by animateDpAsState(if (active) 24.dp else 8.dp, label = "dot")
                 val color by animateColorAsState(
-                    if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                    if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
                     label = "dotColor",
                 )
                 Box(Modifier.height(8.dp).width(width).background(color, CircleShape))

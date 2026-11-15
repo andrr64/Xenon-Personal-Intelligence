@@ -2,7 +2,6 @@ package com.andreas.xenon.feature.dashboard
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -10,33 +9,30 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Insights
 import androidx.compose.material.icons.rounded.Menu
-import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -44,6 +40,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -56,19 +53,20 @@ import com.andreas.xenon.core.money.formatRupiah
 import com.andreas.xenon.core.time.DateFormat
 import com.andreas.xenon.core.time.Periods
 import com.andreas.xenon.core.ui.components.ActionIcon
+import com.andreas.xenon.core.ui.components.AppButton
 import com.andreas.xenon.core.ui.components.AppCard
 import com.andreas.xenon.core.ui.components.BALANCE_MASK
 import com.andreas.xenon.core.ui.components.BalanceHero
 import com.andreas.xenon.core.ui.components.BarChart
+import com.andreas.xenon.core.ui.components.ButtonSize
+import com.andreas.xenon.core.ui.components.ButtonVariant
 import com.andreas.xenon.core.ui.components.CatatButton
 import com.andreas.xenon.core.ui.components.CategoryAvatar
 import com.andreas.xenon.core.ui.components.EmptyAction
 import com.andreas.xenon.core.ui.components.EmptyHint
-import com.andreas.xenon.core.ui.components.ListCard
+import com.andreas.xenon.core.ui.components.IconBadge
 import com.andreas.xenon.core.ui.components.LocalBalanceVisibility
 import com.andreas.xenon.core.ui.components.MetricTile
-import com.andreas.xenon.core.ui.components.NavRow
-import com.andreas.xenon.core.ui.components.NavTile
 import com.andreas.xenon.core.ui.components.QuarterColumns
 import com.andreas.xenon.core.ui.components.ScreenHeader
 import com.andreas.xenon.core.ui.components.SectionLabel
@@ -76,7 +74,6 @@ import com.andreas.xenon.core.ui.components.SegmentedChoice
 import com.andreas.xenon.core.ui.components.StatusPill
 import com.andreas.xenon.core.ui.components.Tone
 import com.andreas.xenon.core.ui.components.YearPicker
-import com.andreas.xenon.core.ui.components.container
 import com.andreas.xenon.core.ui.components.groupByDay
 import com.andreas.xenon.core.ui.components.onContainer
 import com.andreas.xenon.core.ui.components.transactionGroups
@@ -84,6 +81,7 @@ import com.andreas.xenon.core.ui.text.UiText
 import com.andreas.xenon.core.ui.text.asString
 import com.andreas.xenon.core.ui.text.uiText
 import com.andreas.xenon.core.ui.theme.BadgeSize
+import com.andreas.xenon.core.ui.theme.ControlShape
 import com.andreas.xenon.core.ui.theme.LocalMoneyColors
 import com.andreas.xenon.core.ui.theme.Spacing
 import com.andreas.xenon.domain.model.SpendLimitLevel
@@ -175,10 +173,11 @@ fun DashboardScreen(
                     },
                 ) {
                     ActionIcon(
-                        icon = Icons.Rounded.Mic,
+                        icon = Icons.Rounded.AutoAwesome,
                         contentDescription = stringResource(R.string.chat_open_description),
                         onClick = onChat,
                         tonal = true,
+                        tint = MaterialTheme.colorScheme.primary,
                     )
                     YearPicker(ui.years, ui.year, vm::selectYear)
                 }
@@ -204,6 +203,22 @@ fun DashboardScreen(
                     }
                 }
             }
+            item {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = Spacing.gutter)
+                        .padding(top = Spacing.md),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                ) {
+                    QuickShortcutPill(stringResource(R.string.common_chat), Icons.Rounded.AutoAwesome, onChat)
+                    QuickShortcutPill(stringResource(R.string.dashboard_debt_title), Icons.Rounded.Payments, onDebts)
+                    QuickShortcutPill(stringResource(R.string.dashboard_future_title), Icons.Rounded.Insights, onFuture)
+                    QuickShortcutPill(stringResource(R.string.dashboard_recurring_title), Icons.Rounded.Repeat, onRecurring)
+                    QuickShortcutPill(stringResource(R.string.dashboard_goals_title), Icons.Rounded.Star, onGoals)
+                }
+            }
             // Bagian Batas Pengeluaran (Limiter) langsung di Beranda
             item {
                 SectionLabel(
@@ -223,47 +238,23 @@ fun DashboardScreen(
                             .fillMaxWidth()
                             .padding(horizontal = Spacing.gutter)
                             .padding(top = Spacing.xs),
+                        spacing = Spacing.md,
                     ) {
-                        topLimits.forEachIndexed { index, status ->
-                            if (index > 0) {
-                                HorizontalDivider(
-                                    modifier = Modifier.padding(vertical = Spacing.xs),
-                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                                )
-                            }
+                        topLimits.forEach { status ->
                             LimiterDashboardRow(
                                 status = status,
                                 onClick = { onOpenLimit(status.limit.id) },
                             )
                         }
                         if (hasMore) {
-                            HorizontalDivider(
-                                modifier = Modifier.padding(top = Spacing.xs),
-                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                            AppButton(
+                                text = stringResource(R.string.limit_see_more),
+                                onClick = onSpendLimits,
+                                variant = ButtonVariant.Tonal,
+                                size = ButtonSize.Medium,
+                                icon = Icons.Rounded.ChevronRight,
+                                modifier = Modifier.fillMaxWidth(),
                             )
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(MaterialTheme.shapes.small)
-                                    .clickable(onClick = onSpendLimits)
-                                    .padding(vertical = Spacing.sm),
-                                horizontalArrangement = Arrangement.Center,
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.limit_see_more),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
-                                Spacer(Modifier.width(Spacing.xs))
-                                Icon(
-                                    imageVector = Icons.Rounded.ChevronRight,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(16.dp),
-                                )
-                            }
                         }
                     }
                 }
@@ -277,21 +268,11 @@ fun DashboardScreen(
                         onClick = onSpendLimits,
                     ) {
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(Spacing.md),
+                            modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(Spacing.md),
                         ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Speed,
-                                contentDescription = null,
-                                tint = Tone.Mint.onContainer(),
-                                modifier = Modifier
-                                    .size(40.dp)
-                                    .background(Tone.Mint.container(), shape = MaterialTheme.shapes.small)
-                                    .padding(Spacing.sm),
-                            )
+                            IconBadge(Icons.Rounded.Speed, Tone.Mint)
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = stringResource(R.string.limit_empty_title),
@@ -456,5 +437,30 @@ private fun PeriodStepper(ui: DashboardUi, onPrevious: () -> Unit, onNext: () ->
             ui.periodHint?.let { StatusPill(it.asString(), Modifier.padding(top = Spacing.xs)) }
         }
         ActionIcon(Icons.Rounded.ChevronRight, stringResource(R.string.period_next), onNext, enabled = ui.selected < ui.income.lastIndex, tonal = true)
+    }
+}
+
+@Composable
+private fun QuickShortcutPill(label: String, icon: ImageVector, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Surface(
+        onClick = onClick,
+        shape = ControlShape,
+        color = scheme.surfaceContainerLow,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.xs + Spacing.xxs),
+        ) {
+            Icon(icon, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(18.dp))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Medium,
+                color = scheme.onSurface,
+                maxLines = 1,
+            )
+        }
     }
 }

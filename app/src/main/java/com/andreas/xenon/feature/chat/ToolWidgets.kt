@@ -20,6 +20,7 @@ import com.andreas.xenon.R
 import com.andreas.xenon.core.money.formatRupiah
 import com.andreas.xenon.core.time.DateFormat
 import com.andreas.xenon.core.ui.components.AmountText
+import com.andreas.xenon.core.ui.components.AppCard
 import com.andreas.xenon.core.ui.components.BalanceHero
 import com.andreas.xenon.core.ui.components.EmptyHint
 import com.andreas.xenon.core.ui.components.FlowTiles
@@ -70,66 +71,76 @@ fun ColumnScope.PreviewWidget(preview: ToolPreview) {
 @Composable
 private fun TransactionWidget(p: ToolPreview.Transaction, status: String?) {
     val income = p.type == TxType.INCOME
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
-        IconBadge(if (income) Icons.Rounded.SouthWest else Icons.Rounded.NorthEast, if (income) Tone.Mint else Tone.Rose)
-        Column(Modifier.weight(1f)) {
-            Text(
-                stringResource(p.type.labelRes()),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            AmountText(p.amount, type = p.type, style = MaterialTheme.typography.titleLarge)
+    AppCard(spacing = Spacing.md) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+            IconBadge(if (income) Icons.Rounded.SouthWest else Icons.Rounded.NorthEast, if (income) Tone.Mint else Tone.Rose)
+            Column(Modifier.weight(1f)) {
+                Text(
+                    stringResource(p.type.labelRes()),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                AmountText(p.amount, type = p.type, style = MaterialTheme.typography.titleLarge)
+            }
+            status?.let { StatusPill(it, tone = Tone.Mint, dot = true) }
         }
-        status?.let { StatusPill(it, tone = Tone.Mint, dot = true) }
+        KeyValueRow(stringResource(R.string.common_wallet), p.walletName)
+        p.categoryName?.let { KeyValueRow(stringResource(R.string.common_category), it) }
+        if (p.note.isNotEmpty()) KeyValueRow(stringResource(R.string.chat_label_note), p.note)
+        KeyValueRow(stringResource(R.string.common_date), DateFormat.day(p.occurredAt))
     }
-    KeyValueRow(stringResource(R.string.common_wallet), p.walletName)
-    p.categoryName?.let { KeyValueRow(stringResource(R.string.common_category), it) }
-    if (p.note.isNotEmpty()) KeyValueRow(stringResource(R.string.chat_label_note), p.note)
-    KeyValueRow(stringResource(R.string.common_date), DateFormat.day(p.occurredAt))
 }
 
 @Composable
 private fun WalletWidget(p: ToolPreview.NewWallet, status: String?) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
-        WalletAvatar(p.type, colorHex = null)
-        Column(Modifier.weight(1f)) {
-            Text(p.name, style = MaterialTheme.typography.titleMedium)
-            Text(
-                stringResource(p.type.labelRes()),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+    AppCard(spacing = Spacing.md) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+            WalletAvatar(p.type, colorHex = null)
+            Column(Modifier.weight(1f)) {
+                Text(p.name, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    stringResource(p.type.labelRes()),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            status?.let { StatusPill(it, tone = Tone.Mint, dot = true) }
         }
-        status?.let { StatusPill(it, tone = Tone.Mint, dot = true) }
+        KeyValueRow(stringResource(R.string.voice_line_initial_balance_label), p.initialBalance.formatRupiah())
     }
-    KeyValueRow(stringResource(R.string.voice_line_initial_balance_label), p.initialBalance.formatRupiah())
 }
 
 @Composable
 private fun SummaryWidget(r: ToolReply.Summary) {
     val periodLabel = summaryPeriodLabel(r)
-    BadgeRow {
-        Text(periodLabel, style = MaterialTheme.typography.titleMedium)
-        r.focus?.let { StatusPill(stringResource(it.labelRes()), tone = Tone.Lavender) }
-    }
     if (r.count == 0) {
+        BadgeRow {
+            Text(periodLabel, style = MaterialTheme.typography.titleMedium)
+            r.focus?.let { StatusPill(stringResource(it.labelRes()), tone = Tone.Sky) }
+        }
         EmptyHint(
             title = stringResource(R.string.voice_summary_empty_title),
             message = stringResource(R.string.voice_summary_empty_message),
         )
         return
     }
-    when (r.focus) {
-        null -> {
-            FlowTiles(stringResource(R.string.common_income), r.income, stringResource(R.string.common_expense), r.expense)
-            KeyValueRow(stringResource(R.string.voice_summary_net), r.net.formatRupiah())
+    AppCard(spacing = Spacing.md) {
+        BadgeRow {
+            Text(periodLabel, style = MaterialTheme.typography.titleMedium)
+            r.focus?.let { StatusPill(stringResource(it.labelRes()), tone = Tone.Sky) }
         }
-        TxType.INCOME -> AmountText(r.income, type = TxType.INCOME, style = MaterialTheme.typography.headlineSmall)
-        TxType.EXPENSE -> AmountText(r.expense, type = TxType.EXPENSE, style = MaterialTheme.typography.headlineSmall)
-        TxType.TRANSFER -> Unit
+        when (r.focus) {
+            null -> {
+                FlowTiles(stringResource(R.string.common_income), r.income, stringResource(R.string.common_expense), r.expense)
+                KeyValueRow(stringResource(R.string.voice_summary_net), r.net.formatRupiah())
+            }
+            TxType.INCOME -> AmountText(r.income, type = TxType.INCOME, style = MaterialTheme.typography.headlineSmall)
+            TxType.EXPENSE -> AmountText(r.expense, type = TxType.EXPENSE, style = MaterialTheme.typography.headlineSmall)
+            TxType.TRANSFER -> Unit
+        }
+        KeyValueRow(stringResource(R.string.voice_summary_count), r.count.toString())
+        r.topCategory?.let { KeyValueRow(stringResource(R.string.voice_summary_top), it) }
     }
-    KeyValueRow(stringResource(R.string.voice_summary_count), r.count.toString())
-    r.topCategory?.let { KeyValueRow(stringResource(R.string.voice_summary_top), it) }
 }
 
 @Composable

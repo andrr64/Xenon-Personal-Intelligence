@@ -200,7 +200,7 @@
     <string name="dashboard_empty_message">Catatan pemasukan, pengeluaran, dan transfer akan muncul di sini.</string>
     <string name="dashboard_empty_title">Belum ada transaksi</string>
     <string name="dashboard_recent_title">Transaksi terbaru</string>
-    <string name="dashboard_subtitle">Ringkasan keuangan</string>
+    <string name="dashboard_subtitle">Dashboard</string>
     <string name="dashboard_total_balance">Total saldo</string>
 
     <!-- Area: data -->

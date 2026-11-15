@@ -18,7 +18,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import com.andreas.xenon.R
-import com.andreas.xenon.core.ui.theme.shape
+import com.andreas.xenon.core.ui.theme.isLight
 
 /** Pemilih tahun berbentuk pil kecil dengan menu. */
 @Composable
@@ -36,7 +36,11 @@ fun YearPicker(years: List<Int>, selected: Int, onSelect: (Int) -> Unit, modifie
             expanded = expanded,
             onDismissRequest = { expanded = false },
             shape = MaterialTheme.shapes.medium,
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+            containerColor = if (MaterialTheme.colorScheme.isLight) {
+                MaterialTheme.colorScheme.surfaceContainerLowest
+            } else {
+                MaterialTheme.colorScheme.surfaceContainerLow
+            },
         ) {
             years.ifEmpty { listOf(selected) }.forEach { year ->
                 DropdownMenuItem(

@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import com.andreas.xenon.R
 import com.andreas.xenon.core.ui.theme.BadgeSize
 import com.andreas.xenon.core.ui.theme.Spacing
+import com.andreas.xenon.core.ui.theme.isLight
 
 /**
  * Dialog standar: sudut besar, latar putih lembut, lencana ikon opsional di tengah atas, dan tombol bertumpuk
@@ -56,10 +57,11 @@ fun SoftDialog(
     onSecondary: () -> Unit = onDismissRequest,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val scheme = MaterialTheme.colorScheme
     BasicAlertDialog(onDismissRequest = onDismissRequest, modifier = modifier) {
         Surface(
             shape = MaterialTheme.shapes.extraLarge,
-            color = MaterialTheme.colorScheme.surfaceContainerLowest,
+            color = if (scheme.isLight) scheme.surfaceContainerLowest else scheme.surfaceContainerLow,
         ) {
             Column(Modifier.padding(Spacing.xxl)) {
                 if (icon != null) {
@@ -157,13 +159,14 @@ fun AppBottomSheet(
     confirmEnabled: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val scheme = MaterialTheme.colorScheme
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+        containerColor = if (scheme.isLight) scheme.surfaceContainerLowest else scheme.surfaceContainerLow,
         shape = MaterialTheme.shapes.extraLarge.copy(bottomStart = CornerSize(0.dp), bottomEnd = CornerSize(0.dp)),
-        dragHandle = { BottomSheetDefaults.DragHandle(color = MaterialTheme.colorScheme.outlineVariant) },
+        dragHandle = { BottomSheetDefaults.DragHandle(color = scheme.outlineVariant) },
     ) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
             Text(

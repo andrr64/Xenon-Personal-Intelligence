@@ -1,17 +1,12 @@
 package com.andreas.xenon.core.ui.components
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -24,8 +19,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.andreas.xenon.core.ui.theme.BadgeSize
 import com.andreas.xenon.core.ui.theme.Spacing
-import com.andreas.xenon.core.ui.theme.isLight
 
 /**
  * Baris untuk membuka layar lain: ikon berlatar di kiri, judul (dan subjudul bila ada), lalu panah di kanan.
@@ -62,17 +57,12 @@ fun NavTile(
     iconSize: Dp = 26.dp,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val border = if (scheme.isLight) {
-        BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = 0.5f))
-    } else {
-        BorderStroke(1.dp, scheme.outlineVariant)
-    }
+    val tileTone = if (tone == Tone.Neutral) Tone.Sky else tone
     Surface(
         onClick = onClick,
         modifier = modifier.aspectRatio(1f),
         shape = MaterialTheme.shapes.large,
-        color = scheme.surfaceContainerLowest,
-        border = border,
+        color = scheme.surfaceContainerLow,
     ) {
         Column(
             modifier = Modifier
@@ -81,11 +71,10 @@ fun NavTile(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Spacer(Modifier.height(Spacing.xxs))
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = scheme.primary,
-                modifier = Modifier.size(iconSize),
+            IconBadge(
+                icon = icon,
+                tone = tileTone,
+                size = BadgeSize.Small,
             )
             Spacer(Modifier.height(Spacing.xs))
             Box(

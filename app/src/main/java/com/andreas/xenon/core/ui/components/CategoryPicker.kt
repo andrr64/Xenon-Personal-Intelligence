@@ -1,7 +1,6 @@
 package com.andreas.xenon.core.ui.components
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -21,7 +20,6 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -214,28 +212,23 @@ private fun CategoryPickerList(
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = MaterialTheme.shapes.large,
-                color = scheme.surfaceContainer,
-                border = BorderStroke(1.dp, scheme.outlineVariant),
+                color = scheme.surfaceContainerLow,
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(max = 264.dp)
-                        .verticalScroll(listScroll),
+                        .verticalScroll(listScroll)
+                        .padding(Spacing.xs),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.xxs),
                 ) {
-                    filtered.forEachIndexed { index, category ->
+                    filtered.forEach { category ->
                         CategoryListRow(
                             category = category,
                             selected = category.id in selectedIds,
                             multiSelect = multiSelect,
                             onClick = { onToggle(category.id) },
                         )
-                        if (index < filtered.lastIndex) {
-                            HorizontalDivider(
-                                thickness = 0.5.dp,
-                                color = scheme.outlineVariant.copy(alpha = 0.5f),
-                            )
-                        }
                     }
                 }
             }
@@ -261,6 +254,7 @@ private fun CategoryListRow(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
+            .clip(MaterialTheme.shapes.small)
             .background(background)
             .selectable(selected = selected, role = role, onClick = onClick)
             .padding(horizontal = Spacing.md, vertical = Spacing.sm),

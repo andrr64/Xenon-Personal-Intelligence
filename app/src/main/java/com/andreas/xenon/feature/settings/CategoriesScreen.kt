@@ -75,6 +75,7 @@ import com.andreas.xenon.core.ui.components.StatusPill
 import com.andreas.xenon.core.ui.components.Tone
 import com.andreas.xenon.core.ui.theme.BadgeSize
 import com.andreas.xenon.core.ui.theme.Spacing
+import com.andreas.xenon.core.ui.theme.isLight
 import com.andreas.xenon.core.ui.theme.shape
 import com.andreas.xenon.domain.model.Category
 import com.andreas.xenon.domain.model.CategoryKind
@@ -237,11 +238,12 @@ private fun CategoryRow(category: Category, onEdit: () -> Unit, onToggleArchived
         trailing = {
             Box {
                 ActionIcon(Icons.Rounded.MoreVert, stringResource(R.string.category_menu_desc, category.name), { menu = true })
+                val scheme = MaterialTheme.colorScheme
                 DropdownMenu(
                     expanded = menu,
                     onDismissRequest = { menu = false },
                     shape = MaterialTheme.shapes.medium,
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                    containerColor = if (scheme.isLight) scheme.surfaceContainerLowest else scheme.surfaceContainerLow,
                 ) {
                     DropdownMenuItem(
                         text = {

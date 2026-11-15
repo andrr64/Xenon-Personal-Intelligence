@@ -1,7 +1,6 @@
 ﻿package com.andreas.xenon.core.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -24,7 +23,6 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import com.andreas.xenon.core.ui.theme.BadgeSize
 import com.andreas.xenon.core.ui.theme.Spacing
 
@@ -91,8 +89,7 @@ fun EmptyHint(
     Column(
         modifier
             .fillMaxWidth()
-            .background(scheme.surfaceContainerLow, MaterialTheme.shapes.medium)
-            .border(1.dp, scheme.outlineVariant, MaterialTheme.shapes.medium)
+            .background(scheme.surfaceContainerLow, MaterialTheme.shapes.large)
             .padding(Spacing.lg),
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
@@ -135,7 +132,7 @@ fun InfoNote(text: String, modifier: Modifier = Modifier, kind: NoteKind = NoteK
     Row(
         modifier
             .fillMaxWidth()
-            .background(container, MaterialTheme.shapes.medium)
+            .background(container, MaterialTheme.shapes.large)
             .padding(Spacing.md)
             .then(if (kind == NoteKind.Error) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier),
         horizontalArrangement = Arrangement.spacedBy(Spacing.md),
