@@ -18,7 +18,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -26,7 +25,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,13 +38,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.andreas.xenon.R
 import com.andreas.xenon.core.icons.CategoryPalette
-import com.andreas.xenon.core.icons.IconCatalog
 import com.andreas.xenon.core.ui.theme.BadgeSize
 import com.andreas.xenon.core.ui.theme.ControlShape
 import com.andreas.xenon.core.ui.theme.Spacing
+import com.andreas.xenon.core.ui.theme.isLight
 import com.andreas.xenon.core.ui.theme.raised
 import com.andreas.xenon.core.ui.theme.shape
-import com.andreas.xenon.domain.model.Category
 import com.andreas.xenon.domain.model.Wallet
 
 /**
@@ -127,6 +124,13 @@ fun PillChip(
             .heightIn(min = 40.dp)
             .clip(ControlShape)
             .background(container, ControlShape)
+            .then(
+                if (!scheme.isLight && selected) {
+                    Modifier.border(1.dp, scheme.primary.copy(alpha = 0.4f), ControlShape)
+                } else {
+                    Modifier
+                },
+            )
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .then(if (contentDescription != null) Modifier.semantics { this.contentDescription = contentDescription } else Modifier)
             .padding(start = if (leading != null) Spacing.sm else Spacing.lg, end = if (trailingIcon != null) Spacing.md else Spacing.lg),
@@ -142,79 +146,6 @@ fun PillChip(
         )
         if (trailingIcon != null) Icon(trailingIcon, contentDescription = null, tint = content, modifier = Modifier.size(18.dp))
     }
-}
-
-/** Chip kategori berlencana, mengalir ke baris berikutnya. Mendukung multi-pilihan dan tombol tambah kategori baru. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-fun CategoryPicker(
-    categories: List<Category>,
-    selectedIds: Set<Long>,
-    onToggle: (Long) -> Unit,
-    modifier: Modifier = Modifier,
-    onAddCategory: (() -> Unit)? = null,
-    emptyAction: EmptyAction? = null,
-) {
-    if (categories.isEmpty() && onAddCategory == null) {
-        EmptyHint(
-            title = stringResource(R.string.ui_category_picker_empty_title),
-            message = stringResource(R.string.ui_category_picker_empty_message),
-            icon = IconCatalog.iconFor("other"),
-            modifier = modifier,
-            action = emptyAction,
-        )
-        return
-    }
-    FlowRow(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-    ) {
-        if (onAddCategory != null) {
-            PillChip(
-                label = stringResource(R.string.tx_category_new),
-                selected = false,
-                onClick = onAddCategory,
-                leading = {
-                    Icon(
-                        Icons.Rounded.Add,
-                        contentDescription = stringResource(R.string.tx_category_add),
-                        modifier = Modifier.size(16.dp),
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                },
-            )
-        }
-        categories.forEach { category ->
-            val isSelected = category.id in selectedIds
-            PillChip(
-                label = category.name,
-                selected = isSelected,
-                onClick = { onToggle(category.id) },
-                leading = { CategoryAvatar(category.iconKey, category.colorHex, size = BadgeSize.XSmall) },
-            )
-        }
-    }
-}
-
-/** Chip kategori untuk single-selection (kompatibilitas dengan form sederhana). */
-@Composable
-fun CategoryPicker(
-    categories: List<Category>,
-    selectedId: Long?,
-    onSelect: (Long) -> Unit,
-    modifier: Modifier = Modifier,
-    onAddCategory: (() -> Unit)? = null,
-    emptyAction: EmptyAction? = null,
-) {
-    CategoryPicker(
-        categories = categories,
-        selectedIds = if (selectedId != null) setOf(selectedId) else emptySet(),
-        onToggle = onSelect,
-        modifier = modifier,
-        onAddCategory = onAddCategory,
-        emptyAction = emptyAction,
-    )
 }
 
 /**

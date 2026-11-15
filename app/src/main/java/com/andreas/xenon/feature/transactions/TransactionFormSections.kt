@@ -66,8 +66,6 @@ import com.andreas.xenon.core.ui.theme.Spacing
 import com.andreas.xenon.domain.model.AttachmentFile
 import com.andreas.xenon.domain.model.TransactionAttachment
 import com.andreas.xenon.domain.model.TxType
-import com.andreas.xenon.domain.speech.SpeechError
-import com.andreas.xenon.feature.chat.messageRes
 import java.time.ZonedDateTime
 
 /** Dompet asal (atau dompet untuk transfer) dan dompet tujuan transfer, lalu kategori untuk pemasukan atau pengeluaran. */
@@ -240,16 +238,11 @@ internal fun DateTimeFields(
     }
 }
 
-/** Catatan dengan tombol suara di dalam field, plus keterangan status pengenalan suara bila ada. */
+/** Catatan transaksi. Pengguna dapat memakai dikte suara bawaan keyboard jika diperlukan. */
 @Composable
 internal fun NoteField(
     note: String,
     isTransfer: Boolean,
-    listening: Boolean,
-    partialSpeech: String,
-    speechError: SpeechError?,
-    micDenied: Boolean,
-    trailing: (@Composable () -> Unit)?,
     onNote: (String) -> Unit,
 ) {
     AppTextField(
@@ -263,15 +256,7 @@ internal fun NoteField(
         },
         supportingText = "${note.length}/200",
         singleLine = false,
-        trailingIcon = trailing,
     )
-    if (listening) {
-        InfoNote(partialSpeech.ifBlank { stringResource(R.string.voice_listening_hint) })
-    }
-    speechError?.takeIf { it != SpeechError.PERMISSION_DENIED }?.let {
-        InfoNote(stringResource(it.messageRes()), kind = NoteKind.Warning)
-    }
-    if (micDenied) InfoNote(stringResource(R.string.voice_permission_denied), kind = NoteKind.Warning)
 }
 
 /** Kartu lampiran: daftar berkas yang sudah tersimpan dan yang baru dipilih, atau ajakan bila masih kosong. */

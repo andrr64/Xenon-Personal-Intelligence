@@ -76,6 +76,12 @@ data class HutangUi(
     val nextDue: java.time.LocalDate? = null,
     /** Kartu statistik dari semua hutang, tanpa filter. Null sebelum data dimuat. */
     val stats: HutangStats? = null,
+    val viewMode: HutangViewMode = HutangViewMode.NORMAL,
+    val selectedMonth: YearMonth = YearMonth.of(1970, 1),
+    val monthlyCreditors: List<CreditorMonthSummary> = emptyList(),
+    val monthlyTotal: Money = Money.ZERO,
+    val monthlyPaid: Money = Money.ZERO,
+    val monthlyRemaining: Money = Money.ZERO,
 )
 
 /**
@@ -100,15 +106,27 @@ class HutangViewModel(
     private val clock: AppClock,
 ) : ViewModel() {
     private val filter = MutableStateFlow(HutangFilter())
+    private val viewMode = MutableStateFlow(HutangViewMode.NORMAL)
+    private val selectedMonth = MutableStateFlow(YearMonth.from(clock.today()))
     private val paySheet = MutableStateFlow(PayMonthUi())
 
     val messages = MutableSharedFlow<UiText>(extraBufferCapacity = 4)
 
     val payMonth: StateFlow<PayMonthUi> = paySheet.asStateFlow()
 
-    val ui: StateFlow<HutangUi> = combine(debts.observeDebts(), debts.observePlans(), filter) { rows, plans, current ->
-        build(rows, plans, current)
+    val ui: StateFlow<HutangUi> = combine(
+        debts.observeDebts(),
+        debts.observePlans(),
+        filter,
+        viewMode,
+        selectedMonth,
+    ) { rows, plans, current, mode, month ->
+        build(rows, plans, current, mode, month)
     }.stateInUi(viewModelScope, HutangUi())
+
+    fun onViewMode(value: HutangViewMode) { viewMode.value = value }
+    fun onMonth(value: YearMonth) { selectedMonth.value = value }
+    fun stepMonth(delta: Long) { selectedMonth.update { it.plusMonths(delta) } }
 
     fun onStatus(value: HutangStatusFilter) = filter.update { it.copy(status = value) }
     fun onKind(value: HutangKindFilter) = filter.update { it.copy(kind = value) }
@@ -187,7 +205,13 @@ class HutangViewModel(
         }
     }
 
-    private fun build(rows: List<Debt>, plans: List<DebtPlan>, current: HutangFilter): HutangUi {
+    private fun build(
+        rows: List<Debt>,
+        plans: List<DebtPlan>,
+        current: HutangFilter,
+        mode: HutangViewMode,
+        month: YearMonth,
+    ): HutangUi {
         val today = clock.today()
         val planById = plans.associateBy { it.id }
         val singles = rows.filter { it.planId == null }.map { HutangItem.Single(it) }
@@ -201,6 +225,7 @@ class HutangViewModel(
         )
         val visible = HutangOverview.filter(items, current, today)
         val unpaid = rows.filter { !it.isPaid }
+        val monthlyCreditors = HutangOverview.creditorMonthSummaries(rows, plans, month, today, current)
         return HutangUi(
             loaded = true,
             today = today,
@@ -215,6 +240,12 @@ class HutangViewModel(
             overdueCount = unpaid.count { DebtRules.isOverdue(it, today) },
             nextDue = unpaid.minOfOrNull { it.dueDate },
             stats = HutangOverview.stats(rows, plans, today),
+            viewMode = mode,
+            selectedMonth = month,
+            monthlyCreditors = monthlyCreditors,
+            monthlyTotal = Money.sum(monthlyCreditors.map { it.total }),
+            monthlyPaid = Money.sum(monthlyCreditors.map { it.paid }),
+            monthlyRemaining = Money.sum(monthlyCreditors.map { it.remaining }),
         )
     }
 }

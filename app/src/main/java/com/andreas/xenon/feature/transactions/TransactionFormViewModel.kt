@@ -30,8 +30,6 @@ import com.andreas.xenon.domain.model.TransactionDraft
 import com.andreas.xenon.domain.model.TxFx
 import com.andreas.xenon.domain.model.TxType
 import com.andreas.xenon.domain.model.Wallet
-import com.andreas.xenon.domain.speech.SpeechError
-import com.andreas.xenon.domain.speech.SpeechToText
 import com.andreas.xenon.domain.usecase.FxRules
 import com.andreas.xenon.R
 import com.andreas.xenon.core.ui.text.UiText
@@ -62,7 +60,6 @@ class TransactionFormViewModel(
     private val categories: CategoryRepository,
     private val fx: ExchangeRateRepository,
     private val clock: AppClock,
-    private val speech: SpeechToText,
     private val txId: Long?,
     private val initialWalletId: Long?,
     private val initialType: TxType,
@@ -95,12 +92,6 @@ class TransactionFormViewModel(
         val removedAttachmentIds: Set<Long> = emptySet(),
         /** Lampiran baru yang sudah dipilih, belum disimpan. */
         val pendingAttachments: List<AttachmentFile> = emptyList(),
-        val speechAvailable: Boolean = false,
-        val listening: Boolean = false,
-        /** Teks sementara selama mendengarkan, sebelum hasil akhir. */
-        val partialSpeech: String = "",
-        val speechError: SpeechError? = null,
-        val micDenied: Boolean = false,
         /** Mata uang nominal yang dimasukkan. Rupiah bila transaksi tidak memakai kurs. */
         val currency: Currency = Currency.IDR,
         /** Kurs otomatis untuk tanggal transaksi. Null selama memuat, atau bila tidak ada kurs. */
@@ -133,24 +124,7 @@ class TransactionFormViewModel(
     )
     val ui: StateFlow<Ui> = _ui
 
-    private val speechListener = object : SpeechToText.Listener {
-        override fun onListening() = _ui.update { it.copy(listening = true) }
-        override fun onPartial(text: String) = _ui.update { it.copy(partialSpeech = text) }
-        override fun onFinal(text: String) = _ui.update {
-            it.copy(listening = false, partialSpeech = "", note = appendSpoken(it.note, text))
-        }
-        override fun onError(error: SpeechError) = _ui.update {
-            it.copy(
-                listening = false,
-                partialSpeech = "",
-                speechError = error,
-                micDenied = it.micDenied || error == SpeechError.PERMISSION_DENIED,
-            )
-        }
-    }
-
     init {
-        _ui.update { it.copy(speechAvailable = speech.isAvailable()) }
         viewModelScope.launch {
             wallets.observeWallets().collect { list ->
                 val available = list.map { it.wallet }.filter { !it.isArchived }
@@ -448,20 +422,6 @@ class TransactionFormViewModel(
 
     fun reportError(text: UiText) = _ui.update { it.copy(error = text) }
 
-    /** Mulai mendengarkan untuk kolom catatan. Izin mikrofon diurus layar sebelum memanggil ini. */
-    fun startSpeech() {
-        _ui.update { it.copy(micDenied = false, speechError = null, partialSpeech = "") }
-        speech.start(speechListener)
-    }
-
-    fun stopSpeech() = speech.stop()
-
-    fun onMicDenied() = _ui.update { it.copy(micDenied = true) }
-
-    /** Hasil ucapan ditambahkan di belakang catatan yang sudah ada, dengan spasi, dan dibatasi panjangnya. */
-    private fun appendSpoken(note: String, spoken: String): String =
-        (if (note.isBlank()) spoken else "${note.trimEnd()} $spoken").take(TransactionRules.MAX_NOTE_LENGTH)
-
     private fun Ui.recalculateDelta(): Ui {
         if (amountMode != AmountEntryMode.DELTA || type == TxType.TRANSFER) {
             return copy(deltaError = null)
@@ -651,10 +611,6 @@ class TransactionFormViewModel(
 
     private fun String.toRateOrNull(): BigDecimal? =
         replace(',', '.').toBigDecimalOrNull()?.takeIf { FxRules.isValidRate(it) }
-
-    override fun onCleared() {
-        speech.release()
-    }
 
     private companion object {
         const val MAX_RATE_CHARS = 16

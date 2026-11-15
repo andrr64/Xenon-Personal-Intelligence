@@ -2,9 +2,7 @@
 
 package com.andreas.xenon.feature.transactions
 
-import android.Manifest
 import android.content.ActivityNotFoundException
-import android.content.pm.PackageManager
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -46,8 +44,6 @@ import com.andreas.xenon.domain.model.CategoryKind
 import com.andreas.xenon.feature.settings.CategoryEditorSheet
 import com.andreas.xenon.domain.model.Currency
 import com.andreas.xenon.domain.model.Wallet
-import androidx.compose.material.icons.rounded.Mic
-import androidx.compose.material.icons.rounded.MicOff
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -63,7 +59,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.core.content.ContextCompat
 import com.andreas.xenon.R
 import com.andreas.xenon.core.time.Periods
 import com.andreas.xenon.core.ui.attachments.newCameraTarget
@@ -176,32 +171,9 @@ fun TransactionFormScreen(
             },
         )
     }
-    val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) vm.startSpeech() else vm.onMicDenied()
-    }
-    val onMic: () -> Unit = {
-        when {
-            ui.listening -> vm.stopSpeech()
-            ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED ->
-                vm.startSpeech()
-            else -> micPermission.launch(Manifest.permission.RECORD_AUDIO)
-        }
-    }
-
     val isTransfer = ui.type == TxType.TRANSFER
     val localTime = Instant.ofEpochMilli(ui.occurredAt).atZone(Periods.zone())
     val savedVisible = ui.savedAttachments.filter { it.id !in ui.removedAttachmentIds }
-    val micTrailing: (@Composable () -> Unit)? = if (ui.speechAvailable) {
-        {
-            ActionIcon(
-                if (ui.listening) Icons.Rounded.MicOff else Icons.Rounded.Mic,
-                stringResource(if (ui.listening) R.string.voice_mic_stop else R.string.voice_mic_start),
-                onMic,
-            )
-        }
-    } else {
-        null
-    }
 
     DetailScaffold(
         title = if (ui.isEdit) stringResource(R.string.tx_form_title_edit) else stringResource(R.string.tx_form_title_add),
@@ -302,11 +274,6 @@ fun TransactionFormScreen(
                 NoteField(
                     note = ui.note,
                     isTransfer = isTransfer,
-                    listening = ui.listening,
-                    partialSpeech = ui.partialSpeech,
-                    speechError = ui.speechError,
-                    micDenied = ui.micDenied,
-                    trailing = micTrailing,
                     onNote = vm::onNote,
                 )
             }
