@@ -9,6 +9,9 @@ import java.time.LocalDate
 import java.time.YearMonth
 
 /** Pilihan status di filter daftar hutang. [SEMUA] berarti tidak disaring. */
+/** Mode tampilan daftar pada layar Hutang: daftar hutang terperinci atau ringkasan bulanan per kreditur. */
+enum class HutangViewMode { NORMAL, MONTHLY }
+
 enum class HutangStatusFilter { SEMUA, BELUM_LUNAS, LEWAT_TEMPO, LUNAS }
 
 /** Pilihan jenis di filter daftar hutang. */
@@ -23,7 +26,26 @@ data class HutangFilter(
     val urgency: DebtUrgency? = null,
 ) {
     val isActive: Boolean get() = this != HutangFilter()
+
+    fun activeCount(): Int = listOf(
+        status != HutangStatusFilter.SEMUA,
+        kind != HutangKindFilter.SEMUA,
+        creditor != null,
+        urgency != null,
+    ).count { it }
 }
+
+/** Ringkasan tagihan satu kreditur untuk satu bulan tertentu pada mode Bulanan. */
+data class CreditorMonthSummary(
+    val creditor: String,
+    val total: Money,
+    val paid: Money,
+    val remaining: Money,
+    val debtCount: Int,
+    val unpaidCount: Int,
+    val overdueCount: Int,
+    val items: List<Debt>,
+)
 
 /** Sisa hutang satu kreditur untuk grafik donat. [isOther] menandai gabungan kreditur yang tidak ditampilkan satu-satu. */
 data class CreditorShare(val name: String, val amount: Money, val isOther: Boolean = false)
@@ -182,5 +204,70 @@ object HutangOverview {
             HutangStatusFilter.LEWAT_TEMPO -> !item.isPaid && isOverdue(item, today)
         }
         return creditorOk && urgencyOk && kindOk && statusOk
+    }
+
+    /**
+     * Merangkum semua hutang pada [month] dan mengelompokkannya per kreditur tanpa membedakan huruf
+     * besar-kecil. Jika [month] adalah bulan berjalan ([today]), tagihan tertunggak dari bulan lalu
+     * yang belum lunas ikut dimasukkan ke bulan ini.
+     */
+    fun creditorMonthSummaries(
+        rows: List<Debt>,
+        plans: List<DebtPlan>,
+        month: YearMonth,
+        today: LocalDate,
+        filter: HutangFilter = HutangFilter(),
+    ): List<CreditorMonthSummary> {
+        val currentMonth = YearMonth.from(today)
+        val planCreditors = plans.associate { it.id to it.creditor }
+        val inMonth = rows.filter { debt ->
+            val dueMonth = YearMonth.from(debt.dueDate)
+            val matchesMonth = dueMonth == month || (month == currentMonth && dueMonth < currentMonth && !debt.isPaid)
+            if (!matchesMonth) return@filter false
+            val resolvedCreditor = (debt.planId?.let { planCreditors[it] } ?: debt.creditor).trim()
+            val creditorOk = filter.creditor == null || resolvedCreditor.equals(filter.creditor.trim(), ignoreCase = true)
+            val urgencyOk = filter.urgency == null || debt.urgency == filter.urgency
+            val kindOk = when (filter.kind) {
+                HutangKindFilter.SEMUA -> true
+                HutangKindFilter.SEKALI -> debt.planId == null
+                HutangKindFilter.CICILAN -> debt.planId != null
+            }
+            val statusOk = when (filter.status) {
+                HutangStatusFilter.SEMUA -> true
+                HutangStatusFilter.LUNAS -> debt.isPaid
+                HutangStatusFilter.BELUM_LUNAS -> !debt.isPaid
+                HutangStatusFilter.LEWAT_TEMPO -> !debt.isPaid && DebtRules.isOverdue(debt, today)
+            }
+            creditorOk && urgencyOk && kindOk && statusOk
+        }
+
+        return inMonth
+            .groupBy { (it.planId?.let { id -> planCreditors[id] } ?: it.creditor).trim().lowercase() }
+            .values
+            .map { group ->
+                val sortedItems = group.sortedWith(
+                    compareBy<Debt> { it.isPaid }
+                        .thenBy { it.urgency.ordinal }
+                        .thenBy { it.dueDate }
+                        .thenBy { it.id },
+                )
+                val first = sortedItems.first()
+                val label = (first.planId?.let { planCreditors[it] } ?: first.creditor).trim().ifBlank { first.creditor }
+                CreditorMonthSummary(
+                    creditor = label,
+                    total = Money.sum(sortedItems.map { it.amount }),
+                    paid = Money.sum(sortedItems.map { it.settled }),
+                    remaining = Money.sum(sortedItems.map { it.remaining }),
+                    debtCount = sortedItems.size,
+                    unpaidCount = sortedItems.count { !it.isPaid },
+                    overdueCount = sortedItems.count { DebtRules.isOverdue(it, today) },
+                    items = sortedItems,
+                )
+            }
+            .sortedWith(
+                compareByDescending<CreditorMonthSummary> { it.remaining.minor }
+                    .thenByDescending { it.total.minor }
+                    .thenBy { it.creditor.lowercase() },
+            )
     }
 }

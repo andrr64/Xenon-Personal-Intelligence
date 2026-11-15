@@ -57,12 +57,12 @@ private val LightScheme: ColorScheme = lightColorScheme(
 )
 
 // Gelap: OLED Deep Black (#000000) bergaya Gemini, Instagram, dan Google Play.
-// Tombol utama dan FAB memakai biru pastel lembut (#A8C7FA) dengan teks gelap (#062E6F).
+// primaryContainer memakai biru navy tenang (#1B355C) dengan teks terang (#D6E4FF) agar tidak menyilaukan di mode malam.
 private val DarkScheme: ColorScheme = darkColorScheme(
-    primary = Color(0xFFA8C7FA),
-    onPrimary = Color(0xFF062E6F),
-    primaryContainer = Color(0xFFA8C7FA),
-    onPrimaryContainer = Color(0xFF062E6F),
+    primary = Color(0xFF8AB4F8),
+    onPrimary = Color(0xFF072352),
+    primaryContainer = Color(0xFF1B355C),
+    onPrimaryContainer = Color(0xFFD6E4FF),
     secondary = Color(0xFF86E0BC),
     onSecondary = Color(0xFF0A3828),
     secondaryContainer = Color(0xFF143329),

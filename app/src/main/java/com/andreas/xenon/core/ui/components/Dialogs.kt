@@ -152,8 +152,8 @@ fun DialogText(text: String, centered: Boolean = false) {
 fun AppBottomSheet(
     title: String,
     onDismissRequest: () -> Unit,
-    confirmLabel: String,
-    onConfirm: () -> Unit,
+    confirmLabel: String? = null,
+    onConfirm: (() -> Unit)? = null,
     confirmEnabled: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -179,8 +179,12 @@ fun AppBottomSheet(
                 verticalArrangement = Arrangement.spacedBy(Spacing.xl),
                 content = content,
             )
-            Row(Modifier.padding(Spacing.xxl)) {
-                AppButton(confirmLabel, onConfirm, enabled = confirmEnabled, modifier = Modifier.fillMaxWidth())
+            if (confirmLabel != null && onConfirm != null) {
+                Row(Modifier.padding(Spacing.xxl)) {
+                    AppButton(confirmLabel, onConfirm, enabled = confirmEnabled, modifier = Modifier.fillMaxWidth())
+                }
+            } else {
+                Spacer(Modifier.height(Spacing.xxl))
             }
         }
     }

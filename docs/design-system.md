@@ -53,7 +53,8 @@ Kalau ragu, cari layar yang sudah ada dengan pola serupa dan tiru strukturnya (l
 | `ScreenLayout.kt` | `SectionLabel`, `ScreenHeader`, `KeyValueRow`, `LoadingBox` |
 | `FormFields.kt` | `AppTextField`, `SecretField`, `MoneyField`, `SuggestField`, `SelectField`, `Dropdown` |
 | `FormLayout.kt` | `FormSection`, `CheckRow`, `AmountEntry` |
-| `Pickers.kt` | `SegmentedChoice`, `PillChip`, `CategoryPicker`, `WalletPicker`, `ColorChoices` |
+| `Pickers.kt` | `SegmentedChoice`, `PillChip`, `WalletPicker`, `ColorChoices` |
+| `CategoryPicker.kt` | `CategoryPicker` (daftar vertikal dengan mode pencarian) |
 | `MonthPicker.kt` | `MonthPickerDialog` |
 | `MonthRangeFields.kt` | `MonthRangeFields` |
 | `YearPicker.kt` | `YearPicker` |
@@ -137,7 +138,7 @@ Bentuk lencana adalah *squircle* proporsional (`8 dp` s.d. `26 dp` via `BadgeSiz
 - `MaterialTheme.colorScheme.heroAmbientAuraBrush`: gradien radial pendaran ambient aura blur di belakang kartu hero bergaya Spotify (Pastel Sky → Lavender → Mint di mode terang; Indigo → Violet → Tosca Xenon di mode gelap).
 - `MaterialTheme.colorScheme.geminiAmbientBrush`: gradien glow bawah layar Chat ala Gemini Mobile.
 - `MaterialTheme.colorScheme.accentRingBrush`: cincin gradien aksen multi-warna ala Instagram/Gemini.
-- `MaterialTheme.colorScheme.navIndicatorColor` / `onNavIndicatorColor`: warna kapsul indikator tab navigasi bawah (Pastel Sky di terang, `#004A77` di gelap).
+- `MaterialTheme.colorScheme.navIndicatorColor` / `onNavIndicatorColor`: warna kapsul indikator tab navigasi bawah (selaras dengan `primaryContainer` dan `onPrimaryContainer`).
 
 ---
 
@@ -170,11 +171,11 @@ Latar dan kartu: `background` `#F7F8FC`, `surfaceContainerLowest` `#FFFFFF`, tek
 | `onSurface` | `#F1F3F9` |
 | `onSurfaceVariant` | `#9EA5B5` |
 | `outline` | `#636A79` |
-| `primaryContainer` (tombol Primary, FAB, chip terpilih) | `#A8C7FA`, teks `onPrimaryContainer` `#062E6F` |
-| `primary` (aksen teks & tombol aksi) | `#A8C7FA` |
+| `primaryContainer` (tombol Primary, FAB, chip terpilih) | `#1B355C`, teks `onPrimaryContainer` `#D6E4FF` |
+| `primary` (aksen teks & tombol aksi) | `#8AB4F8` |
 | `error` | `#FFA3B4` |
 
-Di mode gelap, tombol utama dan FAB adalah biru pastel lembut (`#A8C7FA` dengan teks `#062E6F` seperti Google Play Dark).
+Di mode gelap, tombol utama, FAB, dan opsi aktif memakai biru navy tenang (`#1B355C`) dengan teks terang lembut (`#D6E4FF`) agar nyaman di layar malam tanpa silau.
 
 ### 3.3 Peran warna permukaan
 
@@ -568,10 +569,10 @@ Kotak centang; seluruh baris bisa diketuk.
 Pilihan tunggal 2 sampai 3 opsi yang selalu terlihat (jenis transaksi, Bulan/Kuartal). Wadah memakai `surfaceContainerHigh`, segmen terpilih memakai `raised`.
 
 #### `PillChip(label, selected, onClick, leading, trailingIcon, contentDescription)`
-Chip pilihan. Terpilih: `primaryContainer` dengan `onPrimaryContainer`. Dipakai untuk filter dan oleh picker. Jangan memakai `FilterChip`/`AssistChip`.
+Chip pilihan. Terpilih: `primaryContainer` dengan `onPrimaryContainer` (ditambah garis tipis `primary` di mode gelap). Dipakai untuk filter dan oleh picker. Jangan memakai `FilterChip`/`AssistChip`.
 
-#### `CategoryPicker(categories, selectedId, onSelect, emptyAction)` dan `WalletPicker(wallets, selectedId, onSelect, emptyTitle, emptyMessage, emptyAction)`
-Chip berlencana. **Bila daftarnya kosong, komponen otomatis menampilkan `EmptyHint`.** Selalu isi `emptyAction` dengan aksi yang menyelesaikan masalah (mis. `EmptyAction("Tambah wallet", onAddWallet, Icons.Rounded.Add)`), dan isi `emptyTitle`/`emptyMessage` yang spesifik untuk konteks.
+#### `CategoryPicker` (dari `CategoryPicker.kt`) dan `WalletPicker(wallets, selectedId, onSelect, emptyTitle, emptyMessage, emptyAction)`
+`CategoryPicker` menampilkan **daftar vertikal yang dapat dicari (mode search)** dengan kotak pencarian kategori di bagian atas, lencana ikon kategori, dan tanda centang terpilih (mendukung multi-pilihan maupun single-pilihan). `WalletPicker` tetap berupa chip berlencana. **Bila daftarnya kosong, komponen otomatis menampilkan `EmptyHint`.** Selalu isi `emptyAction` dengan aksi yang menyelesaikan masalah (mis. `EmptyAction("Tambah wallet", onAddWallet, Icons.Rounded.Add)`), dan isi `emptyTitle`/`emptyMessage` yang spesifik untuk konteks.
 
 #### `ColorChoices(selected, onSelect, modifier)`
 Pilihan warna kategori atau wallet dari `CategoryPalette`. `null` = warna bawaan.
@@ -629,7 +630,7 @@ Wajib dikonfirmasi: hapus data, atur ulang, ganti penyedia AI, arsipkan, pulihka
 Teks isi dialog dengan gaya `bodyMedium`.
 
 #### `AppBottomSheet(title, onDismissRequest, confirmLabel, onConfirm, confirmEnabled, content)`
-Form singkat yang muncul dari bawah (buat atau ubah kategori). Tombol simpan sudah ada di bawah sheet. Sudut atas 16 dp.
+Sheet dari bawah (form singkat, filter, atau detail ringkasan). `confirmLabel` dan `onConfirm` opsional: bila diisi menampilkan tombol utama di bagian bawah. Sudut atas 16 dp.
 
 Jangan memakai `AlertDialog` atau `ModalBottomSheet` mentah.
 

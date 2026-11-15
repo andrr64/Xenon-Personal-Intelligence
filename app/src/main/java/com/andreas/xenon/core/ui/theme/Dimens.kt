@@ -155,10 +155,10 @@ val ColorScheme.accentRingBrush: Brush
         Brush.linearGradient(listOf(Color(0xFF818CF8), Color(0xFFF472B6), Color(0xFFFBBF24)))
     }
 
-/** Warna pil indikator aktif pada NavigationBar bawah (biru Google Play di mode gelap, pastel sky di mode terang). */
+/** Warna pil indikator aktif pada NavigationBar bawah (menyelaraskan primaryContainer/onPrimaryContainer). */
 val ColorScheme.navIndicatorColor: Color
-    get() = if (isLight) primaryContainer else Color(0xFF004A77)
+    get() = primaryContainer
 
 /** Warna ikon di atas [navIndicatorColor]. */
 val ColorScheme.onNavIndicatorColor: Color
-    get() = if (isLight) onPrimaryContainer else Color(0xFFC2E7FF)
+    get() = onPrimaryContainer

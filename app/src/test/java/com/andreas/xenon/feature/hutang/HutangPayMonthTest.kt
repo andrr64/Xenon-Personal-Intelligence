@@ -178,6 +178,33 @@ class HutangPayMonthTest {
         assertFalse(vm.payMonth.value.open)
     }
 
+    @Test
+    fun modeBulananDanPindahBulanMengubahRingkasanKreditur() = runTest {
+        val debts = FakeDebts(
+            listOf(
+                debt(1, oct(10), creditor = "SPayLater"),
+                debt(2, oct(20), creditor = "SPayLater"),
+                debt(3, LocalDate.of(2026, 11, 15), creditor = "Kredivo"),
+            ),
+        )
+        val vm = HutangViewModel(debts, FakeWallets(listOf(tunai)), clock)
+        subscribe(vm)
+
+        assertEquals(HutangViewMode.NORMAL, vm.ui.value.viewMode)
+        assertEquals(java.time.YearMonth.of(2026, 10), vm.ui.value.selectedMonth)
+
+        vm.onViewMode(HutangViewMode.MONTHLY)
+        assertEquals(HutangViewMode.MONTHLY, vm.ui.value.viewMode)
+        assertEquals(1, vm.ui.value.monthlyCreditors.size)
+        assertEquals("SPayLater", vm.ui.value.monthlyCreditors.single().creditor)
+        assertEquals(Money(200_000L), vm.ui.value.monthlyRemaining)
+
+        vm.stepMonth(1L)
+        assertEquals(java.time.YearMonth.of(2026, 11), vm.ui.value.selectedMonth)
+        assertEquals("Kredivo", vm.ui.value.monthlyCreditors.single().creditor)
+        assertEquals(Money(100_000L), vm.ui.value.monthlyRemaining)
+    }
+
     private fun TestScope.subscribe(vm: HutangViewModel) {
         // ui memakai WhileSubscribed, jadi harus ada pelanggan agar ui.value terisi. Pelanggan dijalankan
         // langsung dan scheduler dijalankan sampai selesai, supaya ui.value sudah berisi sebelum tes lanjut.

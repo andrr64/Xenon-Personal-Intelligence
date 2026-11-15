@@ -285,4 +285,91 @@ class HutangOverviewTest {
         assertEquals(Money(100), months[1].unpaid)
         assertEquals(Money(100), months[2].unpaid)
     }
+
+    @Test
+    fun ringkasanBulananPerKreditur_menjumlahkanSemuaTagihanTanpaPeduliHurufBesar() {
+        val spayPlan = DebtPlan(
+            id = 20L,
+            title = "HP Baru",
+            description = "",
+            creditor = "SPayLater",
+            category = InstallmentCategory.BNPL,
+            urgency = DebtUrgency.SEKUNDER,
+            principal = Money(600),
+            interestBps = 0,
+            tenor = 2,
+            firstDueDate = LocalDate.of(2026, 10, 5),
+        )
+        val rows = listOf(
+            debt(1, "spaylater", 200, LocalDate.of(2026, 10, 10)),
+            debt(2, "SPAYLATER", 300, LocalDate.of(2026, 10, 20), planId = 20L, installmentNo = 1),
+            debt(3, "Kredivo", 400, LocalDate.of(2026, 10, 22)),
+            debt(4, "Kredivo", 150, LocalDate.of(2026, 10, 25), paid = true),
+            debt(5, "SPayLater", 300, LocalDate.of(2026, 11, 20), planId = 20L, installmentNo = 2),
+        )
+
+        val oct = HutangOverview.creditorMonthSummaries(rows, listOf(spayPlan), YearMonth.of(2026, 10), today)
+        assertEquals(2, oct.size)
+
+        val spay = oct.first { it.creditor.equals("SPayLater", ignoreCase = true) }
+        assertEquals(Money(500), spay.total)
+        assertEquals(Money.ZERO, spay.paid)
+        assertEquals(Money(500), spay.remaining)
+        assertEquals(2, spay.debtCount)
+        assertEquals(2, spay.unpaidCount)
+
+        val kredivo = oct.first { it.creditor == "Kredivo" }
+        assertEquals(Money(550), kredivo.total)
+        assertEquals(Money(400), kredivo.remaining)
+        assertEquals(Money(150), kredivo.paid)
+        assertEquals(2, kredivo.debtCount)
+        assertEquals(1, kredivo.unpaidCount)
+
+        // Sorted by remaining descending: SPayLater (500) before Kredivo (400)
+        assertEquals("spaylater", oct[0].creditor.lowercase())
+        assertEquals("kredivo", oct[1].creditor.lowercase())
+
+        val nov = HutangOverview.creditorMonthSummaries(rows, listOf(spayPlan), YearMonth.of(2026, 11), today)
+        assertEquals(1, nov.size)
+        assertEquals(Money(300), nov.single().remaining)
+    }
+
+    @Test
+    fun ringkasanBulananPerKreditur_tunggakanBulanLaluMasukBulanBerjalan() {
+        val rows = listOf(
+            debt(1, "Kredivo", 250, LocalDate.of(2026, 9, 10)),
+            debt(2, "Kredivo", 100, LocalDate.of(2026, 9, 15), paid = true),
+            debt(3, "Kredivo", 150, LocalDate.of(2026, 10, 20)),
+        )
+
+        val oct = HutangOverview.creditorMonthSummaries(rows, emptyList(), YearMonth.of(2026, 10), today)
+        assertEquals(1, oct.size)
+        val kredivo = oct.single()
+        assertEquals(Money(400), kredivo.total)
+        assertEquals(Money(400), kredivo.remaining)
+        assertEquals(2, kredivo.debtCount)
+        assertEquals(1, kredivo.overdueCount)
+
+        // Bulan depan hanya melihat tagihan bulan depan, tidak menyeret tunggakan masa lalu
+        val nov = HutangOverview.creditorMonthSummaries(rows, emptyList(), YearMonth.of(2026, 11), today)
+        assertTrue(nov.isEmpty())
+    }
+
+    @Test
+    fun ringkasanBulananPerKreditur_pembayaranSebagianDanFilterBerjalanBenar() {
+        val partialDebt = debt(1, "Budi", 500, LocalDate.of(2026, 10, 20)).copy(paidAmount = Money(200))
+        val rows = listOf(
+            partialDebt,
+            debt(2, "Adira", 300, LocalDate.of(2026, 10, 22), planId = 10L, installmentNo = 1),
+        )
+        val filter = HutangFilter(kind = HutangKindFilter.SEKALI, status = HutangStatusFilter.BELUM_LUNAS)
+        assertEquals(2, filter.activeCount())
+
+        val filtered = HutangOverview.creditorMonthSummaries(rows, emptyList(), YearMonth.of(2026, 10), today, filter)
+        assertEquals(1, filtered.size)
+        assertEquals("Budi", filtered.single().creditor)
+        assertEquals(Money(500), filtered.single().total)
+        assertEquals(Money(200), filtered.single().paid)
+        assertEquals(Money(300), filtered.single().remaining)
+    }
 }

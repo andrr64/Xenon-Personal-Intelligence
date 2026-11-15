@@ -38,7 +38,6 @@ internal fun NavGraphBuilder.transactionRoutes(
                 categories = scope.categories,
                 fx = scope.fx,
                 clock = container.clock,
-                speech = container.createSpeechToText(),
                 txId = route.txId.takeIf { it > 0 },
                 initialWalletId = route.walletId.takeIf { it > 0 },
                 initialType = TxType.valueOf(route.type),

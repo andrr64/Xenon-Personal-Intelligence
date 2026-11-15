@@ -14,8 +14,6 @@ import com.andreas.xenon.domain.model.TxType
 import com.andreas.xenon.domain.repository.ExchangeRateRepository
 import java.math.BigDecimal
 import java.time.LocalDate
-import com.andreas.xenon.domain.speech.SpeechError
-import com.andreas.xenon.domain.speech.SpeechToText
 import com.andreas.xenon.domain.usecase.TransactionRules
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -38,18 +36,6 @@ class TransactionFormViewModelTest {
         override fun nowMillis(): Long = testNow
     }
 
-    private class FakeSpeech(private val available: Boolean = true) : SpeechToText {
-        var listener: SpeechToText.Listener? = null
-
-        override fun isAvailable(): Boolean = available
-        override fun start(listener: SpeechToText.Listener) {
-            this.listener = listener
-        }
-        override fun stop() = Unit
-        override fun cancel() = Unit
-        override fun release() = Unit
-    }
-
     @Before
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -62,14 +48,12 @@ class TransactionFormViewModelTest {
 
     private fun vm(
         transactions: FakeTransactions = FakeTransactions(),
-        speech: SpeechToText = FakeSpeech(),
     ) = TransactionFormViewModel(
         transactions = transactions,
         wallets = FakeWallets(),
         categories = FakeCategories(),
         fx = FakeFx(),
         clock = clock,
-        speech = speech,
         txId = null,
         initialWalletId = null,
         initialType = TxType.EXPENSE,
@@ -121,45 +105,6 @@ class TransactionFormViewModelTest {
 
         assertTrue(vm.ui.value.pendingAttachments.isEmpty())
         assertNotNull(vm.ui.value.error)
-    }
-
-    @Test
-    fun hasilSuaraAkhirDitambahkanKeCatatanSatuPerSatu() {
-        val speech = FakeSpeech()
-        val vm = vm(speech = speech)
-        vm.startSpeech()
-        val listener = speech.listener!!
-
-        listener.onListening()
-        assertTrue(vm.ui.value.listening)
-        listener.onPartial("makan")
-        assertEquals("makan", vm.ui.value.partialSpeech)
-
-        listener.onFinal("makan siang")
-        listener.onFinal("bareng teman")
-        assertEquals("makan siang bareng teman", vm.ui.value.note)
-        assertFalse(vm.ui.value.listening)
-        assertEquals("", vm.ui.value.partialSpeech)
-    }
-
-    @Test
-    fun suaraTidakTersediaDisembunyikanDanIzinMikrofonDitolakTercatat() {
-        val vm = vm(speech = FakeSpeech(available = false))
-        assertFalse(vm.ui.value.speechAvailable)
-
-        vm.onMicDenied()
-        assertTrue(vm.ui.value.micDenied)
-    }
-
-    @Test
-    fun galatPengenalSuaraDisimpanDiUi() {
-        val speech = FakeSpeech()
-        val vm = vm(speech = speech)
-        vm.startSpeech()
-
-        speech.listener!!.onError(SpeechError.NO_SPEECH)
-        assertEquals(SpeechError.NO_SPEECH, vm.ui.value.speechError)
-        assertEquals("", vm.ui.value.note)
     }
 
     @Test

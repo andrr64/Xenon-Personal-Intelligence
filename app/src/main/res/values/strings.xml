@@ -695,9 +695,7 @@
     <string name="dashboard_debt_desc">Hutang yang sudah pasti: catat, lalu lunasi dari dompet</string>
     <string name="hutang_title">Hutang</string>
     <string name="hutang_summary_outstanding">Total sisa hutang</string>
-    <string name="hutang_summary_overdue">Lewat jatuh tempo</string>
-    <string name="hutang_summary_overdue_value">%1$d hutang</string>
-    <string name="hutang_summary_next">Jatuh tempo terdekat</string>
+    <string name="hutang_summary_overdue_value">%1$d lewat tempo</string>
     <string name="hutang_list_title">Daftar hutang</string>
     <string name="hutang_add">Tambah</string>
     <string name="hutang_empty_title">Belum ada hutang</string>
@@ -707,7 +705,6 @@
     <string name="hutang_badge_plan">Cicilan</string>
     <string name="hutang_badge_remaining">Sisa %1$d dari %2$d</string>
     <string name="hutang_badge_monthly">%1$s per bulan</string>
-    <string name="hutang_summary_none">Tidak ada</string>
     <string name="hutang_status_paid">Lunas</string>
     <string name="hutang_status_overdue">Lewat tempo</string>
     <string name="hutang_status_unpaid">Belum lunas</string>
@@ -1071,4 +1068,31 @@
     <string name="tx_delta_error_expense_too_high">Saldo akhir harus lebih kecil dari saldo saat ini (%1$s) untuk pengeluaran.</string>
     <string name="tx_delta_error_income_too_low">Saldo akhir harus lebih besar dari saldo saat ini (%1$s) untuk pemasukan.</string>
     <string name="tx_delta_error_empty">Masukkan saldo akhir dompet untuk menghitung selisih.</string>
+    <!-- Pencarian kategori di form transaksi & batas pengeluaran -->
+    <string name="tx_category_search_placeholder">Cari kategori</string>
+    <string name="tx_category_search_clear">Hapus pencarian</string>
+    <string name="tx_category_search_empty_title">Kategori tidak ditemukan</string>
+    <string name="tx_category_search_empty_message">Coba kata kunci lain atau tambahkan kategori baru.</string>
+    <string name="tx_category_selected_count">%1$d dipilih</string>
+    <!-- Tampilan ulang halaman Hutang & mode Bulanan -->
+    <string name="hutang_mode_normal">Normal</string>
+    <string name="hutang_mode_monthly">Bulanan</string>
+    <string name="hutang_filter_button">Filter</string>
+    <string name="hutang_filter_button_active">Filter (%1$d)</string>
+    <string name="hutang_filter_apply">Terapkan</string>
+    <string name="hutang_stats_button">Statistik</string>
+    <string name="hutang_stats_sheet_title">Statistik &amp; grafik</string>
+    <string name="hutang_monthly_title">Ringkasan per kreditur</string>
+    <string name="hutang_monthly_total_due">Sisa tagihan bulan ini</string>
+    <string name="hutang_monthly_paid_summary">Sudah dibayar %1$s</string>
+    <string name="hutang_monthly_empty_title">Tidak ada tagihan di bulan ini</string>
+    <string name="hutang_monthly_empty_message">Coba pindah ke bulan lain atau ubah filter yang aktif.</string>
+    <string name="hutang_monthly_creditor_items">%1$d tagihan</string>
+    <string name="hutang_monthly_creditor_overdue">%1$d lewat tempo</string>
+    <string name="hutang_monthly_detail_title">%1$s (%2$s)</string>
+    <string name="hutang_monthly_detail_remaining">Sisa %1$s dari %2$s</string>
+    <string name="hutang_monthly_prev">Bulan sebelumnya</string>
+    <string name="hutang_monthly_next">Bulan berikutnya</string>
+    <string name="hutang_monthly_pick">Pilih bulan</string>
+    <string name="hutang_close">Tutup</string>
 </resources>
