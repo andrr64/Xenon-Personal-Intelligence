@@ -1,7 +1,6 @@
 ﻿package com.andreas.xenon.feature.future
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,7 +18,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.unit.dp
 import com.andreas.xenon.R
 import com.andreas.xenon.core.ui.components.AppCard
 import com.andreas.xenon.core.ui.components.InfoNote
@@ -81,8 +79,7 @@ private fun MonthToggleCell(month: YearMonth, off: Boolean, onToggle: () -> Unit
         modifier
             .heightIn(min = Sizes.field)
             .clip(ControlShape)
-            .background(if (off) scheme.surfaceContainerLowest else scheme.primaryContainer, ControlShape)
-            .then(if (off) Modifier.border(1.dp, scheme.outlineVariant, ControlShape) else Modifier)
+            .background(if (off) scheme.surface else scheme.primaryContainer, ControlShape)
             .toggleable(value = !off, role = Role.Checkbox, onValueChange = { onToggle() })
             .padding(horizontal = Spacing.xs),
         contentAlignment = Alignment.Center,

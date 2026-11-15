@@ -1,7 +1,6 @@
 ﻿package com.andreas.xenon.core.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -16,33 +15,40 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Send
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.andreas.xenon.core.ui.theme.Spacing
+import com.andreas.xenon.core.ui.theme.geminiSparkleBrush
 import com.andreas.xenon.core.ui.theme.isLight
 
-private val UserBubbleShape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = 20.dp, bottomEnd = 6.dp)
+private val UserBubbleShape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp, bottomStart = 22.dp, bottomEnd = 6.dp)
 private val ComposerPillShape = RoundedCornerShape(28.dp)
 
 /**
- * Gelembung percakapan. Pesan pengguna rata kanan berlatar pastel sky; jawaban asisten rata kiri berlatar kartu
- * dan selebar [widgetFraction] layar agar widget hasil (kartu, ubin) punya ruang. [content] bebas: teks atau widget.
+ * Gelembung percakapan bergaya Google Gemini Mobile:
+ * pesan pengguna rata kanan dalam kapsul tonal hangat, sedangkan balasan asisten tampil terbuka
+ * tanpa kotak batas dengan ikon sparkle di kiri. [content] bebas berupa teks maupun widget terstruktur.
  */
 @Composable
 fun ChatBubble(
@@ -51,39 +57,59 @@ fun ChatBubble(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
-    Row(modifier.fillMaxWidth(), horizontalArrangement = if (fromUser) Arrangement.End else Arrangement.Start) {
-        val bubble = if (fromUser) {
-            Modifier
-                .widthIn(max = USER_BUBBLE_MAX)
-                .background(scheme.primaryContainer, UserBubbleShape)
-        } else {
-            Modifier
-                .fillMaxWidth(ASSISTANT_FRACTION)
-                .background(scheme.surfaceContainerLowest, MaterialTheme.shapes.large)
-                .border(1.dp, scheme.outlineVariant, MaterialTheme.shapes.large)
+    if (fromUser) {
+        Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            Column(
+                Modifier
+                    .widthIn(max = USER_BUBBLE_MAX)
+                    .background(scheme.surfaceContainerHigh, UserBubbleShape)
+                    .padding(horizontal = Spacing.lg, vertical = Spacing.md),
+                verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+                content = content,
+            )
         }
-        Column(
-            bubble.padding(Spacing.md + Spacing.xxs),
-            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-            content = content,
-        )
+    } else {
+        val sparkleBrush = scheme.geminiSparkleBrush
+        Row(
+            modifier = modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+            verticalAlignment = Alignment.Top,
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.AutoAwesome,
+                contentDescription = null,
+                modifier = Modifier
+                    .padding(top = Spacing.xxs)
+                    .size(20.dp)
+                    .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+                    .drawWithContent {
+                        drawContent()
+                        drawRect(brush = sparkleBrush, blendMode = BlendMode.SrcIn)
+                    },
+            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+                content = content,
+            )
+        }
     }
 }
 
-/** Teks di dalam [ChatBubble] dengan warna yang sesuai pengirim. */
+/** Teks di dalam [ChatBubble]. */
 @Composable
 fun ChatBubbleText(text: String, fromUser: Boolean, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
     Text(
         text,
         modifier = modifier,
-        style = MaterialTheme.typography.bodyMedium,
-        color = if (fromUser) scheme.onPrimaryContainer else scheme.onSurface,
+        style = if (fromUser) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge,
+        color = scheme.onSurface,
     )
 }
 
 /**
- * Kolom tulis pesan bergaya Gemini Mobile: kapsul mengambang (floating pill) tanpa garis kotak field,
+ * Kolom tulis pesan bergaya Gemini Mobile: kapsul mengambang tonal tanpa garis kotak field,
  * dengan tombol mikrofon dan tombol kirim bulat beraksen di sisi kanan.
  */
 @Composable
@@ -103,17 +129,17 @@ fun ChatComposer(
 ) {
     val scheme = MaterialTheme.colorScheme
     val light = scheme.isLight
-    val pillContainer = if (light) scheme.surfaceContainerLowest else scheme.surfaceContainer
+    val activeSendContainer = if (light) scheme.primary else scheme.primaryContainer
+    val activeSendContent = if (light) scheme.onPrimary else scheme.onPrimaryContainer
     Surface(
         modifier = modifier
             .fillMaxWidth()
             .imePadding()
             .padding(horizontal = Spacing.gutter, vertical = Spacing.sm),
         shape = ComposerPillShape,
-        color = pillContainer,
-        border = androidx.compose.foundation.BorderStroke(1.dp, scheme.outlineVariant),
+        color = scheme.surfaceContainer,
     ) {
-        OutlinedTextField(
+        TextField(
             value = value,
             onValueChange = onValueChange,
             placeholder = { Text(placeholder, color = scheme.outline) },
@@ -122,13 +148,13 @@ fun ChatComposer(
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
             keyboardActions = KeyboardActions(onSend = { if (sendEnabled) onSend() }),
             shape = ComposerPillShape,
-            colors = OutlinedTextFieldDefaults.colors(
+            colors = TextFieldDefaults.colors(
                 focusedContainerColor = Color.Transparent,
                 unfocusedContainerColor = Color.Transparent,
                 disabledContainerColor = Color.Transparent,
-                focusedBorderColor = Color.Transparent,
-                unfocusedBorderColor = Color.Transparent,
-                disabledBorderColor = Color.Transparent,
+                focusedIndicatorColor = Color.Transparent,
+                unfocusedIndicatorColor = Color.Transparent,
+                disabledIndicatorColor = Color.Transparent,
             ),
             trailingIcon = {
                 Row(
@@ -149,8 +175,8 @@ fun ChatComposer(
                         enabled = sendEnabled,
                         modifier = Modifier.size(40.dp),
                         colors = IconButtonDefaults.iconButtonColors(
-                            containerColor = if (sendEnabled) scheme.primary else scheme.surfaceContainerHigh,
-                            contentColor = if (sendEnabled) scheme.onPrimary else scheme.outline,
+                            containerColor = if (sendEnabled) activeSendContainer else scheme.surfaceContainerHigh,
+                            contentColor = if (sendEnabled) activeSendContent else scheme.outline,
                             disabledContainerColor = scheme.surfaceContainerHigh,
                             disabledContentColor = scheme.outline,
                         ),
@@ -171,4 +197,3 @@ fun ChatComposer(
 }
 
 private val USER_BUBBLE_MAX = 280.dp
-private const val ASSISTANT_FRACTION = 0.94f

@@ -2,12 +2,10 @@
 
 package com.andreas.xenon.navigation
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalNavigationDrawer
@@ -79,25 +77,22 @@ internal fun MainScaffold(scope: UnlockedScope, container: AppContainer) {
             bottomBar = {
                 if (showBottomBar) {
                     val scheme = MaterialTheme.colorScheme
-                    Column {
-                        HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant.copy(alpha = 0.5f))
-                        NavigationBar(containerColor = scheme.background, tonalElevation = 0.dp) {
-                            tabs.forEach { tab ->
-                                val selected = destination?.hasRoute(tab.route::class) == true
-                                NavigationBarItem(
-                                    selected = selected,
-                                    onClick = { goTab(tab.route) },
-                                    icon = { Icon(if (selected) tab.selectedIcon else tab.icon, contentDescription = null) },
-                                    label = { Text(stringResource(tab.labelRes)) },
-                                    colors = NavigationBarItemDefaults.colors(
-                                        indicatorColor = scheme.navIndicatorColor,
-                                        selectedIconColor = scheme.onNavIndicatorColor,
-                                        selectedTextColor = scheme.onSurface,
-                                        unselectedIconColor = scheme.onSurfaceVariant,
-                                        unselectedTextColor = scheme.onSurfaceVariant,
-                                    ),
-                                )
-                            }
+                    NavigationBar(containerColor = scheme.surfaceContainerLow, tonalElevation = 0.dp) {
+                        tabs.forEach { tab ->
+                            val selected = destination?.hasRoute(tab.route::class) == true
+                            NavigationBarItem(
+                                selected = selected,
+                                onClick = { goTab(tab.route) },
+                                icon = { Icon(if (selected) tab.selectedIcon else tab.icon, contentDescription = null) },
+                                label = { Text(stringResource(tab.labelRes)) },
+                                colors = NavigationBarItemDefaults.colors(
+                                    indicatorColor = scheme.navIndicatorColor,
+                                    selectedIconColor = scheme.onNavIndicatorColor,
+                                    selectedTextColor = scheme.onSurface,
+                                    unselectedIconColor = scheme.onSurfaceVariant,
+                                    unselectedTextColor = scheme.onSurfaceVariant,
+                                ),
+                            )
                         }
                     }
                 }

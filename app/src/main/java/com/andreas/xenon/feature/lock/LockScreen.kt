@@ -1,7 +1,9 @@
 ﻿package com.andreas.xenon.feature.lock
 
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -39,6 +41,7 @@ import com.andreas.xenon.core.ui.components.SecretField
 import com.andreas.xenon.core.ui.components.Tone
 import com.andreas.xenon.core.ui.theme.BadgeSize
 import com.andreas.xenon.core.ui.theme.Spacing
+import com.andreas.xenon.core.ui.theme.heroAmbientAuraBrush
 
 data class LockUi(val busy: Boolean = false, val error: UiText? = null, val attempt: Int = 0)
 
@@ -49,44 +52,52 @@ fun LockScreen(viewModel: LockViewModel) {
     var pinText by remember { mutableStateOf("") }
     LaunchedEffect(ui.attempt) { pinText = "" }
     fun submit() = viewModel.submit(pinText.toCharArray())
-    Column(
+    val scheme = MaterialTheme.colorScheme
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .windowInsetsPadding(WindowInsets.safeDrawing)
-            .imePadding()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = Spacing.xxl + Spacing.xs, vertical = Spacing.xxxl),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+            .background(scheme.background)
+            .background(scheme.heroAmbientAuraBrush),
     ) {
-        IconBadge(Icons.Rounded.Lock, Tone.Lavender, size = BadgeSize.Hero)
-        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(top = Spacing.xxl))
-        Text(
-            stringResource(R.string.lock_subtitle),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = Spacing.xs, bottom = Spacing.xxl + Spacing.xs),
-        )
-        SecretField(
-            value = pinText,
-            onValueChange = {
-                pinText = it
-                viewModel.onTyped()
-            },
-            label = stringResource(R.string.common_pin),
-            error = ui.error?.asString(),
-            imeDone = true,
-            keyboardActions = KeyboardActions(onDone = { submit() }),
-        )
-        Spacer(Modifier.height(Spacing.lg))
-        AppButton(
-            text = stringResource(R.string.lock_unlock),
-            onClick = { submit() },
-            enabled = pinText.isNotEmpty(),
-            loading = ui.busy,
-            icon = Icons.Rounded.LockOpen,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = Spacing.xxl + Spacing.xs, vertical = Spacing.xxxl),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            IconBadge(Icons.Rounded.Lock, Tone.Sky, size = BadgeSize.Hero)
+            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(top = Spacing.xxl))
+            Text(
+                stringResource(R.string.lock_subtitle),
+                style = MaterialTheme.typography.bodyLarge,
+                color = scheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = Spacing.xs, bottom = Spacing.xxl + Spacing.xs),
+            )
+            SecretField(
+                value = pinText,
+                onValueChange = {
+                    pinText = it
+                    viewModel.onTyped()
+                },
+                label = stringResource(R.string.common_pin),
+                error = ui.error?.asString(),
+                imeDone = true,
+                keyboardActions = KeyboardActions(onDone = { submit() }),
+            )
+            Spacer(Modifier.height(Spacing.lg))
+            AppButton(
+                text = stringResource(R.string.lock_unlock),
+                onClick = { submit() },
+                enabled = pinText.isNotEmpty(),
+                loading = ui.busy,
+                icon = Icons.Rounded.LockOpen,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
     }
 }

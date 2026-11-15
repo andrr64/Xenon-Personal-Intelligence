@@ -13,7 +13,6 @@ import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Receipt
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -98,7 +97,6 @@ internal fun MonthSummaryBar(
                 onClick = onNext,
             )
         }
-        HorizontalDivider(color = scheme.outlineVariant.copy(alpha = 0.5f))
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -179,7 +177,6 @@ internal fun CreditorMonthDetailSheet(
     onDismiss: () -> Unit,
     onOpenDebt: (Long) -> Unit,
 ) {
-    val dividerColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
     AppBottomSheet(
         title = stringResource(R.string.hutang_monthly_detail_title, summary.creditor, selectedMonth.monthYearLabel()),
         onDismissRequest = onDismiss,
@@ -188,9 +185,7 @@ internal fun CreditorMonthDetailSheet(
     ) {
         AppCard(spacing = Spacing.xs) {
             KeyValueRow(stringResource(R.string.common_total), summary.total.formatRupiah())
-            HorizontalDivider(color = dividerColor)
             KeyValueRow(stringResource(R.string.hutang_stats_paid), summary.paid.formatRupiah())
-            HorizontalDivider(color = dividerColor)
             KeyValueRow(stringResource(R.string.hutang_monthly_total_due), summary.remaining.formatRupiah())
         }
         ListCard {

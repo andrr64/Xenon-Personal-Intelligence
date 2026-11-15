@@ -19,13 +19,17 @@ import com.andreas.xenon.core.ui.components.AppButton
 import com.andreas.xenon.core.ui.components.ButtonVariant
 import com.andreas.xenon.core.ui.components.SoftDialog
 import com.andreas.xenon.core.ui.components.Tone
+import com.andreas.xenon.core.ui.theme.isLight
 import java.time.ZonedDateTime
 
 /** Pilih tanggal. [onPicked] menerima milidetik UTC tengah malam tanggal yang dipilih, lalu dialog ditutup. */
 @Composable
 internal fun TransactionDatePicker(occurredAt: Long, onPicked: (Long) -> Unit, onDismiss: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
     val pickerState = rememberDatePickerState(initialSelectedDateMillis = occurredAt)
-    val pickerColors = DatePickerDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest)
+    val pickerColors = DatePickerDefaults.colors(
+        containerColor = if (scheme.isLight) scheme.surfaceContainerLowest else scheme.surfaceContainerLow,
+    )
     DatePickerDialog(
         onDismissRequest = onDismiss,
         shape = MaterialTheme.shapes.extraLarge,

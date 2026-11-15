@@ -139,13 +139,13 @@ val BalanceAmountStyle = TextStyle(
     fontFeatureSettings = TABULAR,
 )
 
-// Sudut modern ala Google Play & Gemini: kartu 20 dp, hero/dialog/bottom sheet 24 dp, kontrol & pil berbentuk kapsul penuh.
+// Sudut modern ala Google Gemini: field 16 dp, baris/ubin 20 dp, kartu tonal 24 dp, hero/dialog/sheet 28 dp, kapsul 50%.
 val XenonShapes = Shapes(
-    extraSmall = RoundedCornerShape(6.dp),
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(20.dp),
-    extraLarge = RoundedCornerShape(24.dp),
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(16.dp),
+    medium = RoundedCornerShape(20.dp),
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(28.dp),
 )
 
 /** Sudut tombol, chip, FAB, dan wadah segmen: kapsul penuh (full pill). */

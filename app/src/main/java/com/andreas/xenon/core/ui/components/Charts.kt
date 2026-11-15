@@ -16,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -119,11 +120,21 @@ fun BarChart(
 private fun DrawScope.drawBar(value: Long, max: Long, chartHeight: Float, left: Float, width: Float, color: Color) {
     if (value <= 0L) return
     val height = maxOf(3.dp.toPx(), chartHeight * (value.toFloat() / max.toFloat()))
-    drawRect(
-        color = color,
-        topLeft = Offset(left, chartHeight - height),
-        size = Size(width, height),
-    )
+    if (height >= 8.dp.toPx()) {
+        val radius = CornerRadius(4.dp.toPx(), 4.dp.toPx())
+        drawRoundRect(
+            color = color,
+            topLeft = Offset(left, chartHeight - height),
+            size = Size(width, height),
+            cornerRadius = radius,
+        )
+    } else {
+        drawRect(
+            color = color,
+            topLeft = Offset(left, chartHeight - height),
+            size = Size(width, height),
+        )
+    }
 }
 
 internal fun DrawScope.drawLabels(
@@ -312,7 +323,7 @@ fun DonutChart(
             stringResource(R.string.ui_donut_slice_desc, name, money.formatRupiah(), money.minor * 100 / total)
         }.joinToString(". ")
     }
-    val track = MaterialTheme.colorScheme.surfaceContainerHigh
+    val track = MaterialTheme.colorScheme.surfaceContainerHighest
     Column(
         modifier = modifier.fillMaxWidth().semantics { contentDescription = description },
         horizontalAlignment = Alignment.CenterHorizontally,

@@ -12,23 +12,26 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.ChatBubbleOutline
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.MicOff
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -37,8 +40,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -56,12 +64,12 @@ import com.andreas.xenon.core.ui.components.EmptyAction
 import com.andreas.xenon.core.ui.components.EmptyHint
 import com.andreas.xenon.core.ui.components.InfoNote
 import com.andreas.xenon.core.ui.components.NoteKind
-import com.andreas.xenon.core.ui.components.PillChip
 import com.andreas.xenon.core.ui.components.ScreenHeader
 import com.andreas.xenon.core.ui.components.StatusPill
 import com.andreas.xenon.core.ui.components.Tone
 import com.andreas.xenon.core.ui.theme.Spacing
 import com.andreas.xenon.core.ui.theme.geminiAmbientBrush
+import com.andreas.xenon.core.ui.theme.geminiSparkleBrush
 import com.andreas.xenon.domain.assistant.Confirmation
 import com.andreas.xenon.domain.assistant.ToolPreview
 import com.andreas.xenon.domain.assistant.understanding.DataBoundary
@@ -241,24 +249,75 @@ private fun ProposalBubble(item: ChatItem.Proposal, onConfirm: (Long) -> Unit, o
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun EmptyChat(ui: ChatViewModel.Ui, onPick: (String) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.lg)) {
-        EmptyHint(
-            title = stringResource(R.string.chat_empty_title),
-            message = stringResource(R.string.chat_empty_message),
-            icon = Icons.Rounded.ChatBubbleOutline,
-            tone = Tone.Lavender,
-        )
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-        ) {
+    val scheme = MaterialTheme.colorScheme
+    val sparkleBrush = scheme.geminiSparkleBrush
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(top = Spacing.md),
+        verticalArrangement = Arrangement.spacedBy(Spacing.xl),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            Icon(
+                imageVector = Icons.Rounded.AutoAwesome,
+                contentDescription = null,
+                modifier = Modifier
+                    .size(36.dp)
+                    .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+                    .drawWithContent {
+                        drawContent()
+                        drawRect(brush = sparkleBrush, blendMode = BlendMode.SrcIn)
+                    },
+            )
+            Text(
+                text = stringResource(R.string.chat_empty_title),
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Medium,
+                color = scheme.onSurface,
+            )
+            Text(
+                text = stringResource(R.string.chat_empty_message),
+                style = MaterialTheme.typography.bodyMedium,
+                color = scheme.onSurfaceVariant,
+            )
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             ui.tools.mapNotNull { it.examples.firstOrNull() }.forEach { example ->
-                PillChip(label = example, selected = false, onClick = { onPick(example) })
+                Surface(
+                    onClick = { onPick(example) },
+                    shape = MaterialTheme.shapes.large,
+                    color = scheme.surfaceContainerLow,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.md + Spacing.xxs),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.AutoAwesome,
+                            contentDescription = null,
+                            tint = scheme.primary,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(
+                            text = example,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Medium,
+                            color = scheme.onSurface,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = scheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
             }
         }
+        Spacer(Modifier.height(Spacing.xxs))
         if (!ui.speechAvailable) InfoNote(stringResource(R.string.voice_unavailable), kind = NoteKind.Warning)
         InfoNote(stringResource(R.string.voice_privacy), title = stringResource(R.string.voice_privacy_title))
     }

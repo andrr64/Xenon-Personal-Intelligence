@@ -1,8 +1,6 @@
 package com.andreas.xenon.core.ui.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -48,17 +46,11 @@ import com.andreas.xenon.core.ui.theme.onLedgerHead
 @Composable
 fun HeroCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     val scheme = MaterialTheme.colorScheme
-    val border = if (scheme.isLight) {
-        null
-    } else {
-        BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = 0.7f))
-    }
     Column(
         modifier = modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.extraLarge)
-            .background(scheme.surfaceContainerLowest)
-            .then(if (border != null) Modifier.border(border, MaterialTheme.shapes.extraLarge) else Modifier),
+            .background(scheme.surfaceContainerLow),
         content = content,
     )
 }
@@ -133,7 +125,7 @@ fun BalanceHero(
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .background(scheme.surfaceContainerLowest)
+                    .background(scheme.surfaceContainerLow)
                     .padding(horizontal = Spacing.xl, vertical = Spacing.md),
                 content = footer,
             )

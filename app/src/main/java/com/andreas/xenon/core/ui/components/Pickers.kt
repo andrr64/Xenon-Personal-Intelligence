@@ -41,7 +41,6 @@ import com.andreas.xenon.core.icons.CategoryPalette
 import com.andreas.xenon.core.ui.theme.BadgeSize
 import com.andreas.xenon.core.ui.theme.ControlShape
 import com.andreas.xenon.core.ui.theme.Spacing
-import com.andreas.xenon.core.ui.theme.isLight
 import com.andreas.xenon.core.ui.theme.raised
 import com.andreas.xenon.core.ui.theme.shape
 import com.andreas.xenon.domain.model.Wallet
@@ -63,7 +62,7 @@ fun <T> SegmentedChoice(
     Row(
         modifier
             .fillMaxWidth()
-            .background(scheme.surfaceContainerHigh, ControlShape)
+            .background(scheme.surfaceContainer, ControlShape)
             .padding(Spacing.xs)
             .selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
@@ -124,13 +123,6 @@ fun PillChip(
             .heightIn(min = 40.dp)
             .clip(ControlShape)
             .background(container, ControlShape)
-            .then(
-                if (!scheme.isLight && selected) {
-                    Modifier.border(1.dp, scheme.primary.copy(alpha = 0.4f), ControlShape)
-                } else {
-                    Modifier
-                },
-            )
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .then(if (contentDescription != null) Modifier.semantics { this.contentDescription = contentDescription } else Modifier)
             .padding(start = if (leading != null) Spacing.sm else Spacing.lg, end = if (trailingIcon != null) Spacing.md else Spacing.lg),

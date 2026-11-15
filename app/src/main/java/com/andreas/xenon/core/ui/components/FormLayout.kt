@@ -2,6 +2,7 @@
 
 package com.andreas.xenon.core.ui.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,7 +14,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,7 +31,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
 import com.andreas.xenon.R
 import com.andreas.xenon.core.money.MoneyInput
 import com.andreas.xenon.core.ui.theme.Spacing
@@ -81,15 +80,25 @@ fun AmountEntry(
     prefix: String = "Rp",
     label: String = stringResource(R.string.common_amount),
 ) {
+    val scheme = MaterialTheme.colorScheme
     val style = MaterialTheme.typography.displaySmall.copy(color = accent)
     val amountDesc = stringResource(R.string.ui_amount_desc)
+    val container = if (error != null) scheme.errorContainer.copy(alpha = 0.45f) else scheme.surfaceContainer
     Column(modifier.fillMaxWidth()) {
-        Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = Spacing.xs)) {
+        Text(label, style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant)
+        Row(
+            verticalAlignment = Alignment.Bottom,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = Spacing.xs)
+                .clip(MaterialTheme.shapes.large)
+                .background(container)
+                .padding(horizontal = Spacing.lg, vertical = Spacing.md),
+        ) {
             Text(
                 prefix,
                 style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = scheme.onSurfaceVariant,
                 modifier = Modifier.padding(end = Spacing.sm + Spacing.xxs, bottom = Spacing.xs + Spacing.xxs),
             )
             BasicTextField(
@@ -106,19 +115,14 @@ fun AmountEntry(
                     .semantics { contentDescription = amountDesc },
                 decorationBox = { inner ->
                     Box {
-                        if (digits.isEmpty()) Text("0", style = style.copy(color = MaterialTheme.colorScheme.outlineVariant))
+                        if (digits.isEmpty()) Text("0", style = style.copy(color = scheme.outline))
                         inner()
                     }
                 },
             )
         }
-        HorizontalDivider(
-            modifier = Modifier.padding(top = Spacing.sm),
-            thickness = if (error != null) 2.dp else 1.dp,
-            color = if (error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outlineVariant,
-        )
         if (error != null) {
-            Text(error, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = Spacing.xs))
+            Text(error, style = MaterialTheme.typography.bodySmall, color = scheme.error, modifier = Modifier.padding(top = Spacing.xs))
         }
     }
 }
