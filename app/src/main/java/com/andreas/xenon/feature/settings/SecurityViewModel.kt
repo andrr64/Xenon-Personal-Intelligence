@@ -1,7 +1,5 @@
 ﻿package com.andreas.xenon.feature.settings
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.andreas.xenon.R
@@ -17,8 +15,8 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
 
 class SecurityViewModel(private val lock: AppLock) : ViewModel() {
-    private val _message = MutableSharedFlow<SettingsMessage>(extraBufferCapacity = 4)
-    val message: SharedFlow<SettingsMessage> = _message.asSharedFlow()
+    private val _message = MutableSharedFlow<UiText>(extraBufferCapacity = 4)
+    val message: SharedFlow<UiText> = _message.asSharedFlow()
 
     val pinEnabled: StateFlow<Boolean> = lock.pinEnabled
     val autoLockMinutes: StateFlow<Int> = lock.autoLockMinutes
@@ -54,7 +52,7 @@ class SecurityViewModel(private val lock: AppLock) : ViewModel() {
     }
 
     private fun reject(text: UiText) {
-        viewModelScope.launch { _message.emit(SettingsMessage(text)) }
+        viewModelScope.launch { _message.emit(text) }
     }
 
     /** Menjalankan aksi PIN; pesan galat tampil, dialog tetap terbuka bila gagal. PIN diisi nol di akhir. */
@@ -62,10 +60,10 @@ class SecurityViewModel(private val lock: AppLock) : ViewModel() {
         viewModelScope.launch {
             try {
                 val text = block()
-                _message.emit(SettingsMessage(text))
+                _message.emit(text)
                 onDone()
             } catch (e: UserMessageException) {
-                _message.emit(SettingsMessage(e.toUiText()))
+                _message.emit(e.toUiText())
             } finally {
                 pins.forEach { it.fill('\u0000') }
             }

@@ -1,94 +1,55 @@
 package com.andreas.xenon.feature.dashboard
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.ChevronLeft
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.Insights
 import androidx.compose.material.icons.rounded.Menu
-import androidx.compose.material.icons.rounded.Payments
-import androidx.compose.material.icons.rounded.Repeat
-import androidx.compose.material.icons.rounded.Speed
-import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.andreas.xenon.R
 import com.andreas.xenon.core.money.Money
-import com.andreas.xenon.core.money.formatRupiah
 import com.andreas.xenon.core.time.DateFormat
 import com.andreas.xenon.core.time.Periods
 import com.andreas.xenon.core.ui.components.ActionIcon
-import com.andreas.xenon.core.ui.components.AppButton
 import com.andreas.xenon.core.ui.components.AppCard
-import com.andreas.xenon.core.ui.components.BALANCE_MASK
 import com.andreas.xenon.core.ui.components.BalanceHero
 import com.andreas.xenon.core.ui.components.BarChart
-import com.andreas.xenon.core.ui.components.ButtonSize
-import com.andreas.xenon.core.ui.components.ButtonVariant
 import com.andreas.xenon.core.ui.components.CatatButton
-import com.andreas.xenon.core.ui.components.CategoryAvatar
 import com.andreas.xenon.core.ui.components.EmptyAction
 import com.andreas.xenon.core.ui.components.EmptyHint
-import com.andreas.xenon.core.ui.components.IconBadge
-import com.andreas.xenon.core.ui.components.LocalBalanceVisibility
 import com.andreas.xenon.core.ui.components.MetricTile
 import com.andreas.xenon.core.ui.components.QuarterColumns
 import com.andreas.xenon.core.ui.components.ScreenHeader
 import com.andreas.xenon.core.ui.components.SectionLabel
 import com.andreas.xenon.core.ui.components.SegmentedChoice
-import com.andreas.xenon.core.ui.components.StatusPill
 import com.andreas.xenon.core.ui.components.Tone
 import com.andreas.xenon.core.ui.components.YearPicker
 import com.andreas.xenon.core.ui.components.groupByDay
-import com.andreas.xenon.core.ui.components.onContainer
 import com.andreas.xenon.core.ui.components.transactionGroups
 import com.andreas.xenon.core.ui.text.UiText
-import com.andreas.xenon.core.ui.text.asString
 import com.andreas.xenon.core.ui.text.uiText
-import com.andreas.xenon.core.ui.theme.BadgeSize
-import com.andreas.xenon.core.ui.theme.ControlShape
-import com.andreas.xenon.core.ui.theme.LocalMoneyColors
+import com.andreas.xenon.core.ui.theme.Sizes
 import com.andreas.xenon.core.ui.theme.Spacing
-import com.andreas.xenon.domain.model.SpendLimitLevel
+import com.andreas.xenon.core.ui.theme.XenonTheme
 import com.andreas.xenon.domain.model.SpendLimitStatus
 import com.andreas.xenon.domain.model.TransactionItem
 import com.andreas.xenon.domain.model.TxType
-import com.andreas.xenon.feature.limits.fraction
 
 /** Cara melihat pemasukan dan pengeluaran di beranda: per bulan (12 periode) atau per kuartal (4 periode). */
 enum class PeriodMode(@param:StringRes val labelRes: Int) { MONTH(R.string.common_month), QUARTER(R.string.common_quarter) }
@@ -137,29 +98,61 @@ fun DashboardScreen(
     onOpenDrawer: () -> Unit = {},
 ) {
     val ui by vm.ui.collectAsStateWithLifecycle()
+    DashboardContent(
+        ui = ui,
+        onSelectYear = vm::selectYear,
+        onSelectMode = vm::selectMode,
+        onStep = vm::step,
+        onAddTransaction = onAddTransaction,
+        onOpenTransaction = onOpenTransaction,
+        onChat = onChat,
+        onFuture = onFuture,
+        onDebts = onDebts,
+        onRecurring = onRecurring,
+        onGoals = onGoals,
+        onSpendLimits = onSpendLimits,
+        onOpenLimit = onOpenLimit,
+        onOpenDrawer = onOpenDrawer,
+    )
+}
+
+@Composable
+internal fun DashboardContent(
+    ui: DashboardUi,
+    onSelectYear: (Int) -> Unit,
+    onSelectMode: (PeriodMode) -> Unit,
+    onStep: (Int) -> Unit,
+    onAddTransaction: () -> Unit,
+    onOpenTransaction: (Long) -> Unit,
+    onChat: () -> Unit,
+    onFuture: () -> Unit,
+    onDebts: () -> Unit,
+    onRecurring: () -> Unit,
+    onGoals: () -> Unit,
+    onSpendLimits: () -> Unit,
+    onOpenLimit: (Long) -> Unit,
+    onOpenDrawer: () -> Unit,
+) {
     val groups = remember(ui.recent) { groupByDay(ui.recent) }
     val monthLabels = remember { List(12) { DateFormat.monthShort(it) } }
     val sortedLimits = remember(ui.limits) {
-        ui.limits.sortedByDescending {
-            if (it.limit.amount.minor <= 0L) 0.0 else (it.spent.minor.toDouble() / it.limit.amount.minor.toDouble())
-        }
+        ui.limits.sortedByDescending { it.usageFraction() }
     }
-    // Label mode dihitung di sini (konteks Composable), karena SegmentedChoice meminta lambda biasa.
     val monthLabel = stringResource(PeriodMode.MONTH.labelRes)
     val quarterLabel = stringResource(PeriodMode.QUARTER.labelRes)
     val modeLabels = remember(monthLabel, quarterLabel) {
         mapOf(PeriodMode.MONTH to monthLabel, PeriodMode.QUARTER to quarterLabel)
     }
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         floatingActionButton = { CatatButton(onAddTransaction) },
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            // Ruang di bawah agar tombol Catat tidak menutupi baris terakhir.
             contentPadding = PaddingValues(bottom = Spacing.fabClearance),
         ) {
-            item {
+            item(key = "header") {
                 ScreenHeader(
                     title = stringResource(R.string.app_name),
                     subtitle = stringResource(R.string.dashboard_subtitle),
@@ -179,17 +172,17 @@ fun DashboardScreen(
                         tonal = true,
                         tint = MaterialTheme.colorScheme.primary,
                     )
-                    YearPicker(ui.years, ui.year, vm::selectYear)
+                    YearPicker(ui.years, ui.year, onSelectYear)
                 }
             }
-            item {
+            item(key = "hero") {
                 BalanceHero(
                     stringResource(R.string.dashboard_total_balance),
                     ui.netWorth,
                     Modifier.padding(horizontal = Spacing.gutter).padding(top = Spacing.sm),
                 )
             }
-            item {
+            item(key = "metrics") {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -203,24 +196,10 @@ fun DashboardScreen(
                     }
                 }
             }
-            item {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = Spacing.gutter)
-                        .padding(top = Spacing.md),
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-                ) {
-                    QuickShortcutPill(stringResource(R.string.common_chat), Icons.Rounded.AutoAwesome, onChat)
-                    QuickShortcutPill(stringResource(R.string.dashboard_debt_title), Icons.Rounded.Payments, onDebts)
-                    QuickShortcutPill(stringResource(R.string.dashboard_future_title), Icons.Rounded.Insights, onFuture)
-                    QuickShortcutPill(stringResource(R.string.dashboard_recurring_title), Icons.Rounded.Repeat, onRecurring)
-                    QuickShortcutPill(stringResource(R.string.dashboard_goals_title), Icons.Rounded.Star, onGoals)
-                }
+            item(key = "shortcuts") {
+                DashboardShortcutsRow(onChat, onDebts, onFuture, onRecurring, onGoals)
             }
-            // Bagian Batas Pengeluaran (Limiter) langsung di Beranda
-            item {
+            item(key = "limitHeader") {
                 SectionLabel(
                     text = stringResource(R.string.dashboard_limit_title),
                     modifier = Modifier
@@ -229,77 +208,17 @@ fun DashboardScreen(
                         .padding(top = Spacing.lg),
                 )
             }
-            if (sortedLimits.isNotEmpty()) {
-                val topLimits = sortedLimits.take(3)
-                val hasMore = sortedLimits.size > 3
-                item {
-                    AppCard(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = Spacing.gutter)
-                            .padding(top = Spacing.xs),
-                        spacing = Spacing.md,
-                    ) {
-                        topLimits.forEach { status ->
-                            LimiterDashboardRow(
-                                status = status,
-                                onClick = { onOpenLimit(status.limit.id) },
-                            )
-                        }
-                        if (hasMore) {
-                            AppButton(
-                                text = stringResource(R.string.limit_see_more),
-                                onClick = onSpendLimits,
-                                variant = ButtonVariant.Tonal,
-                                size = ButtonSize.Medium,
-                                icon = Icons.Rounded.ChevronRight,
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                        }
-                    }
-                }
-            } else {
-                item {
-                    AppCard(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = Spacing.gutter)
-                            .padding(top = Spacing.xs),
-                        onClick = onSpendLimits,
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(Spacing.md),
-                        ) {
-                            IconBadge(Icons.Rounded.Speed, Tone.Mint)
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = stringResource(R.string.limit_empty_title),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.SemiBold,
-                                )
-                                Text(
-                                    text = stringResource(R.string.limit_add),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    fontWeight = FontWeight.Medium,
-                                )
-                            }
-                            Icon(
-                                imageVector = Icons.Rounded.Add,
-                                contentDescription = stringResource(R.string.limit_add),
-                                tint = MaterialTheme.colorScheme.primary,
-                            )
-                        }
-                    }
-                }
+            item(key = "limits") {
+                DashboardLimitsCard(
+                    limits = sortedLimits,
+                    onOpenLimit = onOpenLimit,
+                    onSpendLimits = onSpendLimits,
+                )
             }
-
-            item {
+            item(key = "chart") {
                 AppCard(Modifier.padding(horizontal = Spacing.gutter).padding(top = Spacing.lg)) {
-                    SegmentedChoice(PeriodMode.entries, ui.mode, { modeLabels.getValue(it) }, vm::selectMode)
-                    PeriodStepper(ui, onPrevious = { vm.step(-1) }, onNext = { vm.step(1) })
+                    SegmentedChoice(PeriodMode.entries, ui.mode, { modeLabels.getValue(it) }, onSelectMode)
+                    PeriodStepper(ui, onPrevious = { onStep(-1) }, onNext = { onStep(1) })
                     if (ui.income.isNotEmpty()) {
                         if (ui.mode == PeriodMode.MONTH) {
                             BarChart(
@@ -308,7 +227,7 @@ fun DashboardScreen(
                                 second = ui.expense,
                                 firstLabel = stringResource(R.string.common_income),
                                 secondLabel = stringResource(R.string.common_expense),
-                                height = 150.dp,
+                                height = Sizes.chartDashboard,
                                 selected = ui.selected,
                             )
                         } else {
@@ -317,9 +236,11 @@ fun DashboardScreen(
                     }
                 }
             }
-            item { SectionLabel(stringResource(R.string.dashboard_recent_title), Modifier.padding(horizontal = Spacing.textGutter)) }
+            item(key = "recentHeader") {
+                SectionLabel(stringResource(R.string.dashboard_recent_title), Modifier.padding(horizontal = Spacing.textGutter))
+            }
             if (ui.recent.isEmpty() && ui.loaded) {
-                item {
+                item(key = "empty") {
                     EmptyHint(
                         title = stringResource(R.string.dashboard_empty_title),
                         message = stringResource(R.string.dashboard_empty_message),
@@ -335,132 +256,33 @@ fun DashboardScreen(
     }
 }
 
-/**
- * Baris ringkasan batas pengeluaran di beranda:
- * - Baris atas: Icon Kategori di kiri, Nama Kategori & Nominal terpakai / Batas di kanan
- * - Baris bawah: Progres bar di kiri, persentase di kanan
- */
+@Preview(showBackground = true)
 @Composable
-private fun LimiterDashboardRow(
-    status: SpendLimitStatus,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val limit = status.limit
-    val fraction = status.fraction()
-    val percent = if (limit.amount.minor <= 0L) 0 else ((status.spent.minor.toFloat() / limit.amount.minor.toFloat()) * 100).toInt()
-    val isHidden = LocalBalanceVisibility.current?.hidden == true
-
-    val progressColor = when (status.level) {
-        SpendLimitLevel.OK -> LocalMoneyColors.current.income
-        SpendLimitLevel.NEAR -> Tone.Peach.onContainer()
-        SpendLimitLevel.OVER -> MaterialTheme.colorScheme.error
-    }
-
-    val spentText = if (isHidden) "Rp $BALANCE_MASK" else status.spent.formatRupiah()
-    val limitText = if (isHidden) "Rp $BALANCE_MASK" else limit.amount.formatRupiah()
-
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.medium)
-            .clickable(onClick = onClick)
-            .padding(vertical = Spacing.xs),
-        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.md),
-        ) {
-            CategoryAvatar(
-                iconKey = limit.categoryIconKey,
-                colorHex = limit.categoryColorHex,
-                size = BadgeSize.Medium,
-            )
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(Spacing.xxs),
-            ) {
-                Text(
-                    text = limit.categoryName,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = "$spentText / $limitText",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.md),
-        ) {
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(Spacing.sm)
-                    .clip(MaterialTheme.shapes.extraSmall)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHighest),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(fraction)
-                        .fillMaxHeight()
-                        .clip(MaterialTheme.shapes.extraSmall)
-                        .background(progressColor),
-                )
-            }
-            Text(
-                text = "$percent%",
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
-                color = progressColor,
-            )
-        }
-    }
-}
-
-/** Panah kiri/kanan dengan nama periode di tengah. Tahun diganti lewat pemilih tahun di header. */
-@Composable
-private fun PeriodStepper(ui: DashboardUi, onPrevious: () -> Unit, onNext: () -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        ActionIcon(Icons.Rounded.ChevronLeft, stringResource(R.string.period_previous), onPrevious, enabled = ui.selected > 0, tonal = true)
-        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(ui.periodLabel.asString(), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
-            ui.periodHint?.let { StatusPill(it.asString(), Modifier.padding(top = Spacing.xs)) }
-        }
-        ActionIcon(Icons.Rounded.ChevronRight, stringResource(R.string.period_next), onNext, enabled = ui.selected < ui.income.lastIndex, tonal = true)
-    }
-}
-
-@Composable
-private fun QuickShortcutPill(label: String, icon: ImageVector, onClick: () -> Unit) {
-    val scheme = MaterialTheme.colorScheme
-    Surface(
-        onClick = onClick,
-        shape = ControlShape,
-        color = scheme.surfaceContainerLow,
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.sm),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.xs + Spacing.xxs),
-        ) {
-            Icon(icon, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(18.dp))
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Medium,
-                color = scheme.onSurface,
-                maxLines = 1,
-            )
-        }
+private fun DashboardContentPreview() {
+    XenonTheme {
+        DashboardContent(
+            ui = DashboardUi(
+                netWorth = Money(12_500_000L),
+                year = 2026,
+                years = listOf(2026, 2025),
+                income = List(12) { Money(3_000_000L) },
+                expense = List(12) { Money(1_800_000L) },
+                selected = 9,
+                loaded = true,
+            ),
+            onSelectYear = {},
+            onSelectMode = {},
+            onStep = {},
+            onAddTransaction = {},
+            onOpenTransaction = {},
+            onChat = {},
+            onFuture = {},
+            onDebts = {},
+            onRecurring = {},
+            onGoals = {},
+            onSpendLimits = {},
+            onOpenLimit = {},
+            onOpenDrawer = {},
+        )
     }
 }

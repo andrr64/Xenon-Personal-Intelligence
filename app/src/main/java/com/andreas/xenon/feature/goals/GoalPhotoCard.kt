@@ -18,6 +18,7 @@ import com.andreas.xenon.core.ui.components.AppButton
 import com.andreas.xenon.core.ui.components.AppCard
 import com.andreas.xenon.core.ui.components.ButtonSize
 import com.andreas.xenon.core.ui.components.ButtonVariant
+import com.andreas.xenon.core.ui.components.InfoNote
 import com.andreas.xenon.core.ui.theme.Spacing
 
 /** Kartu foto impian: tampilkan foto yang ada, lalu tombol pilih atau hapus. Tanpa foto, teks penjelas tampil. */
@@ -34,11 +35,7 @@ internal fun GoalPhotoCard(photo: ByteArray?, onPick: () -> Unit, onRemove: () -
                 modifier = Modifier.fillMaxWidth().aspectRatio(4f / 3f).clip(MaterialTheme.shapes.medium),
             )
         } else {
-            Text(
-                stringResource(R.string.goals_photo_empty),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            InfoNote(stringResource(R.string.goals_photo_empty))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             AppButton(

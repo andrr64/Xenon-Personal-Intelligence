@@ -1,17 +1,43 @@
-﻿package com.andreas.xenon.feature.hutang
+package com.andreas.xenon.domain.usecase
 
 import com.andreas.xenon.core.money.Money
+import com.andreas.xenon.core.money.percentOf
 import com.andreas.xenon.domain.model.Debt
 import com.andreas.xenon.domain.model.DebtPlan
 import com.andreas.xenon.domain.model.DebtUrgency
-import com.andreas.xenon.domain.usecase.DebtRules
 import java.time.LocalDate
 import java.time.YearMonth
 
-/** Pilihan status di filter daftar hutang. [SEMUA] berarti tidak disaring. */
+/** Satu baris di daftar: hutang sekali bayar, atau satu kredit cicilan beserta semua cicilannya. */
+sealed interface HutangItem {
+    val isPaid: Boolean
+    val urgency: DebtUrgency
+
+    /** Jatuh tempo yang paling dekat untuk baris ini (cicilan belum lunas yang pertama). */
+    val dueDate: LocalDate
+
+    data class Single(val debt: Debt) : HutangItem {
+        override val isPaid: Boolean get() = debt.isPaid
+        override val urgency: DebtUrgency get() = debt.urgency
+        override val dueDate: LocalDate get() = debt.dueDate
+    }
+
+    data class Plan(val plan: DebtPlan, val installments: List<Debt>) : HutangItem {
+        val paidCount: Int get() = installments.count { it.isPaid }
+        val remaining: Money get() = DebtRules.outstanding(installments)
+        override val isPaid: Boolean get() = installments.all { it.isPaid }
+        override val urgency: DebtUrgency get() = plan.urgency
+        override val dueDate: LocalDate
+            get() = installments.filter { !it.isPaid }.minOfOrNull { it.dueDate }
+                ?: installments.lastOrNull()?.dueDate
+                ?: plan.firstDueDate
+    }
+}
+
 /** Mode tampilan daftar pada layar Hutang: daftar hutang terperinci atau ringkasan bulanan per kreditur. */
 enum class HutangViewMode { NORMAL, MONTHLY }
 
+/** Pilihan status di filter daftar hutang. [SEMUA] berarti tidak disaring. */
 enum class HutangStatusFilter { SEMUA, BELUM_LUNAS, LEWAT_TEMPO, LUNAS }
 
 /** Pilihan jenis di filter daftar hutang. */
@@ -77,7 +103,16 @@ data class HutangStats(
  */
 object HutangOverview {
     fun filter(items: List<HutangItem>, filter: HutangFilter, today: LocalDate): List<HutangItem> =
-        items.filter { matches(it, filter, today) }
+        items.filter { item ->
+            matchesFilter(
+                creditor = creditorOf(item),
+                urgency = item.urgency,
+                isInstallment = item is HutangItem.Plan,
+                isPaid = item.isPaid,
+                overdue = isOverdue(item, today),
+                filter = filter,
+            )
+        }
 
     /** Kreditur sebuah baris. Cicilan memakai kreditur induknya. */
     fun creditorOf(item: HutangItem): String = when (item) {
@@ -167,43 +202,9 @@ object HutangOverview {
             overdue = Money.sum(unpaidRows.filter { it.dueDate.isBefore(today) }.map { it.remaining }),
             dueThisMonth = Money.sum(unpaidRows.filter { YearMonth.from(it.dueDate) <= currentMonth }.map { it.remaining }),
             activeCount = classic.count { !it.isPaid } + installmentsByPlan.values.count { list -> list.any { !it.isPaid } },
-            percentPaid = percentOf(Money.sum(rows.map { it.settled }), totalPayable),
-            interestPercent = percentOf(interest, planPrincipal),
+            percentPaid = Money.sum(rows.map { it.settled }).percentOf(totalPayable),
+            interestPercent = interest.percentOf(planPrincipal),
         )
-    }
-
-    private fun percentOf(part: Money, whole: Money): Int =
-        if (whole.minor <= 0L) 0 else (part.minor * 100 / whole.minor).toInt()
-
-    private fun bucketOf(debt: Debt, start: YearMonth): YearMonth? {
-        val due = YearMonth.from(debt.dueDate)
-        return when {
-            due >= start -> due
-            !debt.isPaid -> start
-            else -> null
-        }
-    }
-
-    private fun debtsOf(item: HutangItem): List<Debt> = when (item) {
-        is HutangItem.Single -> listOf(item.debt)
-        is HutangItem.Plan -> item.installments
-    }
-
-    private fun matches(item: HutangItem, filter: HutangFilter, today: LocalDate): Boolean {
-        val creditorOk = filter.creditor == null || creditorOf(item).equals(filter.creditor, ignoreCase = true)
-        val urgencyOk = filter.urgency == null || item.urgency == filter.urgency
-        val kindOk = when (filter.kind) {
-            HutangKindFilter.SEMUA -> true
-            HutangKindFilter.SEKALI -> item is HutangItem.Single
-            HutangKindFilter.CICILAN -> item is HutangItem.Plan
-        }
-        val statusOk = when (filter.status) {
-            HutangStatusFilter.SEMUA -> true
-            HutangStatusFilter.LUNAS -> item.isPaid
-            HutangStatusFilter.BELUM_LUNAS -> !item.isPaid
-            HutangStatusFilter.LEWAT_TEMPO -> !item.isPaid && isOverdue(item, today)
-        }
-        return creditorOk && urgencyOk && kindOk && statusOk
     }
 
     /**
@@ -225,20 +226,14 @@ object HutangOverview {
             val matchesMonth = dueMonth == month || (month == currentMonth && dueMonth < currentMonth && !debt.isPaid)
             if (!matchesMonth) return@filter false
             val resolvedCreditor = (debt.planId?.let { planCreditors[it] } ?: debt.creditor).trim()
-            val creditorOk = filter.creditor == null || resolvedCreditor.equals(filter.creditor.trim(), ignoreCase = true)
-            val urgencyOk = filter.urgency == null || debt.urgency == filter.urgency
-            val kindOk = when (filter.kind) {
-                HutangKindFilter.SEMUA -> true
-                HutangKindFilter.SEKALI -> debt.planId == null
-                HutangKindFilter.CICILAN -> debt.planId != null
-            }
-            val statusOk = when (filter.status) {
-                HutangStatusFilter.SEMUA -> true
-                HutangStatusFilter.LUNAS -> debt.isPaid
-                HutangStatusFilter.BELUM_LUNAS -> !debt.isPaid
-                HutangStatusFilter.LEWAT_TEMPO -> !debt.isPaid && DebtRules.isOverdue(debt, today)
-            }
-            creditorOk && urgencyOk && kindOk && statusOk
+            matchesFilter(
+                creditor = resolvedCreditor,
+                urgency = debt.urgency,
+                isInstallment = debt.planId != null,
+                isPaid = debt.isPaid,
+                overdue = DebtRules.isOverdue(debt, today),
+                filter = filter,
+            )
         }
 
         return inMonth
@@ -269,5 +264,43 @@ object HutangOverview {
                     .thenByDescending { it.total.minor }
                     .thenBy { it.creditor.lowercase() },
             )
+    }
+
+    private fun bucketOf(debt: Debt, start: YearMonth): YearMonth? {
+        val due = YearMonth.from(debt.dueDate)
+        return when {
+            due >= start -> due
+            !debt.isPaid -> start
+            else -> null
+        }
+    }
+
+    private fun debtsOf(item: HutangItem): List<Debt> = when (item) {
+        is HutangItem.Single -> listOf(item.debt)
+        is HutangItem.Plan -> item.installments
+    }
+
+    private fun matchesFilter(
+        creditor: String,
+        urgency: DebtUrgency,
+        isInstallment: Boolean,
+        isPaid: Boolean,
+        overdue: Boolean,
+        filter: HutangFilter,
+    ): Boolean {
+        val creditorOk = filter.creditor == null || creditor.equals(filter.creditor.trim(), ignoreCase = true)
+        val urgencyOk = filter.urgency == null || urgency == filter.urgency
+        val kindOk = when (filter.kind) {
+            HutangKindFilter.SEMUA -> true
+            HutangKindFilter.SEKALI -> !isInstallment
+            HutangKindFilter.CICILAN -> isInstallment
+        }
+        val statusOk = when (filter.status) {
+            HutangStatusFilter.SEMUA -> true
+            HutangStatusFilter.LUNAS -> isPaid
+            HutangStatusFilter.BELUM_LUNAS -> !isPaid
+            HutangStatusFilter.LEWAT_TEMPO -> !isPaid && overdue
+        }
+        return creditorOk && urgencyOk && kindOk && statusOk
     }
 }

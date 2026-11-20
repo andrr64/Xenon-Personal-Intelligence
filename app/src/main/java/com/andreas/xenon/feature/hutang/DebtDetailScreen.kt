@@ -33,6 +33,7 @@ import com.andreas.xenon.core.money.Money
 import com.andreas.xenon.core.money.formatRupiah
 import com.andreas.xenon.core.time.DateFormat
 import com.andreas.xenon.core.ui.components.ActionIcon
+import com.andreas.xenon.core.ui.labels.tone
 import com.andreas.xenon.core.ui.components.AmountText
 import com.andreas.xenon.core.ui.components.AppButton
 import com.andreas.xenon.core.ui.components.BottomActionBar
@@ -273,7 +274,7 @@ private fun DebtCard(debt: Debt, today: LocalDate) {
             KeyValueRow(stringResource(R.string.hutang_kv_settled), debt.paidAmount.formatRupiah())
             KeyValueRow(stringResource(R.string.hutang_kv_remaining), debt.remaining.formatRupiah())
         }
-        KeyValueRow(stringResource(R.string.hutang_kv_due), debt.dueDate.shortLabel())
+        KeyValueRow(stringResource(R.string.hutang_kv_due), DateFormat.day(debt.dueDate))
         KeyValueRow(stringResource(R.string.hutang_kv_urgency), debt.urgency.label())
         debt.paidAt?.let {
             KeyValueRow(stringResource(R.string.hutang_kv_paid_on), DateFormat.day(it))
@@ -307,7 +308,7 @@ private fun PlanCard(plan: DebtPlan, installments: List<Debt>, today: LocalDate)
     ) {
         KeyValueRow(stringResource(R.string.hutang_kv_kind), plan.category.label())
         KeyValueRow(stringResource(R.string.hutang_kv_principal), plan.principal.formatRupiah())
-        KeyValueRow(stringResource(R.string.hutang_kv_interest), plan.interestBps.percentLabel())
+        KeyValueRow(stringResource(R.string.hutang_kv_interest), DateFormat.formatBasisPointsPercent(plan.interestBps))
         KeyValueRow(stringResource(R.string.hutang_kv_total_interest), interest.formatRupiah())
         KeyValueRow(stringResource(R.string.hutang_kv_total_payable), payable.formatRupiah())
         DebtRules.monthlyCost(installments)?.let { monthly ->
@@ -325,7 +326,7 @@ private fun InstallmentRow(item: Debt, plan: DebtPlan, today: LocalDate, onClick
     ListRow(
         title = stringResource(R.string.hutang_installment_title, item.installmentNo ?: 0, plan.tenor),
         subtitleContent = {
-            BadgeRow { StatusPill(stringResource(R.string.hutang_badge_due, item.dueDate.shortLabel())) }
+            BadgeRow { StatusPill(stringResource(R.string.hutang_badge_due, DateFormat.day(item.dueDate))) }
         },
         leading = { IconBadge(Icons.Rounded.Receipt, if (item.isPaid) Tone.Mint else item.urgency.tone()) },
         trailing = {

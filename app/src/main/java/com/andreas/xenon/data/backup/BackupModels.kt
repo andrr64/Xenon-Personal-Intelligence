@@ -46,6 +46,20 @@ data class BackupData(
      * selalu diganti, tidak dibiarkan apa adanya.
      */
     val monthReductions: List<MonthReductionDto> = emptyList(),
+    /**
+     * Alokasi nominal per kategori untuk transaksi multi-kategori. Bidang opsional di dalam v6: berkas lama tidak
+     * memuatnya (null) sehingga saat dipulihkan diisi satu baris per transaksi dari [TransactionDto.categoryId].
+     */
+    val transactionCategories: List<TransactionCategoryDto>? = null,
+)
+
+/** Rincian alokasi nominal per kategori untuk transaksi multi-kategori. Lihat [com.andreas.xenon.data.db.TransactionCategoryEntity]. */
+@Serializable
+data class TransactionCategoryDto(
+    val id: Long,
+    val transactionId: Long,
+    val categoryId: Long,
+    val amount: Long,
 )
 
 /**
@@ -264,8 +278,9 @@ class BackupPayload(
 
 /** Tabel yang ikut cadangan (dokumen 04 §8, 09 §4). */
 internal enum class BackupTable {
-    WALLETS, CATEGORIES, TRANSACTIONS, TRANSACTION_ATTACHMENTS, INCOME_PLANS, EXPENSE_PLANS, DEBT_PLANS, DEBTS,
-    DEBT_PAYMENT_BATCHES, DEBT_PAYMENTS, RECURRING_RULES, RECURRING_POSTINGS, GOALS, SPEND_LIMITS, MONTH_REDUCTIONS,
+    WALLETS, CATEGORIES, TRANSACTIONS, TRANSACTION_ATTACHMENTS, TRANSACTION_CATEGORIES, INCOME_PLANS, EXPENSE_PLANS,
+    DEBT_PLANS, DEBTS, DEBT_PAYMENT_BATCHES, DEBT_PAYMENTS, RECURRING_RULES, RECURRING_POSTINGS, GOALS, SPEND_LIMITS,
+    MONTH_REDUCTIONS,
 }
 
 /**
@@ -278,8 +293,9 @@ internal val RESTORE_INSERT_ORDER: List<BackupTable> = listOf(
     BackupTable.CATEGORIES,
     BackupTable.SPEND_LIMITS,
     BackupTable.TRANSACTIONS,
-    // Lampiran mengacu ke transaksi, jadi harus diisi sesudahnya.
+    // Lampiran dan rincian kategori mengacu ke transaksi, jadi harus diisi sesudahnya.
     BackupTable.TRANSACTION_ATTACHMENTS,
+    BackupTable.TRANSACTION_CATEGORIES,
     BackupTable.INCOME_PLANS,
     BackupTable.EXPENSE_PLANS,
     BackupTable.DEBT_PLANS,

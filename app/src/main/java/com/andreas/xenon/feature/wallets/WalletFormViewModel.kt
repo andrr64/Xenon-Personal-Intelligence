@@ -1,15 +1,12 @@
 ﻿package com.andreas.xenon.feature.wallets
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.andreas.xenon.domain.repository.WalletRepository
 import com.andreas.xenon.core.money.MoneyInput
 import com.andreas.xenon.core.money.Money
-import com.andreas.xenon.core.result.UserMessageException
+import com.andreas.xenon.core.ui.state.launchMutation
 import com.andreas.xenon.core.ui.text.UiText
-import com.andreas.xenon.core.ui.text.toUiText
 import com.andreas.xenon.domain.model.WalletDraft
 import com.andreas.xenon.domain.model.WalletType
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -56,15 +53,14 @@ class WalletFormViewModel(
         val state = _ui.value
         if (state.busy || state.saved) return
         val balance = MoneyInput.parse(state.balanceDigits) ?: Money.ZERO
-        _ui.update { it.copy(busy = true, error = null) }
-        viewModelScope.launch {
-            try {
-                val draft = WalletDraft(state.name, state.type, balance, state.colorHex)
-                if (walletId == null) wallets.create(draft) else wallets.update(walletId, draft)
-                _ui.update { it.copy(busy = false, saved = true) }
-            } catch (e: UserMessageException) {
-                _ui.update { it.copy(busy = false, error = e.toUiText()) }
-            }
+        val draft = WalletDraft(state.name, state.type, balance, state.colorHex)
+        launchMutation(
+            state = _ui,
+            onStart = { it.copy(busy = true, error = null) },
+            onFailure = { s, err -> s.copy(busy = false, error = err) },
+        ) {
+            if (walletId == null) wallets.create(draft) else wallets.update(walletId, draft)
+            _ui.update { it.copy(busy = false, saved = true) }
         }
     }
 }

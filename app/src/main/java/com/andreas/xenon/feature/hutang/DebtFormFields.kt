@@ -11,6 +11,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import com.andreas.xenon.R
 import com.andreas.xenon.core.money.formatRupiah
+import com.andreas.xenon.core.time.DateFormat
 import com.andreas.xenon.core.ui.components.AppCard
 import com.andreas.xenon.core.ui.components.AppTextField
 import com.andreas.xenon.core.ui.components.CheckRow
@@ -106,7 +107,7 @@ internal fun DebtFormFields(
                 label = stringResource(
                     if (ui.installment && !ui.isEdit) R.string.hutang_form_first_due else R.string.hutang_form_due,
                 ),
-                value = ui.dueDate.shortLabel(),
+                value = DateFormat.day(ui.dueDate),
                 icon = Icons.Rounded.Event,
                 onClick = vm::openDate,
                 enabled = ui.editable.dueDate,
@@ -197,7 +198,7 @@ internal fun DebtFormFields(
         }
         if (ui.interestMode == InterestMode.INSTALLMENT) {
             ui.effectiveBps()?.let { bps ->
-                InfoNote(stringResource(R.string.hutang_form_derived_percent, bps.percentLabel()))
+                InfoNote(stringResource(R.string.hutang_form_derived_percent, DateFormat.formatBasisPointsPercent(bps)))
             }
         }
         preview?.let { schedule ->

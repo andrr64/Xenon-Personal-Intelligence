@@ -31,16 +31,18 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.andreas.xenon.R
 import com.andreas.xenon.core.money.Money
 import com.andreas.xenon.core.money.formatRupiah
 import com.andreas.xenon.core.ui.components.AppCard
+import com.andreas.xenon.core.ui.components.LegendDot
 import com.andreas.xenon.core.ui.components.SectionLabel
 import com.andreas.xenon.core.ui.theme.LocalMoneyColors
+import com.andreas.xenon.core.ui.theme.Sizes
 import com.andreas.xenon.core.ui.theme.Spacing
-
-private val CHART_HEIGHT = 160.dp
+import com.andreas.xenon.domain.usecase.CreditorShare
+import com.andreas.xenon.domain.usecase.HutangStats
+import com.andreas.xenon.domain.usecase.MonthDue
 
 /**
  * Sisa per kreditur sebagai satu batang bertumpuk, lalu daftar keterangan di bawahnya. Lebih mudah dibaca daripada
@@ -111,7 +113,7 @@ internal fun DueByMonthChart(
             LegendDot(money.income, paidLabel)
             LegendDot(money.expense, unpaidLabel)
         }
-        Canvas(Modifier.fillMaxWidth().height(CHART_HEIGHT)) {
+        Canvas(Modifier.fillMaxWidth().height(Sizes.chartHutang)) {
             val slot = size.width / months.size
             val barWidth = slot * 0.6f
             val radius = CornerRadius(Spacing.xs.toPx())
@@ -247,13 +249,5 @@ private fun StatCard(
         if (note != null) {
             Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-    }
-}
-
-@Composable
-private fun LegendDot(color: Color, label: String) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-        Box(Modifier.size(Spacing.sm).background(color, CircleShape))
-        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

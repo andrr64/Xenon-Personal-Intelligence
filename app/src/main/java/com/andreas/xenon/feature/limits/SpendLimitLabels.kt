@@ -11,10 +11,6 @@ import com.andreas.xenon.domain.model.PeriodWindow
 import com.andreas.xenon.domain.model.SpendLimitLevel
 import com.andreas.xenon.domain.model.SpendLimitPeriod
 import com.andreas.xenon.domain.model.SpendLimitStatus
-import java.time.LocalDate
-import java.time.ZoneOffset
-
-private const val DAY_MILLIS = 86_400_000L
 
 @StringRes
 internal fun SpendLimitPeriod.labelRes(): Int = when (this) {
@@ -30,10 +26,6 @@ internal fun SpendLimitLevel.tone(): Tone = when (this) {
     SpendLimitLevel.OVER -> Tone.Rose
 }
 
-/** Bagian batas yang sudah terpakai, 0 sampai 1, untuk lebar batang pemakaian. */
-internal fun SpendLimitStatus.fraction(): Float =
-    (spent.minor.toFloat() / limit.amount.minor).coerceIn(0f, 1f)
-
 /** Kalimat status di bawah nama kategori. */
 @Composable
 internal fun SpendLimitStatus.message(): String = when (level) {
@@ -45,6 +37,4 @@ internal fun SpendLimitStatus.message(): String = when (level) {
 /** Rentang periode dalam format biasa, misalnya "1 Okt 2026 – 31 Okt 2026". */
 @Composable
 internal fun PeriodWindow.label(): String =
-    stringResource(R.string.limit_window, start.dayLabel(), end.dayLabel())
-
-private fun LocalDate.dayLabel(): String = DateFormat.day(toEpochDay() * DAY_MILLIS, ZoneOffset.UTC)
+    stringResource(R.string.limit_window, DateFormat.day(start), DateFormat.day(end))

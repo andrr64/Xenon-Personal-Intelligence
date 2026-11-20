@@ -48,6 +48,71 @@ object Sizes {
 
     /** Tinggi field input. */
     val field: Dp = 56.dp
+
+    /** Ukuran ikon ekstra kecil untuk badge status dan chip filter. */
+    val iconXSmall: Dp = 16.dp
+
+    /** Ukuran ikon kecil pada chip, pintasan cepat, dan baris ringkas. */
+    val iconSmall: Dp = 18.dp
+
+    /** Ukuran ikon standar di bubble, chevron, dan tombol aksi. */
+    val iconMedium: Dp = 20.dp
+
+    /** Ukuran ikon besar untuk pengantar layar kosong AI. */
+    val iconLarge: Dp = 36.dp
+
+    /** Tebal garis cincin pilihan aktif (opsi warna, ikon, kartu terpilih). */
+    val selectionBorder: Dp = 2.dp
+
+    /** Tebal indikator progress melingkar kecil. */
+    val spinnerStroke: Dp = 2.dp
+
+    /** Tinggi maksimum kisi pemilihan ikon kategori di bottom sheet. */
+    val iconGridHeight: Dp = 232.dp
+
+    /** Tinggi grafik batang kecil (mis. kolom kuartal). */
+    val chartSmall: Dp = 88.dp
+
+    /** Tinggi grafik batang sedang (mis. kolom bulan). */
+    val chartMedium: Dp = 96.dp
+
+    /** Tinggi grafik batang besar (mis. arus kas berjangka). */
+    val chartLarge: Dp = 200.dp
+
+    /** Tinggi grafik batang default (`BarChart`). */
+    val chartBar: Dp = 180.dp
+
+    /** Tinggi grafik jatuh tempo hutang 12 bulan. */
+    val chartHutang: Dp = 160.dp
+
+    /** Tinggi grafik batang tahunan di beranda. */
+    val chartDashboard: Dp = 150.dp
+
+    /** Lebar kolom input nominal pada split multi-kategori. */
+    val splitFieldWidth: Dp = 140.dp
+
+    /** Ukuran titik indikator halaman onboarding. */
+    val pagerDot: Dp = 8.dp
+    val pagerDotActive: Dp = 24.dp
+
+    /** Lebar panel laci navigasi samping. */
+    val drawerWidth: Dp = 320.dp
+
+    /** Ambang jarak geser horizontal untuk berpindah tab utama. */
+    val swipeThreshold: Dp = 80.dp
+
+    /** Elevasi datar untuk bilah navigasi tonal. */
+    val elevationNone: Dp = 0.dp
+
+    /** Diameter grafik donat. */
+    val donutSize: Dp = 144.dp
+
+    /** Ukuran titik legenda grafik. */
+    val legendDotSmall: Dp = 8.dp
+    val legendDotMedium: Dp = 10.dp
+
+    /** Tinggi efek pendaran ambient di bagian bawah layar chat AI. */
+    val chatAmbientHeight: Dp = 220.dp
 }
 
 /** Ukuran lencana ikon bergaya squircle Google Play. */

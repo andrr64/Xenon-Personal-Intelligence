@@ -30,16 +30,24 @@ class SpendLimitRepositoryImpl(private val db: AppDatabase, private val clock: A
         // Pemakaian dihitung ulang setiap kali transaksi, kategori, atau batas berubah.
         val changes = db.invalidationTracker.createFlow(TRANSACTIONS, CATEGORIES, LIMITS).onStart { emit(emptySet()) }
         return combine(dao.observeAll(), changes) { rows, _ ->
-            rows.map { row ->
-                val limit = row.toDomain()
-                val window = SpendLimitRules.windowOf(limit.period, today)
-                val spent = Money(
-                    dao.spentIn(
-                        categoryId = limit.categoryId,
-                        from = window.start.atStartOfDay(zone).toInstant().toEpochMilli(),
-                        to = window.end.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli(),
-                    ),
-                )
+            if (rows.isEmpty()) return@combine emptyList()
+            val limits = rows.map { it.toDomain() }
+            val windowsByPeriod = limits.map { it.period }.distinct().associateWith { SpendLimitRules.windowOf(it, today) }
+            val spentByLimitId = HashMap<Long, Money>(limits.size)
+            for ((period, window) in windowsByPeriod) {
+                val periodLimits = limits.filter { it.period == period }
+                val from = window.start.atStartOfDay(zone).toInstant().toEpochMilli()
+                val to = window.end.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+                val totalsByCat = periodLimits.map { it.categoryId }.distinct().chunked(500).flatMap { chunk ->
+                    dao.spentInBatch(chunk, from, to)
+                }.associate { it.categoryId to Money(it.total) }
+                periodLimits.forEach { limit ->
+                    spentByLimitId[limit.id] = totalsByCat[limit.categoryId] ?: Money.ZERO
+                }
+            }
+            limits.map { limit ->
+                val spent = spentByLimitId[limit.id] ?: Money.ZERO
+                val window = windowsByPeriod.getValue(limit.period)
                 SpendLimitStatus(
                     limit = limit,
                     spent = spent,

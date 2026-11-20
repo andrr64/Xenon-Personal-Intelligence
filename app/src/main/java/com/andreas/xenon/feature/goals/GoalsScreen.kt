@@ -3,11 +3,12 @@
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Star
@@ -32,7 +33,6 @@ import com.andreas.xenon.core.ui.components.EmptyAction
 import com.andreas.xenon.core.ui.components.EmptyHint
 import com.andreas.xenon.core.ui.components.IconBadge
 import com.andreas.xenon.core.ui.components.InfoNote
-import com.andreas.xenon.core.ui.components.ListCard
 import com.andreas.xenon.core.ui.components.ListRow
 import com.andreas.xenon.core.ui.components.LoadingBox
 import com.andreas.xenon.core.ui.components.StatusPill
@@ -54,28 +54,39 @@ fun GoalsScreen(
         onBack = onBack,
         floatingActionButton = { AddFab(stringResource(R.string.goals_add), onAdd) },
     ) { padding ->
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = Spacing.gutter, vertical = Spacing.sm),
-            verticalArrangement = Arrangement.spacedBy(Spacing.lg),
-        ) {
-            val list = items
-            when {
-                list == null -> LoadingBox()
-                list.isEmpty() -> EmptyHint(
+        val list = items
+        when {
+            list == null -> LoadingBox(Modifier.padding(padding))
+            list.isEmpty() -> Column(
+                Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .padding(horizontal = Spacing.gutter, vertical = Spacing.sm),
+            ) {
+                EmptyHint(
                     title = stringResource(R.string.goals_empty_title),
                     message = stringResource(R.string.goals_empty_message),
                     icon = Icons.Rounded.Star,
                     action = EmptyAction(stringResource(R.string.goals_add), onAdd, Icons.Rounded.Add),
                 )
-                else -> {
+            }
+            else -> LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding),
+                contentPadding = PaddingValues(
+                    start = Spacing.gutter,
+                    end = Spacing.gutter,
+                    top = Spacing.sm,
+                    bottom = Spacing.fabClearance,
+                ),
+                verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+            ) {
+                item(key = "note") {
                     InfoNote(stringResource(R.string.goals_note))
-                    ListCard {
-                        list.forEach { goal -> GoalListRow(goal, vm) { onOpen(goal.id) } }
-                    }
+                }
+                items(list, key = { it.id }) { goal ->
+                    GoalListRow(goal, vm) { onOpen(goal.id) }
                 }
             }
         }

@@ -44,6 +44,9 @@ interface WalletDao {
     @Query("SELECT * FROM wallets WHERE id = :id")
     suspend fun byId(id: Long): WalletEntity?
 
+    @Query("SELECT * FROM wallets WHERE id IN (:ids)")
+    suspend fun byIds(ids: List<Long>): List<WalletEntity>
+
     @Query("SELECT $BALANCE_COLUMNS FROM wallets w ORDER BY w.isArchived ASC, w.id ASC")
     fun observeBalances(): Flow<List<WalletBalanceRow>>
 
@@ -73,6 +76,9 @@ interface CategoryDao {
 
     @Query("SELECT * FROM categories WHERE id = :id")
     suspend fun byId(id: Long): CategoryEntity?
+
+    @Query("SELECT * FROM categories WHERE id IN (:ids)")
+    suspend fun byIds(ids: List<Long>): List<CategoryEntity>
 
     @Query("SELECT COUNT(*) FROM (SELECT id FROM transactions WHERE categoryId = :id UNION SELECT transactionId AS id FROM transaction_categories WHERE categoryId = :id)")
     suspend fun usageCount(id: Long): Int
@@ -166,6 +172,9 @@ interface TransactionDao {
     @Query("DELETE FROM transactions WHERE id = :id")
     suspend fun delete(id: Long)
 
+    @Query("DELETE FROM transactions WHERE id IN (:ids)")
+    suspend fun deleteByIds(ids: List<Long>)
+
     @Query("SELECT COUNT(*) FROM transactions WHERE walletId = :walletId OR toWalletId = :walletId")
     suspend fun countForWallet(walletId: Long): Int
 
@@ -183,6 +192,12 @@ interface TransactionDao {
 
     @Query("SELECT * FROM transaction_categories WHERE transactionId = :transactionId ORDER BY id ASC")
     suspend fun categorySplits(transactionId: Long): List<TransactionCategoryEntity>
+
+    @Query("SELECT * FROM transaction_categories ORDER BY id ASC")
+    suspend fun allCategorySplits(): List<TransactionCategoryEntity>
+
+    @Query("DELETE FROM transaction_categories")
+    suspend fun deleteAllCategorySplits()
 }
 
 @Dao

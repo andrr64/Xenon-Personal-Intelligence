@@ -233,17 +233,7 @@ object DebtRules {
         val dueDate: Boolean,
         /** Sudah ada pembayaran atau transaksi. Dipakai untuk menjelaskan kunci di form. */
         val locked: Boolean,
-    ) {
-        @Deprecated("Gunakan principal dan dueDate secara terpisah")
-        constructor(urgency: Boolean, principalAndDue: Boolean, locked: Boolean) : this(
-            urgency = urgency,
-            principal = principalAndDue,
-            dueDate = principalAndDue,
-            locked = locked,
-        )
-
-        val principalAndDue: Boolean get() = principal && dueDate
-    }
+    )
 
     /** Hutang baru: semua isian boleh diisi. */
     val CREATE_FIELDS = EditableFields(urgency = true, principal = true, dueDate = true, locked = false)

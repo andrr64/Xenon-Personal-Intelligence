@@ -17,10 +17,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material3.Text
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.ui.unit.dp
 import com.andreas.xenon.core.money.Money
 import com.andreas.xenon.core.money.formatRupiah
 import com.andreas.xenon.core.ui.theme.BadgeSize
+import com.andreas.xenon.core.ui.theme.Sizes
 import com.andreas.xenon.core.ui.components.CategoryAvatar
 import com.andreas.xenon.core.ui.components.MoneyField
 import com.andreas.xenon.core.ui.components.StatusPill
@@ -188,7 +188,7 @@ internal fun CategorySplitsSection(
                     label = "",
                     digits = ui.categoryAllocations[category.id].orEmpty(),
                     onDigitsChange = { vm.onSplitAllocationChange(category.id, it) },
-                    modifier = Modifier.width(140.dp),
+                    modifier = Modifier.width(Sizes.splitFieldWidth),
                 )
                 ActionIcon(
                     Icons.Rounded.Close,

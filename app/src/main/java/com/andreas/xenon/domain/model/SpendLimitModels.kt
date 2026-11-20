@@ -34,6 +34,10 @@ data class SpendLimitStatus(
 ) {
     /** Sisa anggaran. Bernilai nol atau negatif bila batas sudah tercapai atau terlampaui. */
     val remaining: Money get() = limit.amount - spent
+
+    /** Bagian batas yang sudah terpakai, 0 sampai 1, untuk lebar batang pemakaian. */
+    fun usageFraction(): Float =
+        if (limit.amount.minor <= 0L) 0f else (spent.minor.toFloat() / limit.amount.minor).coerceIn(0f, 1f)
 }
 
 /** Isian form batas pengeluaran. [categoryId] kosong hanya saat form belum dilengkapi. */

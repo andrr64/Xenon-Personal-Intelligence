@@ -1,14 +1,18 @@
 ﻿package com.andreas.xenon.feature.future
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.Add
@@ -21,9 +25,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.andreas.xenon.R
 import com.andreas.xenon.core.money.Money
@@ -43,8 +49,6 @@ import com.andreas.xenon.core.ui.components.EmptyHint
 import com.andreas.xenon.core.ui.components.GroupedBarChart
 import com.andreas.xenon.core.ui.components.InfoNote
 import com.andreas.xenon.core.ui.components.KeyValueRow
-import com.andreas.xenon.core.ui.components.ListCard
-import com.andreas.xenon.core.ui.components.ListDivider
 import com.andreas.xenon.core.ui.components.ListRow
 import com.andreas.xenon.core.ui.components.LoadingBox
 import com.andreas.xenon.core.ui.components.SectionCard
@@ -53,17 +57,15 @@ import com.andreas.xenon.core.ui.components.StatusPill
 import com.andreas.xenon.core.ui.components.Tone
 import com.andreas.xenon.core.ui.theme.LocalMoneyColors
 import com.andreas.xenon.core.ui.theme.Spacing
+import com.andreas.xenon.core.ui.theme.XenonTheme
 import com.andreas.xenon.domain.model.FutureResult
 import com.andreas.xenon.domain.model.FutureStatus
 import com.andreas.xenon.domain.model.MonthForecast
 import com.andreas.xenon.domain.model.TxType
+import com.andreas.xenon.domain.usecase.FutureUi
+import java.time.LocalDate
 import java.time.YearMonth
 
-internal fun YearMonth.label(): String = "${DateFormat.monthName(monthValue - 1)} $year"
-
-internal fun YearMonth.shortLabel(): String = DateFormat.monthShort(monthValue - 1)
-
-/** Layar Future: ringkasan saldo, grafik, peringatan, rincian bulan, dan rencana pemasukan serta pengeluaran. */
 @Composable
 fun FutureScreen(
     vm: FutureViewModel,
@@ -75,97 +77,128 @@ fun FutureScreen(
     onOpenMonth: (YearMonth) -> Unit,
 ) {
     val ui by vm.ui.collectAsStateWithLifecycle()
+    FutureContent(
+        ui = ui,
+        onBack = onBack,
+        onAddPlan = onAddPlan,
+        onOpenPlan = onOpenPlan,
+        onAddExpensePlan = onAddExpensePlan,
+        onOpenExpensePlan = onOpenExpensePlan,
+        onOpenMonth = onOpenMonth,
+    )
+}
+
+@Composable
+internal fun FutureContent(
+    ui: FutureUi,
+    onBack: () -> Unit,
+    onAddPlan: () -> Unit,
+    onOpenPlan: (Long) -> Unit,
+    onAddExpensePlan: () -> Unit,
+    onOpenExpensePlan: (Long) -> Unit,
+    onOpenMonth: (YearMonth) -> Unit,
+) {
     DetailScaffold(title = stringResource(R.string.future_title), onBack = onBack) { padding ->
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = Spacing.gutter, vertical = Spacing.sm),
-            verticalArrangement = Arrangement.spacedBy(Spacing.lg),
-        ) {
-            val result = ui.result
-            if (!ui.loaded || result == null) {
-                LoadingBox()
-            } else {
-                StatusBlock(result, ui.plans.isEmpty(), onAddPlan)
-                if (result.status == FutureStatus.READY) {
-                    SummaryCard(result, ui.netWorth)
-                    SectionCard(
-                        title = stringResource(R.string.future_chart_title),
-                        content = {
-                            GroupedBarChart(
-                                visibleCount = 4,
-                                focusIndex = result.months.indexOfFirst { it.month == result.currentMonth }.coerceAtLeast(0),
-                                labels = result.months.map { it.month.shortLabel() },
-                                series = listOf(
-                                    ChartSeries(
-                                        label = stringResource(R.string.future_chart_legend_balance),
-                                        color = MaterialTheme.colorScheme.primary,
-                                        values = result.months.map { it.balance },
-                                    ),
-                                    ChartSeries(
-                                        label = stringResource(R.string.common_income),
-                                        color = LocalMoneyColors.current.income,
-                                        values = result.months.map { it.income },
-                                    ),
-                                    ChartSeries(
-                                        label = stringResource(R.string.common_expense),
-                                        color = LocalMoneyColors.current.expense,
-                                        values = result.months.map { it.spending },
-                                    ),
-                                    ChartSeries(
-                                        label = stringResource(R.string.future_chart_legend_debt),
-                                        color = MaterialTheme.colorScheme.tertiary,
-                                        values = result.months.map { it.debt },
-                                    ),
-                                ),
-                            )
-                        },
-                    )
-                    if (result.advice.isNotEmpty()) AdviceRow(result.advice)
-                    MonthList(result.months, result.currentMonth, onOpenMonth)
+        val result = ui.result
+        if (!ui.loaded || result == null) {
+            LoadingBox(Modifier.padding(padding))
+        } else {
+            val incomeRows = ui.plans.map { PlanRowUi(it.id, it.label, it.amount, it.startMonth, it.endMonth, it.inactiveMonths.size) }
+            val expenseRows = ui.expensePlans.map { PlanRowUi(it.id, it.label, it.amount, it.startMonth, it.endMonth, it.inactiveMonths.size) }
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding),
+                contentPadding = PaddingValues(
+                    start = Spacing.gutter,
+                    end = Spacing.gutter,
+                    top = Spacing.sm,
+                    bottom = Spacing.xxl,
+                ),
+                verticalArrangement = Arrangement.spacedBy(Spacing.md),
+            ) {
+                if (ui.plans.isNotEmpty() && result.status != FutureStatus.READY) {
+                    item(key = "status") { StatusBlock(result, onAddPlan) }
                 }
-                PlanSection(
-                    title = stringResource(R.string.future_income_title),
-                    addLabel = stringResource(R.string.future_income_add),
-                    emptyTitle = stringResource(R.string.future_income_empty_title),
-                    emptyMessage = stringResource(R.string.future_income_empty_message),
+                if (result.status == FutureStatus.READY) {
+                    item(key = "summary") { SummaryCard(result, ui.netWorth) }
+                    item(key = "chart") {
+                        SectionCard(
+                            title = stringResource(R.string.future_chart_title),
+                            content = {
+                                GroupedBarChart(
+                                    visibleCount = 4,
+                                    focusIndex = result.months.indexOfFirst { it.month == result.currentMonth }.coerceAtLeast(0),
+                                    labels = result.months.map { DateFormat.monthShort(it.month) },
+                                    series = listOf(
+                                        ChartSeries(
+                                            label = stringResource(R.string.future_chart_legend_balance),
+                                            color = MaterialTheme.colorScheme.primary,
+                                            values = result.months.map { it.balance },
+                                        ),
+                                        ChartSeries(
+                                            label = stringResource(R.string.common_income),
+                                            color = LocalMoneyColors.current.income,
+                                            values = result.months.map { it.income },
+                                        ),
+                                        ChartSeries(
+                                            label = stringResource(R.string.common_expense),
+                                            color = LocalMoneyColors.current.expense,
+                                            values = result.months.map { it.spending },
+                                        ),
+                                        ChartSeries(
+                                            label = stringResource(R.string.future_chart_legend_debt),
+                                            color = MaterialTheme.colorScheme.tertiary,
+                                            values = result.months.map { it.debt },
+                                        ),
+                                    ),
+                                )
+                            },
+                        )
+                    }
+                    if (result.advice.isNotEmpty()) {
+                        item(key = "advice") { AdviceRow(result.advice) }
+                    }
+                    monthList(result.months, result.currentMonth, onOpenMonth)
+                }
+                planSection(
+                    sectionKey = "inc",
+                    titleRes = R.string.future_income_title,
+                    addLabelRes = R.string.future_income_add,
+                    emptyTitleRes = R.string.future_income_empty_title,
+                    emptyMessageRes = R.string.future_income_empty_message,
                     emptyIcon = Icons.Rounded.Savings,
-                    rows = ui.plans.map { PlanRowUi(it.id, it.label, it.amount, it.startMonth, it.endMonth, it.inactiveMonths.size) },
+                    rows = incomeRows,
                     type = TxType.INCOME,
                     onAdd = onAddPlan,
                     onOpen = onOpenPlan,
                 )
-                PlanSection(
-                    title = stringResource(R.string.future_expense_title),
-                    addLabel = stringResource(R.string.future_expense_add),
-                    emptyTitle = stringResource(R.string.future_expense_empty_title),
-                    emptyMessage = stringResource(R.string.future_expense_empty_message),
+                planSection(
+                    sectionKey = "exp",
+                    titleRes = R.string.future_expense_title,
+                    addLabelRes = R.string.future_expense_add,
+                    emptyTitleRes = R.string.future_expense_empty_title,
+                    emptyMessageRes = R.string.future_expense_empty_message,
                     emptyIcon = Icons.Rounded.Receipt,
-                    rows = ui.expensePlans.map {
-                        PlanRowUi(it.id, it.label, it.amount, it.startMonth, it.endMonth, it.inactiveMonths.size)
-                    },
+                    rows = expenseRows,
                     type = TxType.EXPENSE,
                     onAdd = onAddExpensePlan,
                     onOpen = onOpenExpensePlan,
                 )
-                InfoNote(stringResource(R.string.future_note))
+                item(key = "note") { InfoNote(stringResource(R.string.future_note)) }
             }
         }
     }
 }
 
 @Composable
-private fun StatusBlock(result: FutureResult, noPlans: Boolean, onAddPlan: () -> Unit) {
-    // Bila belum ada rencana sama sekali, bagian rencana pemasukan sudah menjelaskan dan memberi aksi.
-    if (noPlans) return
+private fun StatusBlock(result: FutureResult, onAddPlan: () -> Unit) {
     when (result.status) {
         FutureStatus.NEEDS_PLAN -> EmptyHint(
             title = stringResource(R.string.future_status_needs_plan_title),
             message = stringResource(
                 R.string.future_status_needs_plan_message,
-                result.firstUncovered?.label() ?: result.currentMonth.label(),
+                DateFormat.monthYear(result.firstUncovered ?: result.currentMonth),
             ),
             icon = Icons.Rounded.Warning,
             tone = Tone.Peach,
@@ -182,98 +215,77 @@ private fun StatusBlock(result: FutureResult, noPlans: Boolean, onAddPlan: () ->
     }
 }
 
-/**
- * Ringkasan di atas Future: satu kartu hero berisi saldo akhir, lalu badge untuk saldo sekarang dan titik terendah.
- * Rinciannya tetap ada di kartu lain, jadi di sini hanya angka kunci.
- */
+/** Ringkasan saldo akhir, saldo sekarang, titik terendah, serta rentang proyeksi Future. */
 @Composable
 private fun SummaryCard(result: FutureResult, netWorth: Money) {
     val end = result.endBalance ?: return
     val lowest = result.lowestBalance ?: end
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
         BalanceHero(
-            title = stringResource(R.string.future_summary_end_normal, end.month.label()),
+            title = stringResource(R.string.future_summary_end_normal, DateFormat.monthYear(end.month)),
             amount = end.balance,
             icon = Icons.AutoMirrored.Rounded.TrendingUp,
         )
         AppCard { KeyValueRow(stringResource(R.string.future_summary_now), netWorth.formatRupiah()) }
-        AppCard { KeyValueRow(stringResource(R.string.future_summary_lowest, lowest.month.label()), lowest.balance.formatRupiah()) }
-        Column(Modifier.padding(horizontal = Spacing.sm), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-            Text(
-                stringResource(R.string.future_summary_horizon, result.horizonEnd?.label().orEmpty()),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        AppCard { KeyValueRow(stringResource(R.string.future_summary_lowest, DateFormat.monthYear(lowest.month)), lowest.balance.formatRupiah()) }
+        InfoNote(stringResource(R.string.future_summary_horizon, result.horizonEnd?.let(DateFormat::monthYear).orEmpty()))
     }
 }
 
-/**
- * Selisih saldo dibanding bulan sebelumnya, ditulis dengan tanda + atau − (minus Unicode). Saldo bersifat kumulatif,
- * jadi selisih ini sama dengan arus bersih bulan itu.
- */
 private fun Money.signedCompact(): String =
     if (minor < 0L) "− " + Money(-minor).formatCompact() else "+ " + formatCompact()
 
-@Composable
-private fun MonthList(months: List<MonthForecast>, currentMonth: YearMonth, onOpenMonth: (YearMonth) -> Unit) {
-    val money = LocalMoneyColors.current
-    Column {
+private fun LazyListScope.monthList(
+    months: List<MonthForecast>,
+    currentMonth: YearMonth,
+    onOpenMonth: (YearMonth) -> Unit,
+) {
+    item(key = "monthsHeader") {
         SectionLabel(stringResource(R.string.future_month_title), Modifier.padding(horizontal = Spacing.xs))
-        ListCard {
-            months.forEachIndexed { index, item ->
-                if (index > 0) ListDivider()
-                // Selisih hanya untuk bulan ke-2 dan seterusnya. Bulan pertama tidak punya bulan sebelumnya di proyeksi.
-                val delta = if (index > 0) item.balance - months[index - 1].balance else null
-                // Judul dan saldo di baris atas, badge di bawahnya memakai lebar penuh supaya tetap satu baris.
-                // Panah berada di tengah vertikal seluruh kartu, bukan hanya di baris judul.
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .clip(MaterialTheme.shapes.medium)
-                        .clickable { onOpenMonth(item.month) }
-                        .padding(horizontal = Spacing.sm, vertical = Spacing.sm + Spacing.xxs),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-                ) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                        // Nama bulan itu teks sekunder, nominal yang jadi fokus kartu.
-                        Text(
-                            item.month.label(),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+    }
+    itemsIndexed(months, key = { _, item -> "month-${item.month}" }) { index, item ->
+        val money = LocalMoneyColors.current
+        val delta = if (index > 0) item.balance - months[index - 1].balance else null
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clip(MaterialTheme.shapes.medium)
+                .clickable { onOpenMonth(item.month) }
+                .padding(horizontal = Spacing.sm, vertical = Spacing.sm + Spacing.xxs),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                Text(
+                    DateFormat.monthYear(item.month),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                AmountText(
+                    item.balance,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = if (item.balance.minor < 0L) money.expense else Color.Unspecified,
+                )
+                BadgeScrollRow {
+                    if (item.month == currentMonth) StatusPill(stringResource(R.string.future_badge_this_month))
+                    if (delta != null) {
+                        StatusPill(
+                            stringResource(R.string.future_badge_delta, delta.signedCompact()),
+                            tone = if (delta.minor < 0L) Tone.Rose else Tone.Neutral,
                         )
-                        AmountText(
-                            item.balance,
-                            style = MaterialTheme.typography.titleLarge,
-                            color = if (item.balance.minor < 0L) money.expense else Color.Unspecified,
-                        )
-                        // Keluar sama dengan garis dasar + rencana + rutin, jadi saldo = masuk - keluar - hutang.
-                        BadgeScrollRow {
-                            if (item.month == currentMonth) {
-                                StatusPill(stringResource(R.string.future_badge_this_month))
-                            }
-                            if (delta != null) {
-                                StatusPill(
-                                    stringResource(R.string.future_badge_delta, delta.signedCompact()),
-                                    tone = if (delta.minor < 0L) Tone.Rose else Tone.Neutral,
-                                )
-                            }
-                            StatusPill(stringResource(R.string.future_badge_in, item.income.formatCompact()), tone = Tone.Mint)
-                            StatusPill(stringResource(R.string.future_badge_out, item.spending.formatCompact()), tone = Tone.Rose)
-                            if (item.debt.minor > 0L) {
-                                StatusPill(stringResource(R.string.future_badge_debt, item.debt.formatCompact()), tone = Tone.Peach)
-                            }
-                        }
                     }
-                    Chevron()
+                    StatusPill(stringResource(R.string.future_badge_in, item.income.formatCompact()), tone = Tone.Mint)
+                    StatusPill(stringResource(R.string.future_badge_out, item.spending.formatCompact()), tone = Tone.Rose)
+                    if (item.debt.minor > 0L) {
+                        StatusPill(stringResource(R.string.future_badge_debt, item.debt.formatCompact()), tone = Tone.Peach)
+                    }
                 }
             }
+            Chevron()
         }
     }
 }
 
-/** Baris rencana di daftar Future. Dipakai bersama oleh rencana pemasukan dan rencana pengeluaran. */
 private data class PlanRowUi(
     val id: Long,
     val label: String,
@@ -283,64 +295,96 @@ private data class PlanRowUi(
     val inactiveCount: Int,
 )
 
-@Composable
-private fun PlanSection(
-    title: String,
-    addLabel: String,
-    emptyTitle: String,
-    emptyMessage: String,
+private fun LazyListScope.planSection(
+    sectionKey: String,
+    @StringRes titleRes: Int,
+    @StringRes addLabelRes: Int,
+    @StringRes emptyTitleRes: Int,
+    @StringRes emptyMessageRes: Int,
     emptyIcon: ImageVector,
     rows: List<PlanRowUi>,
     type: TxType,
     onAdd: () -> Unit,
     onOpen: (Long) -> Unit,
 ) {
-    Column {
+    item(key = "$sectionKey-header") {
         SectionLabel(
-            title,
+            stringResource(titleRes),
             Modifier.padding(horizontal = Spacing.xs),
             trailing = {
                 ActionIcon(
                     icon = Icons.Rounded.Add,
-                    contentDescription = addLabel,
+                    contentDescription = stringResource(addLabelRes),
                     onClick = onAdd,
                     tonal = true,
                 )
             },
         )
-        if (rows.isEmpty()) {
+    }
+    if (rows.isEmpty()) {
+        item(key = "$sectionKey-empty") {
             EmptyHint(
-                title = emptyTitle,
-                message = emptyMessage,
+                title = stringResource(emptyTitleRes),
+                message = stringResource(emptyMessageRes),
                 icon = emptyIcon,
-                action = EmptyAction(addLabel, onAdd, Icons.Rounded.Add),
+                action = EmptyAction(stringResource(addLabelRes), onAdd, Icons.Rounded.Add),
             )
-        } else {
-            ListCard {
-                rows.forEachIndexed { index, row ->
-                    if (index > 0) ListDivider()
-                    ListRow(
-                        title = row.label,
-                        subtitle = if (row.inactiveCount > 0) {
-                            stringResource(R.string.future_plan_range_off, row.startMonth.label(), row.endMonth.label(), row.inactiveCount)
-                        } else {
-                            stringResource(R.string.future_plan_range, row.startMonth.label(), row.endMonth.label())
-                        },
-                        trailing = {
-                            Column(horizontalAlignment = Alignment.End) {
-                                AmountText(row.amount, type = type)
-                                Text(
-                                    stringResource(R.string.future_plan_per_month),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                            Chevron()
-                        },
-                        onClick = { onOpen(row.id) },
-                    )
-                }
-            }
         }
+    } else {
+        items(rows, key = { "$sectionKey-${it.id}" }) { row ->
+            ListRow(
+                title = row.label,
+                subtitle = if (row.inactiveCount > 0) {
+                    stringResource(R.string.future_plan_range_off, DateFormat.monthYear(row.startMonth), DateFormat.monthYear(row.endMonth), row.inactiveCount)
+                } else {
+                    stringResource(R.string.future_plan_range, DateFormat.monthYear(row.startMonth), DateFormat.monthYear(row.endMonth))
+                },
+                trailing = {
+                    Column(horizontalAlignment = Alignment.End) {
+                        AmountText(row.amount, type = type)
+                        Text(
+                            stringResource(R.string.future_plan_per_month),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Chevron()
+                },
+                onClick = { onOpen(row.id) },
+            )
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun FutureContentPreview() {
+    XenonTheme {
+        val oct = YearMonth.of(2026, 10)
+        FutureContent(
+            ui = FutureUi(
+                loaded = true,
+                today = LocalDate.of(2026, 10, 15),
+                netWorth = Money(5_000_000L),
+                result = FutureResult(
+                    status = FutureStatus.READY,
+                    currentMonth = oct,
+                    startBalance = Money(5_000_000L),
+                    firstUncovered = null,
+                    horizonEnd = oct.plusMonths(2),
+                    months = listOf(
+                        MonthForecast(oct, Money(8_000_000L), Money(1_000_000L), Money(12_000_000L)),
+                        MonthForecast(oct.plusMonths(1), Money(8_000_000L), Money(1_000_000L), Money(19_000_000L)),
+                    ),
+                    advice = emptyList(),
+                ),
+            ),
+            onBack = {},
+            onAddPlan = {},
+            onOpenPlan = {},
+            onAddExpensePlan = {},
+            onOpenExpensePlan = {},
+            onOpenMonth = {},
+        )
     }
 }

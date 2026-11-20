@@ -2,8 +2,11 @@
 
 import androidx.annotation.StringRes
 import com.andreas.xenon.R
+import com.andreas.xenon.core.ui.components.Tone
 import com.andreas.xenon.domain.model.AiProviderId
+import com.andreas.xenon.domain.model.CategoryKind
 import com.andreas.xenon.domain.model.CredentialStatus
+import com.andreas.xenon.domain.model.DebtUrgency
 import com.andreas.xenon.domain.model.TxType
 import com.andreas.xenon.domain.model.WalletType
 
@@ -38,9 +41,19 @@ fun AiProviderId.labelRes(): Int = when (this) {
 }
 
 @StringRes
+fun CategoryKind.labelRes(): Int =
+    if (this == CategoryKind.EXPENSE) R.string.common_expense else R.string.common_income
+
+@StringRes
 fun CredentialStatus.labelRes(): Int = when (this) {
     CredentialStatus.ACTIVE -> R.string.ui_credential_status_active
     CredentialStatus.COOLING_DOWN -> R.string.ui_credential_status_cooling_down
     CredentialStatus.EXHAUSTED -> R.string.ui_credential_status_exhausted
     CredentialStatus.INVALID -> R.string.ui_credential_status_invalid
+}
+
+fun DebtUrgency.tone(): Tone = when (this) {
+    DebtUrgency.PRIMER -> Tone.Rose
+    DebtUrgency.TERSIER -> Tone.Peach
+    DebtUrgency.SEKUNDER -> Tone.Neutral
 }

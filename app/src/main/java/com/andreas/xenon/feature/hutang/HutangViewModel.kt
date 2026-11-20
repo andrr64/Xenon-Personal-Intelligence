@@ -17,7 +17,17 @@ import com.andreas.xenon.domain.model.DebtUrgency
 import com.andreas.xenon.domain.model.Wallet
 import com.andreas.xenon.domain.repository.DebtRepository
 import com.andreas.xenon.domain.repository.WalletRepository
+import com.andreas.xenon.domain.usecase.CreditorMonthSummary
+import com.andreas.xenon.domain.usecase.CreditorShare
 import com.andreas.xenon.domain.usecase.DebtRules
+import com.andreas.xenon.domain.usecase.HutangFilter
+import com.andreas.xenon.domain.usecase.HutangItem
+import com.andreas.xenon.domain.usecase.HutangKindFilter
+import com.andreas.xenon.domain.usecase.HutangOverview
+import com.andreas.xenon.domain.usecase.HutangStats
+import com.andreas.xenon.domain.usecase.HutangStatusFilter
+import com.andreas.xenon.domain.usecase.HutangViewMode
+import com.andreas.xenon.domain.usecase.MonthDue
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import com.andreas.xenon.core.ui.state.stateInUi
@@ -28,31 +38,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.YearMonth
-
-/** Satu baris di daftar: hutang sekali bayar, atau satu kredit cicilan beserta semua cicilannya. */
-sealed interface HutangItem {
-    val isPaid: Boolean
-    val urgency: DebtUrgency
-    /** Jatuh tempo yang paling dekat untuk baris ini (cicilan belum lunas yang pertama). */
-    val dueDate: java.time.LocalDate
-
-    data class Single(val debt: Debt) : HutangItem {
-        override val isPaid: Boolean get() = debt.isPaid
-        override val urgency: DebtUrgency get() = debt.urgency
-        override val dueDate: java.time.LocalDate get() = debt.dueDate
-    }
-
-    data class Plan(val plan: DebtPlan, val installments: List<Debt>) : HutangItem {
-        val paidCount: Int get() = installments.count { it.isPaid }
-        val remaining: Money get() = DebtRules.outstanding(installments)
-        override val isPaid: Boolean get() = installments.all { it.isPaid }
-        override val urgency: DebtUrgency get() = plan.urgency
-        override val dueDate: java.time.LocalDate
-            get() = installments.filter { !it.isPaid }.minOfOrNull { it.dueDate }
-                ?: installments.lastOrNull()?.dueDate
-                ?: plan.firstDueDate
-    }
-}
 
 data class HutangUi(
     val loaded: Boolean = false,

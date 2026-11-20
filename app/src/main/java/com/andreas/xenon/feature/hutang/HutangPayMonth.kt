@@ -20,6 +20,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import com.andreas.xenon.R
 import com.andreas.xenon.core.money.formatRupiah
+import com.andreas.xenon.core.time.DateFormat
 import com.andreas.xenon.core.ui.components.AmountText
 import com.andreas.xenon.core.ui.components.AppBottomSheet
 import com.andreas.xenon.core.ui.components.AppButton
@@ -56,12 +57,7 @@ internal fun PayMonthButton(count: Int, creditor: String?, onClick: () -> Unit) 
             modifier = Modifier.fillMaxWidth(),
         )
         creditor?.let {
-            Text(
-                stringResource(R.string.hutang_pay_month_scope, it),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = Spacing.xs),
-            )
+            InfoNote(stringResource(R.string.hutang_pay_month_scope, it))
         }
     }
 }
@@ -180,7 +176,7 @@ internal fun PayRow(
                 Text(debt.title, style = MaterialTheme.typography.titleSmall)
                 BadgeRow {
                     StatusPill(debt.creditor, tone = Tone.Neutral)
-                    StatusPill(stringResource(R.string.hutang_badge_due, debt.dueDate.shortLabel()))
+                    StatusPill(stringResource(R.string.hutang_badge_due, DateFormat.day(debt.dueDate)))
                     debt.installmentNo?.let { StatusPill(stringResource(R.string.hutang_pay_month_installment, it)) }
                 }
             }

@@ -5,6 +5,11 @@ import com.andreas.xenon.domain.model.Debt
 import com.andreas.xenon.domain.model.DebtPlan
 import com.andreas.xenon.domain.model.DebtUrgency
 import com.andreas.xenon.domain.model.InstallmentCategory
+import com.andreas.xenon.domain.usecase.HutangFilter
+import com.andreas.xenon.domain.usecase.HutangItem
+import com.andreas.xenon.domain.usecase.HutangKindFilter
+import com.andreas.xenon.domain.usecase.HutangOverview
+import com.andreas.xenon.domain.usecase.HutangStatusFilter
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

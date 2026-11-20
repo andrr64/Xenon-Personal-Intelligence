@@ -8,11 +8,6 @@ import com.andreas.xenon.core.time.DateFormat
 import com.andreas.xenon.core.ui.components.Tone
 import com.andreas.xenon.domain.model.GoalPriority
 import com.andreas.xenon.domain.model.GoalTarget
-import com.andreas.xenon.feature.future.label
-import java.time.LocalDate
-import java.time.ZoneOffset
-
-private const val DAY_MILLIS = 86_400_000L
 
 @StringRes
 internal fun GoalPriority.labelRes(): Int = when (this) {
@@ -28,19 +23,10 @@ internal fun GoalPriority.tone(): Tone = when (this) {
     GoalPriority.TERTIARY -> Tone.Sky
 }
 
-/** Tanggal target dalam format biasa, misalnya "15 Jun 2027". */
-internal fun LocalDate.dayLabel(): String = DateFormat.day(toEpochDay() * DAY_MILLIS, ZoneOffset.UTC)
-
-/** Millis UTC tengah malam untuk tanggal ini, format yang dipakai pemilih tanggal. */
-internal fun LocalDate.toPickerMillis(): Long = toEpochDay() * DAY_MILLIS
-
-/** Kebalikan [toPickerMillis]: millis dari pemilih tanggal kembali menjadi tanggal. */
-internal fun pickedDate(millis: Long): LocalDate = LocalDate.ofEpochDay(millis / DAY_MILLIS)
-
 /** Teks target untuk daftar, atau null bila tanpa target. */
 @Composable
 internal fun GoalTarget.summaryOrNull(): String? = when (this) {
     GoalTarget.None -> null
-    is GoalTarget.Month -> stringResource(R.string.goals_target_value, month.label())
-    is GoalTarget.Day -> stringResource(R.string.goals_target_value, date.dayLabel())
+    is GoalTarget.Month -> stringResource(R.string.goals_target_value, DateFormat.monthYear(month))
+    is GoalTarget.Day -> stringResource(R.string.goals_target_value, DateFormat.day(date))
 }

@@ -97,6 +97,9 @@ interface DebtPaymentDao {
     @Query("DELETE FROM debt_payments WHERE id = :id")
     suspend fun delete(id: Long)
 
+    @Query("DELETE FROM debt_payments WHERE id IN (:ids)")
+    suspend fun deleteByIds(ids: List<Long>)
+
     @Query("DELETE FROM debt_payments")
     suspend fun deleteAll()
 }
@@ -117,6 +120,9 @@ interface DebtPaymentBatchDao {
 
     @Query("DELETE FROM debt_payment_batches WHERE id = :id")
     suspend fun delete(id: Long)
+
+    @Query("DELETE FROM debt_payment_batches WHERE id IN (:ids)")
+    suspend fun deleteByIds(ids: List<Long>)
 
     @Query("DELETE FROM debt_payment_batches")
     suspend fun deleteAll()

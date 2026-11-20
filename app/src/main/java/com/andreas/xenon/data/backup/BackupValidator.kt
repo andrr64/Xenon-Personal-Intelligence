@@ -4,6 +4,7 @@ import com.andreas.xenon.core.money.Money
 import com.andreas.xenon.core.result.MsgKey
 import com.andreas.xenon.core.result.UserMessageException
 import com.andreas.xenon.core.result.userMsg
+import com.andreas.xenon.core.time.toYearMonthOrNull
 import com.andreas.xenon.data.ai.UrlRules
 import com.andreas.xenon.domain.model.AiProviderId
 import com.andreas.xenon.domain.model.BackupPreview
@@ -11,13 +12,13 @@ import com.andreas.xenon.domain.model.DebtUrgency
 import com.andreas.xenon.domain.model.InstallmentCategory
 import com.andreas.xenon.domain.model.RecurringDraft
 import com.andreas.xenon.domain.model.TxType
+import com.andreas.xenon.domain.model.WalletType
 import com.andreas.xenon.domain.usecase.DebtRules
 import com.andreas.xenon.domain.usecase.ExpensePlanRules
 import com.andreas.xenon.domain.usecase.IncomePlanRules
 import com.andreas.xenon.domain.usecase.RecurringRules
 import com.andreas.xenon.domain.usecase.TransactionRules
 import java.time.LocalDate
-import java.time.YearMonth
 import java.util.Base64
 
 /** Validasi berkas sebagai input tak tepercaya (dokumen 04 §7). */
@@ -63,24 +64,29 @@ object BackupValidator {
         val debtPayments = data.debtPayments.orEmpty()
         val recurringRules = data.recurringRules.orEmpty()
         val recurringPostings = data.recurringPostings.orEmpty()
-        if (data.wallets.size > MAX_ROWS || data.categories.size > MAX_ROWS || data.transactions.size > MAX_ROWS ||
-            incomePlans.size > MAX_ROWS || expensePlans.size > MAX_ROWS ||
-            debtPlans.size > MAX_ROWS || debts.size > MAX_ROWS || data.attachments.orEmpty().size > MAX_ROWS ||
-            debtPaymentBatches.size > MAX_ROWS || debtPayments.size > MAX_ROWS
+        if (listOf(
+                data.wallets.size, data.categories.size, data.transactions.size,
+                data.transactionCategories.orEmpty().size,
+                incomePlans.size, expensePlans.size, debtPlans.size, debts.size,
+                data.attachments.orEmpty().size, debtPaymentBatches.size, debtPayments.size,
+            ).any { it > MAX_ROWS }
         ) {
             throw UserMessageException(userMsg(MsgKey.BACKUP_FILE_TOO_LARGE))
         }
 
         val walletIds = data.wallets.map { it.id }
         val categoryIds = data.categories.map { it.id }
-        if (walletIds.size != walletIds.toSet().size || categoryIds.size != categoryIds.toSet().size) {
-            throw UserMessageException(userMsg(MsgKey.BACKUP_ID_DUPLICATE))
-        }
+        val transactionIds = data.transactions.map { it.id }
+        requireUnique(walletIds)
+        requireUnique(categoryIds)
+        requireUnique(transactionIds)
+        val walletIdSet = walletIds.toSet()
+        val transactionIdSet = transactionIds.toSet()
         data.wallets.forEach {
             if (it.name.isBlank() || it.name.length > MAX_WALLET_NAME) {
                 throw UserMessageException(userMsg(MsgKey.BACKUP_WALLET_NAME_INVALID, MAX_WALLET_NAME))
             }
-            if (runCatching { com.andreas.xenon.domain.model.WalletType.valueOf(it.type) }.isFailure) {
+            if (runCatching { WalletType.valueOf(it.type) }.isFailure) {
                 throw UserMessageException(userMsg(MsgKey.BACKUP_WALLET_TYPE_INVALID))
             }
         }
@@ -107,13 +113,12 @@ object BackupValidator {
                 throw UserMessageException(userMsg(MsgKey.BACKUP_TX_AMOUNT_INVALID))
             }
             if (tx.note.length > MAX_NOTE) throw UserMessageException(userMsg(MsgKey.BACKUP_NOTE_TOO_LONG, MAX_NOTE))
-            if (tx.walletId !in walletIds) throw UserMessageException(userMsg(MsgKey.BACKUP_TX_WALLET_MISSING))
+            if (tx.walletId !in walletIdSet) throw UserMessageException(userMsg(MsgKey.BACKUP_TX_WALLET_MISSING))
             when (tx.type) {
                 "TRANSFER" -> {
                     val to = tx.toWalletId ?: throw UserMessageException(userMsg(MsgKey.BACKUP_TRANSFER_INCOMPLETE))
-                    if (to == tx.walletId || to !in walletIds) throw UserMessageException(userMsg(MsgKey.BACKUP_TRANSFER_TARGET_INVALID))
+                    if (to == tx.walletId || to !in walletIdSet) throw UserMessageException(userMsg(MsgKey.BACKUP_TRANSFER_TARGET_INVALID))
                     if (tx.categoryId != null) throw UserMessageException(userMsg(MsgKey.BACKUP_TRANSFER_HAS_CATEGORY))
-                    netWorth = netWorth
                 }
                 "INCOME", "EXPENSE" -> {
                     if (tx.toWalletId != null) throw UserMessageException(userMsg(MsgKey.BACKUP_TX_DATA_INVALID))
@@ -130,18 +135,32 @@ object BackupValidator {
                 else -> netWorth
             }
         }
+        val txById = data.transactions.associateBy { it.id }
+        validateTransactionCategories(data.transactionCategories, txById, categoryById)
         // Pelunasan hutang sudah termasuk di transaksi di atas, jadi total kekayaan tidak berubah oleh tabel hutang.
-        validateIncomePlans(incomePlans)
-        validateExpensePlans(expensePlans)
-        validateDebtTables(debtPlans, debts, data.transactions, debtPaymentBatches, debtPayments)
+        validatePlans(
+            plans = incomePlans,
+            maxLabel = IncomePlanRules.MAX_LABEL,
+            errorKey = MsgKey.BACKUP_INCOME_INVALID,
+            idOf = { it.id }, labelOf = { it.label }, amountOf = { it.amount },
+            startOf = { it.startMonth }, endOf = { it.endMonth }, inactiveOf = { it.inactiveMonths },
+        )
+        validatePlans(
+            plans = expensePlans,
+            maxLabel = ExpensePlanRules.MAX_LABEL,
+            errorKey = MsgKey.BACKUP_EXPENSE_INVALID,
+            idOf = { it.id }, labelOf = { it.label }, amountOf = { it.amount },
+            startOf = { it.startMonth }, endOf = { it.endMonth }, inactiveOf = { it.inactiveMonths },
+        )
+        validateDebtTables(debtPlans, debts, txById, debtPaymentBatches, debtPayments)
         validateRecurring(
             recurringRules,
             recurringPostings,
-            walletIds = walletIds.toSet(),
+            walletIds = walletIdSet,
             categories = categoryById,
-            transactionIds = data.transactions.map { it.id }.toSet(),
+            transactionIds = transactionIdSet,
         )
-        validateAttachments(data.attachments.orEmpty(), data.transactions.map { it.id }.toSet())
+        validateAttachments(data.attachments.orEmpty(), transactionIdSet)
         data.credentials.orEmpty().forEach { dto ->
             if (runCatching { AiProviderId.valueOf(dto.provider) }.isFailure) {
                 throw UserMessageException(userMsg(MsgKey.BACKUP_PROVIDER_INVALID))
@@ -165,18 +184,40 @@ object BackupValidator {
         return BackupPayload(data, preview)
     }
 
-    /**
-     * Transaksi berulang (dokumen 09 §4). Aturan diperiksa dengan [RecurringRules.validate] yang sama dengan saat
-     * disimpan, kategori harus sejenis dengan jenisnya, dan kejadian yang tercatat harus mengacu ke aturan dan
-     * transaksi yang ada di berkas.
-     */
+    /** Rincian alokasi per kategori untuk transaksi multi-kategori. Null di berkas lama; bila ada, harus sah dan cocok jumlahnya. */
+    private fun validateTransactionCategories(
+        splits: List<TransactionCategoryDto>?,
+        txById: Map<Long, TransactionDto>,
+        categories: Map<Long, CategoryDto>,
+    ) {
+        if (splits == null) return
+        requireUnique(splits.map { it.id })
+        splits.forEach { split ->
+            val tx = txById[split.transactionId] ?: throw UserMessageException(userMsg(MsgKey.BACKUP_TX_DATA_INVALID))
+            if (tx.type == "TRANSFER") throw UserMessageException(userMsg(MsgKey.BACKUP_TRANSFER_HAS_CATEGORY))
+            if (split.amount <= 0L || split.amount > Money.MAX_PER_TRANSACTION) {
+                throw UserMessageException(userMsg(MsgKey.BACKUP_TX_AMOUNT_INVALID))
+            }
+            val category = categories[split.categoryId] ?: throw UserMessageException(userMsg(MsgKey.BACKUP_CATEGORY_MISSING))
+            if (category.kind != tx.type) throw UserMessageException(userMsg(MsgKey.BACKUP_CATEGORY_KIND_MISMATCH))
+        }
+        splits.groupBy { it.transactionId }.forEach { (txId, group) ->
+            val tx = txById.getValue(txId)
+            var sum = 0L
+            for (item in group) {
+                if (item.amount > tx.amount - sum) throw UserMessageException(userMsg(MsgKey.BACKUP_TX_DATA_INVALID))
+                sum += item.amount
+            }
+            if (sum != tx.amount) throw UserMessageException(userMsg(MsgKey.BACKUP_TX_DATA_INVALID))
+        }
+    }
+
     /**
      * Lampiran harus mengacu ke transaksi yang ada di berkas, dan namanya, tipenya, serta ukurannya harus sesuai batas.
      * Isi base64 harus bisa didekode dan panjangnya harus sama dengan [AttachmentDto.sizeBytes].
      */
     private fun validateAttachments(attachments: List<AttachmentDto>, transactionIds: Set<Long>) {
-        val ids = attachments.map { it.id }
-        if (ids.size != ids.toSet().size) throw UserMessageException(userMsg(MsgKey.BACKUP_ID_DUPLICATE))
+        requireUnique(attachments.map { it.id })
         attachments.forEach { dto ->
             val invalid = dto.transactionId !in transactionIds ||
                 dto.fileName.isBlank() || dto.fileName.length > TransactionRules.MAX_ATTACHMENT_NAME ||
@@ -200,8 +241,8 @@ object BackupValidator {
         requireUnique(postings.map { it.id })
         rules.forEach { r ->
             val type = runCatching { TxType.valueOf(r.type) }.getOrNull()
-            val start = monthOrNull(r.startMonth)
-            val end = monthOrNull(r.endMonth)
+            val start = r.startMonth.toYearMonthOrNull()
+            val end = r.endMonth.toYearMonthOrNull()
             val draft = if (type != null && start != null && end != null) {
                 RecurringDraft(type, r.title, Money(r.amount), r.walletId, r.categoryId, start, end)
             } else {
@@ -217,7 +258,7 @@ object BackupValidator {
         }
         val ruleIds = rules.map { it.id }.toSet()
         postings.forEach { p ->
-            val ok = p.ruleId in ruleIds && monthOrNull(p.period) != null &&
+            val ok = p.ruleId in ruleIds && p.period.toYearMonthOrNull() != null &&
                 (p.transactionId == null || p.transactionId in transactionIds)
             if (!ok) throw UserMessageException(userMsg(MsgKey.BACKUP_RECURRING_INVALID))
         }
@@ -226,22 +267,22 @@ object BackupValidator {
         }
     }
 
-    /** Rencana pemasukan (dokumen 09 §2.3): label, jumlah, rentang, dan bulan nonaktif sama dengan aturan saat disimpan. */
-    private fun validateIncomePlans(plans: List<IncomePlanDto>) {
-        requireUnique(plans.map { it.id })
+    /** Validasi rencana pemasukan dan pengeluaran (dokumen 09 §2.3, §2.3b). */
+    private fun <T> validatePlans(
+        plans: List<T>,
+        maxLabel: Int,
+        errorKey: MsgKey,
+        idOf: (T) -> Long,
+        labelOf: (T) -> String,
+        amountOf: (T) -> Long,
+        startOf: (T) -> Int,
+        endOf: (T) -> Int,
+        inactiveOf: (T) -> List<Int>,
+    ) {
+        requireUnique(plans.map(idOf))
         plans.forEach { p ->
-            if (!planOk(p.label, IncomePlanRules.MAX_LABEL, p.amount, p.startMonth, p.endMonth, p.inactiveMonths)) {
-                throw UserMessageException(userMsg(MsgKey.BACKUP_INCOME_INVALID))
-            }
-        }
-    }
-
-    /** Rencana pengeluaran (dokumen 09 §2.3b): aturannya sama dengan rencana pemasukan. */
-    private fun validateExpensePlans(plans: List<ExpensePlanDto>) {
-        requireUnique(plans.map { it.id })
-        plans.forEach { p ->
-            if (!planOk(p.label, ExpensePlanRules.MAX_LABEL, p.amount, p.startMonth, p.endMonth, p.inactiveMonths)) {
-                throw UserMessageException(userMsg(MsgKey.BACKUP_EXPENSE_INVALID))
+            if (!planOk(labelOf(p), maxLabel, amountOf(p), startOf(p), endOf(p), inactiveOf(p))) {
+                throw UserMessageException(userMsg(errorKey))
             }
         }
     }
@@ -255,10 +296,10 @@ object BackupValidator {
         endKey: Int,
         inactiveKeys: List<Int>,
     ): Boolean {
-        val start = monthOrNull(startKey) ?: return false
-        val end = monthOrNull(endKey) ?: return false
+        val start = startKey.toYearMonthOrNull() ?: return false
+        val end = endKey.toYearMonthOrNull() ?: return false
         if (!textOk(label, maxLabel) || amount !in 1L..Money.MAX_PER_TRANSACTION || start.isAfter(end)) return false
-        val inactive = inactiveKeys.map { monthOrNull(it) ?: return false }
+        val inactive = inactiveKeys.map { it.toYearMonthOrNull() ?: return false }
         return inactive.toSet().size == inactive.size && inactive.all { !it.isBefore(start) && !it.isAfter(end) }
     }
 
@@ -298,7 +339,7 @@ object BackupValidator {
     private fun validateDebtTables(
         plans: List<DebtPlanDto>,
         debts: List<DebtDto>,
-        transactions: List<TransactionDto>,
+        txById: Map<Long, TransactionDto>,
         batches: List<DebtPaymentBatchDto>,
         payments: List<DebtPaymentDto>,
     ) {
@@ -314,7 +355,6 @@ object BackupValidator {
         val planById = plans.associateBy { it.id }
         val debtById = debts.associateBy { it.id }
         val batchIds = batches.map { it.id }.toSet()
-        val txById = transactions.associateBy { it.id }
         if (payments.map { it.transactionId }.toSet().size != payments.size) {
             throw UserMessageException(userMsg(MsgKey.BACKUP_DEBT_PAYMENT_INVALID))
         }
@@ -384,7 +424,7 @@ object BackupValidator {
             enumOk<DebtUrgency>(d.urgency) &&
             d.amount in 1L..Money.MAX_PER_TRANSACTION &&
             dateOrNull(d.dueEpochDay) != null &&
-            d.offMonths.all { monthOrNull(it) != null } &&
+            d.offMonths.all { it.toYearMonthOrNull() != null } &&
             d.offMonths.toSet().size == d.offMonths.size
         if (!ok) throw UserMessageException(userMsg(MsgKey.BACKUP_DEBT_INVALID))
     }
@@ -400,8 +440,6 @@ object BackupValidator {
 
     private inline fun <reified E : Enum<E>> enumOk(name: String): Boolean =
         runCatching { enumValueOf<E>(name) }.isSuccess
-
-    private fun monthOrNull(key: Int): YearMonth? = runCatching { YearMonth.of(key / 100, key % 100) }.getOrNull()
 
     private fun dateOrNull(epochDay: Long): LocalDate? = runCatching { LocalDate.ofEpochDay(epochDay) }.getOrNull()
 }

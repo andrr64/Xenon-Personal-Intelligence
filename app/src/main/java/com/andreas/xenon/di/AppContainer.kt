@@ -120,7 +120,7 @@ class AppContainer(context: Context, private val appScope: CoroutineScope) {
             categories = CategoryRepositoryImpl(database, clock),
             transactions = transactions,
             ai = AiRepositoryImpl(database, prefs, http, clock = clock::nowMillis),
-            backup = BackupRepositoryImpl(database, prefs, clock = clock::nowMillis),
+            backup = BackupRepositoryImpl(database, prefs, clock = clock),
             debts = DebtRepositoryImpl(database, clock),
             incomePlans = IncomePlanRepositoryImpl(database, clock),
             expensePlans = ExpensePlanRepositoryImpl(database, clock),

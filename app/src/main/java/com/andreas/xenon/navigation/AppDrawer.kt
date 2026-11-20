@@ -34,11 +34,11 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import com.andreas.xenon.BuildConfig
 import com.andreas.xenon.R
 import com.andreas.xenon.core.ui.theme.BadgeSize
 import com.andreas.xenon.core.ui.theme.ControlShape
+import com.andreas.xenon.core.ui.theme.Sizes
 import com.andreas.xenon.core.ui.theme.Spacing
 import com.andreas.xenon.core.ui.theme.isLight
 
@@ -48,12 +48,11 @@ import com.andreas.xenon.core.ui.theme.isLight
 @Composable
 internal fun AppDrawer(
     onNavigate: (Any) -> Unit,
-    onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
     ModalDrawerSheet(
-        modifier = modifier.width(320.dp),
+        modifier = modifier.width(Sizes.drawerWidth),
         drawerContainerColor = scheme.surfaceContainerLow,
     ) {
         Column(

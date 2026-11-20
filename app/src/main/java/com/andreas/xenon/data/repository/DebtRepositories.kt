@@ -12,8 +12,6 @@ import com.andreas.xenon.data.db.DebtPaymentBatchEntity
 import com.andreas.xenon.data.db.DebtPaymentEntity
 import com.andreas.xenon.data.db.DebtPlanEntity
 import com.andreas.xenon.data.db.DebtWithPaid
-import com.andreas.xenon.data.db.IncomePlanEntity
-import com.andreas.xenon.data.db.PlanKind
 import com.andreas.xenon.data.db.TransactionEntity
 import com.andreas.xenon.domain.model.ClassicDebtDraft
 import com.andreas.xenon.domain.model.Debt
@@ -23,19 +21,13 @@ import com.andreas.xenon.domain.model.DebtPaymentRecord
 import com.andreas.xenon.domain.model.DebtPlan
 import com.andreas.xenon.domain.model.DebtUrgency
 import com.andreas.xenon.domain.model.ForecastItemKind
-import com.andreas.xenon.domain.model.IncomePlan
-import com.andreas.xenon.domain.model.IncomePlanDraft
 import com.andreas.xenon.domain.model.InstallmentCategory
 import com.andreas.xenon.domain.model.InstallmentPlanDraft
 import com.andreas.xenon.domain.repository.DebtRepository
-import com.andreas.xenon.domain.repository.IncomePlanRepository
 import com.andreas.xenon.domain.usecase.DebtRules
-import com.andreas.xenon.domain.usecase.IncomePlanRules
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import java.time.LocalDate
-import java.time.YearMonth
 
 private const val TAGIHAN_KEY = "expense_bills"
 
@@ -223,6 +215,7 @@ class DebtRepositoryImpl(private val db: AppDatabase, private val clock: AppCloc
     private suspend fun writePayments(parts: List<DebtPayment>) {
         if (parts.isEmpty()) throw UserMessageException(userMsg(MsgKey.DEBT_PARTIAL_NOT_POSITIVE))
         val now = clock.nowMillis()
+        val categoryId = paymentCategoryId()
         val titles = parts.map { requireDebtWithPaid(it.debtId).debt.title }
         val batchId = batches.insert(DebtPaymentBatchEntity(label = DebtRules.batchLabel(titles), createdAt = now))
         for (part in parts) {
@@ -239,7 +232,7 @@ class DebtRepositoryImpl(private val db: AppDatabase, private val clock: AppCloc
                     amount = part.amount.minor,
                     walletId = part.walletId,
                     toWalletId = null,
-                    categoryId = paymentCategoryId(),
+                    categoryId = categoryId,
                     note = current.debt.title + current.debt.installmentNo?.let { " (cicilan $it)" }.orEmpty(),
                     occurredAt = now,
                     createdAt = now,
@@ -280,15 +273,12 @@ class DebtRepositoryImpl(private val db: AppDatabase, private val clock: AppCloc
     private suspend fun cancelBatchesOf(debtId: Long) {
         val batchIds = payments.byDebt(debtId).map { it.batchId }.distinct()
         if (batchIds.isEmpty()) return
-        val affected = linkedSetOf<Long>()
-        for (batchId in batchIds) {
-            val rows = payments.byBatch(batchId)
-            affected += rows.map { it.debtId }
-            // Bagian dihapus dulu, karena tautannya ke hutang dan transaksi memakai aturan RESTRICT.
-            rows.forEach { payments.delete(it.id) }
-            rows.forEach { db.transactionDao().delete(it.transactionId) }
-            batches.delete(batchId)
-        }
+        val rows = batchIds.flatMap { payments.byBatch(it) }
+        val affected = rows.mapTo(linkedSetOf()) { it.debtId }
+        // Bagian dihapus dulu, karena tautannya ke hutang dan transaksi memakai aturan RESTRICT.
+        rows.map { it.id }.chunked(500).forEach { payments.deleteByIds(it) }
+        rows.map { it.transactionId }.chunked(500).forEach { db.transactionDao().deleteByIds(it) }
+        batchIds.chunked(500).forEach { batches.deleteByIds(it) }
         for (id in affected) {
             val current = debts.byIdWithPaid(id) ?: continue
             // Lunas tetap lunas bila sudah tertutup oleh aksi lain. Selain itu tandanya dilepas.
@@ -318,51 +308,6 @@ class DebtRepositoryImpl(private val db: AppDatabase, private val clock: AppCloc
         if (bills != null && !bills.isArchived) return bills.id
         return db.categoryDao().firstActiveExpense()?.id
             ?: throw UserMessageException(userMsg(MsgKey.CATEGORY_NOT_FOUND))
-    }
-}
-
-class IncomePlanRepositoryImpl(private val db: AppDatabase, private val clock: AppClock) : IncomePlanRepository {
-    private val dao = db.incomePlanDao()
-    private val offMonths = db.planOffMonthDao()
-
-    override fun observe(): Flow<List<IncomePlan>> =
-        combine(dao.observeAll(), offMonths.observeAll()) { rows, offs ->
-            val inactive = offs.inactiveByPlan(PlanKind.INCOME)
-            rows.map { it.toDomain(inactive[it.id].orEmpty()) }
-        }
-
-    override suspend fun get(id: Long): IncomePlan? {
-        val row = dao.byId(id) ?: return null
-        return row.toDomain(offMonths.forPlan(PlanKind.INCOME, id).monthSet())
-    }
-
-    override suspend fun save(id: Long?, draft: IncomePlanDraft): Long = db.withTransaction {
-        IncomePlanRules.validate(draft)?.let { throw UserMessageException(it) }
-        val now = clock.nowMillis()
-        val entity = IncomePlanEntity(
-            id = id ?: 0L,
-            label = draft.label.trim(),
-            amount = draft.amount.minor,
-            startMonth = draft.startMonth.toKey(),
-            endMonth = draft.endMonth.toKey(),
-            createdAt = now,
-        )
-        val planId = if (id == null) {
-            dao.insert(entity)
-        } else {
-            val existing = dao.byId(id) ?: throw UserMessageException(userMsg(MsgKey.INCOME_NOT_FOUND))
-            dao.update(entity.copy(createdAt = existing.createdAt))
-            id
-        }
-        offMonths.replaceFor(PlanKind.INCOME, planId, draft.startMonth, draft.endMonth, draft.inactiveMonths)
-        planId
-    }
-
-    override suspend fun delete(id: Long) = db.withTransaction {
-        dao.byId(id) ?: throw UserMessageException(userMsg(MsgKey.INCOME_NOT_FOUND))
-        dao.delete(id)
-        offMonths.deleteFor(PlanKind.INCOME, id)
-        db.monthReductionDao().deleteFor(ForecastItemKind.INCOME_PLAN.name, id)
     }
 }
 
@@ -402,17 +347,3 @@ private fun DebtPlanEntity.toDomain(): DebtPlan = DebtPlan(
     tenor = tenor,
     firstDueDate = LocalDate.ofEpochDay(firstDueEpochDay),
 )
-
-private fun IncomePlanEntity.toDomain(inactive: Set<YearMonth>): IncomePlan = IncomePlan(
-    id = id,
-    label = label,
-    amount = Money(amount),
-    startMonth = startMonth.toYearMonth(),
-    endMonth = endMonth.toYearMonth(),
-    inactiveMonths = inactive,
-)
-
-/** Bulan disimpan sebagai yyyyMM (Int), misalnya 2026-10 menjadi 202610. */
-fun YearMonth.toKey(): Int = year * 100 + monthValue
-
-fun Int.toYearMonth(): YearMonth = YearMonth.of(this / 100, this % 100)

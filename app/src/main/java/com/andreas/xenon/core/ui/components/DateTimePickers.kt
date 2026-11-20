@@ -1,6 +1,6 @@
-﻿@file:OptIn(ExperimentalMaterial3Api::class)
+@file:OptIn(ExperimentalMaterial3Api::class)
 
-package com.andreas.xenon.feature.transactions
+package com.andreas.xenon.core.ui.components
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Schedule
@@ -15,18 +15,20 @@ import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.andreas.xenon.R
-import com.andreas.xenon.core.ui.components.AppButton
-import com.andreas.xenon.core.ui.components.ButtonVariant
-import com.andreas.xenon.core.ui.components.SoftDialog
-import com.andreas.xenon.core.ui.components.Tone
 import com.andreas.xenon.core.ui.theme.isLight
-import java.time.ZonedDateTime
 
-/** Pilih tanggal. [onPicked] menerima milidetik UTC tengah malam tanggal yang dipilih, lalu dialog ditutup. */
+/**
+ * Dialog pemilih tanggal bersama. [onConfirm] menerima milidetik UTC tengah malam tanggal yang dipilih, lalu dialog ditutup.
+ */
 @Composable
-internal fun TransactionDatePicker(occurredAt: Long, onPicked: (Long) -> Unit, onDismiss: () -> Unit) {
+fun AppDatePickerDialog(
+    initialMillis: Long,
+    onConfirm: (Long) -> Unit,
+    onDismiss: () -> Unit,
+    confirmLabel: String = stringResource(R.string.tx_date_confirm),
+) {
     val scheme = MaterialTheme.colorScheme
-    val pickerState = rememberDatePickerState(initialSelectedDateMillis = occurredAt)
+    val pickerState = rememberDatePickerState(initialSelectedDateMillis = initialMillis)
     val pickerColors = DatePickerDefaults.colors(
         containerColor = if (scheme.isLight) scheme.surfaceContainerLowest else scheme.surfaceContainerLow,
     )
@@ -36,9 +38,9 @@ internal fun TransactionDatePicker(occurredAt: Long, onPicked: (Long) -> Unit, o
         colors = pickerColors,
         confirmButton = {
             AppButton(
-                stringResource(R.string.tx_date_confirm),
+                confirmLabel,
                 onClick = {
-                    pickerState.selectedDateMillis?.let(onPicked)
+                    pickerState.selectedDateMillis?.let(onConfirm)
                     onDismiss()
                 },
                 variant = ButtonVariant.Text,
@@ -50,18 +52,25 @@ internal fun TransactionDatePicker(occurredAt: Long, onPicked: (Long) -> Unit, o
     }
 }
 
-/** Pilih jam (format 24 jam). [onPicked] menerima jam dan menit, lalu dialog ditutup. */
+/** Dialog pemilih jam (format 24 jam). [onConfirm] menerima jam dan menit, lalu dialog ditutup. */
 @Composable
-internal fun TransactionTimePicker(localTime: ZonedDateTime, onPicked: (Int, Int) -> Unit, onDismiss: () -> Unit) {
-    val timeState = rememberTimePickerState(initialHour = localTime.hour, initialMinute = localTime.minute, is24Hour = true)
+fun AppTimePickerDialog(
+    initialHour: Int,
+    initialMinute: Int,
+    onConfirm: (Int, Int) -> Unit,
+    onDismiss: () -> Unit,
+    title: String = stringResource(R.string.tx_time_label),
+    confirmLabel: String = stringResource(R.string.tx_time_confirm),
+) {
+    val timeState = rememberTimePickerState(initialHour = initialHour, initialMinute = initialMinute, is24Hour = true)
     SoftDialog(
-        title = stringResource(R.string.tx_time_label),
+        title = title,
         onDismissRequest = onDismiss,
         icon = Icons.Rounded.Schedule,
         tone = Tone.Lavender,
-        confirmLabel = stringResource(R.string.tx_time_confirm),
+        confirmLabel = confirmLabel,
         onConfirm = {
-            onPicked(timeState.hour, timeState.minute)
+            onConfirm(timeState.hour, timeState.minute)
             onDismiss()
         },
     ) {

@@ -41,7 +41,6 @@ import androidx.annotation.StringRes
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.unit.dp
 import com.andreas.xenon.core.ui.labels.labelRes
 import com.andreas.xenon.R
 import com.andreas.xenon.core.ui.text.UiText
@@ -58,6 +57,7 @@ import com.andreas.xenon.core.ui.components.MoneyField
 import com.andreas.xenon.core.ui.components.Tone
 import com.andreas.xenon.core.ui.components.WalletAvatar
 import com.andreas.xenon.core.ui.theme.BadgeSize
+import com.andreas.xenon.core.ui.theme.Sizes
 import com.andreas.xenon.core.ui.theme.Spacing
 import com.andreas.xenon.core.ui.theme.heroAmbientAuraBrush
 import com.andreas.xenon.core.ui.theme.ledgerHead
@@ -136,12 +136,12 @@ fun FeaturesScreen(onNext: () -> Unit) {
         ) {
             featurePages.indices.forEach { index ->
                 val active = index == pagerState.currentPage
-                val width by animateDpAsState(if (active) 24.dp else 8.dp, label = "dot")
+                val width by animateDpAsState(if (active) Sizes.pagerDotActive else Sizes.pagerDot, label = "dot")
                 val color by animateColorAsState(
                     if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
                     label = "dotColor",
                 )
-                Box(Modifier.height(8.dp).width(width).background(color, CircleShape))
+                Box(Modifier.height(Sizes.pagerDot).width(width).background(color, CircleShape))
             }
         }
         Row(

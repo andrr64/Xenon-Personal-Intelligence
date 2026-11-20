@@ -21,12 +21,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.andreas.xenon.core.ui.theme.Sizes
 import com.andreas.xenon.core.ui.theme.navIndicatorColor
 import com.andreas.xenon.core.ui.theme.onNavIndicatorColor
 import com.andreas.xenon.di.AppContainer
@@ -69,7 +69,6 @@ internal fun MainScaffold(scope: UnlockedScope, container: AppContainer) {
                     closeDrawer()
                     nav.navigate(route)
                 },
-                onClose = closeDrawer,
             )
         },
     ) {
@@ -77,7 +76,7 @@ internal fun MainScaffold(scope: UnlockedScope, container: AppContainer) {
             bottomBar = {
                 if (showBottomBar) {
                     val scheme = MaterialTheme.colorScheme
-                    NavigationBar(containerColor = scheme.surfaceContainerLow, tonalElevation = 0.dp) {
+                    NavigationBar(containerColor = scheme.surfaceContainerLow, tonalElevation = Sizes.elevationNone) {
                         tabs.forEach { tab ->
                             val selected = destination?.hasRoute(tab.route::class) == true
                             NavigationBarItem(
@@ -131,4 +130,4 @@ internal fun MainScaffold(scope: UnlockedScope, container: AppContainer) {
 }
 
 /** Jarak geser minimal untuk berpindah tab. */
-private val SWIPE_THRESHOLD = 80.dp
+private val SWIPE_THRESHOLD = Sizes.swipeThreshold

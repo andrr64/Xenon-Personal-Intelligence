@@ -21,7 +21,7 @@ internal fun NavGraphBuilder.walletRoutes(
     container: AppContainer,
 ) {
     composable<WalletsRoute> {
-        val vm = viewModelFor(scope) { WalletsViewModel(scope.wallets, scope.transactions) }
+        val vm = viewModelFor(scope) { WalletsViewModel(scope.wallets, scope.transactions, container.clock) }
         WithBalanceVisibility(container) {
             WalletsScreen(
                 vm = vm,
@@ -34,7 +34,7 @@ internal fun NavGraphBuilder.walletRoutes(
     composable<WalletDetailRoute> { backStack ->
         val route = backStack.toRoute<WalletDetailRoute>()
         val vm = viewModelFor(scope, key = "wallet-${route.walletId}") {
-            WalletDetailViewModel(scope.wallets, scope.transactions, route.walletId)
+            WalletDetailViewModel(scope.wallets, scope.transactions, container.clock, route.walletId)
         }
         WithBalanceVisibility(container) {
             WalletDetailScreen(

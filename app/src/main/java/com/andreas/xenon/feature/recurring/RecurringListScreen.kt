@@ -2,10 +2,12 @@
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CalendarMonth
@@ -31,6 +33,8 @@ import com.andreas.xenon.core.time.Periods
 import com.andreas.xenon.core.ui.components.AddFab
 import com.andreas.xenon.core.ui.components.AmountText
 import com.andreas.xenon.core.ui.components.AppButton
+import com.andreas.xenon.core.ui.components.AppDatePickerDialog
+import com.andreas.xenon.core.ui.components.AppTimePickerDialog
 import com.andreas.xenon.core.ui.components.BadgeRow
 import com.andreas.xenon.core.ui.components.ButtonSize
 import com.andreas.xenon.core.ui.components.ButtonVariant
@@ -40,8 +44,6 @@ import com.andreas.xenon.core.ui.components.EmptyAction
 import com.andreas.xenon.core.ui.components.EmptyHint
 import com.andreas.xenon.core.ui.components.IconBadge
 import com.andreas.xenon.core.ui.components.InfoNote
-import com.andreas.xenon.core.ui.components.ListCard
-import com.andreas.xenon.core.ui.components.ListDivider
 import com.andreas.xenon.core.ui.components.ListRow
 import com.andreas.xenon.core.ui.components.LoadingBox
 import com.andreas.xenon.core.ui.components.SectionLabel
@@ -54,12 +56,7 @@ import com.andreas.xenon.core.ui.theme.Spacing
 import com.andreas.xenon.domain.model.RecurringBill
 import com.andreas.xenon.domain.model.RecurringRule
 import com.andreas.xenon.domain.model.TxType
-import com.andreas.xenon.feature.future.shortLabel
-import com.andreas.xenon.feature.transactions.TransactionDatePicker
-import com.andreas.xenon.feature.transactions.TransactionTimePicker
 import java.time.Instant
-import java.time.YearMonth
-import java.time.ZoneOffset
 
 /** Tagihan yang belum dibayar di atas, lalu daftar aturan. Tekan Bayar untuk mencatat tagihan sebagai transaksi. */
 @Composable
@@ -78,6 +75,7 @@ fun RecurringListScreen(
     paying?.let { bill ->
         PayBillDialog(
             bill = bill,
+            initialOccurredAt = vm.nowMillis(),
             onConfirm = { occurredAt ->
                 vm.pay(bill, occurredAt)
                 paying = null
@@ -92,58 +90,67 @@ fun RecurringListScreen(
         snackbar = snackbar,
         floatingActionButton = { AddFab(stringResource(R.string.recurring_add), onAdd) },
     ) { padding ->
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = Spacing.gutter, vertical = Spacing.sm),
-            verticalArrangement = Arrangement.spacedBy(Spacing.lg),
-        ) {
-            val list = rules
-            when {
-                list == null -> LoadingBox()
-                list.isEmpty() -> EmptyHint(
+        val list = rules
+        when {
+            list == null -> LoadingBox(Modifier.padding(padding))
+            list.isEmpty() -> Column(
+                Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .padding(horizontal = Spacing.gutter, vertical = Spacing.sm),
+            ) {
+                EmptyHint(
                     title = stringResource(R.string.recurring_empty_title),
                     message = stringResource(R.string.recurring_empty_message),
                     icon = Icons.Rounded.Repeat,
                     action = EmptyAction(stringResource(R.string.recurring_empty_action), onAdd, Icons.Rounded.Add),
                 )
-                else -> {
-                    BillsSection(bills, onOpen = { paying = it })
-                    Column {
-                        SectionLabel(stringResource(R.string.recurring_title), Modifier.padding(horizontal = Spacing.xs))
-                        ListCard {
-                            list.forEachIndexed { index, rule ->
-                                if (index > 0) ListDivider()
-                                RuleRow(rule) { onOpen(rule.id) }
-                            }
-                        }
-                    }
-                    InfoNote(stringResource(R.string.recurring_form_note))
+            }
+            else -> LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding),
+                contentPadding = PaddingValues(
+                    start = Spacing.gutter,
+                    end = Spacing.gutter,
+                    top = Spacing.sm,
+                    bottom = Spacing.fabClearance,
+                ),
+                verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+            ) {
+                billsSection(bills, onOpen = { paying = it })
+                item(key = "rulesHeader") {
+                    SectionLabel(stringResource(R.string.recurring_title), Modifier.padding(horizontal = Spacing.xs))
+                }
+                items(list, key = { "rule-${it.id}" }) { rule ->
+                    RuleRow(rule) { onOpen(rule.id) }
+                }
+                item(key = "formNote") {
+                    InfoNote(
+                        stringResource(R.string.recurring_form_note),
+                        modifier = Modifier.padding(top = Spacing.md),
+                    )
                 }
             }
         }
     }
 }
 
-@Composable
-private fun BillsSection(bills: List<RecurringBill>, onOpen: (RecurringBill) -> Unit) {
-    Column {
+private fun LazyListScope.billsSection(bills: List<RecurringBill>, onOpen: (RecurringBill) -> Unit) {
+    item(key = "billsHeader") {
         SectionLabel(stringResource(R.string.recurring_bills_title), Modifier.padding(horizontal = Spacing.xs))
-        if (bills.isEmpty()) {
+    }
+    if (bills.isEmpty()) {
+        item(key = "billsEmpty") {
             EmptyHint(
                 title = stringResource(R.string.recurring_bills_empty_title),
                 message = stringResource(R.string.recurring_bills_empty_message),
                 icon = Icons.Rounded.Repeat,
             )
-        } else {
-            ListCard {
-                bills.forEachIndexed { index, bill ->
-                    if (index > 0) ListDivider()
-                    BillRow(bill, onPay = { onOpen(bill) })
-                }
-            }
+        }
+    } else {
+        items(bills, key = { "bill-${it.rule.id}-${it.period}" }) { bill ->
+            BillRow(bill, onPay = { onOpen(bill) })
         }
     }
 }
@@ -160,7 +167,7 @@ private fun BillRow(bill: RecurringBill, onPay: () -> Unit) {
         subtitleContent = {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 Text(
-                    stringResource(R.string.recurring_bill_period, bill.period.compact()),
+                    stringResource(R.string.recurring_bill_period, DateFormat.monthYearShort(bill.period)),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -179,14 +186,16 @@ private fun BillRow(bill: RecurringBill, onPay: () -> Unit) {
     )
 }
 
-/**
- * Konfirmasi pembayaran tagihan. Tanggal dan jam default hari ini, seperti form transaksi, dan bisa diubah sebelum
- * transaksinya dicatat.
- */
+/** Konfirmasi pembayaran tagihan. Tanggal dan jam default saat ini, dan bisa diubah sebelum transaksinya dicatat. */
 @Composable
-private fun PayBillDialog(bill: RecurringBill, onConfirm: (Long) -> Unit, onDismiss: () -> Unit) {
+private fun PayBillDialog(
+    bill: RecurringBill,
+    initialOccurredAt: Long,
+    onConfirm: (Long) -> Unit,
+    onDismiss: () -> Unit,
+) {
     val income = bill.rule.type == TxType.INCOME
-    var occurredAt by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var occurredAt by remember(bill, initialOccurredAt) { mutableLongStateOf(initialOccurredAt) }
     var showDate by remember { mutableStateOf(false) }
     var showTime by remember { mutableStateOf(false) }
     val localTime = Instant.ofEpochMilli(occurredAt).atZone(Periods.zone())
@@ -213,16 +222,17 @@ private fun PayBillDialog(bill: RecurringBill, onConfirm: (Long) -> Unit, onDism
     }
 
     if (showDate) {
-        TransactionDatePicker(
-            occurredAt = occurredAt,
-            onPicked = { utcMillis -> occurredAt = withDate(occurredAt, utcMillis) },
+        AppDatePickerDialog(
+            initialMillis = occurredAt,
+            onConfirm = { utcMillis -> occurredAt = Periods.mergeUtcDateAndTime(occurredAt, utcMillis) },
             onDismiss = { showDate = false },
         )
     }
     if (showTime) {
-        TransactionTimePicker(
-            localTime = localTime,
-            onPicked = { hour, minute -> occurredAt = withTime(occurredAt, hour, minute) },
+        AppTimePickerDialog(
+            initialHour = localTime.hour,
+            initialMinute = localTime.minute,
+            onConfirm = { hour, minute -> occurredAt = Periods.withTimeOfDay(occurredAt, hour, minute) },
             onDismiss = { showTime = false },
         )
     }
@@ -238,7 +248,11 @@ private fun RuleRow(rule: RecurringRule, onClick: () -> Unit) {
                 BadgeRow {
                     StatusPill(stringResource(R.string.recurring_badge_monthly))
                     StatusPill(
-                        stringResource(R.string.recurring_badge_range, rule.startMonth.compact(), rule.endMonth.compact()),
+                        stringResource(
+                            R.string.recurring_badge_range,
+                            DateFormat.monthYearShort(rule.startMonth),
+                            DateFormat.monthYearShort(rule.endMonth),
+                        ),
                     )
                 }
             }
@@ -250,20 +264,3 @@ private fun RuleRow(rule: RecurringRule, onClick: () -> Unit) {
         onClick = onClick,
     )
 }
-
-/** Bulan singkat dengan tahun, mis. Okt 2026, agar muat di badge. */
-private fun YearMonth.compact(): String = "${shortLabel()} $year"
-
-/** Tanggal dari pemilih tanggal (milidetik UTC tengah malam) digabung dengan jam yang sudah dipilih. */
-private fun withDate(current: Long, pickedUtcMillis: Long): Long {
-    val zone = Periods.zone()
-    val date = Instant.ofEpochMilli(pickedUtcMillis).atZone(ZoneOffset.UTC).toLocalDate()
-    val time = Instant.ofEpochMilli(current).atZone(zone).toLocalTime()
-    return date.atTime(time).atZone(zone).toInstant().toEpochMilli()
-}
-
-/** Jam dan menit dari pemilih jam digabung dengan tanggal yang sudah dipilih. Detik dan milidetik dibuang. */
-private fun withTime(current: Long, hour: Int, minute: Int): Long =
-    Instant.ofEpochMilli(current).atZone(Periods.zone())
-        .withHour(hour).withMinute(minute).withSecond(0).withNano(0)
-        .toInstant().toEpochMilli()

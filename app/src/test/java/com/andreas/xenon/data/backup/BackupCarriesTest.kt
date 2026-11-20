@@ -28,5 +28,6 @@ class BackupCarriesTest {
     fun tabelLainSelaluIkut() {
         assertTrue(withoutNewTables.carries(BackupTable.WALLETS))
         assertTrue(withoutNewTables.carries(BackupTable.TRANSACTIONS))
+        assertTrue(withoutNewTables.carries(BackupTable.TRANSACTION_CATEGORIES))
     }
 }

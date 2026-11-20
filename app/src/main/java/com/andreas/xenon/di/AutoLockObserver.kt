@@ -9,7 +9,7 @@ import com.andreas.xenon.data.crypto.AppLockController
  * Kunci otomatis saat aplikasi ke latar belakang lebih lama dari batas (dokumen 03 §9).
  * Hanya berlaku bila PIN aktif.
  */
-internal class AutoLockObserver(private val controller: AppLockController) : DefaultLifecycleObserver {
+internal class AutoLockObserver(private val controller: AppLockController<*>) : DefaultLifecycleObserver {
     private var stoppedAt: Long? = null
 
     override fun onStop(owner: LifecycleOwner) {

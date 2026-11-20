@@ -2,11 +2,15 @@
 
 import java.time.Instant
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.ZoneId
+import java.time.ZoneOffset
 import java.time.ZonedDateTime
 
 /** Periode kalender (Q1 = Jan–Mar, dst.) dalam zona waktu perangkat (dokumen 02 §5). */
 object Periods {
+    const val DAY_MILLIS = 86_400_000L
+
     /** Pilihan bulan untuk rencana Future dan transaksi berulang: dari bulan ini sampai 5 tahun ke depan. */
     const val PICKER_HORIZON_MONTHS = 60L
 
@@ -44,6 +48,36 @@ object Periods {
 
     fun dayOf(epochMillis: Long, zone: ZoneId): LocalDate = zoned(epochMillis, zone).toLocalDate()
 
+    /** Menggabungkan tanggal dari pemilih tanggal (tengah malam UTC) dengan jam yang sudah dipilih di [zone]. */
+    fun mergeUtcDateAndTime(currentMillis: Long, pickedUtcMillis: Long, zone: ZoneId = zone()): Long {
+        val date = Instant.ofEpochMilli(pickedUtcMillis).atZone(ZoneOffset.UTC).toLocalDate()
+        val time = Instant.ofEpochMilli(currentMillis).atZone(zone).toLocalTime()
+        return date.atTime(time).atZone(zone).toInstant().toEpochMilli()
+    }
+
+    /** Mengganti jam dan menit dari [currentMillis] dengan [hour]:[minute]; detik dan milidetik dibuang. */
+    fun withTimeOfDay(currentMillis: Long, hour: Int, minute: Int, zone: ZoneId = zone()): Long =
+        Instant.ofEpochMilli(currentMillis).atZone(zone)
+            .withHour(hour).withMinute(minute).withSecond(0).withNano(0)
+            .toInstant().toEpochMilli()
+
+    /** Daftar bulan berurutan dalam rentang [start]..[end] (keduanya termasuk). Kosong bila akhir mendahului awal. */
+    fun monthRange(start: YearMonth, end: YearMonth): List<YearMonth> =
+        generateSequence(start) { it.plusMonths(1) }.takeWhile { !it.isAfter(end) }.toList()
+
     private fun zoned(epochMillis: Long, zone: ZoneId): ZonedDateTime =
         Instant.ofEpochMilli(epochMillis).atZone(zone)
 }
+
+/** Bulan disimpan sebagai yyyyMM (Int), misalnya 2026-10 menjadi 202610. */
+fun YearMonth.toKey(): Int = year * 100 + monthValue
+
+fun Int.toYearMonth(): YearMonth = YearMonth.of(this / 100, this % 100)
+
+fun Int.toYearMonthOrNull(): YearMonth? = runCatching { toYearMonth() }.getOrNull()
+
+/** Millis UTC tengah malam untuk tanggal ini, format yang dipakai pemilih tanggal Material 3. */
+fun LocalDate.toUtcPickerMillis(): Long = toEpochDay() * Periods.DAY_MILLIS
+
+/** Kebalikan [toUtcPickerMillis]: millis dari pemilih tanggal kembali menjadi tanggal lokal. */
+fun utcPickerMillisToLocalDate(millis: Long): LocalDate = LocalDate.ofEpochDay(millis / Periods.DAY_MILLIS)

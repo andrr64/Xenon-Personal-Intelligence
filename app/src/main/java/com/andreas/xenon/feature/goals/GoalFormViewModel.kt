@@ -5,10 +5,10 @@ import androidx.lifecycle.viewModelScope
 import com.andreas.xenon.core.money.Money
 import com.andreas.xenon.core.money.MoneyInput
 import com.andreas.xenon.core.result.MsgKey
-import com.andreas.xenon.core.result.UserMessageException
 import com.andreas.xenon.core.result.userMsg
 import com.andreas.xenon.core.time.AppClock
 import com.andreas.xenon.core.time.Periods
+import com.andreas.xenon.core.ui.state.launchMutation
 import com.andreas.xenon.core.ui.text.UiText
 import com.andreas.xenon.core.ui.text.toUiText
 import com.andreas.xenon.domain.model.GoalDraft
@@ -117,16 +117,14 @@ class GoalFormViewModel(
     fun save() {
         val form = state.value
         if (form.busy || form.saved) return
-        viewModelScope.launch {
-            state.update { it.copy(busy = true, error = null) }
-            try {
-                goals.save(id = form.editId, draft = form.toDraft())
-                state.update { it.copy(saved = true) }
-            } catch (e: UserMessageException) {
-                state.update { it.copy(error = e.toUiText()) }
-            } finally {
-                state.update { it.copy(busy = false) }
-            }
+        val draft = form.toDraft()
+        launchMutation(
+            state = state,
+            onStart = { it.copy(busy = true, error = null) },
+            onFailure = { s, err -> s.copy(busy = false, error = err) },
+        ) {
+            goals.save(id = form.editId, draft = draft)
+            state.update { it.copy(busy = false, saved = true) }
         }
     }
 
@@ -134,16 +132,13 @@ class GoalFormViewModel(
         val form = state.value
         val id = form.editId ?: return
         if (form.busy || form.deleted) return
-        viewModelScope.launch {
-            state.update { it.copy(busy = true, confirmDelete = false) }
-            try {
-                goals.delete(id)
-                state.update { it.copy(deleted = true) }
-            } catch (e: UserMessageException) {
-                state.update { it.copy(error = e.toUiText()) }
-            } finally {
-                state.update { it.copy(busy = false) }
-            }
+        launchMutation(
+            state = state,
+            onStart = { it.copy(busy = true, confirmDelete = false) },
+            onFailure = { s, err -> s.copy(busy = false, error = err) },
+        ) {
+            goals.delete(id)
+            state.update { it.copy(busy = false, deleted = true) }
         }
     }
 

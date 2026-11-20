@@ -41,7 +41,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.andreas.xenon.R
-import com.andreas.xenon.core.icons.IconCatalog
+import com.andreas.xenon.core.ui.icons.IconCatalog
 import com.andreas.xenon.core.ui.theme.BadgeSize
 import com.andreas.xenon.core.ui.theme.ControlShape
 import com.andreas.xenon.core.ui.theme.Spacing

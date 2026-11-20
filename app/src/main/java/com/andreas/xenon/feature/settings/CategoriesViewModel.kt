@@ -1,13 +1,11 @@
 ﻿package com.andreas.xenon.feature.settings
 
-import androidx.compose.material.icons.rounded.Category
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.andreas.xenon.domain.usecase.CategoryRules
 import com.andreas.xenon.domain.repository.CategoryRepository
 import com.andreas.xenon.core.result.UserMessageException
+import com.andreas.xenon.core.ui.text.UiText
 import com.andreas.xenon.core.ui.text.toUiText
 import com.andreas.xenon.domain.model.Category
 import com.andreas.xenon.domain.model.CategoryKind
@@ -26,8 +24,8 @@ class CategoriesViewModel(private val repository: CategoryRepository) : ViewMode
     private val _pending = MutableStateFlow<PendingCategoryDelete?>(null)
     val pending: StateFlow<PendingCategoryDelete?> = _pending
 
-    private val _message = MutableSharedFlow<SettingsMessage>(extraBufferCapacity = 4)
-    val message: SharedFlow<SettingsMessage> = _message.asSharedFlow()
+    private val _message = MutableSharedFlow<UiText>(extraBufferCapacity = 4)
+    val message: SharedFlow<UiText> = _message.asSharedFlow()
 
     fun save(id: Long?, name: String, kind: CategoryKind, iconKey: String, colorHex: String?, onDone: () -> Unit) {
         viewModelScope.launch {
@@ -36,7 +34,7 @@ class CategoriesViewModel(private val repository: CategoryRepository) : ViewMode
                 else repository.update(id, name, iconKey, colorHex)
                 onDone()
             } catch (e: UserMessageException) {
-                _message.emit(SettingsMessage(e.toUiText()))
+                _message.emit(e.toUiText())
             }
         }
     }
@@ -60,7 +58,7 @@ class CategoriesViewModel(private val repository: CategoryRepository) : ViewMode
                 repository.delete(pending.category.id, moveTo)
                 _pending.value = null
             } catch (e: UserMessageException) {
-                _message.emit(SettingsMessage(e.toUiText()))
+                _message.emit(e.toUiText())
             }
         }
     }

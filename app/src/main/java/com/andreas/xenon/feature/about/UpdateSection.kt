@@ -12,7 +12,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.andreas.xenon.R
 import com.andreas.xenon.core.ui.components.ActionIcon
 import com.andreas.xenon.core.ui.components.AppButton
@@ -22,6 +21,7 @@ import com.andreas.xenon.core.ui.components.ListRow
 import com.andreas.xenon.core.ui.components.StatusPill
 import com.andreas.xenon.core.ui.components.Tone
 import com.andreas.xenon.core.ui.theme.BadgeSize
+import com.andreas.xenon.core.ui.theme.Sizes
 import com.andreas.xenon.domain.model.ReleaseInfo
 
 /**
@@ -52,7 +52,7 @@ fun UpdateSection(ui: UpdateUi, onCheck: () -> Unit) {
                 when (ui) {
                     UpdateUi.Checking -> CircularProgressIndicator(
                         modifier = Modifier.size(BadgeSize.XSmall.box),
-                        strokeWidth = 2.dp,
+                        strokeWidth = Sizes.spinnerStroke,
                     )
                     UpdateUi.UpToDate -> StatusPill(stringResource(R.string.update_badge_latest), tone = Tone.Mint)
                     is UpdateUi.Available -> StatusPill(stringResource(R.string.update_badge_new), tone = Tone.Lavender)

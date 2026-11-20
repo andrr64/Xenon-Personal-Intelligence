@@ -27,8 +27,8 @@ interface RecurringDao {
     @Query("DELETE FROM recurring_rules WHERE id = :id")
     suspend fun deleteRule(id: Long)
 
-    @Query("SELECT ruleId, period FROM recurring_postings")
-    suspend fun postedKeys(): List<RecurringPostedKey>
+    @Query("SELECT EXISTS(SELECT 1 FROM recurring_postings WHERE ruleId = :ruleId AND period = :period)")
+    suspend fun hasPosting(ruleId: Long, period: Int): Boolean
 
     @Query("SELECT ruleId, period FROM recurring_postings")
     fun observePostedKeys(): Flow<List<RecurringPostedKey>>

@@ -1,6 +1,7 @@
 ﻿package com.andreas.xenon.data.ai
 
 import com.andreas.xenon.core.result.MsgKey
+import com.andreas.xenon.core.result.UserMsg
 import com.andreas.xenon.core.result.UserMessageException
 import com.andreas.xenon.core.result.userMsg
 import com.andreas.xenon.core.time.DateFormat
@@ -176,17 +177,7 @@ class AiRepositoryImpl(
             is Outcome.Success -> AiTestResult(
                 true, userMsg(MsgKey.AI_POOL_OK, outcome.label, outcome.latencyMs), model, outcome.latencyMs,
             )
-            is Outcome.NoKey -> AiTestResult(
-                false,
-                outcome.retryAt?.let { userMsg(MsgKey.AI_POOL_COOLDOWN, DateFormat.time(it)) }
-                    ?: userMsg(MsgKey.AI_POOL_NO_KEY),
-                model,
-                null,
-            )
-            is Outcome.Stopped -> AiTestResult(false, outcome.failure.message, model, null)
-            is Outcome.AllFailed -> AiTestResult(
-                false, userMsg(MsgKey.AI_POOL_ALL_FAILED, outcome.tried), model, null,
-            )
+            is Outcome.Failure -> AiTestResult(false, outcome.toMessage(), model, null)
         }
     }
 
@@ -198,12 +189,15 @@ class AiRepositoryImpl(
             adapter.complete(cred.apiKey, base, model, system, user, maxTokens)
         }) {
             is Outcome.Success -> outcome.value
-            is Outcome.NoKey -> throw UserMessageException(
-                outcome.retryAt?.let { userMsg(MsgKey.AI_POOL_COOLDOWN, DateFormat.time(it)) } ?: userMsg(MsgKey.AI_POOL_NO_KEY),
-            )
-            is Outcome.Stopped -> throw UserMessageException(outcome.failure.message)
-            is Outcome.AllFailed -> throw UserMessageException(userMsg(MsgKey.AI_POOL_ALL_FAILED, outcome.tried))
+            is Outcome.Failure -> throw UserMessageException(outcome.toMessage())
         }
+    }
+
+    private fun Outcome.Failure.toMessage(): UserMsg = when (this) {
+        is Outcome.NoKey -> retryAt?.let { userMsg(MsgKey.AI_POOL_COOLDOWN, DateFormat.time(it)) }
+            ?: userMsg(MsgKey.AI_POOL_NO_KEY)
+        is Outcome.Stopped -> failure.message
+        is Outcome.AllFailed -> userMsg(MsgKey.AI_POOL_ALL_FAILED, tried)
     }
 
     /**
@@ -313,9 +307,10 @@ class AiRepositoryImpl(
 
     private sealed interface Outcome<out T> {
         data class Success<T>(val value: T, val latencyMs: Long, val label: String) : Outcome<T>
-        data class NoKey(val retryAt: Long?) : Outcome<Nothing>
-        data class Stopped(val failure: AiFailure) : Outcome<Nothing>
-        data class AllFailed(val tried: Int) : Outcome<Nothing>
+        sealed interface Failure : Outcome<Nothing>
+        data class NoKey(val retryAt: Long?) : Failure
+        data class Stopped(val failure: AiFailure) : Failure
+        data class AllFailed(val tried: Int) : Failure
     }
 
     companion object {

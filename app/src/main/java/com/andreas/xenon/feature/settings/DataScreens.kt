@@ -57,10 +57,8 @@ import com.andreas.xenon.core.ui.components.SectionCard
 import com.andreas.xenon.core.ui.components.SoftDialog
 import com.andreas.xenon.core.ui.components.StatusPill
 import com.andreas.xenon.core.ui.components.Tone
-import com.andreas.xenon.core.ui.text.UiText
 import com.andreas.xenon.core.ui.theme.Spacing
 import com.andreas.xenon.domain.model.BackupSecretKind
-import kotlinx.coroutines.launch
 
 @Composable
 fun DataScreen(vm: DataViewModel, onBack: () -> Unit) {
@@ -68,14 +66,11 @@ fun DataScreen(vm: DataViewModel, onBack: () -> Unit) {
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
     var stage by remember { mutableStateOf(BackupStage.NONE) }
-    var encryptChoice by remember { mutableStateOf(true) }
-    var kindChoice by remember { mutableStateOf(BackupSecretKind.RECOVERY_CODE) }
     var includeKeys by remember { mutableStateOf(false) }
     var confirmReset by remember { mutableStateOf(false) }
-    var secretDialog by remember { mutableStateOf(false) }
     var restoreKeys by remember { mutableStateOf(false) }
 
-    LaunchedEffect(Unit) { vm.message.collect { snackbar.showSnackbar(it.text.resolve(context)) } }
+    LaunchedEffect(Unit) { vm.message.collect { snackbar.showSnackbar(it.resolve(context)) } }
 
     val saveLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri: Uri? ->
         if (uri != null) vm.saveBackupTo(uri.toString()) else vm.discardPendingBackup()
@@ -154,12 +149,10 @@ fun DataScreen(vm: DataViewModel, onBack: () -> Unit) {
             tone = Tone.Mint,
             confirmLabel = stringResource(R.string.backup_encrypt_recommended),
             onConfirm = {
-                encryptChoice = true
                 stage = BackupStage.CHOOSE_SECRET
             },
             secondaryLabel = stringResource(R.string.backup_no_encryption),
             onSecondary = {
-                encryptChoice = false
                 stage = BackupStage.PLAIN_WARNING
             },
         ) {
@@ -175,7 +168,6 @@ fun DataScreen(vm: DataViewModel, onBack: () -> Unit) {
             AppButton(
                 stringResource(R.string.backup_secret_recovery_code),
                 {
-                    kindChoice = BackupSecretKind.RECOVERY_CODE
                     vm.newRecoveryCode()
                     stage = BackupStage.RECOVERY
                 },
@@ -186,7 +178,6 @@ fun DataScreen(vm: DataViewModel, onBack: () -> Unit) {
             AppButton(
                 stringResource(R.string.backup_secret_password),
                 {
-                    kindChoice = BackupSecretKind.PASSWORD
                     stage = BackupStage.PASSWORD
                 },
                 variant = ButtonVariant.Outline,

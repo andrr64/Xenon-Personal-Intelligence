@@ -11,6 +11,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.stringResource
 import com.andreas.xenon.R
 import com.andreas.xenon.core.money.formatRupiah
+import com.andreas.xenon.core.time.DateFormat
 import com.andreas.xenon.core.ui.components.AmountText
 import com.andreas.xenon.core.ui.components.BadgeRow
 import com.andreas.xenon.core.ui.components.Chevron
@@ -18,8 +19,10 @@ import com.andreas.xenon.core.ui.components.IconBadge
 import com.andreas.xenon.core.ui.components.ListRow
 import com.andreas.xenon.core.ui.components.StatusPill
 import com.andreas.xenon.core.ui.components.Tone
+import com.andreas.xenon.core.ui.labels.tone
 import com.andreas.xenon.core.ui.theme.Spacing
 import com.andreas.xenon.domain.usecase.DebtRules
+import com.andreas.xenon.domain.usecase.HutangItem
 import java.time.LocalDate
 
 @Composable
@@ -31,7 +34,7 @@ internal fun SingleRow(item: HutangItem.Single, today: LocalDate, onClick: () ->
         subtitleContent = {
             BadgeRow {
                 StatusPill(debt.creditor, tone = Tone.Neutral)
-                StatusPill(stringResource(R.string.hutang_badge_due, debt.dueDate.shortLabel()))
+                StatusPill(stringResource(R.string.hutang_badge_due, DateFormat.day(debt.dueDate)))
             }
         },
         leading = { IconBadge(Icons.Rounded.Receipt, if (item.isPaid) Tone.Mint else debt.urgency.tone()) },

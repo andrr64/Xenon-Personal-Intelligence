@@ -2,13 +2,16 @@
 
 package com.andreas.xenon.feature.transactions
 
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -30,36 +33,28 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import com.andreas.xenon.core.ui.text.resolve
-import com.andreas.xenon.core.ui.labels.labelRes
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.andreas.xenon.R
+import com.andreas.xenon.core.money.Money
 import com.andreas.xenon.core.money.formatRupiah
 import com.andreas.xenon.core.ui.components.ActionIcon
 import com.andreas.xenon.core.ui.components.AmountText
 import com.andreas.xenon.core.ui.components.AppCard
 import com.andreas.xenon.core.ui.components.CatatButton
 import com.andreas.xenon.core.ui.components.DonutChart
-import com.andreas.xenon.core.ui.components.MonthColumns
 import com.andreas.xenon.core.ui.components.EmptyAction
 import com.andreas.xenon.core.ui.components.EmptyHint
 import com.andreas.xenon.core.ui.components.HeroCard
-import com.andreas.xenon.core.money.Money
-import com.andreas.xenon.core.ui.theme.BalanceAmountStyle
-import com.andreas.xenon.core.ui.theme.LocalMoneyColors
-import com.andreas.xenon.core.ui.theme.PillShape
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.height
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.unit.dp
 import com.andreas.xenon.core.ui.components.KeyValueRow
+import com.andreas.xenon.core.ui.components.MonthColumns
 import com.andreas.xenon.core.ui.components.PillChip
 import com.andreas.xenon.core.ui.components.ScreenHeader
 import com.andreas.xenon.core.ui.components.SectionCard
@@ -70,14 +65,16 @@ import com.andreas.xenon.core.ui.components.YearPicker
 import com.andreas.xenon.core.ui.components.groupByDay
 import com.andreas.xenon.core.ui.components.toComposeColor
 import com.andreas.xenon.core.ui.components.transactionGroups
+import com.andreas.xenon.core.ui.labels.labelRes
+import com.andreas.xenon.core.ui.text.resolve
+import com.andreas.xenon.core.ui.theme.BalanceAmountStyle
+import com.andreas.xenon.core.ui.theme.LocalMoneyColors
+import com.andreas.xenon.core.ui.theme.PillShape
 import com.andreas.xenon.core.ui.theme.Spacing
+import com.andreas.xenon.core.ui.theme.XenonTheme
 import com.andreas.xenon.domain.model.TxType
 import com.andreas.xenon.domain.usecase.Summary
-import com.andreas.xenon.R
-import com.andreas.xenon.core.ui.text.UiText
-import com.andreas.xenon.core.ui.text.asString
 
-/** Terjemahan UiText di luar Composable (di dalam coroutine); padanan asString(). */
 @Composable
 fun TransactionsScreen(
     vm: TransactionsViewModel,
@@ -94,6 +91,30 @@ fun TransactionsScreen(
             if (result == SnackbarResult.ActionPerformed) event.undo?.let { vm.undo(it) }
         }
     }
+
+    TransactionsContent(
+        ui = ui,
+        snackbar = snackbar,
+        onSelectYear = vm::selectYear,
+        onStepMonth = vm::stepMonth,
+        onSelectType = vm::selectType,
+        onDelete = vm::delete,
+        onAddTransaction = onAddTransaction,
+        onOpenTransaction = onOpenTransaction,
+    )
+}
+
+@Composable
+internal fun TransactionsContent(
+    ui: TransactionsViewModel.Ui,
+    snackbar: SnackbarHostState,
+    onSelectYear: (Int) -> Unit,
+    onStepMonth: (Int) -> Unit,
+    onSelectType: (TxType?) -> Unit,
+    onDelete: (Long) -> Unit,
+    onAddTransaction: () -> Unit,
+    onOpenTransaction: (Long) -> Unit,
+) {
     val fallback = listOf(
         MaterialTheme.colorScheme.primary,
         MaterialTheme.colorScheme.tertiary,
@@ -114,25 +135,25 @@ fun TransactionsScreen(
             modifier = Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(bottom = Spacing.fabClearance),
         ) {
-            item {
+            item(key = "header") {
                 ScreenHeader(stringResource(R.string.common_transactions), subtitle = stringResource(R.string.tx_subtitle)) {
-                    YearPicker(ui.years, ui.year, vm::selectYear)
+                    YearPicker(ui.years, ui.year, onSelectYear)
                 }
             }
             if (summary != null && ui.loaded) {
-                item { SummaryPanel(summary) }
-                item {
+                item(key = "summary") { SummaryPanel(summary) }
+                item(key = "monthlyChart") {
                     MonthlyChartCard(
                         chart = ui.rollingChart,
-                        onPrevious = { vm.stepMonth(-1) },
-                        onNext = { vm.stepMonth(1) },
+                        onPrevious = { onStepMonth(-1) },
+                        onNext = { onStepMonth(1) },
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = Spacing.gutter)
                             .padding(top = Spacing.sm),
                     )
                 }
-                item {
+                item(key = "donutChart") {
                     SectionCard(
                         title = stringResource(R.string.tx_chart_title),
                         modifier = Modifier
@@ -161,22 +182,24 @@ fun TransactionsScreen(
                     }
                 }
             }
-            item { SectionLabel(stringResource(R.string.tx_all_title), Modifier.padding(horizontal = Spacing.textGutter)) }
-            item {
+            item(key = "listHeader") {
+                SectionLabel(stringResource(R.string.tx_all_title), Modifier.padding(horizontal = Spacing.textGutter))
+            }
+            item(key = "filters") {
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = Spacing.gutter),
                     horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
                 ) {
-                    item {
-                        PillChip(stringResource(R.string.tx_filter_all), selected = ui.filterType == null, onClick = { vm.selectType(null) })
+                    item(key = "all") {
+                        PillChip(stringResource(R.string.tx_filter_all), selected = ui.filterType == null, onClick = { onSelectType(null) })
                     }
                     items(TxType.entries, key = { it.name }) { type ->
-                        PillChip(stringResource(type.labelRes()), selected = ui.filterType == type, onClick = { vm.selectType(type) })
+                        PillChip(stringResource(type.labelRes()), selected = ui.filterType == type, onClick = { onSelectType(type) })
                     }
                 }
             }
             if (ui.loaded && ui.items.isEmpty()) {
-                item {
+                item(key = "empty") {
                     val filter = ui.filterType
                     EmptyHint(
                         title = if (filter == null) {
@@ -196,7 +219,7 @@ fun TransactionsScreen(
                     )
                 }
             }
-            transactionGroups(groups, onOpen = onOpenTransaction, onDelete = vm::delete)
+            transactionGroups(groups, onOpen = onOpenTransaction, onDelete = onDelete)
         }
     }
 }
@@ -305,7 +328,7 @@ private fun IncomeExpenseBar(income: Money, expense: Money) {
     Row(
         Modifier
             .fillMaxWidth()
-            .height(8.dp)
+            .height(Spacing.sm)
             .clip(PillShape)
             .background(MaterialTheme.colorScheme.surfaceContainerHigh),
     ) {
@@ -314,5 +337,27 @@ private fun IncomeExpenseBar(income: Money, expense: Money) {
             if (share > 0f) Box(Modifier.weight(share).fillMaxHeight().background(money.income))
             if (share < 1f) Box(Modifier.weight(1f - share).fillMaxHeight().background(money.expense))
         }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun TransactionsContentPreview() {
+    XenonTheme {
+        TransactionsContent(
+            ui = TransactionsViewModel.Ui(
+                years = listOf(2026),
+                year = 2026,
+                summary = Summary(Money(4_500_000L), Money(1_800_000L), count = 12, Money(90_000L), Money(500_000L), "Makan"),
+                loaded = true,
+            ),
+            snackbar = remember { SnackbarHostState() },
+            onSelectYear = {},
+            onStepMonth = {},
+            onSelectType = {},
+            onDelete = {},
+            onAddTransaction = {},
+            onOpenTransaction = {},
+        )
     }
 }

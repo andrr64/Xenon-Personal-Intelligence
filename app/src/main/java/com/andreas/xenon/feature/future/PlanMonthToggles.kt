@@ -19,6 +19,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import com.andreas.xenon.R
+import com.andreas.xenon.core.time.DateFormat
 import com.andreas.xenon.core.ui.components.AppCard
 import com.andreas.xenon.core.ui.components.InfoNote
 import com.andreas.xenon.core.ui.components.SectionLabel
@@ -26,10 +27,6 @@ import com.andreas.xenon.core.ui.theme.ControlShape
 import com.andreas.xenon.core.ui.theme.Sizes
 import com.andreas.xenon.core.ui.theme.Spacing
 import java.time.YearMonth
-
-/** Bulan dalam rentang [start]..[end], keduanya termasuk. Kosong bila akhir mendahului awal. */
-internal fun monthRange(start: YearMonth, end: YearMonth): List<YearMonth> =
-    generateSequence(start) { it.plusMonths(1) }.takeWhile { !it.isAfter(end) }.toList()
 
 /**
  * Kisi bulan dalam rentang rencana, 3 kolom. Ketuk satu bulan untuk mengaktifkan atau menonaktifkannya
@@ -85,7 +82,7 @@ private fun MonthToggleCell(month: YearMonth, off: Boolean, onToggle: () -> Unit
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            month.shortLabel() + " " + month.year,
+            DateFormat.monthYearShort(month),
             style = MaterialTheme.typography.labelLarge,
             fontWeight = if (off) FontWeight.Normal else FontWeight.SemiBold,
             color = if (off) scheme.onSurfaceVariant else scheme.onPrimaryContainer,

@@ -1,6 +1,4 @@
-﻿@file:OptIn(ExperimentalMaterial3Api::class)
-
-package com.andreas.xenon.feature.settings
+﻿package com.andreas.xenon.feature.settings
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
@@ -16,35 +14,26 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Shield
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.tooling.preview.Preview
 import com.andreas.xenon.R
+import com.andreas.xenon.core.ui.components.DetailScaffold
 import com.andreas.xenon.core.ui.components.IconBadge
 import com.andreas.xenon.core.ui.components.ListCard
 import com.andreas.xenon.core.ui.components.ListRow
 import com.andreas.xenon.core.ui.components.NavRow
-import com.andreas.xenon.core.ui.components.ScreenHeader
 import com.andreas.xenon.core.ui.components.SectionLabel
 import com.andreas.xenon.core.ui.components.StatusPill
 import com.andreas.xenon.core.ui.components.Tone
 import com.andreas.xenon.core.ui.theme.Spacing
-import com.andreas.xenon.core.ui.text.UiText
-import com.andreas.xenon.domain.model.Category
+import com.andreas.xenon.core.ui.theme.XenonTheme
 
-/** Pesan singkat untuk snackbar di layar pengaturan. Teksnya berupa UiText, bukan String. */
-data class SettingsMessage(val text: UiText)
-
-/** Versi non-Composable dari asString(), dipakai untuk snackbar yang dikirim dari coroutine. */
 @Composable
 fun SettingsScreen(
+    onBack: () -> Unit,
     onSecurity: () -> Unit,
     onAppearance: () -> Unit,
     onCategories: () -> Unit,
@@ -52,9 +41,35 @@ fun SettingsScreen(
     onData: () -> Unit,
     onAbout: () -> Unit,
 ) {
-    Scaffold(containerColor = MaterialTheme.colorScheme.background) { padding ->
-        Column(Modifier.fillMaxWidth().padding(padding).verticalScroll(rememberScrollState()).padding(bottom = Spacing.xxl)) {
-            ScreenHeader(stringResource(R.string.common_settings), subtitle = stringResource(R.string.settings_subtitle))
+    SettingsContent(
+        onBack = onBack,
+        onSecurity = onSecurity,
+        onAppearance = onAppearance,
+        onCategories = onCategories,
+        onAi = onAi,
+        onData = onData,
+        onAbout = onAbout,
+    )
+}
+
+@Composable
+internal fun SettingsContent(
+    onBack: () -> Unit,
+    onSecurity: () -> Unit,
+    onAppearance: () -> Unit,
+    onCategories: () -> Unit,
+    onAi: () -> Unit,
+    onData: () -> Unit,
+    onAbout: () -> Unit,
+) {
+    DetailScaffold(title = stringResource(R.string.common_settings), onBack = onBack) { padding ->
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .padding(padding)
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = Spacing.xxl),
+        ) {
             SectionLabel(stringResource(R.string.settings_section_general), Modifier.padding(horizontal = Spacing.textGutter))
             ListCard(Modifier.padding(horizontal = Spacing.gutter)) {
                 SettingRow(Icons.Rounded.Shield, Tone.Lavender, R.string.settings_security_title, R.string.settings_security_subtitle, onSecurity)
@@ -98,3 +113,18 @@ private fun SettingRow(
     )
 }
 
+@Preview(showBackground = true)
+@Composable
+private fun SettingsContentPreview() {
+    XenonTheme {
+        SettingsContent(
+            onBack = {},
+            onSecurity = {},
+            onAppearance = {},
+            onCategories = {},
+            onAi = {},
+            onData = {},
+            onAbout = {},
+        )
+    }
+}

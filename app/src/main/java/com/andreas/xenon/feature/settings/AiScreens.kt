@@ -79,7 +79,7 @@ fun AiScreen(
     val ui by vm.ui.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
-    LaunchedEffect(Unit) { vm.message.collect { snackbar.showSnackbar(it.text.resolve(context)) } }
+    LaunchedEffect(Unit) { vm.message.collect { snackbar.showSnackbar(it.resolve(context)) } }
     val providerLabels = AiProviderId.entries.associateWith { stringResource(it.labelRes()) }
     val providerLabel = providerLabels.getValue(ui.provider)
 

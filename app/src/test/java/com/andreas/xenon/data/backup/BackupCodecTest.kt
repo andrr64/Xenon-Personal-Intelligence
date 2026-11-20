@@ -375,6 +375,36 @@ class BackupCodecTest {
         }
     }
 
+    @Test
+    fun `rincian multi-kategori ikut berkas dan jumlah tidak cocok ditolak`() {
+        val validSplits = listOf(
+            TransactionCategoryDto(id = 1L, transactionId = 3L, categoryId = 1L, amount = 20_000L),
+            TransactionCategoryDto(id = 2L, transactionId = 3L, categoryId = 2L, amount = 15_000L),
+        )
+        val okFile = v6WithPayments().edit { copy(transactionCategories = validSplits) }
+        assertEquals(okFile, BackupCodec.decode(BackupCodec.encode(okFile)))
+        validate(okFile)
+
+        val mismatch = v6WithPayments().edit {
+            copy(
+                transactionCategories = listOf(
+                    TransactionCategoryDto(id = 1L, transactionId = 3L, categoryId = 1L, amount = 20_000L),
+                    TransactionCategoryDto(id = 2L, transactionId = 3L, categoryId = 2L, amount = 10_000L),
+                ),
+            )
+        }
+        assertEquals(MsgKey.BACKUP_TX_DATA_INVALID, errorOf { validate(mismatch) })
+
+        val wrongKind = v6WithPayments().edit {
+            copy(
+                transactionCategories = listOf(
+                    TransactionCategoryDto(id = 1L, transactionId = 3L, categoryId = 3L, amount = 35_000L),
+                ),
+            )
+        }
+        assertEquals(MsgKey.BACKUP_CATEGORY_KIND_MISMATCH, errorOf { validate(wrongKind) })
+    }
+
     private fun validate(file: BackupFile): BackupPayload = BackupValidator.validate(file, encrypted = false)
 
     private fun BackupFile.edit(block: BackupData.() -> BackupData): BackupFile = copy(data = data.block())

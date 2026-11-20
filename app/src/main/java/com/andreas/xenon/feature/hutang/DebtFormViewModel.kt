@@ -8,6 +8,7 @@ import com.andreas.xenon.core.result.MsgKey
 import com.andreas.xenon.core.result.UserMessageException
 import com.andreas.xenon.core.result.userMsg
 import com.andreas.xenon.core.time.AppClock
+import com.andreas.xenon.core.ui.state.launchMutation
 import com.andreas.xenon.core.ui.text.UiText
 import com.andreas.xenon.core.ui.text.toUiText
 import com.andreas.xenon.domain.model.ClassicDebtDraft
@@ -202,19 +203,16 @@ class DebtFormViewModel(
 
     private fun saveJson(current: DebtFormUi) {
         if (current.jsonItems.isEmpty() || current.busy || current.saved) return
-        viewModelScope.launch {
-            state.update { it.copy(busy = true, error = null) }
-            try {
-                debts.importDebts(
-                    classic = current.jsonItems.filterIsInstance<DebtJsonImport.Item.Classic>().map { it.draft },
-                    plans = current.jsonItems.filterIsInstance<DebtJsonImport.Item.Plan>().map { it.draft },
-                )
-                state.update { it.copy(saved = true) }
-            } catch (e: UserMessageException) {
-                state.update { it.copy(error = e.toUiText()) }
-            } finally {
-                state.update { it.copy(busy = false) }
-            }
+        launchMutation(
+            state = state,
+            onStart = { it.copy(busy = true, error = null) },
+            onFailure = { s, err -> s.copy(busy = false, error = err) },
+        ) {
+            debts.importDebts(
+                classic = current.jsonItems.filterIsInstance<DebtJsonImport.Item.Classic>().map { it.draft },
+                plans = current.jsonItems.filterIsInstance<DebtJsonImport.Item.Plan>().map { it.draft },
+            )
+            state.update { it.copy(busy = false, saved = true) }
         }
     }
 
@@ -225,76 +223,73 @@ class DebtFormViewModel(
             saveJson(current)
             return
         }
-        viewModelScope.launch {
-            state.update { it.copy(busy = true, error = null) }
-            try {
-                val amount = MoneyInput.parse(current.amountDigits) ?: Money.ZERO
-                val editId = current.editId
-                if (editId != null) {
-                    // Hanya teks yang disimpan, kecuali tanggal jatuh tempo untuk hutang satuan yang belum dilunasi.
-                    debts.updateDebt(
-                        editId,
-                        DebtEditDraft(
-                            title = current.title,
-                            description = current.description,
-                            creditor = current.creditor,
-                            category = if (current.editingInstallment) current.category else null,
-                            dueDate = if (!current.editingInstallment && current.editable.dueDate) current.dueDate else null,
+        launchMutation(
+            state = state,
+            onStart = { it.copy(busy = true, error = null) },
+            onFailure = { s, err -> s.copy(busy = false, error = err) },
+        ) {
+            val amount = MoneyInput.parse(current.amountDigits) ?: Money.ZERO
+            val editId = current.editId
+            if (editId != null) {
+                // Hanya teks yang disimpan, kecuali tanggal jatuh tempo untuk hutang satuan yang belum dilunasi.
+                debts.updateDebt(
+                    editId,
+                    DebtEditDraft(
+                        title = current.title,
+                        description = current.description,
+                        creditor = current.creditor,
+                        category = if (current.editingInstallment) current.category else null,
+                        dueDate = if (!current.editingInstallment && current.editable.dueDate) current.dueDate else null,
+                    ),
+                )
+            } else if (current.installment) {
+                val tenor = current.tenorText.toIntOrNull()
+                    ?: throw UserMessageException(userMsg(MsgKey.DEBT_TENOR_INVALID))
+                if (tenor !in 1..DebtRules.MAX_TENOR) throw UserMessageException(userMsg(MsgKey.DEBT_TENOR_INVALID))
+                val bps = current.monthlyBps(amount, tenor)
+                    ?: throw UserMessageException(
+                        userMsg(
+                            if (current.interestMode == InterestMode.INSTALLMENT) {
+                                MsgKey.DEBT_INSTALLMENT_INVALID
+                            } else {
+                                MsgKey.DEBT_INTEREST_INVALID
+                            },
                         ),
                     )
-                } else if (current.installment) {
-                    val tenor = current.tenorText.toIntOrNull()
-                        ?: throw UserMessageException(userMsg(MsgKey.DEBT_TENOR_INVALID))
-                    if (tenor !in 1..DebtRules.MAX_TENOR) throw UserMessageException(userMsg(MsgKey.DEBT_TENOR_INVALID))
-                    val bps = current.monthlyBps(amount, tenor)
-                        ?: throw UserMessageException(
-                            userMsg(
-                                if (current.interestMode == InterestMode.INSTALLMENT) {
-                                    MsgKey.DEBT_INSTALLMENT_INVALID
-                                } else {
-                                    MsgKey.DEBT_INTEREST_INVALID
-                                },
-                            ),
-                        )
-                    val paidCount = if (current.paidCountText.isBlank()) {
-                        0
-                    } else {
-                        current.paidCountText.toIntOrNull()
-                            ?: throw UserMessageException(userMsg(MsgKey.DEBT_PAID_COUNT_INVALID))
-                    }
-                    debts.createPlan(
-                        InstallmentPlanDraft(
-                            title = current.title,
-                            description = current.description,
-                            creditor = current.creditor,
-                            category = current.category,
-                            urgency = current.urgency,
-                            principal = amount,
-                            interestBps = bps,
-                            tenor = tenor,
-                            firstDueDate = current.dueDate,
-                            paidCount = paidCount,
-                        ),
-                    )
+                val paidCount = if (current.paidCountText.isBlank()) {
+                    0
                 } else {
-                    debts.createClassic(
-                        ClassicDebtDraft(
-                            title = current.title,
-                            description = current.description,
-                            creditor = current.creditor,
-                            urgency = current.urgency,
-                            amount = amount,
-                            dueDate = current.dueDate,
-                            alreadyPaid = current.alreadyPaid,
-                        ),
-                    )
+                    current.paidCountText.toIntOrNull()
+                        ?: throw UserMessageException(userMsg(MsgKey.DEBT_PAID_COUNT_INVALID))
                 }
-                state.update { it.copy(saved = true) }
-            } catch (e: UserMessageException) {
-                state.update { it.copy(error = e.toUiText()) }
-            } finally {
-                state.update { it.copy(busy = false) }
+                debts.createPlan(
+                    InstallmentPlanDraft(
+                        title = current.title,
+                        description = current.description,
+                        creditor = current.creditor,
+                        category = current.category,
+                        urgency = current.urgency,
+                        principal = amount,
+                        interestBps = bps,
+                        tenor = tenor,
+                        firstDueDate = current.dueDate,
+                        paidCount = paidCount,
+                    ),
+                )
+            } else {
+                debts.createClassic(
+                    ClassicDebtDraft(
+                        title = current.title,
+                        description = current.description,
+                        creditor = current.creditor,
+                        urgency = current.urgency,
+                        amount = amount,
+                        dueDate = current.dueDate,
+                        alreadyPaid = current.alreadyPaid,
+                    ),
+                )
             }
+            state.update { it.copy(busy = false, saved = true) }
         }
     }
 }

@@ -1,28 +1,28 @@
 ﻿package com.andreas.xenon.feature.wallets
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.andreas.xenon.domain.repository.WalletRepository
-import com.andreas.xenon.domain.repository.TransactionRepository
-import com.andreas.xenon.core.money.Money
 import com.andreas.xenon.R
+import com.andreas.xenon.core.money.Money
 import com.andreas.xenon.core.result.UserMessageException
+import com.andreas.xenon.core.time.AppClock
+import com.andreas.xenon.core.time.Periods
+import com.andreas.xenon.core.ui.state.UiEvent
+import com.andreas.xenon.core.ui.state.stateInUi
 import com.andreas.xenon.core.ui.text.toUiText
 import com.andreas.xenon.core.ui.text.uiText
-import com.andreas.xenon.core.time.Periods
 import com.andreas.xenon.domain.model.StatRow
 import com.andreas.xenon.domain.model.TransactionItem
 import com.andreas.xenon.domain.model.TransactionRecord
 import com.andreas.xenon.domain.model.TxFilter
 import com.andreas.xenon.domain.model.WalletWithBalance
+import com.andreas.xenon.domain.repository.TransactionRepository
+import com.andreas.xenon.domain.repository.WalletRepository
 import com.andreas.xenon.domain.usecase.MonthFlow
 import com.andreas.xenon.domain.usecase.Stats
-import java.time.LocalDate
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
-import com.andreas.xenon.core.ui.state.stateInUi
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
@@ -31,6 +31,7 @@ import kotlinx.coroutines.launch
 class WalletDetailViewModel(
     private val wallets: WalletRepository,
     private val transactions: TransactionRepository,
+    private val clock: AppClock,
     private val walletId: Long,
 ) : ViewModel() {
     data class Ui(
@@ -41,15 +42,18 @@ class WalletDetailViewModel(
         /** Pemasukan dan pengeluaran wallet ini per bulan, 12 bulan terakhir. */
         val monthly: List<MonthFlow> = emptyList(),
         val loaded: Boolean = false,
+        val archived: Boolean = false,
     )
 
     private val _events = MutableSharedFlow<UiEvent>(extraBufferCapacity = 4)
     val events: SharedFlow<UiEvent> = _events.asSharedFlow()
+    private val _archived = MutableStateFlow(false)
 
     val ui: StateFlow<Ui> = combine(
         wallets.observeWallet(walletId),
         transactions.observeList(TxFilter(walletId = walletId)),
-    ) { wallet, items ->
+        _archived,
+    ) { wallet, items, archived ->
         val totals = Stats.walletTotals(items, walletId)
         val zone = Periods.zone()
         val rows = items.filter { it.walletId == walletId }.map { it.toStatRow() }
@@ -58,8 +62,9 @@ class WalletDetailViewModel(
             income = totals.income,
             expense = totals.expense,
             transactions = items,
-            monthly = Stats.recentMonths(rows, LocalDate.now(zone), zone),
+            monthly = Stats.recentMonths(rows, clock.today(zone), zone),
             loaded = true,
+            archived = archived,
         )
     }.stateInUi(viewModelScope, Ui())
 
@@ -77,7 +82,7 @@ class WalletDetailViewModel(
         viewModelScope.launch {
             try {
                 wallets.archive(walletId)
-                _events.emit(UiEvent(uiText(R.string.wallet_snack_archived)))
+                _archived.value = true
             } catch (e: UserMessageException) {
                 _events.emit(UiEvent(e.toUiText()))
             }

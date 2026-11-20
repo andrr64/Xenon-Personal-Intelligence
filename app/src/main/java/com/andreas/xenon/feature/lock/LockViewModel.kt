@@ -1,9 +1,7 @@
 ﻿package com.andreas.xenon.feature.lock
 
-import androidx.compose.runtime.getValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.compose.runtime.setValue
 import com.andreas.xenon.core.result.UserMessageException
 import com.andreas.xenon.core.ui.text.toUiText
 import com.andreas.xenon.domain.repository.AppLock

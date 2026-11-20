@@ -18,6 +18,7 @@ import com.andreas.xenon.data.db.RecurringPostingEntity
 import com.andreas.xenon.data.db.RecurringRuleEntity
 import com.andreas.xenon.data.db.SpendLimitEntity
 import com.andreas.xenon.data.db.TransactionAttachmentEntity
+import com.andreas.xenon.data.db.TransactionCategoryEntity
 import com.andreas.xenon.data.db.TransactionEntity
 import com.andreas.xenon.data.db.WalletEntity
 import java.util.Base64
@@ -100,6 +101,10 @@ internal fun TransactionDto.toEntity() = TransactionEntity(
     idrPerUnit = idrPerUnit,
     rateSource = rateSource,
 )
+
+internal fun TransactionCategoryEntity.toDto() = TransactionCategoryDto(id, transactionId, categoryId, amount)
+
+internal fun TransactionCategoryDto.toEntity() = TransactionCategoryEntity(id, transactionId, categoryId, amount)
 
 internal fun IncomePlanDto.toEntity() = IncomePlanEntity(id, label, amount, startMonth, endMonth, createdAt)
 

@@ -36,6 +36,25 @@ value class Money(val minor: Long) : Comparable<Money> {
     }
 }
 
+/** Persentase bulat ke bawah terhadap [whole]. Nol bila pembagi tidak positif. */
+fun Money.percentOf(whole: Money): Int =
+    if (whole.minor <= 0L) 0 else ((minor * 100L) / whole.minor).toInt()
+
+/** Membagi [totalMinor] rata ke [count] bagian; sisa pembagian diberikan ke elemen pertama. */
+fun splitEvenlyMinor(totalMinor: Long, count: Int): List<Long> {
+    if (count <= 0) return emptyList()
+    val base = totalMinor / count
+    val rem = totalMinor % count
+    return List(count) { index -> if (index == 0) base + rem else base }
+}
+
+/** 10 pangkat [digits]: faktor satuan terkecil untuk satu satuan utuh mata uang. */
+fun pow10(digits: Int): Long {
+    var factor = 1L
+    repeat(digits) { factor *= 10L }
+    return factor
+}
+
 /** Format rupiah sendiri agar hasilnya sama di semua perangkat. Contoh: Rp 1.234.567 */
 fun Money.formatRupiah(): String {
     val digits = abs(minor).toString().reversed().chunked(3).joinToString(".").reversed()

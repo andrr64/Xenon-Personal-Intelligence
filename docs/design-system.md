@@ -45,11 +45,14 @@ Kalau ragu, cari layar yang sudah ada dengan pola serupa dan tiru strukturnya (l
 | `Components.kt` | `AmountText`, `Dot`, `String.toComposeColor` |
 | `Badges.kt` | `Tone` (dan `container()`, `onContainer()`, `cardContainer()`), `IconBadge`, `TintedBadge`, `CategoryAvatar`, `WalletType.icon()`, `WalletAvatar`, `TransferAvatar` |
 | `Buttons.kt` | `AppButton`, `ButtonVariant`, `ButtonSize`, `ActionIcon`, `AddFab`, `CatatButton` |
-| `Surfaces.kt` | `AppCard` (mendukung `tone`), `ListCard`, `ListDivider`, `SectionCard`, `ListRow`, `Chevron`, `BadgeRow`, `StatusPill`, `MetricTile` |
+| `Surfaces.kt` | `AppCard` (mendukung `tone`), `ListCard`, `ListDivider`, `SectionCard`, `ListRow`, `PreviewHeaderRow`, `Chevron`, `BadgeRow`, `StatusPill`, `MetricTile` |
 | `BalanceCards.kt` | `HeroCard`, `BalanceHero`, `BalanceSummary`, `FlowTiles`, `Modifier.dashedTopLine` |
 | `Feedback.kt` | `EmptyAction`, `EmptyState`, `EmptyHint`, `NoteKind`, `InfoNote`, `ErrorBanner` |
 | `Dialogs.kt` | `SoftDialog`, `ConfirmDialog`, `DialogText`, `AppBottomSheet` |
-| `Bars.kt` | `AppTopBar`, `DetailScaffold`, `BottomActionBar` |
+| `DateTimePickers.kt` | `AppDatePickerDialog`, `AppTimePickerDialog` |
+| `CategoryEditorSheet.kt` | `CategoryEditorSheet` |
+| `Indicators.kt` | `SparkleIcon`, `UsageProgressBar`, `QuickShortcutPill` |
+| `Bars.kt` | `AppTopBar`, `DetailScaffold`, `BottomActionBar`, `FormScaffold` |
 | `ScreenLayout.kt` | `SectionLabel`, `ScreenHeader`, `KeyValueRow`, `LoadingBox` |
 | `FormFields.kt` | `AppTextField`, `SecretField`, `MoneyField`, `SuggestField`, `SelectField`, `Dropdown` |
 | `FormLayout.kt` | `FormSection`, `CheckRow`, `AmountEntry` |
@@ -59,9 +62,9 @@ Kalau ragu, cari layar yang sudah ada dengan pola serupa dan tiru strukturnya (l
 | `MonthRangeFields.kt` | `MonthRangeFields` |
 | `YearPicker.kt` | `YearPicker` |
 | `TransactionList.kt` | `DayGroup`, `groupByDay`, `DayHeader`, `TransactionRow`, `transactionGroups` |
-| `Charts.kt` | `BarChart`, `QuarterColumns`, `DonutChart` |
+| `Charts.kt` | `BarChart`, `QuarterColumns`, `MonthColumns`, `PeriodColumns`, `LegendDot`, `DonutChart` |
 | `GroupedBarChart.kt` | `GroupedBarChart` |
-| `NavRow.kt` | `NavRow`, `NavTile` |
+| `NavRow.kt` | `NavRow` |
 | `SwipeToDeleteRow.kt` | `SwipeToDeleteRow` |
 | `Chat.kt` | `ChatBubble`, `ChatBubbleText`, `ChatComposer` |
 
@@ -101,6 +104,13 @@ Pengecualian yang boleh memakai `.dp` langsung: ketebalan garis (`1.dp`), ukuran
 | `Sizes.buttonMedium` | 44 dp | Tinggi tombol `ButtonSize.Medium` |
 | `Sizes.listRowMin` | 64 dp | Tinggi minimum `ListRow` |
 | `Sizes.field` | 56 dp | Tinggi minimum `SelectField` dan `MonthPicker` |
+| `Sizes.iconXSmall` / `iconSmall` / `iconMedium` / `iconLarge` | 16 / 18 / 20 / 36 dp | Ukuran ikon konsisten per konteks |
+| `Sizes.selectionBorder` / `spinnerStroke` | 2 dp | Cincin pilihan aktif dan tebal indikator muat |
+| `Sizes.chartSmall` / `chartMedium` / `chartDashboard` / `chartHutang` / `chartBar` / `chartLarge` | 88 / 96 / 150 / 160 / 180 / 200 dp | Tinggi grafik berulang |
+| `Sizes.donutSize` | 144 dp | Diameter grafik donat |
+| `Sizes.pagerDot` / `pagerDotActive` | 8 / 24 dp | Indikator halaman onboarding |
+| `Sizes.drawerWidth` / `swipeThreshold` | 320 / 80 dp | Lebar panel laci dan ambang geser tab |
+| `Sizes.splitFieldWidth` | 140 dp | Lebar input nominal alokasi split kategori |
 
 Biasanya tidak dipakai langsung di layar; komponen sudah memakainya.
 
@@ -123,7 +133,7 @@ Bentuk lencana adalah *squircle* proporsional (`8 dp` s.d. `26 dp` via `BadgeSiz
 | `shapes.extraSmall` | 8 dp | Elemen sangat kecil (`ProgressBar`, indikator mikro) |
 | `shapes.small` | 16 dp | Field input tonal (`TextField`), `SelectField`, baris pilihan kategori |
 | `shapes.medium` | 20 dp | Sudut efek klik baris daftar (`ListRow`), dropdown menu |
-| `shapes.large` | 24 dp | Kartu standar tonal tanpa garis (`AppCard`, `SectionCard`), `EmptyHint`, `InfoNote`, ubin mosaik (`MetricTile`), `NavTile` |
+| `shapes.large` | 24 dp | Kartu standar tonal tanpa garis (`AppCard`, `SectionCard`), `EmptyHint`, `InfoNote`, ubin mosaik (`MetricTile`) |
 | `shapes.extraLarge` | 28 dp | Kartu saldo (`HeroCard`), dialog, bottom sheet |
 | `ControlShape` | Kapsul (50%) | Tombol (`AppButton`), chip (`PillChip`), wadah `SegmentedChoice`, FAB (`AddFab`) |
 | `PillShape` | Kapsul (50%) | Pil keterangan (`StatusPill`) |
@@ -184,7 +194,7 @@ Di mode gelap, tombol utama, FAB, dan opsi aktif memakai biru malam tenang (`#1B
 |-------|-------|
 | `colorScheme.background` | Latar layar utama (`Scaffold`: `#FFFFFF` terang / `#131314` gelap) |
 | `colorScheme.surfaceContainerLowest` | Dialog/menu/datepicker di mode terang (`#FFFFFF`), `raised` terang |
-| `colorScheme.surfaceContainerLow` | Latar **kartu tonal tanpa border** (`AppCard`, `SectionCard`, `EmptyHint`, `NavTile`), `NavigationBar`, `AppDrawer`, dialog/sheet gelap (`#1E1F20`) |
+| `colorScheme.surfaceContainerLow` | Latar **kartu tonal tanpa border** (`AppCard`, `SectionCard`, `EmptyHint`), `NavigationBar`, `AppDrawer`, dialog/sheet gelap (`#1E1F20`) |
 | `colorScheme.surfaceContainer` | Latar **input tonal membulat** (`AppTextField`, `SelectField`, `AmountEntry`), track `SegmentedChoice`, `PillChip` tak terpilih, `ActionIcon` tonal, `ChatComposer` |
 | `colorScheme.surfaceContainerHigh` | Bubble pesan pengguna, input fokus, `Tone.Neutral` badge, `AppButton` `Tonal` |
 | `colorScheme.primaryContainer` | Tombol `Primary`, FAB, chip terpilih, kepala kartu saldo (terang), indikator navigasi |
@@ -196,7 +206,7 @@ Di mode gelap, tombol utama, FAB, dan opsi aktif memakai biru malam tenang (`#1B
 
 ### 3.4 `Tone`: pasangan warna lencana & kartu (Multi-Pastel Soft)
 
-`Tone` dipakai untuk lencana ikon (`IconBadge`), badge (`StatusPill`), `InfoNote`, `MetricTile`, `NavTile`, dan kartu bertint lembut (`AppCard(tone = ...)`). Setiap `Tone` punya latar lencana (`tone.container()`), isi (`tone.onContainer()`), serta latar kartu lembut (`tone.cardContainer()`, selaras `#F0F4F9` / `#1E1F20`).
+`Tone` dipakai untuk lencana ikon (`IconBadge`), badge (`StatusPill`), `InfoNote`, `MetricTile`, dan kartu bertint lembut (`AppCard(tone = ...)`). Setiap `Tone` punya latar lencana (`tone.container()`), isi (`tone.onContainer()`), serta latar kartu lembut (`tone.cardContainer()`, selaras `#F0F4F9` / `#1E1F20`).
 
 | Tone | Terang (latar / isi) | Gelap (latar / isi) | Arti yang disarankan |
 |------|----------------------|---------------------|----------------------|
@@ -514,6 +524,9 @@ StatusPill("Diarsipkan", tone = Tone.Peach)
 StatusPill("BCA")                              // identitas: Tone.Neutral (bawaan)
 ```
 
+#### `PreviewHeaderRow(title, subtitle, modifier, titleColor, leading)`
+Baris kepala pratinjau langsung di bagian atas kartu form (wallet, kategori), menampilkan lencana dan ringkasan di sebelah kanan.
+
 #### `MetricTile(label, amount, type, modifier)`
 Ubin angka tonal tanpa border untuk mosaik beranda: label kecil dan satu nominal bertanda dengan latar `tone.cardContainer()` (`Mint` untuk masuk, `Rose` untuk keluar) di kedua mode. Dipakai sejajar dalam `Row` dengan `Modifier.weight(1f)`.
 - Jangan dipakai untuk daftar. Untuk daftar, pakai `ListRow`.
@@ -578,8 +591,14 @@ Chip pilihan tonal tanpa border. Tak terpilih memakai `surfaceContainer`; terpil
 #### `ColorChoices(selected, onSelect, modifier)`
 Pilihan warna kategori atau wallet dari `CategoryPalette`. `null` = warna bawaan.
 
-#### `MonthPickerDialog(...)` dan `MonthRangeFields(...)`
-Pemilih bulan dan rentang bulan. Sel bulan terpilih memakai `primaryContainer`. Rentang ditulis dengan kata ("Okt sampai Des"), bukan tanda hubung.
+#### `MonthPickerDialog(...)`, `AppDatePickerDialog(...)`, `AppTimePickerDialog(...)`, dan `MonthRangeFields(...)`
+Pemilih tanggal, jam, bulan, dan rentang bulan bersama. Jangan menduplikasi `DatePickerDialog` atau `TimePickerDialog` Material 3 langsung di fitur. Sel bulan terpilih memakai `primaryContainer`. Rentang ditulis dengan kata ("Okt sampai Des"), bukan tanda hubung.
+
+#### `CategoryEditorSheet(...)` (`CategoryEditorSheet.kt`)
+Bottom sheet bersama untuk membuat atau menyunting kategori beserta ikon (`IconCatalog`) dan warnanya. Dipakai di form transaksi maupun pengaturan kategori.
+
+#### `SparkleIcon`, `UsageProgressBar`, dan `QuickShortcutPill` (`Indicators.kt`)
+Ikon AI bergaya Gemini Sparkle, progress bar pemakaian batas pengeluaran yang dianimasikan, dan pil pintasan cepat beranda.
 
 #### `YearPicker(years, selected, onSelect, modifier)`
 Pemilih tahun di header tab utama. Tahun terpilih memakai `primary`.
@@ -646,10 +665,15 @@ Kerangka layar turunan: app bar, snackbar, FAB, dan bottom bar. Wajib untuk laya
 #### `BottomActionBar(content)`
 Bilah bawah untuk tombol utama dan `ErrorBanner` di layar form. Berjarak `Spacing.sm`, berpadding gutter.
 
+#### `FormScaffold(title, onBack, saveLabel, onSave, busy, error, saveEnabled, actions, snackbar, content)`
+Kerangka form seragam: menggabungkan `DetailScaffold`, `BottomActionBar` berisi `ErrorBanner` + `AppButton`, dan isi bergulir berpadding standar. Pakai untuk seluruh form di `feature/`.
+
 ### 6.11 Grafik (`Charts.kt`)
 
 - `BarChart(labels, first, second, firstLabel, secondLabel, height, selected)`: batang dua seri (pemasukan dan pengeluaran) per periode. `BarChart` tidak menggambar nilai 0 atau negatif.
 - `QuarterColumns(income, expense, selected)`: versi empat kolom untuk kuartal. Batangnya persegi, sama dengan `BarChart` dan `GroupedBarChart`.
+- `MonthColumns(labels, income, expense, modifier, selected)`: versi kolom bulanan bergulir (dipakai di layar Transaksi).
+- `PeriodColumns(...)` & `LegendDot(color, label)`: primitif internal/bersama untuk kolom periode bertumpuk dan titik legenda grafik.
 - `DonutChart(slices, colors, centerLabel, modifier)`: cincin proporsi. Tanpa data, menampilkan keterangan kosong.
 - `GroupedBarChart(...)`: batang berkelompok (pemasukan dan pengeluaran) dengan skala linear dan batang persegi. Bisa digeser mendatar. Dipakai di Masa depan (4 bulan tampil) dan Dompet (6 bulan tampil). Menggantikan `BalanceChart`, yang sudah dihapus.
 
@@ -665,7 +689,6 @@ Grafik diletakkan di dalam `AppCard` atau `SectionCard`. Bila tidak ada data, ta
 ### 6.13 Navigasi dan daftar lain
 
 - `NavRow(title, icon, tone, onClick, subtitle)` (`NavRow.kt`): baris navigasi dengan lencana ikon dan chevron. Dipakai di daftar menu (Setting). Dibungkus `ListCard`.
-- `NavTile(title, icon, tone, onClick, modifier, iconSize)` (`NavRow.kt`): ubin navigasi persegi berlatar warna sesuai tone fitur (`tone.container()`) dengan ikon langsung berukuran besar (32 dp, tanpa wrapper) di atas dan label `tone.onContainer()` di bawah. Dipakai di Beranda untuk pintasan fitur yang ringkas, bersih, dan menonjol.
 - `SwipeToDeleteRow(onDelete, modifier, background, content)` (`SwipeToDeleteRow.kt`): geser untuk hapus. Wajib ada padanannya di layar detail (lihat §11).
 
 ### 6.14 Chat (`Chat.kt`)

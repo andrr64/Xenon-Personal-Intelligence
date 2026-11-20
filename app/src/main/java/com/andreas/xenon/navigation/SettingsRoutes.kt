@@ -31,6 +31,7 @@ internal fun NavGraphBuilder.settingsRoutes(
 ) {
     composable<SettingsRoute> {
         SettingsScreen(
+            onBack = { nav.popBackStack() },
             onSecurity = { nav.navigate(SecurityRoute) },
             onAppearance = { nav.navigate(AppearanceRoute) },
             onCategories = { nav.navigate(CategoriesRoute) },

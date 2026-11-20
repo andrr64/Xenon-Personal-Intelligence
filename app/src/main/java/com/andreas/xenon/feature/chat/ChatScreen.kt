@@ -40,14 +40,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -65,11 +60,12 @@ import com.andreas.xenon.core.ui.components.EmptyHint
 import com.andreas.xenon.core.ui.components.InfoNote
 import com.andreas.xenon.core.ui.components.NoteKind
 import com.andreas.xenon.core.ui.components.ScreenHeader
+import com.andreas.xenon.core.ui.components.SparkleIcon
 import com.andreas.xenon.core.ui.components.StatusPill
 import com.andreas.xenon.core.ui.components.Tone
+import com.andreas.xenon.core.ui.theme.Sizes
 import com.andreas.xenon.core.ui.theme.Spacing
 import com.andreas.xenon.core.ui.theme.geminiAmbientBrush
-import com.andreas.xenon.core.ui.theme.geminiSparkleBrush
 import com.andreas.xenon.domain.assistant.Confirmation
 import com.andreas.xenon.domain.assistant.ToolPreview
 import com.andreas.xenon.domain.assistant.understanding.DataBoundary
@@ -113,7 +109,7 @@ fun ChatScreen(vm: ChatViewModel) {
             Box(
                 Modifier
                     .fillMaxWidth()
-                    .height(220.dp)
+                    .height(Sizes.chatAmbientHeight)
                     .align(Alignment.BottomCenter)
                     .background(MaterialTheme.colorScheme.geminiAmbientBrush),
             )
@@ -252,23 +248,12 @@ private fun ProposalBubble(item: ChatItem.Proposal, onConfirm: (Long) -> Unit, o
 @Composable
 private fun EmptyChat(ui: ChatViewModel.Ui, onPick: (String) -> Unit) {
     val scheme = MaterialTheme.colorScheme
-    val sparkleBrush = scheme.geminiSparkleBrush
     Column(
         modifier = Modifier.fillMaxWidth().padding(top = Spacing.md),
         verticalArrangement = Arrangement.spacedBy(Spacing.xl),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-            Icon(
-                imageVector = Icons.Rounded.AutoAwesome,
-                contentDescription = null,
-                modifier = Modifier
-                    .size(36.dp)
-                    .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
-                    .drawWithContent {
-                        drawContent()
-                        drawRect(brush = sparkleBrush, blendMode = BlendMode.SrcIn)
-                    },
-            )
+            SparkleIcon(size = Sizes.iconLarge)
             Text(
                 text = stringResource(R.string.chat_empty_title),
                 style = MaterialTheme.typography.headlineMedium,
@@ -298,7 +283,7 @@ private fun EmptyChat(ui: ChatViewModel.Ui, onPick: (String) -> Unit) {
                             imageVector = Icons.Rounded.AutoAwesome,
                             contentDescription = null,
                             tint = scheme.primary,
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier.size(Sizes.iconSmall),
                         )
                         Text(
                             text = example,
@@ -311,7 +296,7 @@ private fun EmptyChat(ui: ChatViewModel.Ui, onPick: (String) -> Unit) {
                             imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                             contentDescription = null,
                             tint = scheme.onSurfaceVariant,
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier.size(Sizes.iconSmall),
                         )
                     }
                 }

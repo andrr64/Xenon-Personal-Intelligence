@@ -13,6 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -30,6 +31,8 @@ import androidx.compose.ui.unit.sp
 import com.andreas.xenon.R
 import com.andreas.xenon.core.money.Money
 import com.andreas.xenon.core.money.formatRupiah
+import com.andreas.xenon.core.ui.theme.Sizes
+import com.andreas.xenon.core.ui.theme.Spacing
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -55,18 +58,22 @@ fun GroupedBarChart(
     visibleCount: Int,
     modifier: Modifier = Modifier,
     focusIndex: Int? = null,
-    height: Dp = 200.dp,
+    height: Dp = Sizes.chartLarge,
 ) {
-    val allValues = series.flatMap { s -> s.values.map { it.minor } } + 0L
+    val allValues = remember(series) { series.flatMap { s -> s.values.map { it.minor } } + 0L }
     val maxVal = allValues.max()
     val minVal = allValues.min()
-    val description = buildString {
-        append(stringResource(R.string.chart_bar_description)).append(' ')
-        labels.forEachIndexed { i, label ->
-            val values = series.joinToString(", ") { s ->
-                s.label + " " + (s.values.getOrNull(i) ?: Money.ZERO).formatRupiah()
-            }
-            append(stringResource(R.string.chart_bar_item, label, values)).append(' ')
+    val descPrefix = stringResource(R.string.chart_bar_description)
+    val descItems = labels.mapIndexed { i, label ->
+        val values = series.joinToString(", ") { s ->
+            s.label + " " + (s.values.getOrNull(i) ?: Money.ZERO).formatRupiah()
+        }
+        stringResource(R.string.chart_bar_item, label, values)
+    }
+    val description = remember(descPrefix, descItems) {
+        buildString {
+            append(descPrefix).append(' ')
+            descItems.forEach { append(it).append(' ') }
         }
     }
     val measurer = rememberTextMeasurer()
@@ -79,7 +86,7 @@ fun GroupedBarChart(
         BadgeRow {
             series.forEach { LegendDot(it.color, it.label) }
         }
-        BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        BoxWithConstraints(Modifier.fillMaxWidth().padding(top = Spacing.sm)) {
             val contentWidth = maxWidth * (labels.size.toFloat() / visibleCount).coerceAtLeast(1f)
             LaunchedEffect(labels.size, focusIndex) {
                 if (focusIndex == null) return@LaunchedEffect

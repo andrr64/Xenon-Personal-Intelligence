@@ -14,6 +14,7 @@ import com.andreas.xenon.data.backup.BackupTable.SPEND_LIMITS
 import com.andreas.xenon.data.backup.BackupTable.RECURRING_RULES
 import com.andreas.xenon.data.backup.BackupTable.TRANSACTIONS
 import com.andreas.xenon.data.backup.BackupTable.TRANSACTION_ATTACHMENTS
+import com.andreas.xenon.data.backup.BackupTable.TRANSACTION_CATEGORIES
 import com.andreas.xenon.data.backup.BackupTable.WALLETS
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -24,6 +25,7 @@ class BackupRestoreOrderTest {
     private val parentsOf = mapOf(
         TRANSACTIONS to setOf(WALLETS, CATEGORIES), // walletId, toWalletId, categoryId
         TRANSACTION_ATTACHMENTS to setOf(TRANSACTIONS), // transactionId
+        TRANSACTION_CATEGORIES to setOf(TRANSACTIONS, CATEGORIES), // transactionId, categoryId
         DEBTS to setOf(DEBT_PLANS, TRANSACTIONS), // planId, paymentTransactionId (kolom lama, selalu null)
         DEBT_PAYMENTS to setOf(DEBTS, DEBT_PAYMENT_BATCHES, TRANSACTIONS), // debtId, batchId, transactionId
         RECURRING_POSTINGS to setOf(RECURRING_RULES), // ruleId
@@ -34,9 +36,9 @@ class BackupRestoreOrderTest {
     fun `urutan isi ulang sesuai dokumen`() {
         assertEquals(
             listOf(
-                WALLETS, CATEGORIES, SPEND_LIMITS, TRANSACTIONS, TRANSACTION_ATTACHMENTS, INCOME_PLANS, EXPENSE_PLANS,
-                DEBT_PLANS, DEBTS, DEBT_PAYMENT_BATCHES, DEBT_PAYMENTS, GOALS, RECURRING_RULES, RECURRING_POSTINGS,
-                MONTH_REDUCTIONS,
+                WALLETS, CATEGORIES, SPEND_LIMITS, TRANSACTIONS, TRANSACTION_ATTACHMENTS, TRANSACTION_CATEGORIES,
+                INCOME_PLANS, EXPENSE_PLANS, DEBT_PLANS, DEBTS, DEBT_PAYMENT_BATCHES, DEBT_PAYMENTS, GOALS,
+                RECURRING_RULES, RECURRING_POSTINGS, MONTH_REDUCTIONS,
             ),
             RESTORE_INSERT_ORDER,
         )

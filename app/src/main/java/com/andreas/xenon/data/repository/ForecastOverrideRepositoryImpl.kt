@@ -1,6 +1,8 @@
 ﻿package com.andreas.xenon.data.repository
 
 import com.andreas.xenon.core.money.Money
+import com.andreas.xenon.core.time.toKey
+import com.andreas.xenon.core.time.toYearMonth
 import com.andreas.xenon.data.db.AppDatabase
 import com.andreas.xenon.data.db.DebtOffMonthEntity
 import com.andreas.xenon.data.db.MonthReductionEntity
@@ -49,9 +51,4 @@ class ForecastOverrideRepositoryImpl(private val db: AppDatabase) : ForecastOver
             reductionDao.delete(kind.name, itemId, month.toKey())
         }
     }
-
-    /** Bulan disimpan sebagai yyyyMM, sama seperti kolom bulan di plan_off_months. */
-    private fun YearMonth.toKey(): Int = year * 100 + monthValue
-
-    private fun Int.toYearMonth(): YearMonth = YearMonth.of(this / 100, this % 100)
 }

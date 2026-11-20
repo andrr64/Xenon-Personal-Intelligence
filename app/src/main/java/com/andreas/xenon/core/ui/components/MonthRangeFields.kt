@@ -32,13 +32,13 @@ fun MonthRangeFields(
 
     SelectField(
         label = startLabel,
-        value = start.monthYearLabel(),
+        value = DateFormat.monthYear(start),
         icon = Icons.Rounded.CalendarMonth,
         onClick = { pickingStart = true },
     )
     SelectField(
         label = endLabel,
-        value = end.monthYearLabel(),
+        value = DateFormat.monthYear(end),
         icon = Icons.Rounded.CalendarMonth,
         onClick = { pickingEnd = true },
     )
@@ -70,6 +70,3 @@ fun MonthRangeFields(
         )
     }
 }
-
-/** Nama bulan dan tahun, misalnya "Oktober 2026". */
-private fun YearMonth.monthYearLabel(): String = "${DateFormat.monthName(monthValue - 1)} $year"

@@ -12,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.andreas.xenon.R
+import com.andreas.xenon.core.time.DateFormat
 import com.andreas.xenon.core.ui.components.AmountText
 import com.andreas.xenon.core.ui.components.AppButton
 import com.andreas.xenon.core.ui.components.AppCard
@@ -28,6 +29,7 @@ import com.andreas.xenon.core.ui.components.NoteKind
 import com.andreas.xenon.core.ui.components.SectionLabel
 import com.andreas.xenon.core.ui.components.StatusPill
 import com.andreas.xenon.core.ui.components.Tone
+import com.andreas.xenon.core.ui.labels.tone
 import com.andreas.xenon.core.ui.text.asString
 import com.andreas.xenon.core.ui.theme.Spacing
 import com.andreas.xenon.domain.usecase.DebtJsonImport
@@ -86,7 +88,7 @@ internal fun JsonItemRow(item: DebtJsonImport.Item) {
             subtitleContent = {
                 BadgeRow {
                     StatusPill(item.draft.creditor, tone = Tone.Neutral)
-                    StatusPill(stringResource(R.string.hutang_badge_due, item.draft.dueDate.shortLabel()))
+                    StatusPill(stringResource(R.string.hutang_badge_due, DateFormat.day(item.draft.dueDate)))
                 }
             },
             leading = { IconBadge(Icons.Rounded.Receipt, item.draft.urgency.tone()) },

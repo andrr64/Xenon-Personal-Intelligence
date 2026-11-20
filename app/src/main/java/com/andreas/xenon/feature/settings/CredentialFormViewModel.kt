@@ -1,12 +1,11 @@
 ﻿package com.andreas.xenon.feature.settings
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.andreas.xenon.R
 import com.andreas.xenon.domain.repository.AiRepository
 import com.andreas.xenon.core.result.UserMessageException
+import com.andreas.xenon.core.ui.state.launchMutation
 import com.andreas.xenon.core.ui.text.UiText
 import com.andreas.xenon.core.ui.text.toUiText
 import com.andreas.xenon.core.ui.text.uiText
@@ -99,21 +98,20 @@ class CredentialFormViewModel(
     fun save() {
         val state = _ui.value
         if (state.busy || state.done) return
-        _ui.update { it.copy(busy = true, error = null) }
-        viewModelScope.launch {
-            try {
-                ai.saveCredential(
-                    id = credentialId,
-                    provider = state.provider,
-                    label = state.label,
-                    apiKey = state.apiKey,
-                    baseUrl = state.baseUrl.ifBlank { null },
-                    enabled = state.enabled,
-                )
-                _ui.update { it.copy(busy = false, done = true) }
-            } catch (e: UserMessageException) {
-                _ui.update { it.copy(busy = false, error = e.toUiText()) }
-            }
+        launchMutation(
+            state = _ui,
+            onStart = { it.copy(busy = true, error = null) },
+            onFailure = { s, err -> s.copy(busy = false, error = err) },
+        ) {
+            ai.saveCredential(
+                id = credentialId,
+                provider = state.provider,
+                label = state.label,
+                apiKey = state.apiKey,
+                baseUrl = state.baseUrl.ifBlank { null },
+                enabled = state.enabled,
+            )
+            _ui.update { it.copy(busy = false, done = true) }
         }
     }
 
@@ -121,14 +119,13 @@ class CredentialFormViewModel(
         val id = credentialId ?: return
         val state = _ui.value
         if (state.busy || state.done) return
-        _ui.update { it.copy(busy = true, error = null) }
-        viewModelScope.launch {
-            try {
-                ai.deleteCredential(id)
-                _ui.update { it.copy(busy = false, done = true) }
-            } catch (e: UserMessageException) {
-                _ui.update { it.copy(busy = false, error = e.toUiText()) }
-            }
+        launchMutation(
+            state = _ui,
+            onStart = { it.copy(busy = true, error = null) },
+            onFailure = { s, err -> s.copy(busy = false, error = err) },
+        ) {
+            ai.deleteCredential(id)
+            _ui.update { it.copy(busy = false, done = true) }
         }
     }
 }

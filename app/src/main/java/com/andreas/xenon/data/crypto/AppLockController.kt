@@ -7,7 +7,6 @@ import com.andreas.xenon.core.result.userMsg
 import com.andreas.xenon.core.time.AppClock
 import com.andreas.xenon.data.db.DatabaseFactory
 import com.andreas.xenon.data.prefs.AppPreferences
-import com.andreas.xenon.di.UnlockedScope
 import com.andreas.xenon.domain.model.WalletDraft
 import com.andreas.xenon.domain.repository.AppLock
 import com.andreas.xenon.domain.repository.AppLockState
@@ -21,19 +20,25 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
+/** Sesi terbuka yang siklus hidupnya dikendalikan oleh [AppLockController]. */
+interface UnlockedSession {
+    val dek: ByteArray
+    fun close()
+}
+
 /**
  * Mesin status kunci (dokumen 03 §9). Satu-satunya tempat yang membuka dan menutup database.
  * Semua operasi kripto berat berjalan di Dispatchers.Default.
  */
-class AppLockController(
+class AppLockController<S : UnlockedSession>(
     private val context: Context,
     private val prefs: AppPreferences,
     private val keyVault: KeyVault,
-    private val openScope: (ByteArray) -> UnlockedScope,
-    private val scopeHolder: MutableStateFlow<UnlockedScope?>,
+    private val openScope: (ByteArray) -> S,
+    private val scopeHolder: MutableStateFlow<S?>,
     private val clock: AppClock,
     /** Isi awal onboarding (kategori dan wallet pertama). Berupa use case, bukan urusan kunci. */
-    private val firstRun: suspend (UnlockedScope, WalletDraft) -> Unit,
+    private val firstRun: suspend (S, WalletDraft) -> Unit,
     appScope: CoroutineScope,
 ) : AppLock {
     override val state = MutableStateFlow<AppLockState>(AppLockState.Booting)
@@ -196,6 +201,6 @@ class AppLockController(
         }
     }
 
-    private fun currentScope(): UnlockedScope =
+    private fun currentScope(): S =
         scopeHolder.value ?: throw UserMessageException(userMsg(MsgKey.LOCK_NOT_OPEN))
 }

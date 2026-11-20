@@ -7,12 +7,12 @@ import androidx.compose.material.icons.rounded.AttachFile
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import com.andreas.xenon.core.ui.components.ActionIcon
+import com.andreas.xenon.core.ui.components.BadgeRow
 import com.andreas.xenon.core.ui.components.IconBadge
 import com.andreas.xenon.core.ui.components.ListRow
+import com.andreas.xenon.core.ui.components.StatusPill
 import com.andreas.xenon.core.ui.components.Tone
 import com.andreas.xenon.R
 
@@ -27,7 +27,12 @@ internal fun AttachmentRow(
 ) {
     ListRow(
         title = name,
-        subtitle = "${formatSize(sizeBytes)} · $mimeType",
+        subtitleContent = {
+            BadgeRow {
+                StatusPill(formatSize(sizeBytes), tone = Tone.Neutral)
+                StatusPill(mimeType, tone = Tone.Neutral)
+            }
+        },
         leading = { IconBadge(Icons.Rounded.AttachFile, Tone.Lavender) },
         trailing = { ActionIcon(Icons.Rounded.Close, stringResource(R.string.tx_attachment_remove), onRemove) },
         onClick = onOpen,

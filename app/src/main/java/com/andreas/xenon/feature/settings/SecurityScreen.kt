@@ -53,7 +53,7 @@ fun SecurityScreen(vm: SecurityViewModel, onBack: () -> Unit) {
     val context = LocalContext.current
     var dialog by remember { mutableStateOf<PinDialogKind?>(null) }
 
-    LaunchedEffect(Unit) { vm.message.collect { snackbar.showSnackbar(it.text.resolve(context)) } }
+    LaunchedEffect(Unit) { vm.message.collect { snackbar.showSnackbar(it.resolve(context)) } }
 
     DetailScaffold(title = stringResource(R.string.settings_security_title), onBack = onBack, snackbar = snackbar) { padding ->
         Column(

@@ -1,15 +1,14 @@
 ﻿package com.andreas.xenon.feature.recurring
 
-import androidx.compose.runtime.getValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.andreas.xenon.core.money.Money
 import com.andreas.xenon.core.money.MoneyInput
 import com.andreas.xenon.core.result.MsgKey
-import com.andreas.xenon.core.result.UserMessageException
 import com.andreas.xenon.core.result.userMsg
 import com.andreas.xenon.core.time.AppClock
 import com.andreas.xenon.core.time.Periods
+import com.andreas.xenon.core.ui.state.launchMutation
 import com.andreas.xenon.core.ui.text.toUiText
 import com.andreas.xenon.domain.model.CategoryKind
 import com.andreas.xenon.domain.model.RecurringDraft
@@ -108,25 +107,22 @@ class RecurringFormViewModel(
             state.update { it.copy(error = userMsg(MsgKey.WALLET_NOT_FOUND).toUiText()) }
             return
         }
-        viewModelScope.launch {
-            state.update { it.copy(busy = true, error = null) }
-            try {
-                val draft = RecurringDraft(
-                    type = current.type,
-                    title = current.title,
-                    amount = MoneyInput.parse(current.amountDigits) ?: Money.ZERO,
-                    walletId = walletId,
-                    categoryId = current.categoryId,
-                    startMonth = current.start,
-                    endMonth = current.end,
-                )
-                recurring.save(current.editId, draft)
-                state.update { it.copy(saved = true) }
-            } catch (e: UserMessageException) {
-                state.update { it.copy(error = e.toUiText()) }
-            } finally {
-                state.update { it.copy(busy = false) }
-            }
+        val draft = RecurringDraft(
+            type = current.type,
+            title = current.title,
+            amount = MoneyInput.parse(current.amountDigits) ?: Money.ZERO,
+            walletId = walletId,
+            categoryId = current.categoryId,
+            startMonth = current.start,
+            endMonth = current.end,
+        )
+        launchMutation(
+            state = state,
+            onStart = { it.copy(busy = true, error = null) },
+            onFailure = { s, err -> s.copy(busy = false, error = err) },
+        ) {
+            recurring.save(current.editId, draft)
+            state.update { it.copy(busy = false, saved = true) }
         }
     }
 
@@ -134,16 +130,13 @@ class RecurringFormViewModel(
         val current = state.value
         val id = current.editId ?: return
         if (current.busy || current.deleted) return
-        viewModelScope.launch {
-            state.update { it.copy(busy = true, confirmDelete = false) }
-            try {
-                recurring.delete(id)
-                state.update { it.copy(deleted = true) }
-            } catch (e: UserMessageException) {
-                state.update { it.copy(error = e.toUiText()) }
-            } finally {
-                state.update { it.copy(busy = false) }
-            }
+        launchMutation(
+            state = state,
+            onStart = { it.copy(busy = true, confirmDelete = false) },
+            onFailure = { s, err -> s.copy(busy = false, error = err) },
+        ) {
+            recurring.delete(id)
+            state.update { it.copy(busy = false, deleted = true) }
         }
     }
 }

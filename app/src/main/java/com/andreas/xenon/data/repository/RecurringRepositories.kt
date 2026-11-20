@@ -6,6 +6,8 @@ import com.andreas.xenon.core.result.MsgKey
 import com.andreas.xenon.core.result.UserMessageException
 import com.andreas.xenon.core.result.userMsg
 import com.andreas.xenon.core.time.AppClock
+import com.andreas.xenon.core.time.toKey
+import com.andreas.xenon.core.time.toYearMonth
 import com.andreas.xenon.data.db.AppDatabase
 import com.andreas.xenon.data.db.RecurringPostingEntity
 import com.andreas.xenon.data.db.RecurringRuleEntity
@@ -84,7 +86,7 @@ class RecurringRepositoryImpl(
                 throw UserMessageException(userMsg(MsgKey.RECURRING_NOT_DUE))
             }
             val key = period.toKey()
-            if (dao.postedKeys().any { it.ruleId == ruleId && it.period == key }) {
+            if (dao.hasPosting(ruleId, key)) {
                 throw UserMessageException(userMsg(MsgKey.RECURRING_ALREADY_PAID))
             }
             val txId = transactions.save(

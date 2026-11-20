@@ -17,6 +17,8 @@ import com.andreas.xenon.core.ui.components.PillChip
 import com.andreas.xenon.core.ui.components.SegmentedChoice
 import com.andreas.xenon.core.ui.theme.Spacing
 import com.andreas.xenon.domain.model.DebtUrgency
+import com.andreas.xenon.domain.usecase.HutangKindFilter
+import com.andreas.xenon.domain.usecase.HutangStatusFilter
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

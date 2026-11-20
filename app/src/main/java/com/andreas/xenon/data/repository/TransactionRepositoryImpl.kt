@@ -33,8 +33,6 @@ import com.andreas.xenon.domain.repository.TransactionRepository
 import com.andreas.xenon.domain.usecase.TransactionRules
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-import java.time.Instant
-import java.time.YearMonth
 
 class TransactionRepositoryImpl(private val db: AppDatabase, private val clock: AppClock) : TransactionRepository {
     private val dao = db.transactionDao()
@@ -84,8 +82,18 @@ class TransactionRepositoryImpl(private val db: AppDatabase, private val clock: 
         val now = clock.nowMillis()
         val clean = draft.copy(note = draft.note.trim())
         return db.withTransaction {
-            val wallets = db.walletDao().all().associate { it.id to it.toWallet() }
-            val categories = db.categoryDao().all().associate { it.id to it.toDomain() }
+            val walletIds = listOfNotNull(clean.walletId, clean.toWalletId).distinct()
+            val wallets = if (walletIds.isEmpty()) {
+                emptyMap()
+            } else {
+                db.walletDao().byIds(walletIds).associate { it.id to it.toWallet() }
+            }
+            val categoryIds = (clean.splits.map { it.categoryId } + listOfNotNull(clean.categoryId)).distinct()
+            val categories = if (categoryIds.isEmpty()) {
+                emptyMap()
+            } else {
+                db.categoryDao().byIds(categoryIds).associate { it.id to it.toDomain() }
+            }
             TransactionRules.validate(clean, wallets, categories)?.let { throw UserMessageException(it) }
             if (id != null && db.transactionDao().linkedDebtCount(id) > 0) {
                 throw UserMessageException(userMsg(MsgKey.DEBT_TX_LINKED))
@@ -99,10 +107,10 @@ class TransactionRepositoryImpl(private val db: AppDatabase, private val clock: 
             } else {
                 clean.splits.firstOrNull()?.categoryId ?: clean.categoryId
             }
-            val entity = TransactionEntity(
+            val entity = buildEntity(
                 id = id ?: 0L,
-                type = clean.type.name,
-                amount = clean.amount.minor,
+                type = clean.type,
+                amount = clean.amount,
                 walletId = clean.walletId,
                 toWalletId = clean.toWalletId,
                 categoryId = primaryCategoryId,
@@ -110,10 +118,7 @@ class TransactionRepositoryImpl(private val db: AppDatabase, private val clock: 
                 occurredAt = clean.occurredAt,
                 createdAt = createdAt,
                 updatedAt = now,
-                currency = clean.fx.currency.name,
-                originalAmount = clean.fx.originalAmount,
-                idrPerUnit = clean.fx.idrPerUnit?.toPlainString(),
-                rateSource = clean.fx.source?.name,
+                fx = clean.fx,
             )
             val txId = if (id == null) {
                 dao.insert(entity)
@@ -121,44 +126,10 @@ class TransactionRepositoryImpl(private val db: AppDatabase, private val clock: 
                 dao.update(entity)
                 id
             }
-            dao.deleteCategorySplits(txId)
-            if (clean.type != TxType.TRANSFER) {
-                val splitsToInsert = if (clean.splits.isNotEmpty()) {
-                    clean.splits.map { split ->
-                        TransactionCategoryEntity(
-                            transactionId = txId,
-                            categoryId = split.categoryId,
-                            amount = split.amount.minor,
-                        )
-                    }
-                } else if (clean.categoryId != null) {
-                    listOf(
-                        TransactionCategoryEntity(
-                            transactionId = txId,
-                            categoryId = clean.categoryId,
-                            amount = clean.amount.minor,
-                        ),
-                    )
-                } else {
-                    emptyList()
-                }
-                if (splitsToInsert.isNotEmpty()) {
-                    dao.insertCategorySplits(splitsToInsert)
-                }
-            }
-            existingIds.filter { it in clean.removedAttachmentIds }.forEach { attachments.delete(it) }
-            clean.newAttachments.forEach { file ->
-                attachments.insert(
-                    TransactionAttachmentEntity(
-                        transactionId = txId,
-                        fileName = TransactionRules.cleanAttachmentName(file),
-                        mimeType = file.mimeType.ifBlank { DEFAULT_MIME },
-                        sizeBytes = file.bytes.size.toLong(),
-                        data = file.bytes,
-                        createdAt = now,
-                    ),
-                )
-            }
+            replaceCategorySplits(txId, clean.type, clean.splits, clean.categoryId, clean.amount)
+            val removedIds = existingIds.filter { it in clean.removedAttachmentIds }
+            if (removedIds.isNotEmpty()) attachments.deleteByIds(removedIds)
+            insertAttachmentFiles(txId, clean.newAttachments, cleanMeta = true, createdAt = now)
             txId
         }
     }
@@ -183,17 +154,18 @@ class TransactionRepositoryImpl(private val db: AppDatabase, private val clock: 
         dao.deleteCategorySplits(id)
         val removed = attachments.metaOfTransaction(id)
         val files = removed.map { AttachmentFile(it.fileName, it.mimeType, attachments.readBytes(it.id, it.sizeBytes)) }
-        removed.forEach { attachments.delete(it.id) }
+        val removedIds = removed.map { it.id }
+        if (removedIds.isNotEmpty()) attachments.deleteByIds(removedIds)
         dao.delete(id)
         entity.toRecord().copy(attachments = files, splits = removedSplits)
     }
 
     override suspend fun restore(record: TransactionRecord) = db.withTransaction {
         dao.insert(
-            TransactionEntity(
+            buildEntity(
                 id = record.id,
-                type = record.type.name,
-                amount = record.amount.minor,
+                type = record.type,
+                amount = record.amount,
                 walletId = record.walletId,
                 toWalletId = record.toWalletId,
                 categoryId = record.categoryId,
@@ -201,48 +173,90 @@ class TransactionRepositoryImpl(private val db: AppDatabase, private val clock: 
                 occurredAt = record.occurredAt,
                 createdAt = record.createdAt,
                 updatedAt = record.updatedAt,
-                currency = record.fx.currency.name,
-                originalAmount = record.fx.originalAmount,
-                idrPerUnit = record.fx.idrPerUnit?.toPlainString(),
-                rateSource = record.fx.source?.name,
+                fx = record.fx,
             ),
         )
-        dao.deleteCategorySplits(record.id)
-        if (record.splits.isNotEmpty()) {
-            dao.insertCategorySplits(
-                record.splits.map {
-                    TransactionCategoryEntity(
-                        transactionId = record.id,
-                        categoryId = it.categoryId,
-                        amount = it.amount.minor,
-                    )
-                },
-            )
-        } else if (record.categoryId != null) {
-            dao.insertCategorySplits(
-                listOf(
-                    TransactionCategoryEntity(
-                        transactionId = record.id,
-                        categoryId = record.categoryId,
-                        amount = record.amount.minor,
-                    ),
+        replaceCategorySplits(record.id, record.type, record.splits, record.categoryId, record.amount)
+        insertAttachmentFiles(record.id, record.attachments, cleanMeta = false, createdAt = clock.nowMillis())
+    }
+
+    private suspend fun replaceCategorySplits(
+        txId: Long,
+        type: TxType,
+        splits: List<CategorySplit>,
+        fallbackCategoryId: Long?,
+        totalAmount: Money,
+    ) {
+        dao.deleteCategorySplits(txId)
+        if (type == TxType.TRANSFER) return
+        val entities = when {
+            splits.isNotEmpty() -> splits.map { split ->
+                TransactionCategoryEntity(
+                    transactionId = txId,
+                    categoryId = split.categoryId,
+                    amount = split.amount.minor,
+                )
+            }
+            fallbackCategoryId != null -> listOf(
+                TransactionCategoryEntity(
+                    transactionId = txId,
+                    categoryId = fallbackCategoryId,
+                    amount = totalAmount.minor,
                 ),
             )
+            else -> emptyList()
         }
-        val now = clock.nowMillis()
-        record.attachments.forEach { file ->
+        if (entities.isNotEmpty()) dao.insertCategorySplits(entities)
+    }
+
+    private suspend fun insertAttachmentFiles(
+        txId: Long,
+        files: List<AttachmentFile>,
+        cleanMeta: Boolean,
+        createdAt: Long,
+    ) {
+        files.forEach { file ->
             attachments.insert(
                 TransactionAttachmentEntity(
-                    transactionId = record.id,
-                    fileName = file.fileName,
-                    mimeType = file.mimeType,
+                    transactionId = txId,
+                    fileName = if (cleanMeta) TransactionRules.cleanAttachmentName(file) else file.fileName,
+                    mimeType = if (cleanMeta) file.mimeType.ifBlank { DEFAULT_MIME } else file.mimeType,
                     sizeBytes = file.bytes.size.toLong(),
                     data = file.bytes,
-                    createdAt = now,
+                    createdAt = createdAt,
                 ),
             )
         }
     }
+
+    private fun buildEntity(
+        id: Long,
+        type: TxType,
+        amount: Money,
+        walletId: Long,
+        toWalletId: Long?,
+        categoryId: Long?,
+        note: String,
+        occurredAt: Long,
+        createdAt: Long,
+        updatedAt: Long,
+        fx: TxFx,
+    ): TransactionEntity = TransactionEntity(
+        id = id,
+        type = type.name,
+        amount = amount.minor,
+        walletId = walletId,
+        toWalletId = toWalletId,
+        categoryId = categoryId,
+        note = note,
+        occurredAt = occurredAt,
+        createdAt = createdAt,
+        updatedAt = updatedAt,
+        currency = fx.currency.name,
+        originalAmount = fx.originalAmount,
+        idrPerUnit = fx.idrPerUnit?.toPlainString(),
+        rateSource = fx.source?.name,
+    )
 }
 
 private fun TransactionEntity.toRecord(): TransactionRecord = TransactionRecord(

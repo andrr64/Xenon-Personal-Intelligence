@@ -1,15 +1,12 @@
 ﻿package com.andreas.xenon.feature.limits
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Speed
@@ -18,8 +15,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.andreas.xenon.R
@@ -31,10 +26,10 @@ import com.andreas.xenon.core.ui.components.DetailScaffold
 import com.andreas.xenon.core.ui.components.EmptyAction
 import com.andreas.xenon.core.ui.components.EmptyHint
 import com.andreas.xenon.core.ui.components.InfoNote
-import com.andreas.xenon.core.ui.components.ListCard
 import com.andreas.xenon.core.ui.components.ListRow
 import com.andreas.xenon.core.ui.components.LoadingBox
 import com.andreas.xenon.core.ui.components.StatusPill
+import com.andreas.xenon.core.ui.components.UsageProgressBar
 import com.andreas.xenon.core.ui.components.onContainer
 import com.andreas.xenon.core.ui.theme.Spacing
 import com.andreas.xenon.domain.model.SpendLimitLevel
@@ -54,28 +49,39 @@ fun SpendLimitsScreen(
         onBack = onBack,
         floatingActionButton = { AddFab(stringResource(R.string.limit_add), onAdd) },
     ) { padding ->
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = Spacing.gutter, vertical = Spacing.sm),
-            verticalArrangement = Arrangement.spacedBy(Spacing.lg),
-        ) {
-            val list = statuses
-            when {
-                list == null -> LoadingBox()
-                list.isEmpty() -> EmptyHint(
+        val list = statuses
+        when {
+            list == null -> LoadingBox(Modifier.padding(padding))
+            list.isEmpty() -> Column(
+                Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .padding(horizontal = Spacing.gutter, vertical = Spacing.sm),
+            ) {
+                EmptyHint(
                     title = stringResource(R.string.limit_empty_title),
                     message = stringResource(R.string.limit_empty_message),
                     icon = Icons.Rounded.Speed,
                     action = EmptyAction(stringResource(R.string.limit_add), onAdd, Icons.Rounded.Add),
                 )
-                else -> {
+            }
+            else -> LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding),
+                contentPadding = PaddingValues(
+                    start = Spacing.gutter,
+                    end = Spacing.gutter,
+                    top = Spacing.sm,
+                    bottom = Spacing.fabClearance,
+                ),
+                verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+            ) {
+                item(key = "note") {
                     InfoNote(stringResource(R.string.limit_note))
-                    ListCard {
-                        list.forEach { status -> LimitListRow(status) { onOpen(status.limit.id) } }
-                    }
+                }
+                items(list, key = { it.limit.id }) { status ->
+                    LimitListRow(status) { onOpen(status.limit.id) }
                 }
             }
         }
@@ -105,7 +111,7 @@ private fun LimitListRow(status: SpendLimitStatus, onClick: () -> Unit) {
                         tone.onContainer()
                     },
                 )
-                UsageBar(status.fraction(), tone.onContainer())
+                UsageProgressBar(status.usageFraction(), tone.onContainer())
             }
         },
         trailing = {
@@ -121,23 +127,4 @@ private fun LimitListRow(status: SpendLimitStatus, onClick: () -> Unit) {
         },
         onClick = onClick,
     )
-}
-
-/** Batang pemakaian: latar tipis dengan bagian terpakai berwarna. */
-@Composable
-private fun UsageBar(fraction: Float, color: Color) {
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .height(Spacing.xs)
-            .clip(MaterialTheme.shapes.extraSmall)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
-    ) {
-        Box(
-            Modifier
-                .fillMaxWidth(fraction)
-                .fillMaxHeight()
-                .background(color),
-        )
-    }
 }

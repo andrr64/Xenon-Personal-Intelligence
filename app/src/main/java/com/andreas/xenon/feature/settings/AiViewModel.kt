@@ -1,7 +1,5 @@
 ﻿package com.andreas.xenon.feature.settings
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.andreas.xenon.R
@@ -40,8 +38,8 @@ class AiViewModel(private val ai: AiRepository) : ViewModel() {
     private val _ui = MutableStateFlow(Ui())
     val ui: kotlinx.coroutines.flow.StateFlow<Ui> = _ui
 
-    private val _message = MutableSharedFlow<SettingsMessage>(extraBufferCapacity = 8)
-    val message: SharedFlow<SettingsMessage> = _message.asSharedFlow()
+    private val _message = MutableSharedFlow<UiText>(extraBufferCapacity = 8)
+    val message: SharedFlow<UiText> = _message.asSharedFlow()
 
     init {
         viewModelScope.launch {
@@ -74,7 +72,7 @@ class AiViewModel(private val ai: AiRepository) : ViewModel() {
     fun saveModel(model: String) {
         viewModelScope.launch {
             ai.setModel(_ui.value.provider, model)
-            _message.emit(SettingsMessage(uiText(R.string.ai_msg_model_saved)))
+            _message.emit(uiText(R.string.ai_msg_model_saved))
         }
     }
 
@@ -91,7 +89,7 @@ class AiViewModel(private val ai: AiRepository) : ViewModel() {
                 _ui.update { it.copy(modelOptions = models, loadingModels = false) }
             } catch (e: UserMessageException) {
                 _ui.update { it.copy(loadingModels = false) }
-                _message.emit(SettingsMessage(e.toUiText()))
+                _message.emit(e.toUiText())
             }
         }
     }
@@ -113,9 +111,9 @@ class AiViewModel(private val ai: AiRepository) : ViewModel() {
         viewModelScope.launch {
             try {
                 val result = ai.testCredential(id)
-                _message.emit(SettingsMessage(result.message.toUiText()))
+                _message.emit(result.message.toUiText())
             } catch (e: UserMessageException) {
-                _message.emit(SettingsMessage(e.toUiText()))
+                _message.emit(e.toUiText())
             } finally {
                 _ui.update { it.copy(busyIds = it.busyIds - id) }
             }
@@ -133,7 +131,7 @@ class AiViewModel(private val ai: AiRepository) : ViewModel() {
                     e.toUiText()
                 }
                 _ui.update { it.copy(busyIds = it.busyIds - id) }
-                _message.emit(SettingsMessage(text))
+                _message.emit(text)
             }
         }
     }
@@ -143,7 +141,7 @@ class AiViewModel(private val ai: AiRepository) : ViewModel() {
         _ui.update { it.copy(poolBusy = true) }
         viewModelScope.launch {
             try {
-                _message.emit(SettingsMessage(ai.poolCheck().message.toUiText()))
+                _message.emit(ai.poolCheck().message.toUiText())
             } finally {
                 _ui.update { it.copy(poolBusy = false) }
             }
@@ -151,6 +149,6 @@ class AiViewModel(private val ai: AiRepository) : ViewModel() {
     }
 
     private fun emit(text: UiText) {
-        viewModelScope.launch { _message.emit(SettingsMessage(text)) }
+        viewModelScope.launch { _message.emit(text) }
     }
 }

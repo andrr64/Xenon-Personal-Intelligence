@@ -59,6 +59,9 @@ interface TransactionAttachmentDao {
     @Query("DELETE FROM transaction_attachments WHERE id = :id")
     suspend fun delete(id: Long)
 
+    @Query("DELETE FROM transaction_attachments WHERE id IN (:ids)")
+    suspend fun deleteByIds(ids: List<Long>)
+
     @Query("DELETE FROM transaction_attachments")
     suspend fun deleteAll()
 }

@@ -5,8 +5,8 @@ import androidx.lifecycle.viewModelScope
 import com.andreas.xenon.core.money.Money
 import com.andreas.xenon.core.money.MoneyInput
 import com.andreas.xenon.core.result.MsgKey
-import com.andreas.xenon.core.result.UserMessageException
 import com.andreas.xenon.core.result.userMsg
+import com.andreas.xenon.core.ui.state.launchMutation
 import com.andreas.xenon.core.ui.text.UiText
 import com.andreas.xenon.core.ui.text.toUiText
 import com.andreas.xenon.domain.model.Category
@@ -80,23 +80,18 @@ class SpendLimitFormViewModel(
     fun save() {
         val form = state.value
         if (form.busy || form.saved) return
-        viewModelScope.launch {
-            state.update { it.copy(busy = true, error = null) }
-            try {
-                limits.save(
-                    id = form.editId,
-                    draft = SpendLimitDraft(
-                        categoryId = form.categoryId,
-                        amount = MoneyInput.parse(form.amountDigits) ?: Money.ZERO,
-                        period = form.period,
-                    ),
-                )
-                state.update { it.copy(saved = true) }
-            } catch (e: UserMessageException) {
-                state.update { it.copy(error = e.toUiText()) }
-            } finally {
-                state.update { it.copy(busy = false) }
-            }
+        val draft = SpendLimitDraft(
+            categoryId = form.categoryId,
+            amount = MoneyInput.parse(form.amountDigits) ?: Money.ZERO,
+            period = form.period,
+        )
+        launchMutation(
+            state = state,
+            onStart = { it.copy(busy = true, error = null) },
+            onFailure = { s, err -> s.copy(busy = false, error = err) },
+        ) {
+            limits.save(id = form.editId, draft = draft)
+            state.update { it.copy(busy = false, saved = true) }
         }
     }
 
@@ -104,16 +99,13 @@ class SpendLimitFormViewModel(
         val form = state.value
         val id = form.editId ?: return
         if (form.busy || form.deleted) return
-        viewModelScope.launch {
-            state.update { it.copy(busy = true, confirmDelete = false) }
-            try {
-                limits.delete(id)
-                state.update { it.copy(deleted = true) }
-            } catch (e: UserMessageException) {
-                state.update { it.copy(error = e.toUiText()) }
-            } finally {
-                state.update { it.copy(busy = false) }
-            }
+        launchMutation(
+            state = state,
+            onStart = { it.copy(busy = true, confirmDelete = false) },
+            onFailure = { s, err -> s.copy(busy = false, error = err) },
+        ) {
+            limits.delete(id)
+            state.update { it.copy(busy = false, deleted = true) }
         }
     }
 }

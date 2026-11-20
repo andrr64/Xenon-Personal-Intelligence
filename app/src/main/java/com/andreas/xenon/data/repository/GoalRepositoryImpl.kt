@@ -6,6 +6,8 @@ import com.andreas.xenon.core.result.MsgKey
 import com.andreas.xenon.core.result.UserMessageException
 import com.andreas.xenon.core.result.userMsg
 import com.andreas.xenon.core.time.AppClock
+import com.andreas.xenon.core.time.toKey
+import com.andreas.xenon.core.time.toYearMonth
 import com.andreas.xenon.data.db.AppDatabase
 import com.andreas.xenon.data.db.GoalEntity
 import com.andreas.xenon.data.db.GoalPhotoEntity

@@ -15,6 +15,11 @@ data class SpendLimitRow(
     val categoryColorHex: String? = null,
 )
 
+data class CategorySpentRow(
+    val categoryId: Long,
+    val total: Long,
+)
+
 @Dao
 interface SpendLimitDao {
     @Query(
@@ -48,6 +53,14 @@ interface SpendLimitDao {
             "WHERE t.type = 'EXPENSE' AND tc.categoryId = :categoryId AND t.occurredAt >= :from AND t.occurredAt < :to",
     )
     suspend fun spentIn(categoryId: Long, from: Long, to: Long): Long
+
+    @Query(
+        "SELECT tc.categoryId AS categoryId, COALESCE(SUM(tc.amount), 0) AS total FROM transaction_categories tc " +
+            "JOIN transactions t ON t.id = tc.transactionId " +
+            "WHERE t.type = 'EXPENSE' AND tc.categoryId IN (:categoryIds) AND t.occurredAt >= :from AND t.occurredAt < :to " +
+            "GROUP BY tc.categoryId",
+    )
+    suspend fun spentInBatch(categoryIds: List<Long>, from: Long, to: Long): List<CategorySpentRow>
 
     @Insert
     suspend fun insert(entity: SpendLimitEntity): Long

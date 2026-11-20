@@ -11,6 +11,7 @@ import com.andreas.xenon.core.time.AppClock
 import com.andreas.xenon.core.time.DateFormat
 import com.andreas.xenon.core.time.Periods
 import com.andreas.xenon.core.time.TimeRange
+import com.andreas.xenon.core.ui.state.UiEvent
 import com.andreas.xenon.core.ui.state.stateInUi
 import com.andreas.xenon.core.ui.text.toUiText
 import com.andreas.xenon.core.ui.text.uiText
@@ -23,8 +24,6 @@ import com.andreas.xenon.domain.repository.TransactionRepository
 import com.andreas.xenon.domain.usecase.CategorySlice
 import com.andreas.xenon.domain.usecase.Stats
 import com.andreas.xenon.domain.usecase.Summary
-import com.andreas.xenon.feature.wallets.UiEvent
-import java.time.Instant
 import java.time.YearMonth
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -102,40 +101,28 @@ class TransactionsViewModel(
         val canStepForward = focus < todayMonth
 
         val m0 = focus.minusMonths(2)
-        val m1 = focus.minusMonths(1)
         val m2 = focus
-
-        val incMap = HashMap<YearMonth, Money>()
-        val expMap = HashMap<YearMonth, Money>()
-        for (row in cRows) {
-            if (row.type == TxType.TRANSFER) continue
-            val ym = YearMonth.from(Instant.ofEpochMilli(row.occurredAt).atZone(zone))
-            if (row.type == TxType.INCOME) {
-                incMap[ym] = (incMap[ym] ?: Money.ZERO) + row.amount
-            } else if (row.type == TxType.EXPENSE) {
-                expMap[ym] = (expMap[ym] ?: Money.ZERO) + row.amount
-            }
-        }
-
-        val monthsList = listOf(m0, m1, m2).map { ym ->
+        val flows = Stats.recentMonths(cRows, focus.atDay(1), zone, count = 3)
+        val monthsList = flows.map { flow ->
+            val ym = flow.month
             val label = if (m0.year == m2.year) {
-                DateFormat.monthShort(ym.monthValue - 1)
+                DateFormat.monthShort(ym)
             } else {
-                "${DateFormat.monthShort(ym.monthValue - 1)} '${ym.year % 100}"
+                "${DateFormat.monthShort(ym)} '${ym.year % 100}"
             }
             RollingMonth(
                 month = ym,
                 label = label,
-                income = incMap[ym] ?: Money.ZERO,
-                expense = expMap[ym] ?: Money.ZERO,
+                income = flow.income,
+                expense = flow.expense,
             )
         }
 
-        val focusLabel = "${DateFormat.monthName(focus.monthValue - 1)} ${focus.year}"
+        val focusLabel = DateFormat.monthYear(focus)
         val rangeLabel = if (m0.year == m2.year) {
-            "${DateFormat.monthShort(m0.monthValue - 1)} – ${DateFormat.monthShort(m2.monthValue - 1)} ${m2.year}"
+            "${DateFormat.monthShort(m0)} sampai ${DateFormat.monthShort(m2)} ${m2.year}"
         } else {
-            "${DateFormat.monthShort(m0.monthValue - 1)} ${m0.year} – ${DateFormat.monthShort(m2.monthValue - 1)} ${m2.year}"
+            "${DateFormat.monthShort(m0)} ${m0.year} sampai ${DateFormat.monthShort(m2)} ${m2.year}"
         }
 
         Ui(

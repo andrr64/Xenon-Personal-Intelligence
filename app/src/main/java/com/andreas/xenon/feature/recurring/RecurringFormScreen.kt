@@ -17,27 +17,21 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.andreas.xenon.R
 import com.andreas.xenon.core.ui.components.ActionIcon
-import com.andreas.xenon.core.ui.components.AppButton
 import com.andreas.xenon.core.ui.components.AppCard
 import com.andreas.xenon.core.ui.components.AppTextField
-import com.andreas.xenon.core.ui.components.BottomActionBar
 import com.andreas.xenon.core.ui.components.ConfirmDialog
-import com.andreas.xenon.core.ui.components.DetailScaffold
 import com.andreas.xenon.core.ui.components.Dropdown
-import com.andreas.xenon.core.ui.components.ErrorBanner
+import com.andreas.xenon.core.ui.components.FormScaffold
 import com.andreas.xenon.core.ui.components.InfoNote
 import com.andreas.xenon.core.ui.components.MoneyField
 import com.andreas.xenon.core.ui.components.MonthRangeFields
 import com.andreas.xenon.core.ui.components.NoteKind
 import com.andreas.xenon.core.ui.components.SegmentedChoice
 import com.andreas.xenon.core.ui.text.UiText
-import com.andreas.xenon.core.ui.text.asString
-import com.andreas.xenon.core.ui.theme.Spacing
 import com.andreas.xenon.domain.model.Category
 import com.andreas.xenon.domain.model.TxType
 import com.andreas.xenon.domain.model.Wallet
 import com.andreas.xenon.domain.usecase.RecurringRules
-import com.andreas.xenon.feature.future.label
 import java.time.YearMonth
 
 data class RecurringFormUi(
@@ -74,9 +68,14 @@ fun RecurringFormScreen(
     val incomeLabel = stringResource(R.string.common_income)
     val expenseLabel = stringResource(R.string.common_expense)
 
-    DetailScaffold(
+    FormScaffold(
         title = stringResource(if (ui.isEdit) R.string.recurring_form_edit_title else R.string.recurring_form_new_title),
         onBack = onBack,
+        saveLabel = stringResource(R.string.common_save),
+        onSave = vm::save,
+        busy = ui.busy,
+        error = ui.error,
+        saveEnabled = ui.loaded,
         actions = {
             if (ui.isEdit) {
                 ActionIcon(
@@ -87,27 +86,7 @@ fun RecurringFormScreen(
                 )
             }
         },
-        bottomBar = {
-            BottomActionBar {
-                ui.error?.let { ErrorBanner(it.asString()) }
-                AppButton(
-                    text = stringResource(R.string.common_save),
-                    onClick = vm::save,
-                    loading = ui.busy,
-                    enabled = ui.loaded,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        },
-    ) { padding ->
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = Spacing.gutter, vertical = Spacing.sm),
-            verticalArrangement = Arrangement.spacedBy(Spacing.lg),
-        ) {
+    ) {
             AppCard {
                 SegmentedChoice(
                     items = listOf(TxType.INCOME, TxType.EXPENSE),
@@ -155,7 +134,6 @@ fun RecurringFormScreen(
             if (ui.end.isBefore(ui.start)) {
                 InfoNote(stringResource(R.string.income_form_months_hint), kind = NoteKind.Warning)
             }
-        }
     }
 
     if (ui.confirmDelete) {

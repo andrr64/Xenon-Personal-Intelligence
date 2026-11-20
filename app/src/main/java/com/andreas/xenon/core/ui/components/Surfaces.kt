@@ -289,3 +289,23 @@ fun MetricTile(label: String, amount: Money, type: TxType, modifier: Modifier = 
         }
     }
 }
+
+/** Baris pratinjau di atas editor entitas (kategori/dompet): avatar besar dengan nama dan subjudul. */
+@Composable
+fun PreviewHeaderRow(
+    title: String,
+    subtitle: String,
+    titleColor: Color = Color.Unspecified,
+    avatar: @Composable () -> Unit,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.md + Spacing.xxs),
+    ) {
+        avatar()
+        Column {
+            Text(title, style = MaterialTheme.typography.titleMedium, color = titleColor)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}

@@ -1,11 +1,5 @@
 ﻿package com.andreas.xenon.feature.limits
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material3.MaterialTheme
@@ -13,22 +7,16 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.andreas.xenon.R
 import com.andreas.xenon.core.ui.components.ActionIcon
-import com.andreas.xenon.core.ui.components.AppButton
 import com.andreas.xenon.core.ui.components.AppCard
-import com.andreas.xenon.core.ui.components.BottomActionBar
 import com.andreas.xenon.core.ui.components.CategoryPicker
 import com.andreas.xenon.core.ui.components.ConfirmDialog
-import com.andreas.xenon.core.ui.components.DetailScaffold
-import com.andreas.xenon.core.ui.components.ErrorBanner
+import com.andreas.xenon.core.ui.components.FormScaffold
 import com.andreas.xenon.core.ui.components.MoneyField
 import com.andreas.xenon.core.ui.components.SegmentedChoice
-import com.andreas.xenon.core.ui.text.asString
-import com.andreas.xenon.core.ui.theme.Spacing
 import com.andreas.xenon.domain.model.SpendLimitPeriod
 
 /** Form batas pengeluaran: kategori, jumlah batas, dan periodenya. */
@@ -43,9 +31,14 @@ fun SpendLimitFormScreen(
     // Label dihitung di sini (konteks Composable), karena SegmentedChoice meminta lambda biasa.
     val periodLabels = SpendLimitPeriod.entries.associateWith { stringResource(it.labelRes()) }
 
-    DetailScaffold(
+    FormScaffold(
         title = stringResource(if (ui.isEdit) R.string.limit_edit_title else R.string.limit_new_title),
         onBack = onBack,
+        saveLabel = stringResource(R.string.common_save),
+        onSave = vm::save,
+        busy = ui.busy,
+        error = ui.error,
+        saveEnabled = ui.loaded,
         actions = {
             if (ui.isEdit) {
                 ActionIcon(
@@ -56,27 +49,7 @@ fun SpendLimitFormScreen(
                 )
             }
         },
-        bottomBar = {
-            BottomActionBar {
-                ui.error?.let { ErrorBanner(it.asString()) }
-                AppButton(
-                    text = stringResource(R.string.common_save),
-                    onClick = vm::save,
-                    loading = ui.busy,
-                    enabled = ui.loaded,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        },
-    ) { padding ->
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = Spacing.gutter, vertical = Spacing.sm),
-            verticalArrangement = Arrangement.spacedBy(Spacing.lg),
-        ) {
+    ) {
             AppCard {
                 Text(stringResource(R.string.limit_field_category), style = MaterialTheme.typography.titleSmall)
                 CategoryPicker(
@@ -99,7 +72,6 @@ fun SpendLimitFormScreen(
                     onSelect = vm::onPeriod,
                 )
             }
-        }
     }
 
     if (ui.confirmDelete) {

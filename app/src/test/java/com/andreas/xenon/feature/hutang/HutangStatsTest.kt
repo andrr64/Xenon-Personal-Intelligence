@@ -5,6 +5,7 @@ import com.andreas.xenon.domain.model.Debt
 import com.andreas.xenon.domain.model.DebtPlan
 import com.andreas.xenon.domain.model.DebtUrgency
 import com.andreas.xenon.domain.model.InstallmentCategory
+import com.andreas.xenon.domain.usecase.HutangOverview
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.time.LocalDate

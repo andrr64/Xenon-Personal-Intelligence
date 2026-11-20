@@ -1,7 +1,5 @@
 package com.andreas.xenon.feature.settings
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import java.io.File
@@ -11,6 +9,7 @@ import com.andreas.xenon.domain.repository.BackupRepository
 import com.andreas.xenon.domain.repository.BackupFileStore
 import com.andreas.xenon.core.time.AppClock
 import com.andreas.xenon.core.result.UserMessageException
+import com.andreas.xenon.core.ui.text.UiText
 import com.andreas.xenon.core.ui.text.toUiText
 import com.andreas.xenon.core.ui.text.uiText
 import com.andreas.xenon.domain.model.BackupPreview
@@ -44,8 +43,8 @@ class DataViewModel(
     private val _ui = MutableStateFlow(Ui())
     val ui: StateFlow<Ui> = _ui
 
-    private val _message = MutableSharedFlow<SettingsMessage>(extraBufferCapacity = 8)
-    val message: SharedFlow<SettingsMessage> = _message.asSharedFlow()
+    private val _message = MutableSharedFlow<UiText>(extraBufferCapacity = 8)
+    val message: SharedFlow<UiText> = _message.asSharedFlow()
 
     /** Berkas sementara cadangan yang sudah dibuat dan menunggu lokasi dari pengguna. Dihapus setelah dipakai. */
     private var pendingBackup: File? = null
@@ -101,11 +100,11 @@ class DataViewModel(
             } catch (e: UserMessageException) {
                 target.delete()
                 _ui.update { it.copy(busy = false) }
-                _message.emit(SettingsMessage(e.toUiText()))
+                _message.emit(e.toUiText())
             } catch (e: IOException) {
                 target.delete()
                 _ui.update { it.copy(busy = false) }
-                _message.emit(SettingsMessage(uiText(R.string.backup_save_failed)))
+                _message.emit(uiText(R.string.backup_save_failed))
             } finally {
                 secret?.fill('\u0000')
             }
@@ -119,9 +118,9 @@ class DataViewModel(
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.IO) { files.copyTo(pending, location) }
-                _message.emit(SettingsMessage(uiText(R.string.backup_saved)))
+                _message.emit(uiText(R.string.backup_saved))
             } catch (e: IOException) {
-                _message.emit(SettingsMessage(uiText(R.string.backup_save_failed)))
+                _message.emit(uiText(R.string.backup_save_failed))
             } finally {
                 pending.delete()
             }
@@ -162,7 +161,7 @@ class DataViewModel(
                 _ui.update { it.copy(busy = false, needsSecret = false, preview = opened.preview) }
             } catch (e: UserMessageException) {
                 _ui.update { it.copy(busy = false) }
-                _message.emit(SettingsMessage(e.toUiText()))
+                _message.emit(e.toUiText())
             } finally {
                 secret?.fill('\u0000')
             }
@@ -178,10 +177,10 @@ class DataViewModel(
                 pendingFile = null
                 pendingOpened = null
                 _ui.update { it.copy(busy = false, preview = null) }
-                _message.emit(SettingsMessage(uiText(R.string.backup_restored)))
+                _message.emit(uiText(R.string.backup_restored))
             } catch (e: UserMessageException) {
                 _ui.update { it.copy(busy = false) }
-                _message.emit(SettingsMessage(e.toUiText()))
+                _message.emit(e.toUiText())
             }
         }
     }

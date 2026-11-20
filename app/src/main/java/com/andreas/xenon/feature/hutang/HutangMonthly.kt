@@ -22,7 +22,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import com.andreas.xenon.R
 import com.andreas.xenon.core.money.Money
 import com.andreas.xenon.core.money.formatRupiah
@@ -40,9 +39,12 @@ import com.andreas.xenon.core.ui.components.ListDivider
 import com.andreas.xenon.core.ui.components.ListRow
 import com.andreas.xenon.core.ui.components.StatusPill
 import com.andreas.xenon.core.ui.components.Tone
+import com.andreas.xenon.core.ui.labels.tone
 import com.andreas.xenon.core.ui.theme.ControlShape
 import com.andreas.xenon.core.ui.theme.LocalMoneyColors
+import com.andreas.xenon.core.ui.theme.Sizes
 import com.andreas.xenon.core.ui.theme.Spacing
+import com.andreas.xenon.domain.usecase.CreditorMonthSummary
 import com.andreas.xenon.domain.usecase.DebtRules
 import java.time.LocalDate
 import java.time.YearMonth
@@ -80,7 +82,7 @@ internal fun MonthSummaryBar(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = selectedMonth.monthYearLabel(),
+                    text = DateFormat.monthYear(selectedMonth),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -88,7 +90,7 @@ internal fun MonthSummaryBar(
                     imageVector = Icons.Rounded.ArrowDropDown,
                     contentDescription = stringResource(R.string.hutang_monthly_pick),
                     tint = scheme.primary,
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(Sizes.iconMedium),
                 )
             }
             ActionIcon(
@@ -178,7 +180,7 @@ internal fun CreditorMonthDetailSheet(
     onOpenDebt: (Long) -> Unit,
 ) {
     AppBottomSheet(
-        title = stringResource(R.string.hutang_monthly_detail_title, summary.creditor, selectedMonth.monthYearLabel()),
+        title = stringResource(R.string.hutang_monthly_detail_title, summary.creditor, DateFormat.monthYear(selectedMonth)),
         onDismissRequest = onDismiss,
         confirmLabel = stringResource(R.string.hutang_close),
         onConfirm = onDismiss,
@@ -199,7 +201,7 @@ internal fun CreditorMonthDetailSheet(
                             debt.installmentNo?.let { no ->
                                 StatusPill(stringResource(R.string.hutang_pay_month_installment, no), tone = Tone.Sky)
                             }
-                            StatusPill(stringResource(R.string.hutang_badge_due, debt.dueDate.shortLabel()), tone = Tone.Neutral)
+                            StatusPill(stringResource(R.string.hutang_badge_due, DateFormat.day(debt.dueDate)), tone = Tone.Neutral)
                         }
                     },
                     leading = { IconBadge(Icons.Rounded.Receipt, if (debt.isPaid) Tone.Mint else debt.urgency.tone()) },
@@ -216,5 +218,3 @@ internal fun CreditorMonthDetailSheet(
         }
     }
 }
-
-private fun YearMonth.monthYearLabel(): String = "${DateFormat.monthName(monthValue - 1)} $year"

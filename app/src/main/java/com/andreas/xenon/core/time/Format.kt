@@ -2,6 +2,7 @@
 
 import java.time.Instant
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -29,6 +30,8 @@ object DateFormat {
     fun day(millis: Long, zone: ZoneId = Periods.zone()): String =
         day.format(Instant.ofEpochMilli(millis).atZone(zone))
 
+    fun day(date: LocalDate): String = day.format(date)
+
     fun dayTime(millis: Long, zone: ZoneId = Periods.zone()): String =
         dayTime.format(Instant.ofEpochMilli(millis).atZone(zone))
 
@@ -38,14 +41,33 @@ object DateFormat {
 
     /** Label bulan singkat untuk grafik, misalnya "Jan". */
     fun monthShort(monthIndex: Int): String =
-        monthShort.format(java.time.LocalDate.of(2000, monthIndex + 1, 1))
+        monthShort.format(LocalDate.of(2000, monthIndex + 1, 1))
+
+    fun monthShort(month: YearMonth): String = monthShort(month.monthValue - 1)
 
     /** Nama bulan lengkap, misalnya "Oktober". */
     fun monthName(monthIndex: Int): String =
-        monthName.format(java.time.LocalDate.of(2000, monthIndex + 1, 1)).replaceFirstChar { it.uppercase() }
+        monthName.format(LocalDate.of(2000, monthIndex + 1, 1)).replaceFirstChar { it.uppercase() }
+
+    fun monthName(month: YearMonth): String = monthName(month.monthValue - 1)
 
     fun monthYear(millis: Long, zone: ZoneId = Periods.zone()): String =
         monthYear.format(Instant.ofEpochMilli(millis).atZone(zone))
+
+    fun monthYear(month: YearMonth): String = "${monthName(month)} ${month.year}"
+
+    fun monthYearShort(month: YearMonth): String = "${monthShort(month)} ${month.year}"
+
+    /** Persentase dari basis poin: 250 -> "2,5%". */
+    fun formatBasisPointsPercent(bps: Int): String {
+        val whole = bps / 100
+        val fraction = bps % 100
+        return when {
+            fraction == 0 -> "$whole%"
+            fraction % 10 == 0 -> "$whole,${fraction / 10}%"
+            else -> "$whole,${fraction.toString().padStart(2, '0')}%"
+        }
+    }
 
     /** Judul kelompok harian: [DayLabel.Today], [DayLabel.Yesterday], atau tanggal pendek (dengan tahun bila bukan tahun ini). */
     fun dayLabel(date: LocalDate, today: LocalDate): DayLabel = when {

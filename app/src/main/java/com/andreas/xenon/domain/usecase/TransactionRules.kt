@@ -100,9 +100,7 @@ object TransactionRules {
             var sum = 0L
             for (split in draft.splits) {
                 if (split.amount.minor <= 0L) return userMsg(MsgKey.TX_SPLIT_AMOUNT_INVALID)
-                val category = categories[split.categoryId] ?: return userMsg(MsgKey.CATEGORY_NOT_FOUND)
-                if (category.isArchived) return userMsg(MsgKey.CATEGORY_ARCHIVED)
-                if (category.kind != expected) return userMsg(MsgKey.TX_CATEGORY_KIND_MISMATCH)
+                validateCategory(split.categoryId, expected, categories)?.let { return it }
                 sum += split.amount.minor
             }
             if (sum != draft.amount.minor) {
@@ -112,6 +110,14 @@ object TransactionRules {
         }
 
         val categoryId = draft.categoryId ?: return userMsg(MsgKey.CATEGORY_REQUIRED)
+        return validateCategory(categoryId, expected, categories)
+    }
+
+    private fun validateCategory(
+        categoryId: Long,
+        expected: CategoryKind,
+        categories: Map<Long, Category>,
+    ): UserMsg? {
         val category = categories[categoryId] ?: return userMsg(MsgKey.CATEGORY_NOT_FOUND)
         if (category.isArchived) return userMsg(MsgKey.CATEGORY_ARCHIVED)
         if (category.kind != expected) return userMsg(MsgKey.TX_CATEGORY_KIND_MISMATCH)

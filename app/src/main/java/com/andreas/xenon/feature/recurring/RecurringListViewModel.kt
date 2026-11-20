@@ -1,11 +1,11 @@
 ﻿package com.andreas.xenon.feature.recurring
 
-import androidx.compose.runtime.getValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.andreas.xenon.R
 import com.andreas.xenon.core.result.UserMessageException
 import com.andreas.xenon.core.time.AppClock
+import com.andreas.xenon.core.ui.state.stateInUi
 import com.andreas.xenon.core.ui.text.UiText
 import com.andreas.xenon.core.ui.text.toUiText
 import com.andreas.xenon.core.ui.text.uiText
@@ -14,14 +14,13 @@ import com.andreas.xenon.domain.model.RecurringRule
 import com.andreas.xenon.domain.model.TxType
 import com.andreas.xenon.domain.repository.RecurringRepository
 import kotlinx.coroutines.flow.MutableSharedFlow
-import com.andreas.xenon.core.ui.state.stateInUi
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 class RecurringListViewModel(
     private val recurring: RecurringRepository,
-    clock: AppClock,
+    private val clock: AppClock,
 ) : ViewModel() {
     /** Null selama data belum terbaca. */
     val rules: StateFlow<List<RecurringRule>?> = recurring.observe()
@@ -33,6 +32,8 @@ class RecurringListViewModel(
         .stateInUi(viewModelScope, emptyList())
 
     val messages = MutableSharedFlow<UiText>(extraBufferCapacity = 4)
+
+    fun nowMillis(): Long = clock.nowMillis()
 
     /**
      * Membayar satu tagihan: membuatnya menjadi transaksi pada waktu [occurredAt] yang dipilih pengguna. Galat

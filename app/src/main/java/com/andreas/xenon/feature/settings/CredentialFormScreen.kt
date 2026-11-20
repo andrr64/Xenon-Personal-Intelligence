@@ -3,13 +3,9 @@
 package com.andreas.xenon.feature.settings
 
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Link
@@ -33,19 +29,16 @@ import com.andreas.xenon.core.ui.labels.labelRes
 import com.andreas.xenon.core.ui.components.ActionIcon
 import com.andreas.xenon.core.ui.components.AppButton
 import com.andreas.xenon.core.ui.components.AppTextField
-import com.andreas.xenon.core.ui.components.BottomActionBar
 import com.andreas.xenon.core.ui.components.ButtonSize
 import com.andreas.xenon.core.ui.components.ButtonVariant
 import com.andreas.xenon.core.ui.components.ConfirmDialog
-import com.andreas.xenon.core.ui.components.DetailScaffold
-import com.andreas.xenon.core.ui.components.ErrorBanner
+import com.andreas.xenon.core.ui.components.FormScaffold
 import com.andreas.xenon.core.ui.components.InfoNote
 import com.andreas.xenon.core.ui.components.NoteKind
 import com.andreas.xenon.core.ui.components.SecretField
 import com.andreas.xenon.core.ui.components.SectionCard
 import com.andreas.xenon.core.ui.components.Tone
 import com.andreas.xenon.core.ui.text.asString
-import com.andreas.xenon.core.ui.theme.Spacing
 
 @Composable
 fun CredentialFormScreen(vm: CredentialFormViewModel, onBack: () -> Unit) {
@@ -54,9 +47,13 @@ fun CredentialFormScreen(vm: CredentialFormViewModel, onBack: () -> Unit) {
     LaunchedEffect(ui.done) { if (ui.done) onBack() }
     val providerLabel = stringResource(ui.provider.labelRes())
 
-    DetailScaffold(
+    FormScaffold(
         title = stringResource(if (ui.isEdit) R.string.ai_form_title_edit else R.string.ai_form_title_add),
         onBack = onBack,
+        saveLabel = stringResource(R.string.common_save),
+        onSave = vm::save,
+        busy = false,
+        error = ui.error,
         actions = {
             if (ui.isEdit) {
                 ActionIcon(
@@ -67,21 +64,7 @@ fun CredentialFormScreen(vm: CredentialFormViewModel, onBack: () -> Unit) {
                 )
             }
         },
-        bottomBar = {
-            BottomActionBar {
-                ui.error?.let { ErrorBanner(it.asString()) }
-                AppButton(stringResource(R.string.common_save), vm::save, modifier = Modifier.fillMaxWidth())
-            }
-        },
-    ) { padding ->
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = Spacing.gutter, vertical = Spacing.sm),
-            verticalArrangement = Arrangement.spacedBy(Spacing.lg),
-        ) {
+    ) {
             SectionCard(
                 title = providerLabel,
                 subtitle = stringResource(R.string.ai_form_provider_subtitle),
@@ -132,7 +115,6 @@ fun CredentialFormScreen(vm: CredentialFormViewModel, onBack: () -> Unit) {
             ui.testMessage?.let { message ->
                 InfoNote(message.asString(), kind = if (ui.testOk == true) NoteKind.Success else NoteKind.Error)
             }
-        }
     }
 
     if (confirmDelete) {

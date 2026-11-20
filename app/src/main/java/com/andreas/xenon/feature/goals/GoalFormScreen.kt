@@ -3,12 +3,6 @@
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material3.MaterialTheme
@@ -20,30 +14,27 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.andreas.xenon.R
+import com.andreas.xenon.core.time.DateFormat
+import com.andreas.xenon.core.time.toUtcPickerMillis
+import com.andreas.xenon.core.time.utcPickerMillisToLocalDate
 import com.andreas.xenon.core.ui.attachments.readGoalPhoto
 import com.andreas.xenon.core.ui.components.ActionIcon
-import com.andreas.xenon.core.ui.components.AppButton
 import com.andreas.xenon.core.ui.components.AppCard
+import com.andreas.xenon.core.ui.components.AppDatePickerDialog
 import com.andreas.xenon.core.ui.components.AppTextField
-import com.andreas.xenon.core.ui.components.BottomActionBar
 import com.andreas.xenon.core.ui.components.Chevron
 import com.andreas.xenon.core.ui.components.ConfirmDialog
-import com.andreas.xenon.core.ui.components.DetailScaffold
-import com.andreas.xenon.core.ui.components.ErrorBanner
+import com.andreas.xenon.core.ui.components.FormScaffold
+import com.andreas.xenon.core.ui.components.InfoNote
 import com.andreas.xenon.core.ui.components.ListRow
 import com.andreas.xenon.core.ui.components.MonthPickerDialog
 import com.andreas.xenon.core.ui.components.MoneyField
 import com.andreas.xenon.core.ui.components.SegmentedChoice
-import com.andreas.xenon.core.ui.text.asString
-import com.andreas.xenon.core.ui.theme.Spacing
 import com.andreas.xenon.domain.model.GoalPriority
-import com.andreas.xenon.feature.future.label
-import com.andreas.xenon.feature.transactions.TransactionDatePicker
 import kotlinx.coroutines.launch
 
 /** Form impian: judul, deskripsi, harga, prioritas, target bulan atau tanggal, dan foto. */
@@ -75,9 +66,14 @@ fun GoalFormScreen(
         )
     }
 
-    DetailScaffold(
+    FormScaffold(
         title = stringResource(if (ui.isEdit) R.string.goals_edit_title else R.string.goals_new_title),
         onBack = onBack,
+        saveLabel = stringResource(R.string.common_save),
+        onSave = vm::save,
+        busy = ui.busy,
+        error = ui.error,
+        saveEnabled = ui.loaded,
         actions = {
             if (ui.isEdit) {
                 ActionIcon(
@@ -88,28 +84,8 @@ fun GoalFormScreen(
                 )
             }
         },
-        bottomBar = {
-            BottomActionBar {
-                ui.error?.let { ErrorBanner(it.asString()) }
-                AppButton(
-                    text = stringResource(R.string.common_save),
-                    onClick = vm::save,
-                    loading = ui.busy,
-                    enabled = ui.loaded,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        },
-    ) { padding ->
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = Spacing.gutter, vertical = Spacing.sm),
-            verticalArrangement = Arrangement.spacedBy(Spacing.lg),
-        ) {
-            AppCard {
+    ) {
+        AppCard {
                 AppTextField(
                     value = ui.title,
                     onValueChange = vm::onTitle,
@@ -144,19 +120,15 @@ fun GoalFormScreen(
                     onSelect = vm::onTargetKind,
                 )
                 when (ui.targetKind) {
-                    GoalTargetKind.NONE -> Text(
-                        stringResource(R.string.goals_target_none_value),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    GoalTargetKind.NONE -> InfoNote(stringResource(R.string.goals_target_none_value))
                     GoalTargetKind.MONTH -> ListRow(
-                        title = ui.targetMonth.label(),
+                        title = DateFormat.monthYear(ui.targetMonth),
                         subtitle = stringResource(R.string.goals_target_pick_month),
                         onClick = { pickingMonth = true },
                         trailing = { Chevron() },
                     )
                     GoalTargetKind.DAY -> ListRow(
-                        title = ui.targetDate.dayLabel(),
+                        title = DateFormat.day(ui.targetDate),
                         subtitle = stringResource(R.string.goals_target_pick_day),
                         onClick = { pickingDate = true },
                         trailing = { Chevron() },
@@ -168,7 +140,6 @@ fun GoalFormScreen(
                 onPick = { pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                 onRemove = vm::onPhotoRemoved,
             )
-        }
     }
 
     if (pickingMonth) {
@@ -185,9 +156,9 @@ fun GoalFormScreen(
         )
     }
     if (pickingDate) {
-        TransactionDatePicker(
-            occurredAt = ui.targetDate.toPickerMillis(),
-            onPicked = { vm.onTargetDate(pickedDate(it)) },
+        AppDatePickerDialog(
+            initialMillis = ui.targetDate.toUtcPickerMillis(),
+            onConfirm = { vm.onTargetDate(utcPickerMillisToLocalDate(it)) },
             onDismiss = { pickingDate = false },
         )
     }

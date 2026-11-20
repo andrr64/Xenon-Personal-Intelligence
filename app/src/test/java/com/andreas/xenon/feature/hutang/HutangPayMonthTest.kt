@@ -16,6 +16,7 @@ import com.andreas.xenon.domain.model.WalletType
 import com.andreas.xenon.domain.model.WalletWithBalance
 import com.andreas.xenon.domain.repository.DebtRepository
 import com.andreas.xenon.domain.repository.WalletRepository
+import com.andreas.xenon.domain.usecase.HutangViewMode
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi

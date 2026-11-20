@@ -21,7 +21,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
-import com.andreas.xenon.core.icons.IconCatalog
+import com.andreas.xenon.core.ui.icons.IconCatalog
 import com.andreas.xenon.core.ui.theme.BadgeSize
 import com.andreas.xenon.core.ui.theme.isLight
 import com.andreas.xenon.core.ui.theme.shape
@@ -47,7 +47,7 @@ fun Tone.container(): Color = with(MaterialTheme.colorScheme) {
 }
 
 /**
- * Latar kartu bernada lembut (Tint tipis) untuk [AppCard], [MetricTile], [NavTile], dsb.
+ * Latar kartu bernada lembut (Tint tipis) untuk [AppCard], [MetricTile], dsb.
  * Mode terang: warna pastel sangat lembut agar teks di atasnya tetap kontras tinggi.
  * Mode gelap: semburat warna gelap halus harmonis dengan latar #131314 & permukaan #1E1F20.
  */

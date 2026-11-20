@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -26,6 +28,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.andreas.xenon.R
+import com.andreas.xenon.core.ui.text.UiText
+import com.andreas.xenon.core.ui.text.asString
 import com.andreas.xenon.core.ui.theme.Spacing
 
 /** App bar standar untuk layar turunan: tombol kembali, judul, aksi. Warna menyatu dengan latar. */
@@ -85,6 +89,53 @@ fun BottomActionBar(content: @Composable ColumnScope.() -> Unit) {
                 .imePadding()
                 .padding(horizontal = Spacing.textGutter, vertical = Spacing.md),
             verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+            content = content,
+        )
+    }
+}
+
+/**
+ * Kerangka standar layar form: [DetailScaffold] dengan [BottomActionBar] berisi [ErrorBanner] dan tombol simpan,
+ * serta isi yang dapat digulir vertikal dengan jarak antar kartu standar.
+ */
+@Composable
+fun FormScaffold(
+    title: String,
+    onBack: () -> Unit,
+    saveLabel: String,
+    onSave: () -> Unit,
+    busy: Boolean,
+    error: UiText? = null,
+    saveEnabled: Boolean = true,
+    actions: @Composable RowScope.() -> Unit = {},
+    snackbar: SnackbarHostState? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    DetailScaffold(
+        title = title,
+        onBack = onBack,
+        actions = actions,
+        snackbar = snackbar,
+        bottomBar = {
+            BottomActionBar {
+                error?.let { ErrorBanner(it.asString()) }
+                AppButton(
+                    text = saveLabel,
+                    onClick = onSave,
+                    loading = busy,
+                    enabled = saveEnabled,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        },
+    ) { padding ->
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .padding(padding)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = Spacing.gutter, vertical = Spacing.sm),
+            verticalArrangement = Arrangement.spacedBy(Spacing.lg),
             content = content,
         )
     }

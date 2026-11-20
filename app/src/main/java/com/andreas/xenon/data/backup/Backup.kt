@@ -7,16 +7,21 @@ import com.andreas.xenon.core.money.Money
 import com.andreas.xenon.core.result.MsgKey
 import com.andreas.xenon.core.result.UserMessageException
 import com.andreas.xenon.core.result.userMsg
+import com.andreas.xenon.core.time.AppClock
+import com.andreas.xenon.core.time.SystemAppClock
 import com.andreas.xenon.data.db.AppDatabase
 import com.andreas.xenon.data.db.DebtOffMonthEntity
 import com.andreas.xenon.data.db.PlanKind
 import com.andreas.xenon.data.db.PlanOffMonthEntity
 import com.andreas.xenon.data.db.TransactionAttachmentDao
+import com.andreas.xenon.data.db.TransactionCategoryEntity
 import com.andreas.xenon.data.db.readBytes
 import com.andreas.xenon.data.prefs.AppPreferences
 import com.andreas.xenon.domain.model.BackupSecretKind
 import com.andreas.xenon.domain.model.OpenedBackup
 import com.andreas.xenon.domain.repository.BackupRepository
+import com.andreas.xenon.domain.usecase.NameRules
+import com.andreas.xenon.domain.usecase.TransactionRules
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.OutputStream
@@ -59,15 +64,15 @@ internal const val MAX_FILE_BYTES = 64 * 1024 * 1024
 internal const val MAX_PLAIN_BYTES = 256 * 1024 * 1024
 internal const val MAX_ROWS = 1_000_000
 internal const val MAX_MIME = 120
-internal const val MAX_NOTE = 200
-internal const val MAX_WALLET_NAME = 40
+internal const val MAX_NOTE = TransactionRules.MAX_NOTE_LENGTH
+internal const val MAX_WALLET_NAME = NameRules.MAX_LENGTH
 internal const val MAX_CATEGORY_NAME = 30
 internal const val MIN_PASSWORD = 10
 
 class BackupRepositoryImpl(
     private val db: AppDatabase,
     private val prefs: AppPreferences,
-    private val clock: () -> Long = System::currentTimeMillis,
+    private val clock: AppClock = SystemAppClock,
 ) : BackupRepository {
 
     override suspend fun writeBackup(
@@ -77,7 +82,7 @@ class BackupRepositoryImpl(
         secretKind: BackupSecretKind?,
         includeCredentials: Boolean,
     ) = withContext(Dispatchers.Default) {
-        val now = clock()
+        val now = clock.nowMillis()
         // Rahasia diperiksa sebelum data dibaca, supaya kesalahan kecil tidak membuang kerja besar.
         val seal = if (encrypt) sealFor(secret, secretKind) else null
         // Pra-cek kasar: lampiran mentah yang sudah melewati batas hampir selalu membuat berkas melewatinya, karena foto
@@ -92,6 +97,7 @@ class BackupRepositoryImpl(
                 wallets = db.walletDao().all().map { it.toDto() },
                 categories = db.categoryDao().all().map { it.toDto() },
                 transactions = db.transactionDao().all().map { it.toDto() },
+                transactionCategories = db.transactionDao().allCategorySplits().map { it.toDto() },
                 attachments = attachmentDtos(db.transactionAttachmentDao()),
                 incomePlans = db.incomePlanDao().all().map { plan ->
                     plan.toDto(offMonths.keysFor(PlanKind.INCOME, plan.id))
@@ -206,7 +212,7 @@ class BackupRepositoryImpl(
                 if (includeCredentials) {
                     payload.data.credentials.orEmpty().forEach { dto ->
                         // Key hasil restore selalu nonaktif sampai diuji manual (dokumen 04 §9).
-                        db.aiDao().insert(dto.toEntity(clock()))
+                        db.aiDao().insert(dto.toEntity(clock.nowMillis()))
                     }
                 }
             }
@@ -220,6 +226,7 @@ class BackupRepositoryImpl(
             BackupTable.CATEGORIES -> db.categoryDao().deleteAll()
             BackupTable.TRANSACTIONS -> db.transactionDao().deleteAll()
             BackupTable.TRANSACTION_ATTACHMENTS -> db.transactionAttachmentDao().deleteAll()
+            BackupTable.TRANSACTION_CATEGORIES -> db.transactionDao().deleteAllCategorySplits()
             BackupTable.INCOME_PLANS -> {
                 db.incomePlanDao().deleteAll()
                 db.planOffMonthDao().deleteKind(PlanKind.INCOME)
@@ -250,6 +257,14 @@ class BackupRepositoryImpl(
             BackupTable.TRANSACTIONS -> data.transactions.forEach { db.transactionDao().insert(it.toEntity()) }
             BackupTable.TRANSACTION_ATTACHMENTS ->
                 data.attachments.orEmpty().forEach { db.transactionAttachmentDao().insert(it.toEntity()) }
+            BackupTable.TRANSACTION_CATEGORIES -> {
+                val splits = data.transactionCategories?.map { it.toEntity() } ?: data.transactions.mapNotNull { tx ->
+                    val categoryId = tx.categoryId ?: return@mapNotNull null
+                    if (tx.type == "TRANSFER") return@mapNotNull null
+                    TransactionCategoryEntity(transactionId = tx.id, categoryId = categoryId, amount = tx.amount)
+                }
+                if (splits.isNotEmpty()) db.transactionDao().insertCategorySplits(splits)
+            }
             BackupTable.INCOME_PLANS -> data.incomePlans.orEmpty().forEach { plan ->
                 db.incomePlanDao().insert(plan.toEntity())
                 db.planOffMonthDao().insertAll(plan.inactiveMonths.map { PlanOffMonthEntity(PlanKind.INCOME, plan.id, it) })
