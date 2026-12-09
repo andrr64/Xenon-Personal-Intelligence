@@ -9,7 +9,7 @@
 
 Xenon brings personal finance, task and time management, and calendars into one encrypted on-device workspace. Every record stays in a zero-knowledge SQLCipher database on your phone, with no backend server and no third-party trackers.
 
-**Current version:** `3.0.0` (`versionCode 42`) · **[Download APK from Releases](https://github.com/andrr64/Xenon-Personal-Intelligence/releases)**
+**Current version:** `3.0.1` (`versionCode 43`) · **[Download APK from Releases](https://github.com/andrr64/Xenon-Personal-Intelligence/releases)**
 
 ---
 
