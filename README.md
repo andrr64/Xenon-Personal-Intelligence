@@ -1,83 +1,117 @@
-# Xenon — Personal Intelligence
+# Xenon
 
-Sistem Personal Intelligence lokal untuk Android yang mengintegrasikan 3 pilar kedaulatan data pribadi: **Keuangan (Finance)**, **Manajemen Waktu & Tugas (Time-Management & Tasks)**, dan **Kalender (Calendars)**. Semua data disimpan secara zero-knowledge di ponsel dalam database terenkripsi, tanpa backend atau pelacak pihak ketiga.
+**Local-first Personal Intelligence for Android.**
 
-Paket: `com.andreas.xenon` · Versi: **2.1.1** (lihat [Releases](https://github.com/andrr64/Xenon-Personal-Intelligence/releases)).
+[![Latest Release](https://img.shields.io/github/v/release/andrr64/Xenon-Personal-Intelligence?label=Release&color=1A73E8)](https://github.com/andrr64/Xenon-Personal-Intelligence/releases)
+![Package](https://img.shields.io/badge/Package-com.andreas.xenon-1E1F20)
+![Android](https://img.shields.io/badge/Android-10%2B%20(API%2029%E2%80%9336)-34A853)
+![Encryption](https://img.shields.io/badge/Storage-SQLCipher%20AES--256-5F6368)
 
-## Tiga Dimensi Personal Intelligence
+Xenon brings personal finance, task and time management, and calendars into one encrypted on-device workspace. Every record stays in a zero-knowledge SQLCipher database on your phone, with no backend server and no third-party trackers.
 
-1. **Keuangan (Finance)**:
-   - **Dompet dan transaksi**: pemasukan, pengeluaran, dan transfer antar dompet. Transaksi punya jam, lampiran berkas, foto dari galeri atau kamera, dan catatan yang bisa diisi dengan suara.
-   - **Kategori**: bawaan dan kustom, dengan ikon dari katalog bawaan aplikasi.
-   - **Hutang**: hutang sekali bayar dan cicilan, dengan filter, grafik, dan statistik. Pembayaran bisa penuh atau sebagian. "Lunasi bulan ini" bisa membagi nominal total secara merata ke beberapa hutang, dan sumber dana bisa campuran per hutang.
-   - **Transaksi berulang**: pengingat tagihan rutin. Tagihan menjadi transaksi saat ditekan Bayar.
-   - **Masa depan**: proyeksi saldo mulai dari bulan ini, rencana pemasukan dan pengeluaran, dan pengeluaran rutin.
+**Current version:** `3.0.0` (`versionCode 42`) · **[Download APK from Releases](https://github.com/andrr64/Xenon-Personal-Intelligence/releases)**
 
-2. **Waktu & Tugas (Time-Management & Tasks)**:
-   - Pelacakan tugas dan prioritas mandiri yang sepenuhnya tersimpan lokal tanpa ketergantungan cloud.
-   - Manajemen fokus dan alokasi waktu untuk produktivitas pribadi.
+---
 
-3. **Kalender (Calendars)**:
-   - Manajemen agenda dan komitmen terjadwal yang terhubung dengan konteks hidup pengguna.
-   - Penjadwalan berulang dan integrasi batas waktu tugas serta tagihan rutin.
+## Three Dimensions of Personal Intelligence
 
-## Kecerdasan & Keamanan
+Xenon is built around three pillars of personal data sovereignty. Finance is the active foundation running today, while Tasks and Calendars are designed into the modular architecture as the next dimensions.
 
-- **Asisten AI** (opsional): chat dengan teks atau suara untuk berinteraksi dengan multi-dimensi context (BYOK: Gemini, OpenAI, Claude, OpenRouter).
-- **Cadangan terenkripsi**: ekspor dan pulihkan data dengan kata sandi atau Kode Pemulihan.
-- **PIN dan kunci otomatis**: database hanya terbuka saat aplikasi dipakai.
+### 1. Finance (Active)
 
-## Privasi
+* **Wallets and transactions:** track income, expenses, and transfers between wallets with exact timestamps, quick Morning/Afternoon/Evening time shortcuts, a searchable category picker, file or camera/gallery attachments, and voice notes.
+* **Custom categories:** use built-in categories or create your own with icons from the in-app vector catalog.
+* **Debts and installments:** manage one-time debts and monthly installments with JSON import, compact and monthly per-creditor views, filters, charts, and statistics. Pay in full or in part (with excess installment payments rolling forward), settle a creditor's monthly dues across mixed wallets with evenly split totals, and undo individual payment actions.
+* **Recurring bills:** schedule monthly bill reminders that turn into real transactions only when you tap Pay or Receive at your chosen date and time.
+* **Future cashflow:** project balances starting from the current month without guessing from past spending. Configure planned income, planned expenses, routine costs, and per-month overrides or reductions for debts and plans.
+* **Goals, spend limits, and FX:** track savings goals, monitor spending limits, and handle foreign exchange conversions.
 
-- Data disimpan di perangkat dalam database SQLCipher (AES-256). Kunci dibungkus dengan PIN dan Android Keystore.
-- Data keluar dari perangkat hanya bila kamu membuat cadangan ke berkas, atau memakai fitur AI.
-- Fitur AI memakai API key milikmu sendiri (Gemini, OpenAI, Claude, atau OpenRouter). Key disimpan di dalam database terenkripsi dan tidak ikut cadangan kecuali kamu memilihnya.
+### 2. Time-Management and Tasks (Expanding)
 
-## Persyaratan
+* Local-first task tracking and personal priority management without cloud lock-in.
+* Focus and time allocation workflows kept alongside your daily commitments.
 
-- Android 10 (minSdk 29) atau lebih baru. Target SDK 36.
-- Untuk membangun: JDK 11 dan Android SDK. Gradle wrapper sudah disertakan (Gradle 9.3.1, AGP 9.1.1).
+### 3. Calendars (Expanding)
 
-## Membangun
+* On-device schedule and recurring commitments linked to your tasks and recurring bill due dates.
 
-Di PowerShell (Windows):
+---
+
+## Optional AI Assistant (BYOK)
+
+Xenon includes a modular assistant (`domain/assistant`) with voice and text chat.
+
+* **Bring your own key:** connect Gemini, OpenAI, Claude, or OpenRouter with automatic API key failover.
+* **Opt-in by design:** remote LLM intent resolution runs only when you explicitly enable it.
+* **Strict guardrails:** any tool call that deletes data requires explicit confirmation.
+
+---
+
+## Security and Privacy
+
+* **Encrypted at rest:** all records live in a local Room database encrypted with SQLCipher (AES-256).
+* **Hardware-bound key hierarchy:** the Data Encryption Key (DEK) is wrapped by a Key Encryption Key (KEK) derived from your PIN using Argon2id and bound to Android Keystore.
+* **Auto-lock lifecycle:** when you leave the app, Xenon clears active ViewModels, closes the database, and zeroes the DEK in memory.
+* **Encrypted backups:** export and restore full backups (format v6) protected by a password or Recovery Code. API keys stay excluded from backups unless you opt in.
+* **Minimal network footprint:** data leaves your phone only when you export a backup, manually check for updates in Settings > About, or use the optional AI features.
+
+---
+
+## Architecture
+
+Xenon is a single-module `:app` Android project with strict three-layer boundaries:
+
+| Layer | Packages | Responsibility |
+| --- | --- | --- |
+| **UI** | `feature/`, `navigation/`, `core/ui/` | Jetpack Compose (Material 3) screens, ViewModels, and shared design system components |
+| **Domain** | `domain/` | Pure Kotlin models, repository contracts, use cases, and assistant logic (no Android or Room imports) |
+| **Data** | `data/` | Room over SQLCipher, Argon2id/Keystore crypto, backup codec, AI clients, and update checks |
+
+Core invariants enforced across the codebase:
+
+* Money is always stored as `Long` in whole rupiah, never `Double` or `Float`.
+* Wallet balances are computed from initial balance plus transactions rather than stored as mutable columns.
+* Room schemas are exported and committed (`app/schemas/`, currently v12) with no destructive migrations.
+
+---
+
+## Building from Source
+
+### Requirements
+
+* Android 10 (`minSdk 29`) or newer (`targetSdk 36`, `compileSdk 36`)
+* JDK 11 and Android SDK
+* Included Gradle wrapper (Gradle 9.3.1, AGP 9.1.1)
+
+### Commands (Windows PowerShell)
 
 ```powershell
+# Build debug APK
 .\gradlew.bat :app:assembleDebug
-```
 
-Build rilis butuh berkas `keystore.properties` (tidak di-commit). Tanpa berkas itu, APK rilis tidak ditandatangani.
-
-```powershell
+# Build signed release APK (requires untracked keystore.properties)
 .\gradlew.bat :app:assembleRelease
-```
 
-Tes:
-
-```powershell
+# Run unit tests
 .\gradlew.bat :app:testDebugUnitTest
+
+# Run full test suite (unit + instrumented tests on AVD)
 .\scripts\test-avd.ps1
+
+# Run unit tests only via helper script
+.\scripts\test-avd.ps1 -UnitOnly
 ```
 
-`test-avd.ps1` menjalankan unit test dan instrumented test di emulator, lalu menampilkan PASS atau FAIL untuk tiap tes. Parameter `-UnitOnly` hanya menjalankan unit test.
+---
 
-## Struktur
+## Documentation
 
-Tiga lapis dalam satu modul `:app`:
+Internal project documentation is written in Indonesian:
 
-- **UI** (`feature/`, `navigation/`, `core/ui/`): Jetpack Compose dengan Material 3.
-- **Domain** (`domain/`): Kotlin murni, tanpa Android atau Room.
-- **Data** (`data/`): Room di atas SQLCipher, kripto, jaringan, dan cadangan.
-
-Uang selalu disimpan sebagai `Long` dalam rupiah utuh.
-
-## Dokumentasi
-
-- [docs/architecture/00-baca-ini-dulu.md](docs/architecture/00-baca-ini-dulu.md): pintu masuk ke seluruh arsitektur.
-- [docs/adr/](docs/adr/): catatan keputusan arsitektur.
-- [docs/versioning.md](docs/versioning.md): cara versi dan rilis.
-- [docs/debug-avd.md](docs/debug-avd.md): menjalankan aplikasi dan tes di emulator.
-- [docs/feature-workflow.md](docs/feature-workflow.md): alur menambah fitur.
-- [docs/design-system.md](docs/design-system.md): komponen dan aturan UI.
-
-Dokumentasi berbahasa Indonesia.
+* [docs/architecture/00-baca-ini-dulu.md](docs/architecture/00-baca-ini-dulu.md): architecture entry point and core rules
+* [docs/adr/](docs/adr/): Architecture Decision Records (ADR-001 through ADR-017)
+* [docs/design-system.md](docs/design-system.md): UI components, tokens, and styling rules
+* [docs/versioning.md](docs/versioning.md): versioning scheme and release format
+* [docs/update-check.md](docs/update-check.md): public release repository and update-check flow
+* [docs/debug-avd.md](docs/debug-avd.md): running and debugging on an emulator
+* [docs/feature-workflow.md](docs/feature-workflow.md): feature development and AVD testing workflow

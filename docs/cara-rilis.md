@@ -133,7 +133,7 @@ Setelah merge, sinkronkan master lokal (`git checkout master && git pull origin 
 
 ## 11. Setelah rilis
 
-- Pasang APK di HP atau emulator, lalu buka Pengaturan › Tentang › Cek pembaruan. Versi yang baru harus tampil sebagai "tersedia" dari versi sebelumnya, dan "sudah versi terbaru" dari versi yang sama.
+- Pasang APK di HP atau emulator (`Pixel_10_Pro` — lihat langkah generate dan `adb install` rilis di [debug-avd.md](debug-avd.md)), lalu buka Pengaturan › Tentang › Cek pembaruan. Versi yang baru harus tampil sebagai "tersedia" dari versi sebelumnya, dan "sudah versi terbaru" dari versi yang sama.
 - Di emulator, cara uji jalur "tersedia" ada di [update-check.md](update-check.md) bagian 6.
 
 ## Hal yang pernah salah (jangan diulang)
