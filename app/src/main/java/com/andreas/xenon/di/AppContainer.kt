@@ -51,6 +51,7 @@ class AppContainer(context: Context, private val appScope: CoroutineScope) {
     val backupFiles: BackupFileStore = BackupFileIo(appContext)
     private val keyVault = KeyVault()
     private val http: OkHttpClient = OkHttpClient.Builder()
+        .followSslRedirects(false)
         .connectTimeout(10, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)
         .callTimeout(45, TimeUnit.SECONDS)

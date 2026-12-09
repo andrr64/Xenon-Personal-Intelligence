@@ -87,7 +87,8 @@ suspend fun openAttachment(context: Context, file: AttachmentFile): Boolean = wi
         .trim()
         .let { if (it.isEmpty() || it == "." || it == "..") "attachment" else it }
     val target = File(parentDir, safeName)
-    if (!target.canonicalPath.startsWith(parentDir.canonicalPath)) return@withContext false
+    val parentPrefix = parentDir.canonicalPath.let { if (it.endsWith(File.separator)) it else it + File.separator }
+    if (!target.canonicalPath.startsWith(parentPrefix)) return@withContext false
     target.writeBytes(file.bytes)
     val view = Intent(Intent.ACTION_VIEW).apply {
         setDataAndType(attachmentUri(context, target), file.mimeType)

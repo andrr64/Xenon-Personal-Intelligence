@@ -1,5 +1,6 @@
 package com.andreas.xenon.domain.assistant.understanding.llm
 
+import com.andreas.xenon.core.json.SafeJson
 import com.andreas.xenon.domain.assistant.AssistantContext
 import com.andreas.xenon.domain.assistant.ParamType
 import com.andreas.xenon.domain.assistant.ToolCall
@@ -135,7 +136,11 @@ object LlmPrompt {
         val start = raw.indexOf('{')
         val end = raw.lastIndexOf('}')
         if (start < 0 || end <= start) return null
-        val obj = runCatching { json.parseToJsonElement(raw.substring(start, end + 1)).jsonObject }.getOrNull() ?: return null
+        val slice = raw.substring(start, end + 1)
+        val obj = runCatching {
+            SafeJson.checkDepth(slice)
+            json.parseToJsonElement(slice).jsonObject
+        }.getOrNull() ?: return null
         val tool = (obj["tool"] as? JsonPrimitive)?.takeIf { it !is JsonNull && it.isString }?.content ?: return null
         if (tool !in knownTools) return null
         val argsObj = obj["args"] as? JsonObject ?: JsonObject(emptyMap())

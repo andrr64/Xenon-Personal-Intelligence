@@ -151,11 +151,13 @@ class AppLockController<S : UnlockedSession>(
         val scope = scopeHolder.getAndUpdate { null } ?: return
         state.value = AppLockState.Locked(null, 0)
         scope.close()
+        clearSensitiveCaches()
     }
 
     override suspend fun resetApp() = mutex.withLock {
         val scope = scopeHolder.getAndUpdate { null }
         scope?.close()
+        clearSensitiveCaches()
         DatabaseFactory.delete(context)
         keyVault.deletePepperKey()
         prefs.clearAll()
@@ -199,6 +201,12 @@ class AppLockController<S : UnlockedSession>(
             }
             throw UserMessageException(userMsg(MsgKey.PIN_WRONG))
         }
+    }
+
+    /** Menghapus salinan lampiran/foto kamera di cache agar tidak tersisa polos di disk saat terkunci atau direset. */
+    private fun clearSensitiveCaches() {
+        runCatching { java.io.File(context.cacheDir, "attachments").deleteRecursively() }
+        runCatching { java.io.File(context.cacheDir, "camera").deleteRecursively() }
     }
 
     private fun currentScope(): S =

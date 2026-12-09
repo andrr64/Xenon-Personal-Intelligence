@@ -1,5 +1,7 @@
 ﻿package com.andreas.xenon.domain.usecase
 
+import com.andreas.xenon.core.json.JsonDepthLimitExceededException
+import com.andreas.xenon.core.json.SafeJson
 import com.andreas.xenon.core.money.Money
 import com.andreas.xenon.core.result.MsgKey
 import com.andreas.xenon.core.result.UserMsg
@@ -40,10 +42,14 @@ object DebtJsonImport {
 
     /** Menerima array hutang, atau objek dengan kunci "hutang". Pagar markdown (```json) ikut dibuang. */
     fun parse(raw: String): ParseResult {
+        if (raw.length > MAX_INPUT_CHARS) return rejected(MsgKey.DEBT_JSON_INVALID)
         val body = unwrapFence(raw.trim())
         if (body.isEmpty()) return rejected(MsgKey.DEBT_JSON_EMPTY)
         val root = try {
+            SafeJson.checkDepth(body)
             Json.parseToJsonElement(body)
+        } catch (_: JsonDepthLimitExceededException) {
+            return rejected(MsgKey.DEBT_JSON_INVALID)
         } catch (_: IllegalArgumentException) {
             return rejected(MsgKey.DEBT_JSON_INVALID)
         }
@@ -176,6 +182,8 @@ object DebtJsonImport {
         if (digits.isEmpty() || !digits.all { it in '0'..'9' }) fieldInvalid(name)
         return digits.toLongOrNull() ?: fieldInvalid(name)
     }
+
+    private const val MAX_INPUT_CHARS = 512 * 1024
 
     private fun unwrapFence(text: String): String {
         if (!text.startsWith("```")) return text

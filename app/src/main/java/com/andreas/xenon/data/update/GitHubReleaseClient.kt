@@ -1,5 +1,7 @@
 package com.andreas.xenon.data.update
 
+import com.andreas.xenon.core.json.SafeJson
+import com.andreas.xenon.data.net.readUtf8Limited
 import com.andreas.xenon.domain.model.ReleaseInfo
 import com.andreas.xenon.domain.repository.UpdateRepository
 import com.andreas.xenon.domain.usecase.UpdateRules
@@ -9,6 +11,7 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.IOException
@@ -48,18 +51,32 @@ class GitHubReleaseClient(
         http.newCall(request).execute().use { response ->
             // Tanpa login, GitHub menjawab 404 untuk repositori privat juga. Jadi 404 tidak boleh dianggap "tidak ada pembaruan".
             if (!response.isSuccessful) throw IOException("GitHub menjawab ${response.code}")
+            val body = response.body.readUtf8Limited(MAX_RESPONSE_BYTES)
+            SafeJson.checkDepth(body)
             val release = try {
-                json.decodeFromString<GitHubRelease>(response.body.string())
+                json.decodeFromString<GitHubRelease>(body)
             } catch (e: SerializationException) {
                 throw IOException("Balasan GitHub tidak bisa dibaca", e)
             }
+            val safePageUrl = requireHttpsUrl(release.htmlUrl)
+                ?: throw IOException("URL halaman rilis tidak valid")
             val apk = release.assets.firstOrNull { it.name.endsWith(".apk", ignoreCase = true) }
+            val safeApkUrl = apk?.downloadUrl?.let(::requireHttpsUrl)
             ReleaseInfo(
                 version = UpdateRules.versionOf(release.tagName),
                 notes = release.body.orEmpty(),
-                pageUrl = release.htmlUrl,
-                apkUrl = apk?.downloadUrl,
+                pageUrl = safePageUrl,
+                apkUrl = safeApkUrl,
             )
         }
+    }
+
+    private fun requireHttpsUrl(raw: String): String? {
+        val parsed = raw.trim().toHttpUrlOrNull() ?: return null
+        return if (parsed.scheme == "https") parsed.toString() else null
+    }
+
+    private companion object {
+        const val MAX_RESPONSE_BYTES = 512L * 1024L
     }
 }

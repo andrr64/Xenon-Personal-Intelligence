@@ -1,12 +1,15 @@
 ﻿package com.andreas.xenon.data.ai
 
+import com.andreas.xenon.core.json.SafeJson
 import com.andreas.xenon.core.result.MsgKey
 import com.andreas.xenon.core.result.UserMessageException
 import com.andreas.xenon.core.result.UserMsg
 import com.andreas.xenon.core.result.userMsg
+import com.andreas.xenon.data.net.readUtf8Limited
 import com.andreas.xenon.domain.model.AiProviderId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -16,12 +19,14 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.IOException
+import java.net.InetAddress
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 
@@ -76,7 +81,39 @@ object UrlRules {
         if (url.query != null || url.fragment != null) {
             throw UserMessageException(userMsg(MsgKey.AI_BASE_URL_HAS_QUERY))
         }
+        if (isDisallowedHost(url.host)) {
+            throw UserMessageException(userMsg(MsgKey.AI_BASE_URL_INVALID))
+        }
         return trimmed.trimEnd('/')
+    }
+
+    /** Menolak host lokal, loopback, private RFC-1918, link-local/metadata, dan ULA IPv6 (mitigasi SSRF). */
+    private fun isDisallowedHost(rawHost: String): Boolean {
+        val host = rawHost.lowercase().trimEnd('.')
+        if (host.isEmpty() || host == "localhost" || host.endsWith(".localhost") || host.endsWith(".local")) {
+            return true
+        }
+        val literal = parseIpLiteralOrNull(host) ?: return false
+        if (literal.isAnyLocalAddress || literal.isLoopbackAddress || literal.isLinkLocalAddress ||
+            literal.isSiteLocalAddress || literal.isMulticastAddress
+        ) {
+            return true
+        }
+        val bytes = literal.address
+        // IPv6 ULA (fc00::/7) dan IPv4-mapped IPv6 yang sudah dinormalisasi JVM
+        if (bytes.size == 16 && (bytes[0].toInt() and 0xFE) == 0xFC) return true
+        // IPv4 CGNAT (100.64.0.0/10)
+        if (bytes.size == 4 && (bytes[0].toInt() and 0xFF) == 100 && (bytes[1].toInt() and 0xC0) == 64) return true
+        return false
+    }
+
+    /** Mem-parse literal IPv4/IPv6 tanpa melakukan DNS lookup jaringan. */
+    private fun parseIpLiteralOrNull(host: String): InetAddress? {
+        val stripped = host.removePrefix("[").removeSuffix("]")
+        val isIpv4 = stripped.all { it in '0'..'9' || it == '.' } && stripped.contains('.')
+        val isIpv6 = stripped.contains(':') && stripped.all { it in '0'..'9' || it in 'a'..'f' || it == ':' || it == '.' }
+        if (!isIpv4 && !isIpv6) return null
+        return runCatching { InetAddress.getByName(stripped) }.getOrNull()
     }
 }
 
@@ -120,10 +157,13 @@ object ErrorClassifier {
     }
 }
 
-/** Mengirim permintaan di thread IO. Mengembalikan status, badan, dan header Retry-After. */
+internal const val MAX_AI_RESPONSE_BYTES = 2L * 1024L * 1024L
+
+/** Mengirim permintaan di thread IO dengan batas ukuran respons. Mengembalikan status, badan, dan Retry-After. */
 internal suspend fun OkHttpClient.send(request: Request): Triple<Int, String, String?> = withContext(Dispatchers.IO) {
     newCall(request).execute().use { response ->
-        Triple(response.code, response.body?.string().orEmpty(), response.header("Retry-After"))
+        val body = response.body?.readUtf8Limited(MAX_AI_RESPONSE_BYTES).orEmpty()
+        Triple(response.code, body, response.header("Retry-After"))
     }
 }
 
@@ -259,7 +299,7 @@ class GeminiAdapter(private val http: OkHttpClient, private val clock: () -> Lon
             putJsonObject("generationConfig") { put("maxOutputTokens", 8) }
         }.toString()
         return RawCall({
-            Request.Builder().url("$baseUrl/v1beta/models/$model:generateContent")
+            Request.Builder().url(geminiGenerateUrl(baseUrl, model))
                 .header("x-goog-api-key", apiKey)
                 .post(body.toRequestBody(jsonMedia)).build()
         }, http, clock).parse { }
@@ -284,7 +324,7 @@ class GeminiAdapter(private val http: OkHttpClient, private val clock: () -> Lon
             }
         }.toString()
         return RawCall({
-            Request.Builder().url("$baseUrl/v1beta/models/$model:generateContent")
+            Request.Builder().url(geminiGenerateUrl(baseUrl, model))
                 .header("x-goog-api-key", apiKey)
                 .post(body.toRequestBody(jsonMedia)).build()
         }, http, clock).parse { raw ->
@@ -293,6 +333,16 @@ class GeminiAdapter(private val http: OkHttpClient, private val clock: () -> Lon
                 .mapNotNull { it.jsonObject["text"]?.jsonPrimitive?.content }
                 .joinToString("")
         }
+    }
+
+    private fun geminiGenerateUrl(baseUrl: String, model: String) = run {
+        require(model.isNotBlank() && !model.contains("..") && model.none { it in "/\\?#\r\n" || it.isISOControl() }) {
+            "Nama model tidak sah"
+        }
+        baseUrl.toHttpUrl().newBuilder()
+            .addPathSegments("v1beta/models")
+            .addPathSegment("$model:generateContent")
+            .build()
     }
 }
 
@@ -304,19 +354,28 @@ private class RawCall(
 ) {
     suspend fun <T> parse(transform: (String) -> T): AiCallResult<T> {
         val started = clock()
+        val request = try {
+            build()
+        } catch (_: IllegalArgumentException) {
+            return AiCallResult.Failed(AiFailure(AiErrorKind.CLIENT_ERROR, null, null, userMsg(MsgKey.AI_ADDRESS_INVALID)))
+        }
         return try {
-            val request = build()
             val (status, body, retryAfter) = http.send(request)
             val latency = clock() - started
             if (status in 200..299) {
+                SafeJson.checkDepth(body)
                 AiCallResult.Ok(transform(body), latency)
             } else {
                 AiCallResult.Failed(ErrorClassifier.fromHttp(status, body, retryAfter, clock()))
             }
-        } catch (e: IOException) {
+        } catch (_: IOException) {
             AiCallResult.Failed(ErrorClassifier.network())
-        } catch (e: IllegalArgumentException) {
-            AiCallResult.Failed(AiFailure(AiErrorKind.CLIENT_ERROR, null, null, userMsg(MsgKey.AI_ADDRESS_INVALID)))
+        } catch (_: SerializationException) {
+            AiCallResult.Failed(AiFailure(AiErrorKind.TRANSIENT, null, null, userMsg(MsgKey.AI_TRANSIENT)))
+        } catch (_: IllegalStateException) {
+            AiCallResult.Failed(AiFailure(AiErrorKind.TRANSIENT, null, null, userMsg(MsgKey.AI_TRANSIENT)))
+        } catch (_: IllegalArgumentException) {
+            AiCallResult.Failed(AiFailure(AiErrorKind.TRANSIENT, null, null, userMsg(MsgKey.AI_TRANSIENT)))
         }
     }
 }

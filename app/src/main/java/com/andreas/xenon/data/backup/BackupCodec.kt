@@ -1,5 +1,7 @@
 ﻿package com.andreas.xenon.data.backup
 
+import com.andreas.xenon.core.json.DepthLimitingInputStream
+import com.andreas.xenon.core.json.JsonDepthLimitExceededException
 import com.andreas.xenon.core.result.MsgKey
 import com.andreas.xenon.core.result.UserMessageException
 import com.andreas.xenon.core.result.userMsg
@@ -38,7 +40,9 @@ object BackupCodec {
      */
     @OptIn(ExperimentalSerializationApi::class)
     fun decodeFrom(input: InputStream): BackupFile = try {
-        json.decodeFromStream(BackupFile.serializer(), input)
+        json.decodeFromStream(BackupFile.serializer(), DepthLimitingInputStream(input))
+    } catch (e: JsonDepthLimitExceededException) {
+        throw UserMessageException(userMsg(MsgKey.BACKUP_FILE_CORRUPT))
     } catch (e: SerializationException) {
         throw UserMessageException(userMsg(MsgKey.BACKUP_FILE_CORRUPT))
     }

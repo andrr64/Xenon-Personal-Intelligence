@@ -1,6 +1,5 @@
 package com.andreas.xenon.data.backup
 
-import android.util.Log
 import com.andreas.xenon.BuildConfig
 import androidx.room.withTransaction
 import com.andreas.xenon.core.money.Money
@@ -217,7 +216,6 @@ class BackupRepositoryImpl(
                 }
             }
         }
-        Log.i(TAG, "Pemulihan selesai: ${payload.preview.transactionCount} transaksi")
     }
 
     private suspend fun clearTable(table: BackupTable) {
@@ -305,10 +303,6 @@ class BackupRepositoryImpl(
     private fun validatePassword(password: CharArray) {
         if (password.size < MIN_PASSWORD) throw UserMessageException(userMsg(MsgKey.BACKUP_PASSWORD_TOO_SHORT, MIN_PASSWORD))
         if (password.all { it.isDigit() }) throw UserMessageException(userMsg(MsgKey.BACKUP_PASSWORD_DIGITS_ONLY))
-    }
-
-    private companion object {
-        const val TAG = "XenonBackup"
     }
 }
 
