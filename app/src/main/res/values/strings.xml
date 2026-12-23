@@ -659,6 +659,7 @@
     <string name="msg_spend_limit_category_invalid">Batas hanya bisa dibuat untuk kategori pengeluaran.</string>
     <string name="msg_spend_limit_category_required">Pilih kategori untuk batas ini.</string>
     <string name="msg_spend_limit_category_taken">Kategori ini sudah punya batas. Ubah batas yang sudah ada.</string>
+    <string name="msg_spend_limit_day_invalid">Pilih tanggal reset antara 1 sampai 31.</string>
     <string name="msg_spend_limit_not_found">Batas pengeluaran tidak ditemukan.</string>
     <string name="msg_recurring_title_invalid">Nama transaksi berulang wajib diisi, maksimal %1$d karakter.</string>
     <string name="msg_recurring_day_invalid">Tanggal harus antara 1 dan 31.</string>
@@ -1045,6 +1046,11 @@
     <string name="limit_period_daily">Harian</string>
     <string name="limit_period_weekly">Mingguan</string>
     <string name="limit_period_monthly">Bulanan</string>
+    <string name="limit_period_custom_date">Tanggal</string>
+    <string name="limit_period_custom_date_badge">Tiap tgl %1$d</string>
+    <string name="limit_field_anchor_day">Tanggal reset setiap bulan</string>
+    <string name="limit_anchor_day_option">Tanggal %1$d</string>
+    <string name="limit_anchor_day_preview">Periode berjalan: %1$s. Jika tanggal melebihi akhir bulan (misalnya 29–31 di Februari), siklus otomatis dimulai di hari terakhir bulan itu.</string>
     <string name="limit_window">%1$s – %2$s</string>
     <string name="limit_used">%1$s dari %2$s</string>
     <string name="limit_remaining">Sisa %1$s</string>

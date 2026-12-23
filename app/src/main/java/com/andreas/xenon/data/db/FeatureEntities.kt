@@ -104,4 +104,5 @@ data class SpendLimitEntity(
     val amount: Long,
     val period: String,
     val createdAt: Long,
+    val anchorDay: Int? = null,
 )

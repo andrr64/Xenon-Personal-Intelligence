@@ -17,10 +17,11 @@ import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
  * 9 = mata uang transaksi (kolom currency, originalAmount, idrPerUnit, rateSource) dan cache kurs exchange_rates;
  * 10 = hutang yang dinonaktifkan per bulan di proyeksi Masa depan (debt_off_months);
  * 11 = pengurangan nominal per item per bulan di proyeksi Masa depan (month_reductions);
- * 12 = alokasi nominal per kategori untuk transaksi multi-kategori (transaction_categories).
+ * 12 = alokasi nominal per kategori untuk transaksi multi-kategori (transaction_categories);
+ * 13 = tambah kolom opsional anchorDay pada spend_limits untuk siklus batas per tanggal (1–31).
  * Bukan versi format cadangan (dokumen 04 §5.3).
  */
-const val DB_SCHEMA_VERSION = 12
+const val DB_SCHEMA_VERSION = 13
 
 @Database(
     entities = [
@@ -109,6 +110,7 @@ object DatabaseFactory {
                 MIGRATION_9_10,
                 MIGRATION_10_11,
                 MIGRATION_11_12,
+                MIGRATION_12_13,
             )
             .build()
     }

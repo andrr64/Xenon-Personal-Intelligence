@@ -34,22 +34,21 @@ class SpendLimitRepositoryImpl(private val db: AppDatabase, private val clock: A
         return combine(dao.observeAll(), changes) { rows, _ ->
             if (rows.isEmpty()) return@combine emptyList()
             val limits = rows.map { it.toDomain() }
-            val windowsByPeriod = limits.map { it.period }.distinct().associateWith { SpendLimitRules.windowOf(it, today) }
+            val windowByLimitId = limits.associate { it.id to SpendLimitRules.windowOf(it.period, today, it.anchorDay) }
             val spentByLimitId = HashMap<Long, Money>(limits.size)
-            for ((period, window) in windowsByPeriod) {
-                val periodLimits = limits.filter { it.period == period }
+            for ((window, windowLimits) in limits.groupBy { windowByLimitId.getValue(it.id) }) {
                 val from = window.start.startOfDayMillis(zone)
                 val to = window.end.plusDays(1).startOfDayMillis(zone)
-                val totalsByCat = periodLimits.map { it.categoryId }.distinct().flatMapBatched { chunk ->
+                val totalsByCat = windowLimits.map { it.categoryId }.distinct().flatMapBatched { chunk ->
                     dao.spentInBatch(chunk, from, to)
                 }.associate { it.categoryId to Money(it.total) }
-                periodLimits.forEach { limit ->
+                windowLimits.forEach { limit ->
                     spentByLimitId[limit.id] = totalsByCat[limit.categoryId] ?: Money.ZERO
                 }
             }
             limits.map { limit ->
                 val spent = spentByLimitId[limit.id] ?: Money.ZERO
-                val window = windowsByPeriod.getValue(limit.period)
+                val window = windowByLimitId.getValue(limit.id)
                 SpendLimitStatus(
                     limit = limit,
                     spent = spent,
@@ -76,6 +75,7 @@ class SpendLimitRepositoryImpl(private val db: AppDatabase, private val clock: A
             amount = draft.amount.minor,
             period = draft.period.name,
             createdAt = existing?.createdAt ?: clock.nowMillis(),
+            anchorDay = if (draft.period == SpendLimitPeriod.CUSTOM_DATE) draft.anchorDay else null,
         )
         if (existing == null) {
             dao.insert(entity)
@@ -98,6 +98,7 @@ class SpendLimitRepositoryImpl(private val db: AppDatabase, private val clock: A
         period = SpendLimitPeriod.valueOf(limit.period),
         categoryIconKey = categoryIconKey,
         categoryColorHex = categoryColorHex,
+        anchorDay = limit.anchorDay,
     )
 
     private companion object {

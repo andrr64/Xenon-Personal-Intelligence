@@ -4,7 +4,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.andreas.xenon.core.money.MoneyInput
 import com.andreas.xenon.core.result.MsgKey
+import com.andreas.xenon.core.result.UserMessageException
 import com.andreas.xenon.core.result.userMsg
+import com.andreas.xenon.core.time.AppClock
+import com.andreas.xenon.core.time.Periods
 import com.andreas.xenon.core.ui.state.launchMutation
 import com.andreas.xenon.core.ui.text.UiText
 import com.andreas.xenon.core.ui.text.toUiText
@@ -14,9 +17,12 @@ import com.andreas.xenon.domain.model.SpendLimitDraft
 import com.andreas.xenon.domain.model.SpendLimitPeriod
 import com.andreas.xenon.domain.repository.CategoryRepository
 import com.andreas.xenon.domain.repository.SpendLimitRepository
+import com.andreas.xenon.domain.usecase.SpendLimitRules
+import java.time.LocalDate
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -27,6 +33,8 @@ data class SpendLimitFormUi(
     val categoryId: Long? = null,
     val amountDigits: String = "",
     val period: SpendLimitPeriod = SpendLimitPeriod.MONTHLY,
+    val anchorDay: Int = 1,
+    val today: LocalDate = LocalDate.now(Periods.zone()),
     val busy: Boolean = false,
     val error: UiText? = null,
     val saved: Boolean = false,
@@ -38,10 +46,16 @@ data class SpendLimitFormUi(
 
 class SpendLimitFormViewModel(
     private val limits: SpendLimitRepository,
-    categories: CategoryRepository,
+    private val categories: CategoryRepository,
     private val limitId: Long?,
+    private val clock: AppClock,
 ) : ViewModel() {
-    private val state = MutableStateFlow(SpendLimitFormUi(editId = limitId))
+    private val state = MutableStateFlow(
+        SpendLimitFormUi(
+            editId = limitId,
+            today = clock.today(Periods.zone()),
+        ),
+    )
     val ui: StateFlow<SpendLimitFormUi> = state.asStateFlow()
 
     init {
@@ -64,6 +78,7 @@ class SpendLimitFormViewModel(
                             categoryId = existing.categoryId,
                             amountDigits = existing.amount.minor.toString(),
                             period = existing.period,
+                            anchorDay = existing.anchorDay ?: it.today.dayOfMonth,
                         )
                     }
                 }
@@ -73,8 +88,45 @@ class SpendLimitFormViewModel(
 
     fun onCategory(id: Long) = state.update { it.copy(categoryId = id) }
     fun onAmount(digits: String) = state.update { it.copy(amountDigits = digits) }
-    fun onPeriod(value: SpendLimitPeriod) = state.update { it.copy(period = value) }
+    fun onPeriod(value: SpendLimitPeriod) = state.update { current ->
+        val day = if (value == SpendLimitPeriod.CUSTOM_DATE && current.period != SpendLimitPeriod.CUSTOM_DATE) {
+            current.anchorDay.coerceIn(SpendLimitRules.MIN_ANCHOR_DAY, SpendLimitRules.MAX_ANCHOR_DAY)
+        } else {
+            current.anchorDay
+        }
+        current.copy(period = value, anchorDay = day)
+    }
+
+    fun onAnchorDay(day: Int) = state.update {
+        it.copy(anchorDay = day.coerceIn(SpendLimitRules.MIN_ANCHOR_DAY, SpendLimitRules.MAX_ANCHOR_DAY))
+    }
+
     fun askDelete(value: Boolean) = state.update { it.copy(confirmDelete = value) }
+
+    fun createCategory(
+        name: String,
+        kind: CategoryKind,
+        iconKey: String,
+        colorHex: String?,
+        onDone: () -> Unit,
+    ) {
+        viewModelScope.launch {
+            try {
+                val newId = categories.create(name, kind, iconKey, colorHex)
+                val refreshed = categories.observe(CategoryKind.EXPENSE).first()
+                state.update { current ->
+                    current.copy(
+                        categories = refreshed,
+                        categoryId = if (kind == CategoryKind.EXPENSE) newId else current.categoryId,
+                        error = null,
+                    )
+                }
+                onDone()
+            } catch (e: UserMessageException) {
+                state.update { it.copy(error = e.toUiText()) }
+            }
+        }
+    }
 
     fun save() {
         val form = state.value
@@ -83,6 +135,7 @@ class SpendLimitFormViewModel(
             categoryId = form.categoryId,
             amount = MoneyInput.parseOrZero(form.amountDigits),
             period = form.period,
+            anchorDay = if (form.period == SpendLimitPeriod.CUSTOM_DATE) form.anchorDay else null,
         )
         launchMutation(
             state = state,

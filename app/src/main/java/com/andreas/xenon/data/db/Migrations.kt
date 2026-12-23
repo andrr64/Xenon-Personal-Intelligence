@@ -247,3 +247,13 @@ val MIGRATION_11_12: Migration = object : Migration(11, 12) {
         )
     }
 }
+
+/**
+ * Siklus batas pengeluaran per tanggal (versi 13): tambah kolom opsional anchorDay (1–31) di spend_limits.
+ * Nilai lama tetap NULL (periode harian/mingguan/bulanan tidak berubah).
+ */
+val MIGRATION_12_13: Migration = object : Migration(12, 13) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `spend_limits` ADD COLUMN `anchorDay` INTEGER")
+    }
+}

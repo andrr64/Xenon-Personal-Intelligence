@@ -146,6 +146,7 @@ fun MsgKey.resId(): Int = when (this) {
     MsgKey.SPEND_LIMIT_CATEGORY_INVALID -> R.string.msg_spend_limit_category_invalid
     MsgKey.SPEND_LIMIT_CATEGORY_REQUIRED -> R.string.msg_spend_limit_category_required
     MsgKey.SPEND_LIMIT_CATEGORY_TAKEN -> R.string.msg_spend_limit_category_taken
+    MsgKey.SPEND_LIMIT_DAY_INVALID -> R.string.msg_spend_limit_day_invalid
     MsgKey.SPEND_LIMIT_NOT_FOUND -> R.string.msg_spend_limit_not_found
     MsgKey.RECURRING_TITLE_INVALID -> R.string.msg_recurring_title_invalid
     MsgKey.RECURRING_DAY_INVALID -> R.string.msg_recurring_day_invalid

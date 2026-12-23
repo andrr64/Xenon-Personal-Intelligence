@@ -10,21 +10,35 @@ import com.andreas.xenon.domain.model.SpendLimitLevel
 import com.andreas.xenon.domain.model.SpendLimitPeriod
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.temporal.TemporalAdjusters
 
 /** Aturan batas pengeluaran: periode, validasi isian, dan tingkat pemakaian. */
 object SpendLimitRules {
     /** Pemakaian mulai dianggap mendekati batas pada persentase ini. */
     const val NEAR_PERCENT = 80L
+    const val MIN_ANCHOR_DAY = 1
+    const val MAX_ANCHOR_DAY = 31
 
     fun validate(draft: SpendLimitDraft): UserMsg? {
         if (draft.categoryId == null) return userMsg(MsgKey.SPEND_LIMIT_CATEGORY_REQUIRED)
         draft.amount.validatePositive()?.let { return it }
+        if (draft.period == SpendLimitPeriod.CUSTOM_DATE) {
+            val day = draft.anchorDay
+            if (day == null || day !in MIN_ANCHOR_DAY..MAX_ANCHOR_DAY) {
+                return userMsg(MsgKey.SPEND_LIMIT_DAY_INVALID)
+            }
+        }
         return null
     }
 
-    /** Periode yang memuat [today] untuk [period]. Minggu dimulai hari Senin. */
-    fun windowOf(period: SpendLimitPeriod, today: LocalDate): PeriodWindow = when (period) {
+    /**
+     * Periode yang memuat [today] untuk [period]. Minggu dimulai hari Senin.
+     * Untuk [SpendLimitPeriod.CUSTOM_DATE], siklus dimulai setiap tanggal [anchorDay] (1–31);
+     * pada bulan yang lebih pendek (mis. Februari 28/29 atau April 30), tanggal reset dijepit
+     * ke hari terakhir bulan tersebut agar tidak ada tanggal yang hilang atau bertumpuk.
+     */
+    fun windowOf(period: SpendLimitPeriod, today: LocalDate, anchorDay: Int? = null): PeriodWindow = when (period) {
         SpendLimitPeriod.DAILY -> PeriodWindow(today, today)
         SpendLimitPeriod.WEEKLY -> {
             val start = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
@@ -34,7 +48,21 @@ object SpendLimitRules {
             today.withDayOfMonth(1),
             today.with(TemporalAdjusters.lastDayOfMonth()),
         )
+        SpendLimitPeriod.CUSTOM_DATE -> {
+            val day = (anchorDay ?: MIN_ANCHOR_DAY).coerceIn(MIN_ANCHOR_DAY, MAX_ANCHOR_DAY)
+            val currentMonth = YearMonth.from(today)
+            val thisAnchor = anchorDate(currentMonth, day)
+            val (start, nextStart) = if (!today.isBefore(thisAnchor)) {
+                thisAnchor to anchorDate(currentMonth.plusMonths(1), day)
+            } else {
+                anchorDate(currentMonth.minusMonths(1), day) to thisAnchor
+            }
+            PeriodWindow(start, nextStart.minusDays(1))
+        }
     }
+
+    private fun anchorDate(month: YearMonth, anchorDay: Int): LocalDate =
+        month.atDay(anchorDay.coerceIn(MIN_ANCHOR_DAY, month.lengthOfMonth()))
 
     /** OVER bila pemakaian sudah sama atau melebihi batas. NEAR bila sudah [NEAR_PERCENT] persen. */
     fun levelOf(spent: Money, limit: Money): SpendLimitLevel = when {

@@ -32,7 +32,12 @@ internal fun NavGraphBuilder.spendLimitRoutes(
     composable<SpendLimitFormRoute> { backStack ->
         val route = backStack.toRoute<SpendLimitFormRoute>()
         val vm = viewModelFor(scope, key = "limit-form-${backStack.id}") {
-            SpendLimitFormViewModel(scope.spendLimits, scope.categories, route.limitId.takeIf { it > 0 })
+            SpendLimitFormViewModel(
+                limits = scope.spendLimits,
+                categories = scope.categories,
+                limitId = route.limitId.takeIf { it > 0 },
+                clock = container.clock,
+            )
         }
         SpendLimitFormScreen(vm = vm, onBack = { nav.popBackStack() })
     }

@@ -118,7 +118,7 @@ private fun LimitListRow(status: SpendLimitStatus, onClick: () -> Unit) {
         title = limit.categoryName,
         subtitleContent = {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                BadgeRow { StatusPill(stringResource(limit.period.labelRes())) }
+                BadgeRow { StatusPill(limit.periodLabel()) }
                 Text(
                     status.window.label(),
                     style = MaterialTheme.typography.labelSmall,

@@ -8,6 +8,7 @@ import com.andreas.xenon.core.money.formatRupiah
 import com.andreas.xenon.core.time.DateFormat
 import com.andreas.xenon.core.ui.components.feedback.Tone
 import com.andreas.xenon.domain.model.PeriodWindow
+import com.andreas.xenon.domain.model.SpendLimit
 import com.andreas.xenon.domain.model.SpendLimitLevel
 import com.andreas.xenon.domain.model.SpendLimitPeriod
 import com.andreas.xenon.domain.model.SpendLimitStatus
@@ -17,7 +18,17 @@ internal fun SpendLimitPeriod.labelRes(): Int = when (this) {
     SpendLimitPeriod.DAILY -> R.string.limit_period_daily
     SpendLimitPeriod.WEEKLY -> R.string.limit_period_weekly
     SpendLimitPeriod.MONTHLY -> R.string.limit_period_monthly
+    SpendLimitPeriod.CUSTOM_DATE -> R.string.limit_period_custom_date
 }
+
+/** Label badge periode batas; menampilkan tanggal reset untuk siklus per tanggal. */
+@Composable
+internal fun SpendLimit.periodLabel(): String =
+    if (period == SpendLimitPeriod.CUSTOM_DATE && anchorDay != null) {
+        stringResource(R.string.limit_period_custom_date_badge, anchorDay)
+    } else {
+        stringResource(period.labelRes())
+    }
 
 /** Warna pemakaian: hijau selama aman, peach saat mendekati batas, rose saat batas tercapai. */
 internal fun SpendLimitLevel.tone(): Tone = when (this) {

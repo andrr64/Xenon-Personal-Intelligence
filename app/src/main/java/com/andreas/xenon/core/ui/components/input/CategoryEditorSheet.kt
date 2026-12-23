@@ -55,6 +55,7 @@ fun CategoryEditorSheet(
     defaultKind: CategoryKind,
     onSave: (Long?, String, CategoryKind, String, String?) -> Unit,
     onDismiss: () -> Unit,
+    lockKind: Boolean = false,
 ) {
     var name by remember { mutableStateOf(initial?.name.orEmpty()) }
     var kind by remember { mutableStateOf(initial?.kind ?: defaultKind) }
@@ -62,7 +63,7 @@ fun CategoryEditorSheet(
     var colorHex by remember {
         mutableStateOf<String?>(initial?.colorHex ?: CategoryPalette.defaultColorFor(initial?.kind ?: defaultKind))
     }
-    val kindLocked = initial != null
+    val kindLocked = initial != null || lockKind
     val kindLabels = categoryKindLabels()
     val untitled = stringResource(R.string.category_name_untitled)
 
