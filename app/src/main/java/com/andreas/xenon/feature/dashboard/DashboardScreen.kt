@@ -2,6 +2,7 @@ package com.andreas.xenon.feature.dashboard
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -190,32 +191,40 @@ internal fun DashboardContent(
                     horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
                 ) {
                     if (ui.income.isNotEmpty()) {
-                        MetricTile(stringResource(R.string.common_income), ui.income[ui.selected], TxType.INCOME, Modifier.weight(1f))
-                        MetricTile(stringResource(R.string.common_expense), ui.expense[ui.selected], TxType.EXPENSE, Modifier.weight(1f))
+                        MetricTile(stringResource(R.string.common_income), ui.income[ui.selected], TxType.INCOME, Modifier.weight(1f), isWithPositiveNegatif = false)
+                        MetricTile(stringResource(R.string.common_expense), ui.expense[ui.selected], TxType.EXPENSE, Modifier.weight(1f), isWithPositiveNegatif = false)
                     }
                 }
             }
             item(key = "shortcuts") {
                 DashboardShortcutsRow(onChat, onDebts, onFuture, onTransactions)
             }
-            item(key = "limitHeader") {
-                SectionLabel(
-                    text = stringResource(R.string.dashboard_limit_title),
+//            item(key = "limitHeader") {
+//                SectionLabel(
+//                    text = stringResource(R.string.dashboard_limit_title),
+//                    modifier = Modifier
+//                        .fillMaxWidth()
+//                        .padding(horizontal = Spacing.textGutter)
+//                        .padding(top = Spacing.lg),
+//                )
+//            }
+            item(key = "limits") {
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = Spacing.textGutter)
-                        .padding(top = Spacing.lg),
-                )
-            }
-            item(key = "limits") {
-                DashboardLimitsCard(
-                    limits = sortedLimits,
-                    onOpenLimit = onOpenLimit,
-                    onSpendLimits = onSpendLimits,
-                )
+                        .padding(vertical = Spacing.lg)
+                ) {
+                    DashboardLimitsCard(
+                        limits = sortedLimits,
+                        onOpenLimit = onOpenLimit,
+                        onSpendLimits = onSpendLimits,
+                    )
+                }
             }
             item(key = "chart") {
-                AppCard(Modifier.padding(horizontal = Spacing.gutter).padding(top = Spacing.lg)) {
+                AppCard(Modifier.padding(horizontal = Spacing.gutter)
+                    // .padding(top = Spacing.lg)
+                ) {
                     SegmentedChoice(PeriodMode.entries, ui.mode, { modeLabels.getValue(it) }, onSelectMode)
                     PeriodStepper(ui, onPrevious = { onStep(-1) }, onNext = { onStep(1) })
                     if (ui.income.isNotEmpty()) {

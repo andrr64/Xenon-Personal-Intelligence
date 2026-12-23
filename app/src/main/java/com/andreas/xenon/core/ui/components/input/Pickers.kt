@@ -54,7 +54,9 @@ import com.andreas.xenon.core.ui.components.finance.toComposeColor
 
 /**
  * Pilihan tunggal bersegmen di atas track berbatas outlineVariant (mis. Pengeluaran | Pemasukan | Transfer).
- * [accent] opsional memberi warna teks segmen terpilih (mis. teal mint untuk pemasukan).
+ * Warna segmen terpilih bisa diatur per pilihan: [containerColor] untuk latar dan [contentColor] untuk teks.
+ * [accent] tetap didukung sebagai alias [contentColor]. Kalau satu diisi dan yang lain tidak, pasangkan
+ * warnanya agar kontras (mis. latar `accent.copy(alpha = 0.18f)` dengan teks `accent`).
  */
 @Composable
 fun <T> SegmentedChoice(
@@ -64,6 +66,8 @@ fun <T> SegmentedChoice(
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
     accent: (@Composable (T) -> Color)? = null,
+    containerColor: (@Composable (T) -> Color)? = null,
+    contentColor: (@Composable (T) -> Color)? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     Row(
@@ -76,9 +80,11 @@ fun <T> SegmentedChoice(
     ) {
         items.forEach { item ->
             val isSelected = item == selected
-            val background by animateColorAsState(if (isSelected) scheme.primaryContainer else Color.Transparent, label = "segment")
+            val selectedContainer = containerColor?.invoke(item) ?: scheme.primaryContainer
+            val background by animateColorAsState(if (isSelected) selectedContainer else Color.Transparent, label = "segment")
             val textColor = when {
                 !isSelected -> scheme.onSurfaceVariant
+                contentColor != null -> contentColor(item)
                 accent != null -> accent(item)
                 else -> scheme.onPrimaryContainer
             }

@@ -30,14 +30,14 @@ import com.andreas.xenon.core.time.Periods
 import com.andreas.xenon.core.ui.attachments.newCameraTarget
 import com.andreas.xenon.core.ui.attachments.openAttachment
 import com.andreas.xenon.core.ui.attachments.readAttachments
+import com.andreas.xenon.core.ui.components.feedback.ConfirmDialog
 import com.andreas.xenon.core.ui.components.input.ActionIcon
-import com.andreas.xenon.core.ui.components.layout.AppCard
 import com.andreas.xenon.core.ui.components.input.AppDatePickerDialog
 import com.andreas.xenon.core.ui.components.input.AppTimePickerDialog
 import com.andreas.xenon.core.ui.components.input.CategoryEditorSheet
-import com.andreas.xenon.core.ui.components.feedback.ConfirmDialog
-import com.andreas.xenon.core.ui.components.layout.FormScaffold
 import com.andreas.xenon.core.ui.components.input.SegmentedChoice
+import com.andreas.xenon.core.ui.components.layout.AppCard
+import com.andreas.xenon.core.ui.components.layout.FormScaffold
 import com.andreas.xenon.core.ui.labels.labelRes
 import com.andreas.xenon.core.ui.preview.XenonScreenPreview
 import com.andreas.xenon.core.ui.text.uiText
@@ -136,7 +136,7 @@ fun TransactionFormScreen(
     val savedVisible = ui.savedAttachments.filter { it.id !in ui.removedAttachmentIds }
 
     FormScaffold(
-        title = if (ui.isEdit) stringResource(R.string.tx_form_title_edit) else stringResource(R.string.tx_form_title_add),
+        title = stringResource(if (ui.isEdit) R.string.tx_form_title_edit else R.string.tx_form_title_add),
         onBack = onBack,
         saveLabel = stringResource(R.string.common_save),
         onSave = vm::save,
@@ -271,47 +271,19 @@ internal fun TransactionFormContent(
         selected = ui.type,
         label = { typeLabels.getValue(it) },
         onSelect = onType,
-        accent = { accentOf(it) },
+        containerColor = { accentOf(it).copy(alpha = 0.18f) },
+        contentColor = { accentOf(it) },
     )
-    AppCard {
-        CurrencyChoices(selected = ui.currency, onSelect = onCurrency)
-        if (ui.type != TxType.TRANSFER) {
-            val modeLabels = mapOf(
-                AmountEntryMode.DIRECT to stringResource(R.string.tx_amount_mode_direct),
-                AmountEntryMode.DELTA to stringResource(R.string.tx_amount_mode_delta),
-            )
-            SegmentedChoice(
-                items = listOf(AmountEntryMode.DIRECT, AmountEntryMode.DELTA),
-                selected = ui.amountMode,
-                label = { modeLabels.getValue(it) },
-                onSelect = onAmountMode,
-            )
-        }
-        val currentWallet = ui.wallets.firstOrNull { it.id == ui.walletId }
-        val currentBalance = ui.walletBalances[ui.walletId] ?: Money.ZERO
-        if (ui.amountMode == AmountEntryMode.DELTA && ui.type != TxType.TRANSFER) {
-            DeltaAmountSection(
-                ui = ui,
-                currentWallet = currentWallet,
-                currentBalance = currentBalance,
-                onTargetBalanceChange = onTargetBalance,
-                focusRequester = amountFocus,
-                accent = accentOf(ui.type),
-            )
-        } else {
-            DirectAmountSection(
-                ui = ui,
-                currentWallet = currentWallet,
-                currentBalance = currentBalance,
-                onAmountChange = onAmount,
-                focusRequester = amountFocus,
-                accent = accentOf(ui.type),
-            )
-        }
-        if (ui.currency != Currency.IDR) {
-            FxSection(ui = ui, onManualRate = onManualRate)
-        }
-    }
+    AmountCard(
+        ui = ui,
+        amountFocus = amountFocus,
+        accent = accentOf(ui.type),
+        onCurrency = onCurrency,
+        onAmountMode = onAmountMode,
+        onTargetBalance = onTargetBalance,
+        onAmount = onAmount,
+        onManualRate = onManualRate,
+    )
     WalletCategorySection(
         ui = ui,
         onWallet = onWallet,
@@ -352,6 +324,61 @@ internal fun TransactionFormContent(
         onOpenPending = onOpenPendingAttachment,
         onRemovePending = onRemovePendingAttachment,
     )
+}
+
+/** Kartu nominal: cara isi, angka, lalu mata uang dan kurs sebagai pelengkap. */
+@Composable
+private fun AmountCard(
+    ui: TransactionFormViewModel.Ui,
+    amountFocus: FocusRequester,
+    accent: Color,
+    onCurrency: (Currency) -> Unit,
+    onAmountMode: (AmountEntryMode) -> Unit,
+    onTargetBalance: (String) -> Unit,
+    onAmount: (String) -> Unit,
+    onManualRate: (String) -> Unit,
+) {
+    val isTransfer = ui.type == TxType.TRANSFER
+    val currentWallet = ui.wallets.firstOrNull { it.id == ui.walletId }
+    val currentBalance = ui.walletBalances[ui.walletId] ?: Money.ZERO
+
+    AppCard {
+        if (!isTransfer) {
+            val modeLabels = mapOf(
+                AmountEntryMode.DIRECT to stringResource(R.string.tx_amount_mode_direct),
+                AmountEntryMode.DELTA to stringResource(R.string.tx_amount_mode_delta),
+            )
+            SegmentedChoice(
+                items = listOf(AmountEntryMode.DIRECT, AmountEntryMode.DELTA),
+                selected = ui.amountMode,
+                label = { modeLabels.getValue(it) },
+                onSelect = onAmountMode,
+            )
+        }
+        if (ui.amountMode == AmountEntryMode.DELTA && !isTransfer) {
+            DeltaAmountSection(
+                ui = ui,
+                currentWallet = currentWallet,
+                currentBalance = currentBalance,
+                onTargetBalanceChange = onTargetBalance,
+                focusRequester = amountFocus,
+                accent = accent,
+            )
+        } else {
+            DirectAmountSection(
+                ui = ui,
+                currentWallet = currentWallet,
+                currentBalance = currentBalance,
+                onAmountChange = onAmount,
+                focusRequester = amountFocus,
+                accent = accent,
+            )
+        }
+        CurrencyChoices(selected = ui.currency, onSelect = onCurrency)
+        if (ui.currency != Currency.IDR) {
+            FxSection(ui = ui, onManualRate = onManualRate)
+        }
+    }
 }
 
 @XenonScreenPreview

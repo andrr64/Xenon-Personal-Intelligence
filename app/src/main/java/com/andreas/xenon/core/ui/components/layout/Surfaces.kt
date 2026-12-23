@@ -284,7 +284,13 @@ fun StatusPill(text: String, modifier: Modifier = Modifier, tone: Tone = Tone.Ne
 }
 
 @Composable
-fun MetricTile(label: String, amount: Money, type: TxType, modifier: Modifier = Modifier) {
+fun MetricTile(
+    label: String,
+    amount: Money,
+    type: TxType,
+    modifier: Modifier = Modifier,
+    isWithPositiveNegatif: Boolean = true,
+) {
     val scheme = MaterialTheme.colorScheme
     val money = LocalMoneyColors.current
     val isIncome = type == TxType.INCOME
@@ -292,12 +298,22 @@ fun MetricTile(label: String, amount: Money, type: TxType, modifier: Modifier = 
     val icon = if (isIncome) Icons.Rounded.Add else Icons.Rounded.Remove
     val iconTint = if (isIncome) money.income else money.expense
     val shape = MaterialTheme.shapes.large
+
+    val isBalanceHidden = LocalBalanceVisibility.current?.hidden == true
+
     Row(
         modifier
             .clip(shape)
             .background(tone.cardContainer(), shape)
-            .border(Sizes.borderThin, scheme.outlineVariant.copy(alpha = 0.65f), shape)
-            .padding(horizontal = Spacing.md, vertical = Spacing.lg),
+            .border(
+                Sizes.borderThin,
+                scheme.outlineVariant.copy(alpha = 0.65f),
+                shape,
+            )
+            .padding(
+                horizontal = Spacing.md,
+                vertical = Spacing.lg,
+            ),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
@@ -307,22 +323,44 @@ fun MetricTile(label: String, amount: Money, type: TxType, modifier: Modifier = 
             content = iconTint,
             size = BadgeSize.Small,
         )
+
         Column(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(Spacing.xxs),
         ) {
-            Text(label, style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            // Ringkasan periode ikut disembunyikan saat saldo disembunyikan. Nominal transaksi di daftar tetap terlihat.
-            if (LocalBalanceVisibility.current?.hidden == true) {
-                val sign = if (isIncome) "+ " else "− "
-                Text("${sign}Rp $BALANCE_MASK", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface, maxLines = 1)
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                color = scheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+
+            if (isBalanceHidden) {
+                val sign = if (isWithPositiveNegatif) {
+                    if (isIncome) "+ " else "− "
+                } else {
+                    ""
+                }
+
+                Text(
+                    text = "${sign}Rp $BALANCE_MASK",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = scheme.onSurface,
+                    maxLines = 1,
+                )
             } else {
-                AmountText(amount, type = type, style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
+                AmountText(
+                    amount,
+                    type = type,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = scheme.onSurface,
+                    showSign = isWithPositiveNegatif,
+                )
             }
         }
     }
 }
-
 /** Baris pratinjau di atas editor entitas (kategori/dompet): avatar besar dengan nama dan subjudul. */
 @Composable
 fun PreviewHeaderRow(

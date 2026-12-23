@@ -13,15 +13,14 @@ import com.andreas.xenon.R
 import com.andreas.xenon.core.time.toUtcPickerMillis
 import com.andreas.xenon.core.time.utcPickerMillisToLocalDate
 import com.andreas.xenon.core.ui.components.input.AppDatePickerDialog
-import com.andreas.xenon.core.ui.components.layout.FormScaffold
-import com.andreas.xenon.core.ui.components.layout.FormSection
 import com.andreas.xenon.core.ui.components.input.SegmentedChoice
+import com.andreas.xenon.core.ui.components.layout.FormScaffold
 import com.andreas.xenon.core.ui.preview.XenonScreenPreview
 import com.andreas.xenon.core.ui.theme.XenonTheme
 import com.andreas.xenon.domain.model.DebtUrgency
 import com.andreas.xenon.domain.model.InstallmentCategory
+import com.andreas.xenon.domain.usecase.debt.DebtJsonImport
 import java.time.LocalDate
-import com.andreas.xenon.feature.hutang.label
 
 /**
  * Form hutang sekali bayar, atau kredit cicilan baru. Hutang baru juga bisa dibuat dari JSON hasil AI.
@@ -35,9 +34,11 @@ fun DebtFormScreen(
     val ui by vm.ui.collectAsStateWithLifecycle()
     val creditors by vm.creditors.collectAsStateWithLifecycle()
     LaunchedEffect(ui.saved) { if (ui.saved) onBack() }
+
     val context = LocalContext.current
     val prompt = stringResource(R.string.hutang_json_prompt, ui.today.toString())
     val copiedText = stringResource(R.string.hutang_json_copied)
+
     DebtFormContent(
         ui = ui,
         creditors = creditors,
@@ -110,14 +111,14 @@ internal fun DebtFormContent(
     rulesText: String = "",
     onPasteJson: () -> Unit = {},
 ) {
-    val json = ui.inputMode == DebtInputMode.JSON
+    val isJson = ui.inputMode == DebtInputMode.JSON
     val formInputText = stringResource(R.string.hutang_input_form)
     val jsonInputText = stringResource(R.string.hutang_input_json)
 
     FormScaffold(
         title = stringResource(if (ui.isEdit) R.string.hutang_form_edit_title else R.string.hutang_form_new_title),
         onBack = onBack,
-        saveLabel = if (json && ui.jsonItems.isNotEmpty()) {
+        saveLabel = if (isJson && ui.jsonItems.isNotEmpty()) {
             stringResource(R.string.hutang_json_save, ui.jsonItems.size)
         } else {
             stringResource(R.string.common_save)
@@ -125,47 +126,46 @@ internal fun DebtFormContent(
         onSave = onSave,
         busy = ui.busy,
         error = ui.error,
-        saveEnabled = ui.loaded && (!json || ui.jsonItems.isNotEmpty()),
+        saveEnabled = ui.loaded && (!isJson || ui.jsonItems.isNotEmpty()),
     ) {
-            if (!ui.isEdit) {
-                FormSection(stringResource(R.string.hutang_form_input_mode)) {
-                    SegmentedChoice(
-                        items = DebtInputMode.entries,
-                        selected = ui.inputMode,
-                        label = { if (it == DebtInputMode.FORM) formInputText else jsonInputText },
-                        onSelect = onInputMode,
-                    )
-                }
-            }
+        // Pengatur mode, bukan isian form, jadi tanpa judul bagian
+        if (!ui.isEdit) {
+            SegmentedChoice(
+                items = DebtInputMode.entries,
+                selected = ui.inputMode,
+                label = { if (it == DebtInputMode.FORM) formInputText else jsonInputText },
+                onSelect = onInputMode,
+            )
+        }
 
-            if (json) {
-                DebtJsonSection(
-                    ui = ui,
-                    rulesText = rulesText,
-                    onCopyPrompt = onCopyPrompt,
-                    onPasteJson = onPasteJson,
-                    onJsonText = onJsonText,
-                )
-            } else {
-                DebtFormFields(
-                    ui = ui,
-                    creditors = creditors,
-                    onInstallment = onInstallment,
-                    onTitle = onTitle,
-                    onCreditor = onCreditor,
-                    onDescription = onDescription,
-                    onAmount = onAmount,
-                    onUrgency = onUrgency,
-                    onOpenDate = onOpenDate,
-                    onCategory = onCategory,
-                    onAlreadyPaid = onAlreadyPaid,
-                    onInterestMode = onInterestMode,
-                    onInterest = onInterest,
-                    onInstallmentDigits = onInstallmentDigits,
-                    onTenor = onTenor,
-                    onPaidCount = onPaidCount,
-                )
-            }
+        if (isJson) {
+            DebtJsonSection(
+                ui = ui,
+                rulesText = rulesText,
+                onCopyPrompt = onCopyPrompt,
+                onPasteJson = onPasteJson,
+                onJsonText = onJsonText,
+            )
+        } else {
+            DebtFormFields(
+                ui = ui,
+                creditors = creditors,
+                onInstallment = onInstallment,
+                onTitle = onTitle,
+                onCreditor = onCreditor,
+                onDescription = onDescription,
+                onAmount = onAmount,
+                onUrgency = onUrgency,
+                onOpenDate = onOpenDate,
+                onCategory = onCategory,
+                onAlreadyPaid = onAlreadyPaid,
+                onInterestMode = onInterestMode,
+                onInterest = onInterest,
+                onInstallmentDigits = onInstallmentDigits,
+                onTenor = onTenor,
+                onPaidCount = onPaidCount,
+            )
+        }
     }
 
     if (ui.pickingDate) {
@@ -181,62 +181,52 @@ internal fun DebtFormContent(
 @XenonScreenPreview
 @Composable
 private fun DebtFormContentPreview() {
-    XenonTheme {
-        DebtFormContent(
-            ui = DebtFormUi(
-                loaded = true,
-                title = "Cicilan Laptop",
-                creditor = "Tokopedia",
-                amountDigits = "1500000",
-                dueDate = LocalDate.of(2026, 12, 28),
-            ),
-            creditors = listOf("Tokopedia", "Budi"),
-            onBack = {},
-            onSave = {},
-            onInputMode = {},
-            onCopyPrompt = {},
-            onJsonText = {},
-            onInstallment = {},
-            onTitle = {},
-            onCreditor = {},
-            onDescription = {},
-            onAmount = {},
-            onUrgency = {},
-            onOpenDate = {},
-            onDate = {},
-            onDismissDate = {},
-            onCategory = {},
-            onAlreadyPaid = {},
-            onInterestMode = {},
-            onInterest = {},
-            onInstallmentDigits = {},
-            onTenor = {},
-            onPaidCount = {},
-        )
-    }
+    DebtFormPreview(
+        ui = DebtFormUi(
+            loaded = true,
+            title = "Cicilan Laptop",
+            creditor = "Tokopedia",
+            amountDigits = "1500000",
+            dueDate = LocalDate.of(2026, 12, 28),
+        ),
+        creditors = listOf("Tokopedia", "Budi"),
+    )
 }
 
 @XenonScreenPreview
 @Composable
 private fun DebtFormJsonPreview() {
     val sampleJson = """{"hutang":[{"jenis":"cicilan","judul":"Tagihan Akulaku","kreditur":"Akulaku","kategori":"BNPL","jadwal":[{"jatuh_tempo":"2027-01-01","jumlah":1061075},{"jatuh_tempo":"2027-02-01","jumlah":820000}]}]}"""
-    val parsed = (com.andreas.xenon.domain.usecase.debt.DebtJsonImport.parse(sampleJson) as? com.andreas.xenon.domain.usecase.debt.DebtJsonImport.ParseResult.Ok)?.items.orEmpty()
+    val parsed = (DebtJsonImport.parse(sampleJson) as? DebtJsonImport.ParseResult.Ok)?.items.orEmpty()
+
+    DebtFormPreview(
+        ui = DebtFormUi(
+            loaded = true,
+            inputMode = DebtInputMode.JSON,
+            today = LocalDate.of(2026, 12, 23),
+            jsonText = sampleJson,
+            jsonItems = parsed,
+        ),
+        rulesText = stringResource(R.string.hutang_json_prompt, "2026-12-23"),
+    )
+}
+
+/** Pembungkus preview supaya callback kosong cukup ditulis sekali. */
+@Composable
+private fun DebtFormPreview(
+    ui: DebtFormUi,
+    creditors: List<String> = emptyList(),
+    rulesText: String = "",
+) {
     XenonTheme {
         DebtFormContent(
-            ui = DebtFormUi(
-                loaded = true,
-                inputMode = DebtInputMode.JSON,
-                today = LocalDate.of(2026, 12, 23),
-                jsonText = sampleJson,
-                jsonItems = parsed,
-            ),
-            creditors = emptyList(),
-            rulesText = stringResource(R.string.hutang_json_prompt, "2026-12-23"),
+            ui = ui,
+            creditors = creditors,
+            rulesText = rulesText,
             onBack = {},
             onSave = {},
             onInputMode = {},
             onCopyPrompt = {},
-            onPasteJson = {},
             onJsonText = {},
             onInstallment = {},
             onTitle = {},
@@ -257,4 +247,3 @@ private fun DebtFormJsonPreview() {
         )
     }
 }
-

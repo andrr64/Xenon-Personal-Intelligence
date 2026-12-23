@@ -69,19 +69,24 @@ fun UsageProgressBar(
     }
 }
 
-/** Pintasan cepat vertikal minimalis bertepi tipis sesuai gaya Soft Minimalist. */
+/**
+ * Pintasan cepat vertikal minimalis bertepi tipis sesuai gaya Soft Minimalist.
+ * [tone] mewarnai latar, ikon, dan label dari palet tema; [Tone.Neutral] memakai permukaan kartu standar.
+ */
 @Composable
 fun QuickShortcutPill(
     label: String,
     icon: ImageVector,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    tone: Tone = Tone.Neutral,
 ) {
     val scheme = MaterialTheme.colorScheme
+    val neutral = tone == Tone.Neutral
     Surface(
         onClick = onClick,
         shape = MaterialTheme.shapes.medium,
-        color = scheme.cardSurface,
+        color = tone.cardContainer(),
         border = BorderStroke(Sizes.borderThin, scheme.outlineVariant.copy(alpha = 0.75f)),
         modifier = modifier.heightIn(min = Sizes.shortcutTileMin),
     ) {
@@ -93,14 +98,18 @@ fun QuickShortcutPill(
             Icon(
                 icon,
                 contentDescription = null,
-                tint = if (scheme.isLight) scheme.tertiary else scheme.primary,
+                tint = when {
+                    !neutral -> tone.onContainer()
+                    scheme.isLight -> scheme.tertiary
+                    else -> scheme.primary
+                },
                 modifier = Modifier.size(Sizes.iconShortcut),
             )
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Medium,
-                color = scheme.onSurfaceVariant,
+                color = if (neutral) scheme.onSurfaceVariant else tone.onContainer(),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

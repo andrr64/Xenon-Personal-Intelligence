@@ -34,11 +34,12 @@ fun AmountText(
     style: TextStyle = MaterialTheme.typography.titleMedium,
     color: Color = Color.Unspecified,
     fontWeight: FontWeight? = FontWeight.SemiBold,
+    showSign: Boolean = true,
 ) {
     val colors = LocalMoneyColors.current
     val (prefix, typeColor) = when (type) {
-        TxType.INCOME -> "+ " to colors.income
-        TxType.EXPENSE -> "− " to colors.expense
+        TxType.INCOME -> (if (showSign) "+ " else "") to colors.income
+        TxType.EXPENSE -> (if (showSign) "− " else "") to colors.expense
         TxType.TRANSFER -> "" to MaterialTheme.colorScheme.onSurface
         null -> "" to MaterialTheme.colorScheme.onSurface
     }

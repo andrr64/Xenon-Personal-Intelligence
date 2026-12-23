@@ -49,6 +49,7 @@ import com.andreas.xenon.core.ui.theme.Spacing
 import com.andreas.xenon.domain.model.SpendLimitLevel
 import com.andreas.xenon.domain.model.SpendLimitStatus
 
+
 @Composable
 internal fun DashboardShortcutsRow(
     onChat: () -> Unit,
@@ -63,10 +64,10 @@ internal fun DashboardShortcutsRow(
             .padding(top = Spacing.md),
         horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {
-        QuickShortcutPill(stringResource(R.string.common_chat), Icons.Outlined.ChatBubbleOutline, onChat, Modifier.weight(1f))
-        QuickShortcutPill(stringResource(R.string.dashboard_debt_title), Icons.Rounded.AccountBalanceWallet, onDebts, Modifier.weight(1f))
-        QuickShortcutPill(stringResource(R.string.dashboard_future_title), Icons.AutoMirrored.Rounded.TrendingUp, onFuture, Modifier.weight(1f))
-        QuickShortcutPill(stringResource(R.string.common_transactions), Icons.Rounded.SwapHoriz, onTransactions, Modifier.weight(1f))
+        QuickShortcutPill(stringResource(R.string.common_chat), Icons.Outlined.ChatBubbleOutline, onChat, Modifier.weight(1f), Tone.Butter)
+        QuickShortcutPill(stringResource(R.string.dashboard_debt_title), Icons.Rounded.AccountBalanceWallet, onDebts, Modifier.weight(1f), Tone.Rose)
+        QuickShortcutPill(stringResource(R.string.dashboard_future_title), Icons.AutoMirrored.Rounded.TrendingUp, onFuture, Modifier.weight(1f), Tone.Butter)
+        QuickShortcutPill(stringResource(R.string.common_transactions), Icons.Rounded.SwapHoriz, onTransactions, Modifier.weight(1f), Tone.Butter)
     }
 }
 
