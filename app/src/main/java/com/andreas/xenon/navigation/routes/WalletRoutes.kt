@@ -53,7 +53,7 @@ internal fun NavGraphBuilder.walletRoutes(
     }
     composable<WalletFormRoute> { backStack ->
         val route = backStack.toRoute<WalletFormRoute>()
-        val vm = viewModelFor(scope, key = "wallet-form-${route.walletId}") {
+        val vm = viewModelFor(scope, key = "wallet-form-${backStack.id}") {
             WalletFormViewModel(scope.wallets, route.walletId.takeIf { it > 0 })
         }
         WalletFormScreen(vm = vm, onBack = { nav.popBackStack() })
