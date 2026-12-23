@@ -87,7 +87,7 @@ fun QuickShortcutPill(
         onClick = onClick,
         shape = MaterialTheme.shapes.medium,
         color = tone.cardContainer(),
-        border = BorderStroke(Sizes.borderThin, scheme.outlineVariant.copy(alpha = 0.75f)),
+        border = BorderStroke(Sizes.borderThin, scheme.outlineVariant),
         modifier = modifier.heightIn(min = Sizes.shortcutTileMin),
     ) {
         Column(

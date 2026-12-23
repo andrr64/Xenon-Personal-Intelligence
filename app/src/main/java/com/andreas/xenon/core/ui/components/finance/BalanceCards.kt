@@ -121,7 +121,7 @@ fun BalanceHero(
                 if (visibility != null) {
                     Surface(
                         shape = CircleShape,
-                        color = scheme.cardSurface.copy(alpha = 0.72f),
+                        color = scheme.onLedgerHead.copy(alpha = 0.10f),
                         modifier = Modifier.size(BadgeSize.Medium.box),
                     ) {
                         ActionIcon(

@@ -51,7 +51,7 @@ fun Tone.cardContainer(): Color = with(MaterialTheme.colorScheme) {
     if (this@cardContainer == Tone.Neutral) {
         cardSurface
     } else {
-        lerp(cardSurface, container(), if (isLight) 0.42f else 0.48f)
+        lerp(cardSurface, container(), if (isLight) 0.42f else 0.58f)
     }
 }
 

@@ -141,7 +141,7 @@ fun ActionIcon(
             IconButtonDefaults.iconButtonColors(
                 containerColor = if (scheme.isLight) scheme.surfaceContainerLow else scheme.surfaceContainer,
                 contentColor = scheme.onSurface,
-                disabledContainerColor = scheme.surfaceContainerLow,
+                disabledContainerColor = if (scheme.isLight) scheme.surfaceContainerLow else scheme.surfaceContainer.copy(alpha = 0.5f),
             )
         } else {
             IconButtonDefaults.iconButtonColors()

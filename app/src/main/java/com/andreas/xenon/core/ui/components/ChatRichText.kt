@@ -34,6 +34,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.andreas.xenon.core.ui.theme.Sizes
 import com.andreas.xenon.core.ui.theme.Spacing
 
@@ -81,18 +82,25 @@ internal fun RichChatText(
 
     val renderSingle: @Composable (RichBlock, Modifier) -> Unit = { block, itemMod ->
         when (block) {
-            is RichBlock.Heading -> Text(
-                text = remember(block.spans, codeBg, codeColor, linkStyles) {
-                    buildRichAnnotatedString(block.spans, codeBg, codeColor, linkStyles)
-                },
-                modifier = itemMod,
-                style = when (block.level) {
-                    1 -> MaterialTheme.typography.titleMedium
-                    2 -> MaterialTheme.typography.titleSmall
-                    else -> MaterialTheme.typography.labelLarge
-                }.copy(fontWeight = FontWeight.Bold),
-                color = color,
-            )
+            is RichBlock.Heading -> {
+                val (sizeDelta, lineDelta) = when (block.level) {
+                    1 -> 3.sp to 4.sp
+                    2 -> 1.5.sp to 2.sp
+                    else -> 0.5.sp to 1.sp
+                }
+                Text(
+                    text = remember(block.spans, codeBg, codeColor, linkStyles) {
+                        buildRichAnnotatedString(block.spans, codeBg, codeColor, linkStyles)
+                    },
+                    modifier = itemMod,
+                    style = style.copy(
+                        fontSize = (style.fontSize.value + sizeDelta.value).sp,
+                        lineHeight = (style.lineHeight.value + lineDelta.value).sp,
+                        fontWeight = FontWeight.SemiBold,
+                    ),
+                    color = color,
+                )
+            }
 
             is RichBlock.Paragraph -> Text(
                 text = remember(block.spans, codeBg, codeColor, linkStyles) {
@@ -131,7 +139,7 @@ internal fun RichChatText(
             ) {
                 Text(
                     text = "${block.number}.",
-                    style = style.copy(fontFeatureSettings = "tnum"),
+                    style = style.copy(fontFeatureSettings = if (style.fontFeatureSettings.isNullOrEmpty()) "tnum" else style.fontFeatureSettings),
                     color = color.copy(alpha = 0.8f),
                     modifier = Modifier.widthIn(min = NUMBER_LABEL_MIN_WIDTH),
                 )

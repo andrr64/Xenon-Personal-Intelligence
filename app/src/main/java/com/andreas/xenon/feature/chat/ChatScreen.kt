@@ -50,6 +50,7 @@ import com.andreas.xenon.core.ui.components.layout.ScreenHeader
 import com.andreas.xenon.core.ui.components.layout.StatusPill
 import com.andreas.xenon.core.ui.components.feedback.Tone
 import com.andreas.xenon.core.ui.preview.XenonScreenPreview
+import com.andreas.xenon.core.ui.theme.ChatAssistantTextStyle
 import com.andreas.xenon.core.ui.theme.Sizes
 import com.andreas.xenon.core.ui.theme.Spacing
 import com.andreas.xenon.core.ui.theme.XenonTheme
@@ -243,7 +244,7 @@ private fun EmptyChat(ui: ChatViewModel.Ui, onPick: (String) -> Unit) {
             )
             Text(
                 text = stringResource(R.string.chat_empty_message),
-                style = MaterialTheme.typography.bodyMedium,
+                style = ChatAssistantTextStyle,
                 color = scheme.onSurfaceVariant,
             )
         }

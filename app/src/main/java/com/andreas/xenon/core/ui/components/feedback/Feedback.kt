@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import com.andreas.xenon.core.ui.theme.BadgeSize
+import com.andreas.xenon.core.ui.theme.ChatAssistantNoteStyle
 import com.andreas.xenon.core.ui.theme.Spacing
 import com.andreas.xenon.core.ui.components.RichChatText
 import com.andreas.xenon.core.ui.components.input.AppButton
@@ -154,7 +155,7 @@ fun InfoNote(
             if (richText) {
                 RichChatText(
                     text = text,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = ChatAssistantNoteStyle,
                     color = content,
                     codeBg = content.copy(alpha = 0.10f),
                     codeColor = content,

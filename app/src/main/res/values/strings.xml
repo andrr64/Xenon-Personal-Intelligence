@@ -51,7 +51,7 @@
     <string name="about_row_data_value">Terenkripsi dan hanya tersimpan di ponsel ini</string>
     <string name="about_row_ai">Asisten AI</string>
     <string name="about_row_ai_value">Memakai API key milikmu sendiri</string>
-    <string name="about_libraries">SQLCipher (BSD-style), argon2kt (Argon2id), Room, Jetpack Compose, OkHttp.</string>
+    <string name="about_libraries">SQLCipher (BSD-style), argon2kt (Argon2id), Room, Jetpack Compose, OkHttp, Newsreader &amp; Inter (OFL-1.1).</string>
     <string name="about_section_author">Pembuat</string>
     <string name="about_section_libraries">Pustaka pihak ketiga</string>
     <string name="about_title">Tentang</string>

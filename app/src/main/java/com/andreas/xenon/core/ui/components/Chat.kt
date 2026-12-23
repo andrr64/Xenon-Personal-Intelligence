@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import com.andreas.xenon.core.ui.theme.ChatAssistantTextStyle
 import com.andreas.xenon.core.ui.theme.Sizes
 import com.andreas.xenon.core.ui.theme.Spacing
 import com.andreas.xenon.core.ui.theme.cardSurface
@@ -78,7 +79,7 @@ fun ChatBubbleText(text: String, fromUser: Boolean, modifier: Modifier = Modifie
     RichChatText(
         text = text,
         modifier = modifier,
-        style = MaterialTheme.typography.bodyMedium,
+        style = if (fromUser) MaterialTheme.typography.bodyMedium else ChatAssistantTextStyle,
         color = if (fromUser) scheme.onPrimaryContainer else scheme.onSurface,
         codeBg = if (fromUser) scheme.onPrimaryContainer.copy(alpha = 0.12f) else scheme.surfaceContainerHigh,
         codeColor = if (fromUser) scheme.onPrimaryContainer else scheme.onSurface,

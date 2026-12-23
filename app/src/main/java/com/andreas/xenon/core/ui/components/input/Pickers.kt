@@ -29,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -42,6 +43,7 @@ import com.andreas.xenon.core.ui.theme.BadgeSize
 import com.andreas.xenon.core.ui.theme.ControlShape
 import com.andreas.xenon.core.ui.theme.Sizes
 import com.andreas.xenon.core.ui.theme.Spacing
+import com.andreas.xenon.core.ui.theme.isLight
 import com.andreas.xenon.core.ui.theme.shape
 import com.andreas.xenon.domain.model.Wallet
 import com.andreas.xenon.core.ui.components.feedback.EmptyAction
@@ -73,7 +75,7 @@ fun <T> SegmentedChoice(
     Row(
         modifier
             .fillMaxWidth()
-            .background(scheme.surfaceContainerLow, ControlShape)
+            .background(if (scheme.isLight) scheme.surfaceContainerLow else scheme.surfaceContainer, ControlShape)
             .padding(Spacing.xs)
             .selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
@@ -126,7 +128,7 @@ fun PillChip(
 ) {
     val scheme = MaterialTheme.colorScheme
     val container by animateColorAsState(
-        if (selected) scheme.primaryContainer else scheme.surfaceContainerLow,
+        if (selected) scheme.primaryContainer else if (scheme.isLight) scheme.surfaceContainerLow else scheme.surfaceContainer,
         label = "chip",
     )
     val content = if (selected) scheme.onPrimaryContainer else scheme.onSurface
@@ -227,6 +229,9 @@ private fun ColorDot(color: Color, selected: Boolean, label: String, onClick: ()
             .background(color, BadgeSize.Small.shape()),
         contentAlignment = Alignment.Center,
     ) {
-        if (selected) Icon(Icons.Rounded.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+        if (selected) {
+            val checkTint = if (color.luminance() > 0.5f) Color(0xFF16181D) else Color.White
+            Icon(Icons.Rounded.Check, contentDescription = null, tint = checkTint, modifier = Modifier.size(18.dp))
+        }
     }
 }
