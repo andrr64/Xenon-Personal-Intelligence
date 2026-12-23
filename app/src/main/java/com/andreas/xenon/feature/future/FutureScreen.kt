@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.Add
@@ -26,9 +24,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.andreas.xenon.core.ui.preview.XenonScreenPreview
 import com.andreas.xenon.R
@@ -39,16 +38,17 @@ import com.andreas.xenon.core.time.DateFormat
 import com.andreas.xenon.core.ui.components.input.ActionIcon
 import com.andreas.xenon.core.ui.components.finance.AmountText
 import com.andreas.xenon.core.ui.components.layout.AppCard
-import com.andreas.xenon.core.ui.components.layout.BadgeScrollRow
 import com.andreas.xenon.core.ui.components.finance.BalanceHero
 import com.andreas.xenon.core.ui.components.chart.ChartSeries
 import com.andreas.xenon.core.ui.components.layout.Chevron
 import com.andreas.xenon.core.ui.components.layout.DetailScaffold
 import com.andreas.xenon.core.ui.components.feedback.EmptyAction
 import com.andreas.xenon.core.ui.components.feedback.EmptyHint
+import com.andreas.xenon.core.ui.components.feedback.IconBadge
 import com.andreas.xenon.core.ui.components.chart.GroupedBarChart
 import com.andreas.xenon.core.ui.components.feedback.InfoNote
 import com.andreas.xenon.core.ui.components.layout.KeyValueRow
+import com.andreas.xenon.core.ui.components.layout.ListDivider
 import com.andreas.xenon.core.ui.components.layout.ListRow
 import com.andreas.xenon.core.ui.components.layout.LoadingBox
 import com.andreas.xenon.core.ui.components.layout.SectionCard
@@ -133,7 +133,7 @@ internal fun FutureContent(
                                     series = listOf(
                                         ChartSeries(
                                             label = stringResource(R.string.future_chart_legend_balance),
-                                            color = MaterialTheme.colorScheme.primary,
+                                            color = MaterialTheme.colorScheme.tertiary,
                                             values = result.months.map { it.balance },
                                         ),
                                         ChartSeries(
@@ -148,7 +148,7 @@ internal fun FutureContent(
                                         ),
                                         ChartSeries(
                                             label = stringResource(R.string.future_chart_legend_debt),
-                                            color = MaterialTheme.colorScheme.tertiary,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             values = result.months.map { it.debt },
                                         ),
                                     ),
@@ -215,21 +215,29 @@ private fun StatusBlock(result: FutureResult, onAddPlan: () -> Unit) {
     }
 }
 
-/** Ringkasan saldo akhir, saldo sekarang, titik terendah, serta rentang proyeksi Future. */
+/** Ringkasan saldo akhir, saldo sekarang, serta titik terendah proyeksi Future. */
 @Composable
 private fun SummaryCard(result: FutureResult, netWorth: Money) {
     val end = result.endBalance ?: return
     val lowest = result.lowestBalance ?: end
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-        BalanceHero(
-            title = stringResource(R.string.future_summary_end_normal, DateFormat.monthYear(end.month)),
-            amount = end.balance,
-            icon = Icons.AutoMirrored.Rounded.TrendingUp,
-        )
-        AppCard { KeyValueRow(stringResource(R.string.future_summary_now), netWorth.formatRupiah()) }
-        AppCard { KeyValueRow(stringResource(R.string.future_summary_lowest, DateFormat.monthYear(lowest.month)), lowest.balance.formatRupiah()) }
-        InfoNote(stringResource(R.string.future_summary_horizon, result.horizonEnd?.let(DateFormat::monthYear).orEmpty()))
-    }
+    BalanceHero(
+        title = stringResource(R.string.future_summary_end_normal, DateFormat.monthYear(end.month)),
+        amount = end.balance,
+        icon = Icons.AutoMirrored.Rounded.TrendingUp,
+        footer = {
+            KeyValueRow(stringResource(R.string.future_summary_now), netWorth.formatRupiah())
+            ListDivider(inset = false)
+            KeyValueRow(
+                label = stringResource(R.string.future_summary_lowest_short, DateFormat.monthYearShort(lowest.month)),
+                value = lowest.balance.formatRupiah(),
+                valueColor = if (lowest.balance.minor < 0L) {
+                    LocalMoneyColors.current.expense
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                },
+            )
+        },
+    )
 }
 
 private fun Money.signedCompact(): String =
@@ -243,45 +251,83 @@ private fun LazyListScope.monthList(
     item(key = "monthsHeader") {
         SectionLabel(stringResource(R.string.future_month_title), Modifier.padding(horizontal = Spacing.xs))
     }
-    itemsIndexed(months, key = { _, item -> "month-${item.month}" }) { index, item ->
+    item(key = "monthsCard") {
         val money = LocalMoneyColors.current
-        val delta = if (index > 0) item.balance - months[index - 1].balance else null
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .clip(MaterialTheme.shapes.medium)
-                .clickable { onOpenMonth(item.month) }
-                .padding(horizontal = Spacing.sm, vertical = Spacing.sm + Spacing.xxs),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+        val scheme = MaterialTheme.colorScheme
+        AppCard(
+            contentPadding = PaddingValues(horizontal = Spacing.sm, vertical = Spacing.xs),
+            spacing = 0.dp,
         ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                Text(
-                    DateFormat.monthYear(item.month),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                AmountText(
-                    item.balance,
-                    style = MaterialTheme.typography.titleLarge,
-                    color = if (item.balance.minor < 0L) money.expense else Color.Unspecified,
-                )
-                BadgeScrollRow {
-                    if (item.month == currentMonth) StatusPill(stringResource(R.string.future_badge_this_month))
-                    if (delta != null) {
-                        StatusPill(
-                            stringResource(R.string.future_badge_delta, delta.signedCompact()),
-                            tone = if (delta.minor < 0L) Tone.Rose else Tone.Neutral,
+            months.forEachIndexed { index, item ->
+                if (index > 0) ListDivider(inset = false)
+                val delta = if (index > 0) item.balance - months[index - 1].balance else null
+                val negative = item.balance.minor < 0L
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(MaterialTheme.shapes.medium)
+                        .clickable { onOpenMonth(item.month) }
+                        .padding(horizontal = Spacing.sm, vertical = Spacing.sm + Spacing.xxs),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                ) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+                        ) {
+                            Text(
+                                text = DateFormat.monthYear(item.month),
+                                style = MaterialTheme.typography.titleMedium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            if (item.month == currentMonth) {
+                                StatusPill(stringResource(R.string.future_badge_this_month), tone = Tone.Lavender)
+                            }
+                        }
+                        Text(
+                            text = stringResource(
+                                R.string.future_month_flow_sub,
+                                item.income.formatCompact(),
+                                (item.spending + item.debt).formatCompact(),
+                            ),
+                            style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                            color = scheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
-                    StatusPill(stringResource(R.string.future_badge_in, item.income.formatCompact()), tone = Tone.Mint)
-                    StatusPill(stringResource(R.string.future_badge_out, item.spending.formatCompact()), tone = Tone.Rose)
-                    if (item.debt.minor > 0L) {
-                        StatusPill(stringResource(R.string.future_badge_debt, item.debt.formatCompact()), tone = Tone.Peach)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.End,
+                            verticalArrangement = Arrangement.spacedBy(Spacing.xxs),
+                        ) {
+                            AmountText(
+                                money = item.balance,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = if (negative) money.expense else scheme.onSurface,
+                            )
+                            delta?.let { d ->
+                                Text(
+                                    text = d.signedCompact(),
+                                    style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                                    color = when {
+                                        d.minor < 0L -> money.expense
+                                        d.minor > 0L -> money.income
+                                        else -> scheme.onSurfaceVariant
+                                    },
+                                    maxLines = 1,
+                                )
+                            }
+                        }
+                        Chevron()
                     }
                 }
             }
-            Chevron()
         }
     }
 }
@@ -331,27 +377,39 @@ private fun LazyListScope.planSection(
             )
         }
     } else {
-        items(rows, key = { "$sectionKey-${it.id}" }) { row ->
-            ListRow(
-                title = row.label,
-                subtitle = if (row.inactiveCount > 0) {
-                    stringResource(R.string.future_plan_range_off, DateFormat.monthYear(row.startMonth), DateFormat.monthYear(row.endMonth), row.inactiveCount)
-                } else {
-                    stringResource(R.string.future_plan_range, DateFormat.monthYear(row.startMonth), DateFormat.monthYear(row.endMonth))
-                },
-                trailing = {
-                    Column(horizontalAlignment = Alignment.End) {
-                        AmountText(row.amount, type = type)
-                        Text(
-                            stringResource(R.string.future_plan_per_month),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    Chevron()
-                },
-                onClick = { onOpen(row.id) },
-            )
+        item(key = "$sectionKey-card") {
+            val badgeTone = if (type == TxType.INCOME) Tone.Mint else Tone.Rose
+            AppCard(
+                contentPadding = PaddingValues(horizontal = Spacing.sm, vertical = Spacing.xs),
+                spacing = 0.dp,
+            ) {
+                rows.forEachIndexed { index, row ->
+                    if (index > 0) ListDivider(inset = true)
+                    val startLabel = DateFormat.monthYearShort(row.startMonth)
+                    val endLabel = DateFormat.monthYearShort(row.endMonth)
+                    ListRow(
+                        title = row.label,
+                        subtitle = if (row.inactiveCount > 0) {
+                            stringResource(R.string.future_plan_range_off, startLabel, endLabel, row.inactiveCount)
+                        } else {
+                            stringResource(R.string.future_plan_range, startLabel, endLabel)
+                        },
+                        leading = { IconBadge(emptyIcon, badgeTone) },
+                        trailing = {
+                            Column(horizontalAlignment = Alignment.End) {
+                                AmountText(row.amount, type = type, style = MaterialTheme.typography.titleMedium)
+                                Text(
+                                    stringResource(R.string.future_plan_per_month),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            Chevron()
+                        },
+                        onClick = { onOpen(row.id) },
+                    )
+                }
+            }
         }
     }
 }

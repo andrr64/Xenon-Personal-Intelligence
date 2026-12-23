@@ -112,12 +112,14 @@ class DebtFormViewModel(
     private val clock: AppClock,
     private val debtId: Long?,
     installment: Boolean,
+    jsonMode: Boolean = false,
 ) : ViewModel() {
     private val state = MutableStateFlow(
         DebtFormUi(
             installment = installment && debtId == null,
             dueDate = clock.today(),
             editId = debtId,
+            inputMode = if (jsonMode && debtId == null) DebtInputMode.JSON else DebtInputMode.FORM,
             today = clock.today(),
         ),
     )
@@ -212,6 +214,7 @@ class DebtFormViewModel(
             debts.importDebts(
                 classic = current.jsonItems.filterIsInstance<DebtJsonImport.Item.Classic>().map { it.draft },
                 plans = current.jsonItems.filterIsInstance<DebtJsonImport.Item.Plan>().map { it.draft },
+                customPlans = current.jsonItems.filterIsInstance<DebtJsonImport.Item.CustomPlan>().map { it.draft },
             )
             state.update { it.copy(busy = false, saved = true) }
         }

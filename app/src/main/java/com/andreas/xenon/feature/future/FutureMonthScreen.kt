@@ -4,17 +4,20 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.Receipt
-import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Repeat
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -23,6 +26,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.andreas.xenon.R
 import com.andreas.xenon.core.money.Money
@@ -33,12 +38,14 @@ import com.andreas.xenon.core.ui.components.input.ActionIcon
 import com.andreas.xenon.core.ui.components.finance.AmountText
 import com.andreas.xenon.core.ui.components.layout.AppCard
 import com.andreas.xenon.core.ui.components.layout.BadgeRow
-import com.andreas.xenon.core.ui.components.layout.Chevron
+import com.andreas.xenon.core.ui.components.finance.BalanceHero
 import com.andreas.xenon.core.ui.components.layout.DetailScaffold
 import com.andreas.xenon.core.ui.components.feedback.EmptyHint
 import com.andreas.xenon.core.ui.components.feedback.IconBadge
 import com.andreas.xenon.core.ui.components.feedback.InfoNote
+import com.andreas.xenon.core.ui.components.feedback.NoteKind
 import com.andreas.xenon.core.ui.components.layout.KeyValueRow
+import com.andreas.xenon.core.ui.components.layout.ListDivider
 import com.andreas.xenon.core.ui.components.layout.ListRow
 import com.andreas.xenon.core.ui.components.layout.LoadingBox
 import com.andreas.xenon.core.ui.components.layout.SectionLabel
@@ -46,6 +53,7 @@ import com.andreas.xenon.core.ui.components.layout.StatusPill
 import com.andreas.xenon.core.ui.components.feedback.Tone
 import com.andreas.xenon.core.ui.labels.tone
 import com.andreas.xenon.core.ui.preview.XenonScreenPreview
+import com.andreas.xenon.core.ui.theme.LocalMoneyColors
 import com.andreas.xenon.core.ui.theme.Spacing
 import com.andreas.xenon.core.ui.theme.XenonTheme
 import com.andreas.xenon.domain.model.Debt
@@ -163,95 +171,162 @@ private fun LazyListScope.monthContent(
         item(key = "currentNote") { InfoNote(stringResource(R.string.future_month_current_note)) }
     }
     item(key = "overview") {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
-            AppCard {
-                KeyValueRow(stringResource(R.string.future_month_income), forecast.income.formatRupiah())
-                KeyValueRow(stringResource(R.string.future_month_planned), forecast.planned.formatRupiah())
-                KeyValueRow(stringResource(R.string.future_month_debt_total), forecast.debt.formatRupiah())
-                KeyValueRow(stringResource(R.string.future_month_fixed), forecast.fixedOut.formatRupiah())
-                KeyValueRow(stringResource(R.string.future_month_total_out), total.formatRupiah())
-                KeyValueRow(stringResource(R.string.future_month_net), forecast.net.formatRupiah())
-            }
-            AppCard {
-                KeyValueRow(stringResource(R.string.future_month_balance), forecast.balance.formatRupiah())
-            }
-            AppCard {
+        val scheme = MaterialTheme.colorScheme
+        val money = LocalMoneyColors.current
+        val debtRatio = forecast.debt.percentOf(forecast.income)
+        val savingsRatio = forecast.net.percentOf(forecast.income)
+        BalanceHero(
+            title = stringResource(R.string.future_month_balance),
+            amount = forecast.balance,
+            icon = Icons.AutoMirrored.Rounded.TrendingUp,
+            footer = {
                 KeyValueRow(
-                    stringResource(R.string.future_month_debt_ratio),
-                    stringResource(R.string.future_month_percent, forecast.debt.percentOf(forecast.income)),
+                    label = stringResource(R.string.future_month_income),
+                    value = forecast.income.formatRupiah(),
+                    valueColor = money.income,
                 )
+                if (forecast.fixedOut.minor > 0L) {
+                    KeyValueRow(stringResource(R.string.future_month_fixed), forecast.fixedOut.formatRupiah())
+                }
+                if (forecast.planned.minor > 0L) {
+                    KeyValueRow(stringResource(R.string.future_month_planned), forecast.planned.formatRupiah())
+                }
+                if (forecast.debt.minor > 0L) {
+                    KeyValueRow(stringResource(R.string.future_month_debt_total), forecast.debt.formatRupiah())
+                }
                 KeyValueRow(
-                    stringResource(R.string.future_month_savings_ratio),
-                    stringResource(R.string.future_month_percent, forecast.net.percentOf(forecast.income)),
+                    label = stringResource(R.string.future_month_total_out),
+                    value = total.formatRupiah(),
+                    valueColor = money.expense,
                 )
-            }
-        }
+                ListDivider(inset = false)
+                KeyValueRow(
+                    label = stringResource(R.string.future_month_net),
+                    value = forecast.net.formatRupiah(),
+                    valueColor = when {
+                        forecast.net.minor < 0L -> money.expense
+                        forecast.net.minor > 0L -> money.income
+                        else -> scheme.onSurface
+                    },
+                )
+                Spacer(Modifier.height(Spacing.sm))
+                BadgeRow {
+                    StatusPill(
+                        text = "${stringResource(R.string.future_month_debt_ratio)} ${stringResource(R.string.future_month_percent, debtRatio)}",
+                        tone = if (debtRatio > 30) Tone.Peach else Tone.Neutral,
+                    )
+                    StatusPill(
+                        text = "${stringResource(R.string.future_month_savings_ratio)} ${stringResource(R.string.future_month_percent, savingsRatio)}",
+                        tone = if (forecast.net.minor < 0L) Tone.Rose else Tone.Mint,
+                    )
+                }
+            },
+        )
     }
 
     if (forecast.incomePlans.isNotEmpty()) {
         item(key = "incomeHeader") {
             SectionLabel(stringResource(R.string.future_month_income_title), Modifier.padding(horizontal = Spacing.xs))
         }
-        items(forecast.incomePlans, key = { "income-${it.id}-${it.recurring}" }) { item ->
-            val reduction = if (item.recurring) null else reductionOf(ForecastItemKind.INCOME_PLAN, item.id)
-            ListRow(
-                title = item.label,
-                subtitleContent = {
-                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                        ReductionBadges(off = false, reduction = reduction, recurring = item.recurring)
-                        if (!item.recurring) {
-                            ReduceAction {
-                                onReduce(ReductionTarget(ForecastItemKind.INCOME_PLAN, item.id, item.label, item.amount, reduction))
-                            }
+        item(key = "incomeCard") {
+            AppCard(
+                contentPadding = PaddingValues(horizontal = Spacing.sm, vertical = Spacing.xs),
+                spacing = 0.dp,
+            ) {
+                forecast.incomePlans.forEachIndexed { index, item ->
+                    if (index > 0) ListDivider(inset = true)
+                    val reduction = if (item.recurring) null else reductionOf(ForecastItemKind.INCOME_PLAN, item.id)
+                    val openReduce: (() -> Unit)? = if (!item.recurring) {
+                        {
+                            onReduce(ReductionTarget(ForecastItemKind.INCOME_PLAN, item.id, item.label, item.amount, reduction))
                         }
+                    } else {
+                        null
                     }
-                },
-                leading = {
-                    IconBadge(if (item.recurring) Icons.Rounded.Repeat else Icons.Rounded.Receipt, Tone.Neutral)
-                },
-                trailing = { AmountText(MonthReductionRules.effective(item.amount, reduction)) },
-            )
+                    ListRow(
+                        title = item.label,
+                        subtitleContent = if (item.recurring || reduction != null) {
+                            { ReductionBadges(off = false, reduction = reduction, recurring = item.recurring) }
+                        } else {
+                            null
+                        },
+                        leading = {
+                            IconBadge(if (item.recurring) Icons.Rounded.Repeat else Icons.Rounded.Receipt, Tone.Mint)
+                        },
+                        trailing = {
+                            AmountText(
+                                MonthReductionRules.effective(item.amount, reduction),
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                            if (openReduce != null) {
+                                ReduceAction(openReduce)
+                            }
+                        },
+                        onClick = openReduce,
+                    )
+                }
+            }
         }
     }
     if (forecast.fixedItems.isNotEmpty()) {
         item(key = "fixedHeader") {
             SectionLabel(stringResource(R.string.future_month_fixed_title), Modifier.padding(horizontal = Spacing.xs))
         }
-        itemsIndexed(forecast.fixedItems, key = { index, item -> "fixed-$index-${item.title}" }) { _, item ->
-            ListRow(
-                title = item.title,
-                subtitleContent = {
-                    BadgeRow { StatusPill(stringResource(R.string.recurring_badge_monthly)) }
-                },
-                leading = { IconBadge(Icons.Rounded.Repeat, Tone.Neutral) },
-                trailing = { AmountText(item.amount) },
-            )
+        item(key = "fixedCard") {
+            AppCard(
+                contentPadding = PaddingValues(horizontal = Spacing.sm, vertical = Spacing.xs),
+                spacing = 0.dp,
+            ) {
+                forecast.fixedItems.forEachIndexed { index, item ->
+                    if (index > 0) ListDivider(inset = true)
+                    ListRow(
+                        title = item.title,
+                        subtitle = stringResource(R.string.recurring_badge_monthly),
+                        leading = { IconBadge(Icons.Rounded.Repeat, Tone.Sky) },
+                        trailing = { AmountText(item.amount, style = MaterialTheme.typography.titleMedium) },
+                    )
+                }
+            }
         }
     }
     if (planRows.isNotEmpty()) {
         item(key = "planHeader") {
             SectionLabel(stringResource(R.string.future_month_planned_title), Modifier.padding(horizontal = Spacing.xs))
         }
-        items(planRows, key = { (item, _) -> "plan-${item.id}" }) { (item, active) ->
-            val reduction = reductionOf(ForecastItemKind.EXPENSE_PLAN, item.id)
-            ListRow(
-                title = item.label,
-                subtitleContent = {
-                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                        ReductionBadges(off = !active, reduction = reduction)
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                            Switch(checked = active, onCheckedChange = { onPlanActive(item.id, it) })
+        item(key = "planCard") {
+            val scheme = MaterialTheme.colorScheme
+            AppCard(
+                contentPadding = PaddingValues(horizontal = Spacing.sm, vertical = Spacing.xs),
+                spacing = 0.dp,
+            ) {
+                planRows.forEachIndexed { index, (item, active) ->
+                    if (index > 0) ListDivider(inset = true)
+                    val reduction = reductionOf(ForecastItemKind.EXPENSE_PLAN, item.id)
+                    val effective = MonthReductionRules.effective(item.amount, reduction)
+                    ListRow(
+                        title = item.label,
+                        subtitleContent = {
+                            Column(verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
+                                AmountText(
+                                    effective,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = if (active) scheme.onSurface else scheme.onSurfaceVariant,
+                                )
+                                ReductionBadges(off = !active, reduction = reduction)
+                            }
+                        },
+                        leading = { IconBadge(Icons.Rounded.Receipt, if (active) Tone.Peach else Tone.Neutral) },
+                        trailing = {
                             if (active) {
                                 ReduceAction {
                                     onReduce(ReductionTarget(ForecastItemKind.EXPENSE_PLAN, item.id, item.label, item.amount, reduction))
                                 }
                             }
-                        }
-                    }
-                },
-                leading = { IconBadge(Icons.Rounded.Receipt, Tone.Neutral) },
-                trailing = { AmountText(MonthReductionRules.effective(item.amount, reduction)) },
-            )
+                            Switch(checked = active, onCheckedChange = { onPlanActive(item.id, it) })
+                        },
+                    )
+                }
+            }
         }
     }
     item(key = "debtsHeader") {
@@ -266,25 +341,30 @@ private fun LazyListScope.monthContent(
             )
         }
     } else {
-        items(debtRows, key = { (debt, _) -> "debt-${debt.id}" }) { (debt, active) ->
-            val reduction = reductionOf(ForecastItemKind.DEBT, debt.id)
-            DebtRow(
-                debt = debt,
-                active = active,
-                reduction = reduction,
-                onOpenDebt = onOpenDebt,
-                onActiveChange = { onDebtActive(debt.id, it) },
-                onReduce = {
-                    onReduce(ReductionTarget(ForecastItemKind.DEBT, debt.id, debt.title, debt.remaining, reduction))
-                },
-            )
+        item(key = "debtsCard") {
+            AppCard(
+                contentPadding = PaddingValues(horizontal = Spacing.sm, vertical = Spacing.xs),
+                spacing = 0.dp,
+            ) {
+                debtRows.forEachIndexed { index, (debt, active) ->
+                    if (index > 0) ListDivider(inset = true)
+                    val reduction = reductionOf(ForecastItemKind.DEBT, debt.id)
+                    DebtRow(
+                        debt = debt,
+                        active = active,
+                        reduction = reduction,
+                        onOpenDebt = onOpenDebt,
+                        onActiveChange = { onDebtActive(debt.id, it) },
+                        onReduce = {
+                            onReduce(ReductionTarget(ForecastItemKind.DEBT, debt.id, debt.title, debt.remaining, reduction))
+                        },
+                    )
+                }
+            }
         }
         if (forecast.debts.any { DebtRules.isOverdue(it, today) }) {
-            item(key = "overdueNote") { InfoNote(stringResource(R.string.future_month_overdue_note)) }
+            item(key = "overdueNote") { InfoNote(stringResource(R.string.future_month_overdue_note), kind = NoteKind.Warning) }
         }
-    }
-    if (debtRows.isNotEmpty() || planRows.isNotEmpty()) {
-        item(key = "toggleNote") { InfoNote(stringResource(R.string.future_month_toggle_note)) }
     }
     item(key = "detailNote") { InfoNote(stringResource(R.string.future_month_detail_note)) }
 }
@@ -298,26 +378,31 @@ private fun DebtRow(
     onActiveChange: (Boolean) -> Unit,
     onReduce: () -> Unit,
 ) {
+    val scheme = MaterialTheme.colorScheme
+    val effective = MonthReductionRules.effective(debt.remaining, reduction)
     ListRow(
         title = debt.title,
         subtitleContent = {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                BadgeRow {
-                    StatusPill(debt.creditor, tone = Tone.Neutral)
-                    StatusPill(stringResource(R.string.hutang_badge_due, DateFormat.day(debt.dueDate)))
-                    if (!active) OffBadge()
-                    if (reduction != null) ReducedBadge(reduction)
-                }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                    Switch(checked = active, onCheckedChange = onActiveChange)
-                    if (active) ReduceAction(onReduce)
-                }
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
+                Text(
+                    text = stringResource(R.string.hutang_single_subtitle, debt.creditor, DateFormat.day(debt.dueDate)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                AmountText(
+                    effective,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = if (active) scheme.onSurface else scheme.onSurfaceVariant,
+                )
+                ReductionBadges(off = !active, reduction = reduction)
             }
         },
-        leading = { IconBadge(Icons.Rounded.Receipt, debt.urgency.tone()) },
+        leading = { IconBadge(Icons.Rounded.Receipt, if (active) debt.urgency.tone() else Tone.Neutral) },
         trailing = {
-            AmountText(MonthReductionRules.effective(debt.remaining, reduction))
-            Chevron()
+            if (active) ReduceAction(onReduce)
+            Switch(checked = active, onCheckedChange = onActiveChange)
         },
         onClick = { onOpenDebt(debt.id) },
     )
@@ -343,7 +428,7 @@ private fun ReducedBadge(reduction: Money) =
 @Composable
 private fun ReduceAction(onClick: () -> Unit) {
     ActionIcon(
-        icon = Icons.Rounded.Remove,
+        icon = Icons.Rounded.Tune,
         contentDescription = stringResource(R.string.future_month_reduce_action),
         onClick = onClick,
     )

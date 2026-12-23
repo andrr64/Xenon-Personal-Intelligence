@@ -1,6 +1,7 @@
 package com.andreas.xenon.feature.future.plan
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -74,9 +75,12 @@ private fun MonthToggleCell(month: YearMonth, off: Boolean, onToggle: () -> Unit
     val scheme = MaterialTheme.colorScheme
     Box(
         modifier
-            .heightIn(min = Sizes.field)
+            .heightIn(min = Sizes.buttonMedium)
             .clip(ControlShape)
             .background(if (off) scheme.surface else scheme.primaryContainer, ControlShape)
+            .then(
+                if (off) Modifier.border(Sizes.borderThin, scheme.outlineVariant, ControlShape) else Modifier,
+            )
             .toggleable(value = !off, role = Role.Checkbox, onValueChange = { onToggle() })
             .padding(horizontal = Spacing.xs),
         contentAlignment = Alignment.Center,

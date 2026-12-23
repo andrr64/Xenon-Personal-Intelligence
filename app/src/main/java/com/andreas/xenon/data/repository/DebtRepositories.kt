@@ -16,6 +16,7 @@ import com.andreas.xenon.data.db.DebtPlanEntity
 import com.andreas.xenon.data.db.DebtWithPaid
 import com.andreas.xenon.data.db.TransactionEntity
 import com.andreas.xenon.domain.model.ClassicDebtDraft
+import com.andreas.xenon.domain.model.CustomSchedulePlanDraft
 import com.andreas.xenon.domain.model.Debt
 import com.andreas.xenon.domain.model.DebtEditDraft
 import com.andreas.xenon.domain.model.DebtPayment
@@ -160,9 +161,53 @@ class DebtRepositoryImpl(private val db: AppDatabase, private val clock: AppCloc
         return planId
     }
 
-    override suspend fun importDebts(classic: List<ClassicDebtDraft>, plans: List<InstallmentPlanDraft>) = db.withTransaction {
+    private suspend fun insertCustomPlan(draft: CustomSchedulePlanDraft): Long {
+        DebtRules.validateCustomSchedule(draft).throwIfPresent()
+        val now = clock.nowMillis()
+        val sorted = draft.entries.sortedBy { it.dueDate }
+        val total = sorted.sumOf { it.amount.minor }
+        val planId = plans.insert(
+            DebtPlanEntity(
+                title = draft.title.trim(),
+                description = draft.description.trim(),
+                creditor = draft.creditor.trim(),
+                category = draft.category.name,
+                urgency = draft.urgency.name,
+                principal = total,
+                interestBps = 0,
+                tenor = sorted.size,
+                firstDueEpochDay = sorted.first().dueDate.toEpochDay(),
+                createdAt = now,
+            ),
+        )
+        debts.insertAll(
+            sorted.mapIndexed { index, entry ->
+                DebtEntity(
+                    planId = planId,
+                    installmentNo = index + 1,
+                    title = draft.title.trim(),
+                    description = draft.description.trim(),
+                    creditor = draft.creditor.trim(),
+                    urgency = draft.urgency.name,
+                    amount = entry.amount.minor,
+                    dueEpochDay = entry.dueDate.toEpochDay(),
+                    paidAt = if (entry.alreadyPaid) now else null,
+                    paymentTransactionId = null,
+                    createdAt = now,
+                )
+            },
+        )
+        return planId
+    }
+
+    override suspend fun importDebts(
+        classic: List<ClassicDebtDraft>,
+        plans: List<InstallmentPlanDraft>,
+        customPlans: List<CustomSchedulePlanDraft>,
+    ) = db.withTransaction {
         classic.forEach { insertClassic(it) }
         plans.forEach { insertPlan(it) }
+        customPlans.forEach { insertCustomPlan(it) }
     }
 
     override suspend fun deleteDebt(id: Long) = db.withTransaction {

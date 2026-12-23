@@ -3,6 +3,7 @@ package com.andreas.xenon.feature.hutang
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -22,23 +23,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import com.andreas.xenon.R
 import com.andreas.xenon.core.money.Money
+import com.andreas.xenon.core.money.formatCompact
 import com.andreas.xenon.core.money.formatRupiah
 import com.andreas.xenon.core.time.DateFormat
-import com.andreas.xenon.core.ui.components.input.ActionIcon
-import com.andreas.xenon.core.ui.components.finance.AmountText
 import com.andreas.xenon.core.ui.components.feedback.AppBottomSheet
-import com.andreas.xenon.core.ui.components.layout.AppCard
-import com.andreas.xenon.core.ui.components.layout.BadgeRow
-import com.andreas.xenon.core.ui.components.layout.Chevron
 import com.andreas.xenon.core.ui.components.feedback.IconBadge
+import com.andreas.xenon.core.ui.components.feedback.Tone
+import com.andreas.xenon.core.ui.components.finance.AmountText
+import com.andreas.xenon.core.ui.components.input.ActionIcon
+import com.andreas.xenon.core.ui.components.layout.AppCard
+import com.andreas.xenon.core.ui.components.layout.Chevron
 import com.andreas.xenon.core.ui.components.layout.KeyValueRow
-import com.andreas.xenon.core.ui.components.layout.ListCard
 import com.andreas.xenon.core.ui.components.layout.ListDivider
 import com.andreas.xenon.core.ui.components.layout.ListRow
 import com.andreas.xenon.core.ui.components.layout.StatusPill
-import com.andreas.xenon.core.ui.components.feedback.Tone
 import com.andreas.xenon.core.ui.labels.tone
 import com.andreas.xenon.core.ui.theme.ControlShape
 import com.andreas.xenon.core.ui.theme.LocalMoneyColors
@@ -62,7 +63,7 @@ internal fun MonthSummaryBar(
 ) {
     val scheme = MaterialTheme.colorScheme
     val money = LocalMoneyColors.current
-    AppCard(spacing = Spacing.sm) {
+    AppCard(spacing = Spacing.md) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -71,6 +72,7 @@ internal fun MonthSummaryBar(
                 icon = Icons.Rounded.ChevronLeft,
                 contentDescription = stringResource(R.string.hutang_monthly_prev),
                 onClick = onPrev,
+                tonal = true,
             )
             Row(
                 modifier = Modifier
@@ -97,8 +99,10 @@ internal fun MonthSummaryBar(
                 icon = Icons.Rounded.ChevronRight,
                 contentDescription = stringResource(R.string.hutang_monthly_next),
                 onClick = onNext,
+                tonal = true,
             )
         }
+        ListDivider(inset = false)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -118,10 +122,9 @@ internal fun MonthSummaryBar(
                     )
                 }
             }
-            Text(
-                text = remaining.formatRupiah(),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
+            AmountText(
+                money = remaining,
+                style = MaterialTheme.typography.headlineSmall,
                 color = if (remaining.minor == 0L && total.minor > 0L) money.income else scheme.onSurface,
             )
         }
@@ -139,30 +142,25 @@ internal fun CreditorMonthRow(summary: CreditorMonthSummary, onClick: () -> Unit
         hasOverdue -> Tone.Rose
         else -> Tone.Sky
     }
+    val subtitle = if (summary.paid.minor > 0L && !isAllPaid) {
+        stringResource(R.string.hutang_monthly_creditor_paid_sub, summary.debtCount, summary.paid.formatCompact())
+    } else {
+        stringResource(R.string.hutang_monthly_creditor_items, summary.debtCount)
+    }
     ListRow(
         title = summary.creditor,
-        subtitleContent = {
-            BadgeRow {
-                StatusPill(stringResource(R.string.hutang_monthly_creditor_items, summary.debtCount), tone = Tone.Neutral)
-                if (hasOverdue) {
-                    StatusPill(stringResource(R.string.hutang_monthly_creditor_overdue, summary.overdueCount), tone = Tone.Rose)
-                } else if (summary.paid.minor > 0L && !isAllPaid) {
-                    StatusPill(
-                        stringResource(
-                            R.string.hutang_monthly_detail_remaining,
-                            summary.remaining.formatRupiah(),
-                            summary.total.formatRupiah(),
-                        ),
-                        tone = Tone.Sky,
-                    )
-                }
-            }
-        },
+        subtitle = subtitle,
         leading = { IconBadge(Icons.Rounded.AccountBalanceWallet, badgeTone) },
         trailing = {
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
-                AmountText(if (isAllPaid) summary.total else summary.remaining)
-                StatusPill(status.first, tone = status.second)
+                AmountText(if (isAllPaid) summary.total else summary.remaining, style = MaterialTheme.typography.titleMedium)
+                when {
+                    isAllPaid -> StatusPill(status.first, tone = status.second)
+                    hasOverdue -> StatusPill(
+                        stringResource(R.string.hutang_monthly_creditor_overdue, summary.overdueCount),
+                        tone = Tone.Rose,
+                    )
+                }
             }
             Chevron()
         },
@@ -188,27 +186,34 @@ internal fun CreditorMonthDetailSheet(
         AppCard(spacing = Spacing.xs) {
             KeyValueRow(stringResource(R.string.common_total), summary.total.formatRupiah())
             KeyValueRow(stringResource(R.string.hutang_stats_paid), summary.paid.formatRupiah())
+            ListDivider(inset = false)
             KeyValueRow(stringResource(R.string.hutang_monthly_total_due), summary.remaining.formatRupiah())
         }
-        ListCard {
+        AppCard(
+            contentPadding = PaddingValues(horizontal = Spacing.sm, vertical = Spacing.xs),
+            spacing = 0.dp,
+        ) {
             summary.items.forEachIndexed { index, debt ->
-                if (index > 0) ListDivider()
-                val status = debtStatus(debt.isPaid, DebtRules.isOverdue(debt, today))
+                if (index > 0) ListDivider(inset = true)
+                val overdue = DebtRules.isOverdue(debt, today)
+                val status = debtStatus(debt.isPaid, overdue)
+                val dueText = DateFormat.day(debt.dueDate)
+                val subtitle = debt.installmentNo?.let { no ->
+                    "${stringResource(R.string.hutang_pay_month_installment, no)}, $dueText"
+                } ?: dueText
                 ListRow(
                     title = debt.title,
-                    subtitleContent = {
-                        BadgeRow {
-                            debt.installmentNo?.let { no ->
-                                StatusPill(stringResource(R.string.hutang_pay_month_installment, no), tone = Tone.Sky)
-                            }
-                            StatusPill(stringResource(R.string.hutang_badge_due, DateFormat.day(debt.dueDate)), tone = Tone.Neutral)
-                        }
-                    },
+                    subtitle = subtitle,
                     leading = { IconBadge(Icons.Rounded.Receipt, if (debt.isPaid) Tone.Mint else debt.urgency.tone()) },
                     trailing = {
                         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
-                            AmountText(if (debt.isPaid) debt.amount else debt.remaining)
-                            StatusPill(status.first, tone = status.second)
+                            AmountText(
+                                if (debt.isPaid) debt.amount else debt.remaining,
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                            if (debt.isPaid || overdue) {
+                                StatusPill(status.first, tone = status.second)
+                            }
                         }
                         Chevron()
                     },

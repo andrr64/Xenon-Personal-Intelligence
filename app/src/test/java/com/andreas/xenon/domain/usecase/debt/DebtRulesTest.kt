@@ -3,6 +3,8 @@ package com.andreas.xenon.domain.usecase.debt
 import com.andreas.xenon.core.money.Money
 import com.andreas.xenon.core.result.MsgKey
 import com.andreas.xenon.domain.model.ClassicDebtDraft
+import com.andreas.xenon.domain.model.CustomInstallmentEntry
+import com.andreas.xenon.domain.model.CustomSchedulePlanDraft
 import com.andreas.xenon.domain.model.Debt
 import com.andreas.xenon.domain.model.DebtEditDraft
 import com.andreas.xenon.domain.model.DebtUrgency
@@ -351,4 +353,51 @@ class DebtRulesTest {
         description: String = "",
         creditor: String = "Teman",
     ) = DebtEditDraft(title = title, description = description, creditor = creditor)
+
+    @Test
+    fun `validasi jadwal variabel memeriksa batas jumlah entri dan total transaksi`() {
+        val valid = CustomSchedulePlanDraft(
+            title = "Akulaku",
+            description = "",
+            creditor = "Akulaku",
+            category = InstallmentCategory.BNPL,
+            urgency = DebtUrgency.PRIMER,
+            entries = listOf(
+                CustomInstallmentEntry(Money(1_061_075L), LocalDate.of(2027, 1, 1)),
+                CustomInstallmentEntry(Money(820_000L), LocalDate.of(2027, 2, 1)),
+            ),
+        )
+        assertNull(DebtRules.validateCustomSchedule(valid))
+        assertEquals(
+            MsgKey.DEBT_TENOR_INVALID,
+            DebtRules.validateCustomSchedule(valid.copy(entries = emptyList()))?.key,
+        )
+        assertEquals(
+            MsgKey.AMOUNT_NOT_POSITIVE,
+            DebtRules.validateCustomSchedule(
+                valid.copy(entries = listOf(CustomInstallmentEntry(Money.ZERO, today))),
+            )?.key,
+        )
+        assertEquals(
+            MsgKey.AMOUNT_TOO_LARGE,
+            DebtRules.validateCustomSchedule(
+                valid.copy(
+                    entries = listOf(
+                        CustomInstallmentEntry(Money(Money.MAX_PER_TRANSACTION), today),
+                        CustomInstallmentEntry(Money(1L), today.plusMonths(1)),
+                    ),
+                ),
+            )?.key,
+        )
+    }
+
+    @Test
+    fun `hasUniformInstallments membedakan cicilan tetap dan cicilan bervariasi`() {
+        val roundedFlat = listOf(angsuran(1, 333_333L), angsuran(2, 333_333L), angsuran(3, 333_334L))
+        assertTrue(DebtRules.hasUniformInstallments(roundedFlat))
+        assertTrue(DebtRules.hasUniformInstallments(listOf(angsuran(1, 500_000L))))
+
+        val variable = listOf(angsuran(1, 1_061_075L), angsuran(2, 820_000L), angsuran(3, 820_000L))
+        assertFalse(DebtRules.hasUniformInstallments(variable))
+    }
 }

@@ -11,6 +11,7 @@ import com.andreas.xenon.domain.model.BackupSecretKind
 import com.andreas.xenon.domain.model.Category
 import com.andreas.xenon.domain.model.CategoryKind
 import com.andreas.xenon.domain.model.ClassicDebtDraft
+import com.andreas.xenon.domain.model.CustomSchedulePlanDraft
 import com.andreas.xenon.domain.model.Debt
 import com.andreas.xenon.domain.model.DebtEditDraft
 import com.andreas.xenon.domain.model.DebtPayment
@@ -107,7 +108,11 @@ interface DebtRepository {
     /** Membuat induk dan seluruh cicilan dalam satu transaksi. */
     suspend fun createPlan(draft: InstallmentPlanDraft): Long
     /** Membuat semua hutang dari impor JSON dalam satu transaksi. Bila satu gagal, tidak ada yang tersimpan. */
-    suspend fun importDebts(classic: List<ClassicDebtDraft>, plans: List<InstallmentPlanDraft>)
+    suspend fun importDebts(
+        classic: List<ClassicDebtDraft>,
+        plans: List<InstallmentPlanDraft>,
+        customPlans: List<CustomSchedulePlanDraft> = emptyList(),
+    )
     /** Hanya untuk hutang sekali bayar yang belum lunas. */
     suspend fun deleteDebt(id: Long)
     /**

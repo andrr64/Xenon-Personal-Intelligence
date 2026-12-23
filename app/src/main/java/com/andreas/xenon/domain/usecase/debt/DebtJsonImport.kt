@@ -7,6 +7,8 @@ import com.andreas.xenon.core.result.MsgKey
 import com.andreas.xenon.core.result.UserMsg
 import com.andreas.xenon.core.result.userMsg
 import com.andreas.xenon.domain.model.ClassicDebtDraft
+import com.andreas.xenon.domain.model.CustomInstallmentEntry
+import com.andreas.xenon.domain.model.CustomSchedulePlanDraft
 import com.andreas.xenon.domain.model.DebtUrgency
 import com.andreas.xenon.domain.model.InstallmentCategory
 import com.andreas.xenon.domain.model.InstallmentPlanDraft
@@ -30,6 +32,7 @@ object DebtJsonImport {
     sealed interface Item {
         data class Classic(val draft: ClassicDebtDraft) : Item
         data class Plan(val draft: InstallmentPlanDraft) : Item
+        data class CustomPlan(val draft: CustomSchedulePlanDraft) : Item
     }
 
     /** Galat untuk hutang ke-[index] (mulai dari 1). [index] null bila galat ada di JSON secara keseluruhan. */
@@ -59,12 +62,21 @@ object DebtJsonImport {
             else -> return rejected(MsgKey.DEBT_JSON_INVALID)
         }
         if (list.isEmpty()) return rejected(MsgKey.DEBT_JSON_NO_ITEMS)
+        if (list.size > MAX_IMPORT_ITEMS) return rejected(MsgKey.DEBT_JSON_INVALID)
 
         val items = mutableListOf<Item>()
         val problems = mutableListOf<Problem>()
+        var totalRows = 0
         list.forEachIndexed { i, element ->
             try {
-                items += parseItem(element)
+                val parsed = parseItem(element)
+                totalRows += when (parsed) {
+                    is Item.Classic -> 1
+                    is Item.Plan -> parsed.draft.tenor
+                    is Item.CustomPlan -> parsed.draft.entries.size
+                }
+                if (totalRows > MAX_TOTAL_ROWS) return rejected(MsgKey.DEBT_JSON_INVALID)
+                items += parsed
             } catch (failure: ItemFailure) {
                 problems += Problem(i + 1, failure.msg)
             }
@@ -79,12 +91,15 @@ object DebtJsonImport {
         val obj = element as? JsonObject ?: throw ItemFailure(userMsg(MsgKey.DEBT_JSON_ITEM_NOT_OBJECT))
         val f = Fields(obj)
         val title = f.required("judul").content
-        val creditor = f.required("kreditur").content
+        val creditor = f.requiredAny("kreditur", "provider").content
         val description = f.optional("deskripsi")?.content.orEmpty()
         val urgency = f.choice("urgensi", DebtUrgency.entries) ?: DebtUrgency.PRIMER
+        val jenis = f.optional("jenis")?.content?.trim()?.lowercase() ?: "sekali"
 
-        return when (f.optional("jenis")?.content?.trim()?.lowercase() ?: "sekali") {
-            "sekali" -> {
+        return when (jenis) {
+            "sekali", "sekali_bayar" -> {
+                // Validasi kategori opsional bila AI mengirimkannya pada hutang 1x bayar.
+                f.categoryChoice("kategori")
                 val draft = ClassicDebtDraft(
                     title = title,
                     description = description,
@@ -97,26 +112,62 @@ object DebtJsonImport {
                 failIf(DebtRules.validateClassic(draft))
                 Item.Classic(draft)
             }
-            "cicilan" -> {
-                val principal = f.amount("pokok")
-                val tenor = f.integer("tenor")
-                val draft = InstallmentPlanDraft(
-                    title = title,
-                    description = description,
-                    creditor = creditor,
-                    category = f.choice("kategori", InstallmentCategory.entries) ?: InstallmentCategory.KREDIT,
-                    urgency = urgency,
-                    principal = principal,
-                    interestBps = interestBps(f, principal, tenor),
-                    tenor = tenor,
-                    firstDueDate = f.date("cicilan_pertama"),
-                    paidCount = f.optionalInteger("jumlah_lunas") ?: 0,
-                )
-                failIf(DebtRules.validateInstallment(draft))
-                Item.Plan(draft)
+            "cicilan", "cicilan_variabel", "jadwal" -> {
+                val rawSchedule = obj["jadwal"]
+                if (rawSchedule != null && rawSchedule !is JsonNull) {
+                    val scheduleArray = rawSchedule as? JsonArray ?: fieldInvalid("jadwal")
+                    val hasFlatField = listOf("pokok", "cicilan_per_bulan", "bunga_persen_per_bulan").any { key ->
+                        val v = obj[key]
+                        v != null && v !is JsonNull
+                    }
+                    if (hasFlatField) fieldInvalid("jadwal")
+                    val entries = parseScheduleEntries(scheduleArray)
+                    val draft = CustomSchedulePlanDraft(
+                        title = title,
+                        description = description,
+                        creditor = creditor,
+                        category = f.categoryChoice("kategori") ?: InstallmentCategory.BNPL,
+                        urgency = urgency,
+                        entries = entries,
+                    )
+                    failIf(DebtRules.validateCustomSchedule(draft))
+                    Item.CustomPlan(draft)
+                } else if (jenis == "cicilan_variabel" || jenis == "jadwal") {
+                    throw ItemFailure(userMsg(MsgKey.DEBT_JSON_FIELD_MISSING, "jadwal"))
+                } else {
+                    val principal = f.amount("pokok")
+                    val tenor = f.integer("tenor")
+                    val draft = InstallmentPlanDraft(
+                        title = title,
+                        description = description,
+                        creditor = creditor,
+                        category = f.categoryChoice("kategori") ?: InstallmentCategory.KREDIT,
+                        urgency = urgency,
+                        principal = principal,
+                        interestBps = interestBps(f, principal, tenor),
+                        tenor = tenor,
+                        firstDueDate = f.date("cicilan_pertama"),
+                        paidCount = f.optionalInteger("jumlah_lunas") ?: 0,
+                    )
+                    failIf(DebtRules.validateInstallment(draft))
+                    Item.Plan(draft)
+                }
             }
             else -> throw ItemFailure(userMsg(MsgKey.DEBT_JSON_FIELD_INVALID, "jenis"))
         }
+    }
+
+    private fun parseScheduleEntries(array: JsonArray): List<CustomInstallmentEntry> {
+        if (array.isEmpty()) fieldInvalid("jadwal")
+        return array.map { element ->
+            val obj = element as? JsonObject ?: fieldInvalid("jadwal")
+            val ef = Fields(obj)
+            CustomInstallmentEntry(
+                amount = ef.amount("jumlah"),
+                dueDate = ef.date("jatuh_tempo"),
+                alreadyPaid = ef.flag("sudah_lunas") ?: false,
+            )
+        }.sortedBy { it.dueDate }
     }
 
     /**
@@ -149,6 +200,14 @@ object DebtJsonImport {
         fun required(name: String): JsonPrimitive =
             optional(name) ?: throw ItemFailure(userMsg(MsgKey.DEBT_JSON_FIELD_MISSING, name))
 
+        fun requiredAny(primary: String, vararg aliases: String): JsonPrimitive {
+            optional(primary)?.let { return it }
+            for (alias in aliases) {
+                optional(alias)?.let { return it }
+            }
+            throw ItemFailure(userMsg(MsgKey.DEBT_JSON_FIELD_MISSING, primary))
+        }
+
         fun amount(name: String): Money = Money(wholeNumber(required(name), name))
 
         fun date(name: String): LocalDate = try {
@@ -165,6 +224,15 @@ object DebtJsonImport {
 
         fun <T : Enum<T>> choice(name: String, values: List<T>): T? = optional(name)?.let { p ->
             values.firstOrNull { it.name == p.content.trim().uppercase() } ?: fieldInvalid(name)
+        }
+
+        fun categoryChoice(name: String): InstallmentCategory? = optional(name)?.let { p ->
+            when (val normalized = p.content.trim().uppercase()) {
+                "PAYLATER", "BUY_NOW_PAY_LATER" -> InstallmentCategory.BNPL
+                "CC", "CREDIT_CARD" -> InstallmentCategory.KARTU_KREDIT
+                "PINJAMAN_ONLINE" -> InstallmentCategory.PINJOL
+                else -> InstallmentCategory.entries.firstOrNull { it.name == normalized } ?: fieldInvalid(name)
+            }
         }
     }
 
@@ -184,10 +252,15 @@ object DebtJsonImport {
     }
 
     private const val MAX_INPUT_CHARS = 512 * 1024
+    private const val MAX_IMPORT_ITEMS = 200
+    private const val MAX_TOTAL_ROWS = 1_000
 
     private fun unwrapFence(text: String): String {
-        if (!text.startsWith("```")) return text
-        val afterOpen = text.removePrefix("```")
-        return afterOpen.substringAfter('\n', missingDelimiterValue = afterOpen).removeSuffix("```").trim()
+        val openIndex = text.indexOf("```")
+        if (openIndex < 0) return text
+        val afterOpen = text.substring(openIndex + 3)
+        val closeIndex = afterOpen.indexOf("```")
+        val inside = if (closeIndex >= 0) afterOpen.substring(0, closeIndex) else afterOpen
+        return inside.substringAfter('\n', missingDelimiterValue = inside).trim()
     }
 }

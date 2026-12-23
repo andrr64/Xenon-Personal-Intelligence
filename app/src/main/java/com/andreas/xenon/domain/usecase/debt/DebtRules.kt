@@ -6,6 +6,7 @@ import com.andreas.xenon.core.result.UserMsg
 import com.andreas.xenon.core.result.userMsg
 import com.andreas.xenon.core.validation.isValidText
 import com.andreas.xenon.domain.model.ClassicDebtDraft
+import com.andreas.xenon.domain.model.CustomSchedulePlanDraft
 import com.andreas.xenon.domain.model.Debt
 import com.andreas.xenon.domain.model.DebtEditDraft
 import com.andreas.xenon.domain.model.Installment
@@ -14,6 +15,7 @@ import com.andreas.xenon.domain.model.InstallmentSchedule
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.YearMonth
+import kotlin.math.abs
 
 /** Aturan hutang: validasi, jadwal cicilan, dan urutan pelunasan (dokumen 09 §1). */
 object DebtRules {
@@ -47,6 +49,36 @@ object DebtRules {
             return userMsg(MsgKey.AMOUNT_TOO_LARGE)
         }
         return null
+    }
+
+    /**
+     * Validasi cicilan dengan jadwal variabel per bulan. Total nominal harus masuk batas [Money.MAX_PER_TRANSACTION]
+     * dan minimal sebesar jumlah cicilan agar konsisten dengan invariant backup/restore.
+     */
+    fun validateCustomSchedule(draft: CustomSchedulePlanDraft): UserMsg? {
+        commonIssue(draft.title, draft.description, draft.creditor)?.let { return it }
+        if (draft.entries.size !in 1..MAX_TENOR) return userMsg(MsgKey.DEBT_TENOR_INVALID)
+        var total = 0L
+        for (entry in draft.entries) {
+            entry.amount.validatePositive()?.let { return it }
+            total = try {
+                Math.addExact(total, entry.amount.minor)
+            } catch (_: ArithmeticException) {
+                return userMsg(MsgKey.AMOUNT_TOO_LARGE)
+            }
+        }
+        Money(total).validatePositive()?.let { return it }
+        if (total < draft.entries.size) return userMsg(MsgKey.DEBT_TENOR_INVALID)
+        return null
+    }
+
+    /** True bila nominal tiap cicilan seragam (memperbolehkan selisih pembulatan kecil pada cicilan terakhir). */
+    fun hasUniformInstallments(installments: List<Debt>): Boolean {
+        if (installments.size <= 1) return true
+        val sorted = installments.sortedBy { it.installmentNo ?: Int.MAX_VALUE }
+        val base = sorted.first().amount.minor
+        return sorted.dropLast(1).all { it.amount.minor == base } &&
+            abs(sorted.last().amount.minor - base) < sorted.size
     }
 
     private fun commonIssue(title: String, description: String, creditor: String): UserMsg? = when {

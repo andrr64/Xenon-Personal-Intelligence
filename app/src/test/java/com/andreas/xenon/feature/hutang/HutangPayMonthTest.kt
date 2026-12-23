@@ -3,6 +3,7 @@
 import com.andreas.xenon.core.money.Money
 import com.andreas.xenon.core.time.AppClock
 import com.andreas.xenon.domain.model.ClassicDebtDraft
+import com.andreas.xenon.domain.model.CustomSchedulePlanDraft
 import com.andreas.xenon.domain.model.Debt
 import com.andreas.xenon.domain.model.DebtEditDraft
 import com.andreas.xenon.domain.model.DebtPayment
@@ -57,7 +58,11 @@ class HutangPayMonthTest {
         override suspend fun createClassic(draft: ClassicDebtDraft): Long = 1L
         override suspend fun updateDebt(id: Long, draft: DebtEditDraft) = Unit
         override suspend fun createPlan(draft: InstallmentPlanDraft): Long = 1L
-        override suspend fun importDebts(classic: List<ClassicDebtDraft>, plans: List<InstallmentPlanDraft>) = Unit
+        override suspend fun importDebts(
+            classic: List<ClassicDebtDraft>,
+            plans: List<InstallmentPlanDraft>,
+            customPlans: List<CustomSchedulePlanDraft>,
+        ) = Unit
         override suspend fun deleteDebt(id: Long) = Unit
         override suspend fun deletePlan(planId: Long) = Unit
         override fun observePayments(debtId: Long): Flow<List<DebtPaymentRecord>> = flowOf(emptyList())

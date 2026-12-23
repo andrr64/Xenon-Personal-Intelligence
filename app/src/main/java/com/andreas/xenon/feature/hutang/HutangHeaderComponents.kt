@@ -1,124 +1,81 @@
 package com.andreas.xenon.feature.hutang
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Insights
+import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import com.andreas.xenon.R
 import com.andreas.xenon.core.money.formatRupiah
 import com.andreas.xenon.core.time.DateFormat
-import com.andreas.xenon.core.ui.components.layout.AppCard
-import com.andreas.xenon.core.ui.components.layout.BadgeRow
-import com.andreas.xenon.core.ui.components.input.PillChip
-import com.andreas.xenon.core.ui.components.layout.StatusPill
 import com.andreas.xenon.core.ui.components.feedback.Tone
-import com.andreas.xenon.core.ui.theme.ControlShape
+import com.andreas.xenon.core.ui.components.finance.BalanceHero
+import com.andreas.xenon.core.ui.components.input.PillChip
+import com.andreas.xenon.core.ui.components.layout.BadgeRow
+import com.andreas.xenon.core.ui.components.layout.KeyValueRow
+import com.andreas.xenon.core.ui.components.layout.StatusPill
 import com.andreas.xenon.core.ui.theme.Sizes
 import com.andreas.xenon.core.ui.theme.Spacing
 import com.andreas.xenon.domain.usecase.debt.HutangFilter
 import com.andreas.xenon.domain.usecase.debt.HutangStatusFilter
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun HutangHeroCard(
     ui: HutangUi,
-    onOpenStats: () -> Unit,
     onPayMonth: () -> Unit,
 ) {
-    val scheme = MaterialTheme.colorScheme
-    AppCard(spacing = Spacing.md) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.Top,
-        ) {
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(Spacing.xxs),
-            ) {
-                Text(
-                    text = stringResource(R.string.hutang_summary_outstanding),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = scheme.onSurfaceVariant,
-                )
-                Text(
-                    text = ui.outstanding.formatRupiah(),
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold,
-                )
-            }
-            if (ui.items.isNotEmpty()) {
-                Surface(
-                    modifier = Modifier
-                        .clip(ControlShape)
-                        .clickable(onClick = onOpenStats),
-                    shape = ControlShape,
-                    color = scheme.secondaryContainer,
-                    contentColor = scheme.onSecondaryContainer,
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Insights,
-                            contentDescription = null,
-                            modifier = Modifier.size(Sizes.iconXSmall),
+    BalanceHero(
+        title = stringResource(R.string.hutang_summary_outstanding),
+        amount = ui.outstanding,
+        icon = Icons.Rounded.Payments,
+        footer = if (ui.items.isNotEmpty()) {
+            {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                    ui.stats?.let { stats ->
+                        KeyValueRow(
+                            label = stringResource(R.string.hutang_stats_due_month),
+                            value = stats.dueThisMonth.formatRupiah(),
                         )
-                        Text(
-                            text = stringResource(R.string.hutang_stats_button),
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Medium,
+                    }
+                    if (ui.overdueCount > 0 || ui.nextDue != null) {
+                        BadgeRow {
+                            if (ui.overdueCount > 0) {
+                                StatusPill(
+                                    text = stringResource(R.string.hutang_summary_overdue_value, ui.overdueCount),
+                                    tone = Tone.Rose,
+                                    dot = true,
+                                )
+                            }
+                            ui.nextDue?.let { next ->
+                                StatusPill(
+                                    text = stringResource(R.string.hutang_badge_due, DateFormat.day(next)),
+                                    tone = Tone.Neutral,
+                                )
+                            }
+                        }
+                    }
+                    if (ui.monthlyPayable.isNotEmpty()) {
+                        PayMonthButton(
+                            count = ui.monthlyPayable.size,
+                            creditor = ui.filter.creditor,
+                            onClick = onPayMonth,
                         )
                     }
                 }
             }
-        }
-        BadgeRow {
-            ui.stats?.let { stats ->
-                StatusPill(
-                    text = "${stringResource(R.string.hutang_stats_due_month)}: ${stats.dueThisMonth.formatRupiah()}",
-                    tone = Tone.Sky,
-                )
-            }
-            if (ui.overdueCount > 0) {
-                StatusPill(
-                    text = stringResource(R.string.hutang_summary_overdue_value, ui.overdueCount),
-                    tone = Tone.Rose,
-                )
-            }
-            ui.nextDue?.let { next ->
-                StatusPill(
-                    text = stringResource(R.string.hutang_badge_due, DateFormat.day(next)),
-                    tone = Tone.Neutral,
-                )
-            }
-        }
-        if (ui.monthlyPayable.isNotEmpty()) {
-            PayMonthButton(count = ui.monthlyPayable.size, creditor = ui.filter.creditor, onClick = onPayMonth)
-        }
-    }
+        } else {
+            null
+        },
+    )
 }
 
 @Composable

@@ -24,8 +24,8 @@ import com.andreas.xenon.core.time.DateFormat
 import com.andreas.xenon.core.ui.components.finance.AmountText
 import com.andreas.xenon.core.ui.components.feedback.AppBottomSheet
 import com.andreas.xenon.core.ui.components.input.AppButton
+import com.andreas.xenon.core.ui.components.input.ButtonSize
 import com.andreas.xenon.core.ui.components.input.ButtonVariant
-import com.andreas.xenon.core.ui.components.layout.BadgeRow
 import com.andreas.xenon.core.ui.components.layout.FormSection
 import com.andreas.xenon.core.ui.components.feedback.InfoNote
 import com.andreas.xenon.core.ui.components.layout.ListCard
@@ -33,8 +33,6 @@ import com.andreas.xenon.core.ui.components.layout.ListDivider
 import com.andreas.xenon.core.ui.components.input.MoneyField
 import com.andreas.xenon.core.ui.components.feedback.NoteKind
 import com.andreas.xenon.core.ui.components.input.PillChip
-import com.andreas.xenon.core.ui.components.layout.StatusPill
-import com.andreas.xenon.core.ui.components.feedback.Tone
 import com.andreas.xenon.core.ui.theme.Spacing
 import com.andreas.xenon.domain.model.Debt
 import com.andreas.xenon.domain.model.Wallet
@@ -54,6 +52,7 @@ internal fun PayMonthButton(count: Int, creditor: String?, onClick: () -> Unit) 
             enabled = count > 0,
             // Satu tombol utama per layar: FAB Tambah yang utama, jadi tombol ini tonal.
             variant = ButtonVariant.Tonal,
+            size = ButtonSize.Medium,
             modifier = Modifier.fillMaxWidth(),
         )
         creditor?.let {
@@ -174,13 +173,13 @@ internal fun PayRow(
             Checkbox(checked = checked, onCheckedChange = null)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
                 Text(debt.title, style = MaterialTheme.typography.titleSmall)
-                BadgeRow {
-                    StatusPill(debt.creditor, tone = Tone.Neutral)
-                    StatusPill(stringResource(R.string.hutang_badge_due, DateFormat.day(debt.dueDate)))
-                    debt.installmentNo?.let { StatusPill(stringResource(R.string.hutang_pay_month_installment, it)) }
-                }
+                val baseMeta = stringResource(R.string.hutang_single_subtitle, debt.creditor, DateFormat.day(debt.dueDate))
+                val meta = debt.installmentNo?.let { no ->
+                    "$baseMeta, ${stringResource(R.string.hutang_pay_month_installment, no)}"
+                } ?: baseMeta
+                Text(meta, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            AmountText(debt.remaining)
+            AmountText(debt.remaining, style = MaterialTheme.typography.titleSmall)
         }
         if (checked && wallets.size > 1) {
             FlowRow(

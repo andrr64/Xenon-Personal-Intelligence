@@ -105,6 +105,23 @@ data class InstallmentPlanDraft(
     val paidCount: Int = 0,
 )
 
+/** Satu entri jatuh tempo pada cicilan dengan jadwal dan nominal per bulan yang ditentukan langsung. */
+data class CustomInstallmentEntry(
+    val amount: Money,
+    val dueDate: LocalDate,
+    val alreadyPaid: Boolean = false,
+)
+
+/** Induk cicilan dengan jadwal nominal variabel per bulan (mis. PayLater atau Pinjol dari spreadsheet). */
+data class CustomSchedulePlanDraft(
+    val title: String,
+    val description: String,
+    val creditor: String,
+    val category: InstallmentCategory,
+    val urgency: DebtUrgency,
+    val entries: List<CustomInstallmentEntry>,
+)
+
 /** Satu cicilan hasil jadwal. [no] dimulai dari 1. */
 data class Installment(val no: Int, val amount: Money, val dueDate: LocalDate)
 

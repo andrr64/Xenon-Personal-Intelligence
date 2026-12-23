@@ -3,6 +3,7 @@ package com.andreas.xenon.domain.usecase.debt
 import com.andreas.xenon.core.money.Money
 import com.andreas.xenon.core.result.MsgKey
 import com.andreas.xenon.domain.model.ClassicDebtDraft
+import com.andreas.xenon.domain.model.CustomInstallmentEntry
 import com.andreas.xenon.domain.model.DebtUrgency
 import com.andreas.xenon.domain.model.InstallmentCategory
 import org.junit.Assert.assertEquals
@@ -348,5 +349,123 @@ class DebtJsonImportTest {
                 """{"judul":"C","kreditur":"D","jumlah":1000,"jatuh_tempo":"2026-11-20"}]""",
         )
         assertEquals(listOf("A", "C"), sah.map { (it as DebtJsonImport.Item.Classic).draft.title })
+    }
+
+    @Test
+    fun cicilan_jadwal_variabel_spreadsheet_diterima_dan_diurutkan_kronologis() {
+        val raw = """
+            Berikut hasil JSON dari spreadsheet kamu:
+            ```json
+            {
+              "hutang": [
+                {
+                  "jenis": "cicilan",
+                  "judul": "Tagihan Akulaku",
+                  "provider": "Akulaku",
+                  "kategori": "PAYLATER",
+                  "urgensi": "PRIMER",
+                  "jadwal": [
+                    {"jatuh_tempo": "2027-03-01", "jumlah": 820000},
+                    {"jatuh_tempo": "2027-01-01", "jumlah": 1061075, "sudah_lunas": true},
+                    {"jatuh_tempo": "2027-02-01", "jumlah": 820000}
+                  ]
+                },
+                {
+                  "jenis": "cicilan_variabel",
+                  "judul": "Tagihan SPayLater",
+                  "kreditur": "SPayLater",
+                  "kategori": "BNPL",
+                  "jadwal": [
+                    {"jatuh_tempo": "2027-01-01", "jumlah": 456000},
+                    {"jatuh_tempo": "2027-02-01", "jumlah": 188800},
+                    {"jatuh_tempo": "2027-03-01", "jumlah": 149000}
+                  ]
+                }
+              ]
+            }
+            ```
+            Semoga membantu!
+        """.trimIndent()
+        val items = ok(raw)
+        assertEquals(2, items.size)
+        val akulaku = items[0] as DebtJsonImport.Item.CustomPlan
+        assertEquals("Akulaku", akulaku.draft.creditor)
+        assertEquals(InstallmentCategory.BNPL, akulaku.draft.category)
+        assertEquals(
+            listOf(
+                CustomInstallmentEntry(Money(1_061_075), LocalDate.of(2027, 1, 1), alreadyPaid = true),
+                CustomInstallmentEntry(Money(820_000), LocalDate.of(2027, 2, 1), alreadyPaid = false),
+                CustomInstallmentEntry(Money(820_000), LocalDate.of(2027, 3, 1), alreadyPaid = false),
+            ),
+            akulaku.draft.entries,
+        )
+        val spay = items[1] as DebtJsonImport.Item.CustomPlan
+        assertEquals(listOf(456_000L, 188_800L, 149_000L), spay.draft.entries.map { it.amount.minor })
+    }
+
+    @Test
+    fun alias_sekali_bayar_provider_dan_kategori_diterima() {
+        val raw = """
+            [
+              {"jenis":"sekali_bayar","judul":"Tagihan CC","provider":"BCA","kategori":"CC","jumlah":500000,"jatuh_tempo":"2027-01-10"},
+              {"jenis":"cicilan","judul":"SPinjam","provider":"SPinjam","kategori":"pinjaman_online","pokok":4000000,"tenor":4,"cicilan_per_bulan":1097353,"cicilan_pertama":"2027-01-10"}
+            ]
+        """.trimIndent()
+        val items = ok(raw)
+        val classic = items[0] as DebtJsonImport.Item.Classic
+        assertEquals("BCA", classic.draft.creditor)
+        val plan = items[1] as DebtJsonImport.Item.Plan
+        assertEquals("SPinjam", plan.draft.creditor)
+        assertEquals(InstallmentCategory.PINJOL, plan.draft.category)
+    }
+
+    @Test
+    fun jadwal_campur_field_flat_atau_kosong_ditolak() {
+        val mixed = invalid(
+            """[{"jenis":"cicilan","judul":"A","kreditur":"B","pokok":1000000,"jadwal":[{"jatuh_tempo":"2027-01-01","jumlah":500000}]}]""",
+        ).single()
+        assertEquals(MsgKey.DEBT_JSON_FIELD_INVALID, mixed.msg.key)
+        assertEquals(listOf<Any>("jadwal"), mixed.msg.args)
+
+        val empty = invalid(
+            """[{"jenis":"cicilan","judul":"A","kreditur":"B","jadwal":[]}]""",
+        ).single()
+        assertEquals(MsgKey.DEBT_JSON_FIELD_INVALID, empty.msg.key)
+        assertEquals(listOf<Any>("jadwal"), empty.msg.args)
+
+        val missing = invalid(
+            """[{"jenis":"cicilan_variabel","judul":"A","kreditur":"B"}]""",
+        ).single()
+        assertEquals(MsgKey.DEBT_JSON_FIELD_MISSING, missing.msg.key)
+        assertEquals(listOf<Any>("jadwal"), missing.msg.args)
+    }
+
+    @Test
+    fun jadwal_nominal_dan_total_melebihi_batas_ditolak() {
+        val badEntry = invalid(
+            """[{"jenis":"cicilan","judul":"A","kreditur":"B","jadwal":[{"jatuh_tempo":"2027-01-01","jumlah":0}]}]""",
+        ).single()
+        assertEquals(MsgKey.AMOUNT_NOT_POSITIVE, badEntry.msg.key)
+
+        val overMax = invalid(
+            """[{"jenis":"cicilan","judul":"A","kreditur":"B","jadwal":[""" +
+                """{"jatuh_tempo":"2027-01-01","jumlah":600000000000},""" +
+                """{"jatuh_tempo":"2027-02-01","jumlah":600000000000}]}]""",
+        ).single()
+        assertEquals(MsgKey.AMOUNT_TOO_LARGE, overMax.msg.key)
+    }
+
+    @Test
+    fun batas_jumlah_item_dan_baris_impor_ditegakkan() {
+        val tooManyItems = (1..201).joinToString(",") {
+            """{"judul":"H$it","kreditur":"B","jumlah":1000,"jatuh_tempo":"2027-01-01"}"""
+        }
+        assertEquals(MsgKey.DEBT_JSON_INVALID, invalid("[$tooManyItems]").single().msg.key)
+
+        // 10 rencana cicilan masing-masing tenor 101 = 1010 baris (> MAX_TOTAL_ROWS 1000).
+        val tooManyRows = (1..10).joinToString(",") {
+            """{"jenis":"cicilan","judul":"P$it","kreditur":"B","pokok":101000,"tenor":101,"cicilan_pertama":"2027-01-01"}"""
+        }
+        assertEquals(MsgKey.DEBT_JSON_INVALID, invalid("[$tooManyRows]").single().msg.key)
     }
 }

@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -35,6 +34,7 @@ import com.andreas.xenon.R
 import com.andreas.xenon.core.money.Money
 import com.andreas.xenon.core.money.formatRupiah
 import com.andreas.xenon.core.ui.components.layout.AppCard
+import com.andreas.xenon.core.ui.components.layout.KeyValueRow
 import com.andreas.xenon.core.ui.components.chart.LegendDot
 import com.andreas.xenon.core.ui.components.layout.SectionLabel
 import com.andreas.xenon.core.ui.theme.LocalMoneyColors
@@ -176,22 +176,6 @@ internal fun StatsSection(stats: HutangStats) {
         // Kartu sebaris dibuat setinggi yang terpanjang, supaya tepinya rata.
         Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
             StatCard(
-                label = stringResource(R.string.hutang_stats_interest),
-                value = stats.interest.formatRupiah(),
-                note = stringResource(R.string.hutang_stats_interest_note, stats.interestPercent),
-                accent = ink,
-                modifier = Modifier.weight(1f),
-            )
-            StatCard(
-                label = stringResource(R.string.hutang_stats_remaining_interest),
-                value = stats.remainingInterest.formatRupiah(),
-                note = null,
-                accent = ink,
-                modifier = Modifier.weight(1f),
-            )
-        }
-        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
-            StatCard(
                 label = stringResource(R.string.hutang_stats_payable),
                 value = stats.totalPayable.formatRupiah(),
                 note = stringResource(R.string.hutang_stats_principal_note, stats.principal.formatRupiah()),
@@ -222,15 +206,19 @@ internal fun StatsSection(stats: HutangStats) {
                 modifier = Modifier.weight(1f),
             )
         }
-        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
-            StatCard(
+        AppCard(spacing = Spacing.xs) {
+            KeyValueRow(
+                label = stringResource(R.string.hutang_stats_interest),
+                value = "${stats.interest.formatRupiah()} (${stats.interestPercent}%)",
+            )
+            KeyValueRow(
+                label = stringResource(R.string.hutang_stats_remaining_interest),
+                value = stats.remainingInterest.formatRupiah(),
+            )
+            KeyValueRow(
                 label = stringResource(R.string.hutang_stats_active),
                 value = stats.activeCount.toString(),
-                note = null,
-                accent = ink,
-                modifier = Modifier.weight(1f),
             )
-            Spacer(Modifier.weight(1f))
         }
     }
 }

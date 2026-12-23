@@ -29,6 +29,7 @@ internal fun NavGraphBuilder.hutangRoutes(
             vm = vm,
             onBack = { nav.popBackStack() },
             onAdd = { nav.navigate(DebtFormRoute()) },
+            onImportJson = { nav.navigate(DebtFormRoute(jsonMode = true)) },
             onOpenDebt = { nav.navigate(DebtDetailRoute(debtId = it)) },
             onOpenPlan = { nav.navigate(DebtDetailRoute(planId = it)) },
         )
@@ -36,7 +37,13 @@ internal fun NavGraphBuilder.hutangRoutes(
     composable<DebtFormRoute> { backStack ->
         val route = backStack.toRoute<DebtFormRoute>()
         val vm = viewModelFor(scope, key = "debt-form-${backStack.id}") {
-            DebtFormViewModel(scope.debts, container.clock, route.debtId.takeIf { it > 0 }, route.installment)
+            DebtFormViewModel(
+                debts = scope.debts,
+                clock = container.clock,
+                debtId = route.debtId.takeIf { it > 0 },
+                installment = route.installment,
+                jsonMode = route.jsonMode,
+            )
         }
         DebtFormScreen(vm = vm, onBack = { nav.popBackStack() })
     }

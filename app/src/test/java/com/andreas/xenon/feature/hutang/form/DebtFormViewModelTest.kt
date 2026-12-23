@@ -6,6 +6,7 @@ import com.andreas.xenon.core.result.UserMessageException
 import com.andreas.xenon.core.result.userMsg
 import com.andreas.xenon.core.time.AppClock
 import com.andreas.xenon.domain.model.ClassicDebtDraft
+import com.andreas.xenon.domain.model.CustomSchedulePlanDraft
 import com.andreas.xenon.domain.model.Debt
 import com.andreas.xenon.domain.model.DebtEditDraft
 import com.andreas.xenon.domain.model.DebtPaymentRecord
@@ -42,7 +43,7 @@ class DebtFormViewModelTest {
         private val rows: List<Debt> = emptyList(),
         private val planRows: List<DebtPlan> = emptyList(),
     ) : DebtRepository {
-        val imports = mutableListOf<Pair<List<ClassicDebtDraft>, List<InstallmentPlanDraft>>>()
+        val imports = mutableListOf<Triple<List<ClassicDebtDraft>, List<InstallmentPlanDraft>, List<CustomSchedulePlanDraft>>>()
         val edits = mutableListOf<Pair<Long, DebtEditDraft>>()
         var importError: UserMessageException? = null
 
@@ -56,9 +57,13 @@ class DebtFormViewModelTest {
             edits += id to draft
         }
         override suspend fun createPlan(draft: InstallmentPlanDraft): Long = 1L
-        override suspend fun importDebts(classic: List<ClassicDebtDraft>, plans: List<InstallmentPlanDraft>) {
+        override suspend fun importDebts(
+            classic: List<ClassicDebtDraft>,
+            plans: List<InstallmentPlanDraft>,
+            customPlans: List<CustomSchedulePlanDraft>,
+        ) {
             importError?.let { throw it }
-            imports += classic to plans
+            imports += Triple(classic, plans, customPlans)
         }
         override suspend fun deleteDebt(id: Long) = Unit
         override suspend fun deletePlan(planId: Long) = Unit
@@ -135,11 +140,12 @@ class DebtFormViewModelTest {
         vm.onJsonText(validJson)
         vm.save()
         assertTrue(vm.ui.value.saved)
-        val (classic, plans) = debts.imports.single()
+        val (classic, plans, customPlans) = debts.imports.single()
         assertEquals(1, classic.size)
         assertEquals("Pinjaman Budi", classic.single().title)
         assertEquals(1, plans.size)
         assertEquals(6, plans.single().tenor)
+        assertTrue(customPlans.isEmpty())
     }
 
     @Test
@@ -279,5 +285,26 @@ class DebtFormViewModelTest {
 
         val (id, draft) = debts.edits.single()
         assertNull(draft.dueDate)
+    }
+
+    @Test
+    fun jsonMode_langsungTerbukaDiModeJsonDanMenyimpanJadwalVariabel() {
+        val debts = FakeDebts()
+        val vm = DebtFormViewModel(debts, clock, debtId = null, installment = false, jsonMode = true)
+        assertEquals(DebtInputMode.JSON, vm.ui.value.inputMode)
+
+        vm.onJsonText(
+            """{"hutang":[{"jenis":"cicilan","judul":"Tagihan Akulaku","provider":"Akulaku","kategori":"BNPL",""" +
+                """"jadwal":[{"jatuh_tempo":"2027-01-01","jumlah":1061075},{"jatuh_tempo":"2027-02-01","jumlah":820000}]}]}""",
+        )
+        vm.save()
+
+        assertTrue(vm.ui.value.saved)
+        val (classic, plans, customPlans) = debts.imports.single()
+        assertTrue(classic.isEmpty())
+        assertTrue(plans.isEmpty())
+        assertEquals(1, customPlans.size)
+        assertEquals("Akulaku", customPlans.single().creditor)
+        assertEquals(2, customPlans.single().entries.size)
     }
 }

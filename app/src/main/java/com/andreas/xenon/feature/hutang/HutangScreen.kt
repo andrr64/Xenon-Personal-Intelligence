@@ -6,10 +6,10 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.DataObject
 import androidx.compose.material.icons.rounded.Insights
 import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material3.SnackbarHostState
@@ -23,15 +23,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.andreas.xenon.core.ui.preview.XenonScreenPreview
 import com.andreas.xenon.R
 import com.andreas.xenon.core.money.Money
 import com.andreas.xenon.core.ui.components.input.ActionIcon
 import com.andreas.xenon.core.ui.components.input.AddFab
+import com.andreas.xenon.core.ui.components.layout.AppCard
 import com.andreas.xenon.core.ui.components.layout.DetailScaffold
 import com.andreas.xenon.core.ui.components.feedback.EmptyAction
 import com.andreas.xenon.core.ui.components.feedback.EmptyHint
+import com.andreas.xenon.core.ui.components.layout.ListDivider
 import com.andreas.xenon.core.ui.components.layout.LoadingBox
 import com.andreas.xenon.core.ui.components.input.MonthPickerDialog
 import com.andreas.xenon.core.ui.components.layout.SectionLabel
@@ -39,9 +42,15 @@ import com.andreas.xenon.core.ui.components.input.SegmentedChoice
 import com.andreas.xenon.core.ui.text.resolve
 import com.andreas.xenon.core.ui.theme.Spacing
 import com.andreas.xenon.core.ui.theme.XenonTheme
+import com.andreas.xenon.domain.model.Debt
+import com.andreas.xenon.domain.model.DebtPlan
+import com.andreas.xenon.domain.model.DebtUrgency
+import com.andreas.xenon.domain.model.InstallmentCategory
 import com.andreas.xenon.domain.usecase.debt.HutangItem
+import com.andreas.xenon.domain.usecase.debt.HutangOverview
 import com.andreas.xenon.domain.usecase.debt.HutangStatusFilter
 import com.andreas.xenon.domain.usecase.debt.HutangViewMode
+import java.time.LocalDate
 import java.time.YearMonth
 
 /**
@@ -53,6 +62,7 @@ fun HutangScreen(
     vm: HutangViewModel,
     onBack: () -> Unit,
     onAdd: () -> Unit,
+    onImportJson: () -> Unit = {},
     onOpenDebt: (Long) -> Unit,
     onOpenPlan: (Long) -> Unit,
 ) {
@@ -73,6 +83,7 @@ fun HutangScreen(
         snackbar = snackbar,
         onBack = onBack,
         onAdd = onAdd,
+        onImportJson = onImportJson,
         onOpenDebt = onOpenDebt,
         onOpenPlan = onOpenPlan,
         onViewMode = vm::onViewMode,
@@ -166,11 +177,19 @@ internal fun HutangContent(
     onOpenMonthPicker: () -> Unit,
     onOpenCreditorDetail: (String) -> Unit,
     onOpenPayMonth: () -> Unit,
+    onImportJson: () -> Unit = {},
 ) {
     DetailScaffold(
         title = stringResource(R.string.hutang_title),
         onBack = onBack,
         actions = {
+            if (ui.loaded) {
+                ActionIcon(
+                    icon = Icons.Rounded.DataObject,
+                    contentDescription = stringResource(R.string.hutang_import_json_action),
+                    onClick = onImportJson,
+                )
+            }
             if (ui.loaded && ui.items.isNotEmpty()) {
                 ActionIcon(
                     icon = Icons.Rounded.Insights,
@@ -211,7 +230,6 @@ internal fun HutangContent(
                 item(key = "hero") {
                     HutangHeroCard(
                         ui = ui,
-                        onOpenStats = onOpenStatsSheet,
                         onPayMonth = onOpenPayMonth,
                     )
                 }
@@ -259,18 +277,18 @@ internal fun HutangContent(
                                     )
                                 }
                             } else {
-                                items(
-                                    items = ui.visible,
-                                    key = { item ->
-                                        when (item) {
-                                            is HutangItem.Single -> "single-${item.debt.id}"
-                                            is HutangItem.Plan -> "plan-${item.plan.id}"
+                                item(key = "normalCard") {
+                                    AppCard(
+                                        contentPadding = PaddingValues(horizontal = Spacing.sm, vertical = Spacing.xs),
+                                        spacing = 0.dp,
+                                    ) {
+                                        ui.visible.forEachIndexed { index, item ->
+                                            if (index > 0) ListDivider(inset = true)
+                                            when (item) {
+                                                is HutangItem.Single -> SingleRow(item, ui.today) { onOpenDebt(item.debt.id) }
+                                                is HutangItem.Plan -> PlanRow(item, ui.today) { onOpenPlan(item.plan.id) }
+                                            }
                                         }
-                                    },
-                                ) { item ->
-                                    when (item) {
-                                        is HutangItem.Single -> SingleRow(item, ui.today) { onOpenDebt(item.debt.id) }
-                                        is HutangItem.Plan -> PlanRow(item, ui.today) { onOpenPlan(item.plan.id) }
                                     }
                                 }
                             }
@@ -308,11 +326,16 @@ internal fun HutangContent(
                                     )
                                 }
                             } else {
-                                items(
-                                    items = ui.monthlyCreditors,
-                                    key = { "creditor-${it.creditor}" },
-                                ) { summary ->
-                                    CreditorMonthRow(summary) { onOpenCreditorDetail(summary.creditor) }
+                                item(key = "monthlyCard") {
+                                    AppCard(
+                                        contentPadding = PaddingValues(horizontal = Spacing.sm, vertical = Spacing.xs),
+                                        spacing = 0.dp,
+                                    ) {
+                                        ui.monthlyCreditors.forEachIndexed { index, summary ->
+                                            if (index > 0) ListDivider(inset = true)
+                                            CreditorMonthRow(summary) { onOpenCreditorDetail(summary.creditor) }
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -326,9 +349,70 @@ internal fun HutangContent(
 @XenonScreenPreview
 @Composable
 private fun HutangContentPreview() {
+    val today = LocalDate.of(2026, 12, 15)
+    val singleDebt = Debt(
+        id = 1L,
+        planId = null,
+        installmentNo = null,
+        title = "Pinjaman teman",
+        description = "",
+        creditor = "Budi",
+        urgency = DebtUrgency.PRIMER,
+        amount = Money(750_000L),
+        dueDate = LocalDate.of(2026, 12, 20),
+        paidAt = null,
+        paidAmount = Money(250_000L),
+    )
+    val overdueDebt = Debt(
+        id = 2L,
+        planId = null,
+        installmentNo = null,
+        title = "Tagihan internet",
+        description = "",
+        creditor = "IndiHome",
+        urgency = DebtUrgency.PRIMER,
+        amount = Money(400_000L),
+        dueDate = LocalDate.of(2026, 12, 5),
+        paidAt = null,
+    )
+    val plan = DebtPlan(
+        id = 10L,
+        title = "Cicilan laptop",
+        description = "",
+        creditor = "Tokopedia",
+        category = InstallmentCategory.BNPL,
+        urgency = DebtUrgency.SEKUNDER,
+        principal = Money(6_000_000L),
+        interestBps = 200,
+        tenor = 6,
+        firstDueDate = LocalDate.of(2026, 10, 25),
+    )
+    val planInstallments = listOf(
+        Debt(11L, 10L, 1, "Cicilan laptop #1", "", "Tokopedia", DebtUrgency.SEKUNDER, Money(1_120_000L), LocalDate.of(2026, 10, 25), 1L),
+        Debt(12L, 10L, 2, "Cicilan laptop #2", "", "Tokopedia", DebtUrgency.SEKUNDER, Money(1_120_000L), LocalDate.of(2026, 11, 25), 1L),
+        Debt(13L, 10L, 3, "Cicilan laptop #3", "", "Tokopedia", DebtUrgency.SEKUNDER, Money(1_120_000L), LocalDate.of(2026, 12, 25), null),
+        Debt(14L, 10L, 4, "Cicilan laptop #4", "", "Tokopedia", DebtUrgency.SEKUNDER, Money(1_120_000L), LocalDate.of(2027, 1, 25), null),
+    )
+    val sampleItems = listOf(
+        HutangItem.Single(overdueDebt),
+        HutangItem.Single(singleDebt),
+        HutangItem.Plan(plan, planInstallments),
+    )
+    val allDebts = listOf(singleDebt, overdueDebt) + planInstallments
     XenonTheme {
         HutangContent(
-            ui = HutangUi(loaded = true, outstanding = Money(2_500_000L)),
+            ui = HutangUi(
+                loaded = true,
+                today = today,
+                items = sampleItems,
+                visible = sampleItems,
+                monthlyPayable = listOf(overdueDebt, singleDebt),
+                outstanding = Money(3_140_000L),
+                overdueCount = 1,
+                nextDue = LocalDate.of(2026, 12, 20),
+                stats = HutangOverview.stats(allDebts, listOf(plan), today),
+                selectedMonth = YearMonth.from(today),
+            ),
             snackbar = remember { SnackbarHostState() },
             onBack = {},
             onAdd = {},

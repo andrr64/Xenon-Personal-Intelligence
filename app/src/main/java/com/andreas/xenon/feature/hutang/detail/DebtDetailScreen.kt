@@ -1,9 +1,9 @@
 package com.andreas.xenon.feature.hutang.detail
 
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.andreas.xenon.core.ui.components.layout.BadgeRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -28,36 +28,40 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.andreas.xenon.R
 import com.andreas.xenon.core.money.Money
 import com.andreas.xenon.core.money.formatRupiah
 import com.andreas.xenon.core.time.DateFormat
-import com.andreas.xenon.core.ui.components.input.ActionIcon
-import com.andreas.xenon.core.ui.labels.tone
-import com.andreas.xenon.core.ui.components.finance.AmountText
-import com.andreas.xenon.core.ui.components.input.AppButton
-import com.andreas.xenon.core.ui.components.layout.BottomActionBar
-import com.andreas.xenon.core.ui.components.input.ButtonVariant
-import com.andreas.xenon.core.ui.components.layout.Chevron
 import com.andreas.xenon.core.ui.components.feedback.ConfirmDialog
-import com.andreas.xenon.core.ui.components.layout.DetailScaffold
 import com.andreas.xenon.core.ui.components.feedback.DialogText
 import com.andreas.xenon.core.ui.components.feedback.IconBadge
 import com.andreas.xenon.core.ui.components.feedback.InfoNote
+import com.andreas.xenon.core.ui.components.feedback.SoftDialog
+import com.andreas.xenon.core.ui.components.feedback.Tone
+import com.andreas.xenon.core.ui.components.feedback.UsageProgressBar
+import com.andreas.xenon.core.ui.components.feedback.WalletAvatar
+import com.andreas.xenon.core.ui.components.finance.AmountText
+import com.andreas.xenon.core.ui.components.input.ActionIcon
+import com.andreas.xenon.core.ui.components.input.AppButton
+import com.andreas.xenon.core.ui.components.input.ButtonVariant
+import com.andreas.xenon.core.ui.components.input.MoneyField
+import com.andreas.xenon.core.ui.components.layout.AppCard
+import com.andreas.xenon.core.ui.components.layout.BottomActionBar
+import com.andreas.xenon.core.ui.components.layout.Chevron
+import com.andreas.xenon.core.ui.components.layout.DetailScaffold
 import com.andreas.xenon.core.ui.components.layout.KeyValueRow
 import com.andreas.xenon.core.ui.components.layout.ListCard
 import com.andreas.xenon.core.ui.components.layout.ListDivider
 import com.andreas.xenon.core.ui.components.layout.ListRow
 import com.andreas.xenon.core.ui.components.layout.LoadingBox
-import com.andreas.xenon.core.ui.components.input.MoneyField
 import com.andreas.xenon.core.ui.components.layout.SectionCard
 import com.andreas.xenon.core.ui.components.layout.SectionLabel
-import com.andreas.xenon.core.ui.components.feedback.SoftDialog
 import com.andreas.xenon.core.ui.components.layout.StatusPill
-import com.andreas.xenon.core.ui.components.feedback.Tone
-import com.andreas.xenon.core.ui.components.feedback.WalletAvatar
+import com.andreas.xenon.core.ui.labels.tone
 import com.andreas.xenon.core.ui.preview.XenonScreenPreview
 import com.andreas.xenon.core.ui.text.resolve
+import com.andreas.xenon.core.ui.theme.LocalMoneyColors
 import com.andreas.xenon.core.ui.theme.Spacing
 import com.andreas.xenon.core.ui.theme.XenonTheme
 import com.andreas.xenon.domain.model.Debt
@@ -161,19 +165,24 @@ internal fun DebtDetailContent(
             if (debt != null) {
                 BottomActionBar {
                     if (!debt.isPaid) {
-                        AppButton(
-                            text = stringResource(R.string.hutang_pay_action),
-                            onClick = onRequestPay,
-                            loading = ui.busy,
+                        Row(
                             modifier = Modifier.fillMaxWidth(),
-                        )
-                        AppButton(
-                            text = stringResource(R.string.hutang_partial_action),
-                            onClick = onOpenPartial,
-                            variant = ButtonVariant.Outline,
-                            enabled = !ui.busy,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
+                            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                        ) {
+                            AppButton(
+                                text = stringResource(R.string.hutang_partial_action),
+                                onClick = onOpenPartial,
+                                variant = ButtonVariant.Outline,
+                                enabled = !ui.busy,
+                                modifier = Modifier.weight(1f),
+                            )
+                            AppButton(
+                                text = stringResource(R.string.hutang_pay_action),
+                                onClick = onRequestPay,
+                                loading = ui.busy,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
                     }
                     // Pembayaran sebagian juga bisa dibatalkan, walaupun hutangnya belum lunas.
                     if (debt.isPaid || debt.paidAmount > Money.ZERO) {
@@ -217,9 +226,12 @@ internal fun DebtDetailContent(
             } else if (plan != null) {
                 PlanCard(plan, ui.installments, ui.today)
                 SectionLabel(stringResource(R.string.hutang_plan_title))
-                ListCard {
+                AppCard(
+                    contentPadding = PaddingValues(horizontal = Spacing.sm, vertical = Spacing.xs),
+                    spacing = 0.dp,
+                ) {
                     ui.installments.forEachIndexed { index, item ->
-                        if (index > 0) ListDivider()
+                        if (index > 0) ListDivider(inset = true)
                         InstallmentRow(item, plan, ui.today) { onOpenInstallment(item.id) }
                     }
                 }
@@ -302,25 +314,69 @@ internal fun DebtDetailContent(
 
 @Composable
 private fun DebtCard(debt: Debt, today: LocalDate) {
+    val scheme = MaterialTheme.colorScheme
+    val money = LocalMoneyColors.current
     val status = debtStatus(debt.isPaid, DebtRules.isOverdue(debt, today))
-    SectionCard(
-        title = debt.title,
-        subtitle = debt.creditor,
-        icon = if (debt.isInstallment) Icons.Rounded.CreditCard else Icons.Rounded.Receipt,
-        tone = if (debt.isPaid) Tone.Mint else debt.urgency.tone(),
-        trailing = { StatusPill(status.first, tone = status.second) },
-    ) {
-        KeyValueRow(stringResource(R.string.hutang_kv_amount), debt.amount.formatRupiah())
-        if (!debt.isPaid && debt.paidAmount > Money.ZERO) {
-            KeyValueRow(stringResource(R.string.hutang_kv_settled), debt.paidAmount.formatRupiah())
-            KeyValueRow(stringResource(R.string.hutang_kv_remaining), debt.remaining.formatRupiah())
+    val hasPartial = !debt.isPaid && debt.paidAmount > Money.ZERO
+    AppCard(spacing = Spacing.md) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+        ) {
+            IconBadge(
+                icon = if (debt.isInstallment) Icons.Rounded.CreditCard else Icons.Rounded.Receipt,
+                tone = if (debt.isPaid) Tone.Mint else debt.urgency.tone(),
+            )
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
+                Text(debt.creditor, style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
+                Text(debt.urgency.label(), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+            }
+            StatusPill(status.first, tone = status.second)
         }
-        KeyValueRow(stringResource(R.string.hutang_kv_due), DateFormat.day(debt.dueDate))
-        KeyValueRow(stringResource(R.string.hutang_kv_urgency), debt.urgency.label())
-        debt.paidAt?.let {
-            KeyValueRow(stringResource(R.string.hutang_kv_paid_on), DateFormat.day(it))
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
+            Text(
+                text = stringResource(if (hasPartial) R.string.hutang_kv_remaining else R.string.hutang_kv_amount),
+                style = MaterialTheme.typography.labelLarge,
+                color = scheme.onSurfaceVariant,
+            )
+            AmountText(
+                money = if (debt.isPaid) debt.amount else debt.remaining,
+                style = MaterialTheme.typography.headlineMedium,
+            )
         }
-        if (debt.description.isNotBlank()) Text(debt.description, style = MaterialTheme.typography.bodyMedium)
+        if (hasPartial) {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                UsageProgressBar(
+                    fraction = debt.paidAmount.minor.toFloat() / debt.amount.minor.coerceAtLeast(1L),
+                    color = money.income,
+                    height = Spacing.xs + Spacing.xxs,
+                    trackColor = scheme.surfaceContainerHighest,
+                )
+                Text(
+                    text = stringResource(
+                        R.string.hutang_detail_paid_progress,
+                        debt.paidAmount.formatRupiah(),
+                        debt.amount.formatRupiah(),
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurfaceVariant,
+                )
+            }
+        }
+        ListDivider(inset = false)
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+            if (hasPartial) {
+                KeyValueRow(stringResource(R.string.hutang_kv_initial_amount), debt.amount.formatRupiah())
+            }
+            KeyValueRow(stringResource(R.string.hutang_kv_due), DateFormat.day(debt.dueDate))
+            debt.paidAt?.let {
+                KeyValueRow(stringResource(R.string.hutang_kv_paid_on), DateFormat.day(it))
+            }
+        }
+        if (debt.description.isNotBlank()) {
+            Text(debt.description, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+        }
     }
     if (debt.isPaid) {
         InfoNote(
@@ -333,48 +389,91 @@ private fun DebtCard(debt: Debt, today: LocalDate) {
 
 @Composable
 private fun PlanCard(plan: DebtPlan, installments: List<Debt>, today: LocalDate) {
+    val scheme = MaterialTheme.colorScheme
+    val money = LocalMoneyColors.current
     val interest = DebtRules.totalInterest(plan.principal, plan.interestBps, plan.tenor)
     val payable = plan.principal + interest
     val remaining = DebtRules.outstanding(installments)
-    val unpaidCount = installments.count { !it.isPaid }
+    val paidCount = installments.count { it.isPaid }
+    val unpaidCount = installments.size - paidCount
     val overdue = installments.any { DebtRules.isOverdue(it, today) }
     val allPaid = installments.isNotEmpty() && unpaidCount == 0
     val status = debtStatus(allPaid, overdue)
-    SectionCard(
-        title = plan.title,
-        subtitle = plan.creditor,
-        icon = Icons.Rounded.CreditCard,
-        tone = if (allPaid) Tone.Mint else plan.urgency.tone(),
-        trailing = { StatusPill(status.first, tone = status.second) },
-    ) {
-        KeyValueRow(stringResource(R.string.hutang_kv_kind), plan.category.label())
-        KeyValueRow(stringResource(R.string.hutang_kv_principal), plan.principal.formatRupiah())
-        KeyValueRow(stringResource(R.string.hutang_kv_interest), DateFormat.formatBasisPointsPercent(plan.interestBps))
-        KeyValueRow(stringResource(R.string.hutang_kv_total_interest), interest.formatRupiah())
-        KeyValueRow(stringResource(R.string.hutang_kv_total_payable), payable.formatRupiah())
-        DebtRules.monthlyCost(installments)?.let { monthly ->
-            KeyValueRow(stringResource(R.string.hutang_kv_monthly_cost), monthly.formatRupiah())
+    AppCard(spacing = Spacing.md) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+        ) {
+            IconBadge(Icons.Rounded.CreditCard, if (allPaid) Tone.Mint else plan.urgency.tone())
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
+                Text(plan.creditor, style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
+                Text(
+                    "${plan.category.label()}, ${plan.urgency.label()}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurfaceVariant,
+                )
+            }
+            StatusPill(status.first, tone = status.second)
         }
-        KeyValueRow(stringResource(R.string.hutang_kv_remaining), remaining.formatRupiah())
-        KeyValueRow(stringResource(R.string.hutang_kv_tenor), stringResource(R.string.hutang_months_value, plan.tenor))
-        KeyValueRow(stringResource(R.string.hutang_kv_remaining_tenor), stringResource(R.string.hutang_times_value, unpaidCount))
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
+            Text(
+                text = stringResource(R.string.hutang_kv_remaining),
+                style = MaterialTheme.typography.labelLarge,
+                color = scheme.onSurfaceVariant,
+            )
+            AmountText(remaining, style = MaterialTheme.typography.headlineMedium)
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+            UsageProgressBar(
+                fraction = paidCount.toFloat() / plan.tenor.coerceAtLeast(1),
+                color = money.income,
+                height = Spacing.xs + Spacing.xxs,
+                trackColor = scheme.surfaceContainerHighest,
+            )
+            Text(
+                text = stringResource(R.string.hutang_plan_progress, paidCount, plan.tenor),
+                style = MaterialTheme.typography.bodySmall,
+                color = scheme.onSurfaceVariant,
+            )
+        }
+        ListDivider(inset = false)
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+            if (DebtRules.hasUniformInstallments(installments)) {
+                DebtRules.monthlyCost(installments)?.let { monthly ->
+                    KeyValueRow(stringResource(R.string.hutang_kv_monthly_cost), monthly.formatRupiah())
+                }
+            }
+            KeyValueRow(stringResource(R.string.hutang_kv_principal), plan.principal.formatRupiah())
+            if (plan.interestBps > 0) {
+                KeyValueRow(
+                    label = "${stringResource(R.string.hutang_kv_total_interest)} (${DateFormat.formatBasisPointsPercent(plan.interestBps)}/bln)",
+                    value = interest.formatRupiah(),
+                )
+            }
+            KeyValueRow(stringResource(R.string.hutang_kv_total_payable), payable.formatRupiah())
+        }
     }
 }
 
 @Composable
 private fun InstallmentRow(item: Debt, plan: DebtPlan, today: LocalDate, onClick: () -> Unit) {
-    val status = debtStatus(item.isPaid, DebtRules.isOverdue(item, today))
+    val overdue = DebtRules.isOverdue(item, today)
+    val status = debtStatus(item.isPaid, overdue)
     ListRow(
         title = stringResource(R.string.hutang_installment_title, item.installmentNo ?: 0, plan.tenor),
-        subtitleContent = {
-            BadgeRow { StatusPill(stringResource(R.string.hutang_badge_due, DateFormat.day(item.dueDate))) }
-        },
+        subtitle = DateFormat.day(item.dueDate),
         leading = { IconBadge(Icons.Rounded.Receipt, if (item.isPaid) Tone.Mint else item.urgency.tone()) },
         trailing = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
-                    AmountText(item.amount)
-                    StatusPill(status.first, tone = status.second)
+                    AmountText(
+                        if (item.isPaid) item.amount else item.remaining,
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    if (item.isPaid || overdue) {
+                        StatusPill(status.first, tone = status.second)
+                    }
                 }
                 Chevron()
             }
