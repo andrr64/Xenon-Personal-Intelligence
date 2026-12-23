@@ -16,83 +16,80 @@ import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import com.andreas.xenon.domain.model.ThemeMode
 
-/** Warna uang: pemasukan hijau mint, pengeluaran merah mawar. Selalu disertai tanda (+/−) agar tidak bergantung pada warna. */
+/** Warna uang: pemasukan teal mint, pengeluaran merah mawar. Selalu disertai tanda (+/−) agar tidak bergantung pada warna. */
 @Immutable
 data class MoneyColors(val income: Color, val expense: Color)
 
-val LocalMoneyColors = staticCompositionLocalOf { MoneyColors(income = Color(0xFF1E7E5A), expense = Color(0xFFC83759)) }
+val LocalMoneyColors = staticCompositionLocalOf { MoneyColors(income = Color(0xFF178579), expense = Color(0xFFC93B62)) }
 
-// Terang: Google Gemini Clean Canvas (#FFFFFF) dengan permukaan tonal dingin (#F0F4F9 / #E9EEF6)
-// dan Google Blue (#0B57D0 / #D3E3FD) sebagai aksen utama.
+// Terang: Soft Minimalist Mint-Teal & Ice-Slate — kanvas off-white sejuk (#F8FAFC), kartu putih (#FFFFFF), aksen teal (#178579), hero ice-blue (#E6F2FC).
 private val LightScheme: ColorScheme = lightColorScheme(
-    primary = Color(0xFF0B57D0),
+    primary = Color(0xFF178579),
     onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFD3E3FD),
-    onPrimaryContainer = Color(0xFF041E49),
-    secondary = Color(0xFF1E7E5A),
+    primaryContainer = Color(0xFFDFF5F1),
+    onPrimaryContainer = Color(0xFF0D5C54),
+    secondary = Color(0xFF178579),
     onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFFD3F2E3),
-    onSecondaryContainer = Color(0xFF0C4730),
-    tertiary = Color(0xFF6842C2),
+    secondaryContainer = Color(0xFFD9F3EC),
+    onSecondaryContainer = Color(0xFF0F5A4F),
+    tertiary = Color(0xFF3B7CC4),
     onTertiary = Color(0xFFFFFFFF),
-    tertiaryContainer = Color(0xFFECE4FF),
-    onTertiaryContainer = Color(0xFF32186E),
-    error = Color(0xFFC83759),
+    tertiaryContainer = Color(0xFFE6F2FC),
+    onTertiaryContainer = Color(0xFF1D283A),
+    error = Color(0xFFC93B62),
     onError = Color(0xFFFFFFFF),
-    errorContainer = Color(0xFFFDE2E7),
-    onErrorContainer = Color(0xFF63122A),
-    background = Color(0xFFFFFFFF),
-    onBackground = Color(0xFF1F1F1F),
-    surface = Color(0xFFFFFFFF),
-    onSurface = Color(0xFF1F1F1F),
-    surfaceVariant = Color(0xFFE1E5EC),
-    onSurfaceVariant = Color(0xFF444746),
-    outline = Color(0xFF747775),
-    outlineVariant = Color(0xFFE1E5EC),
+    errorContainer = Color(0xFFFCE4EC),
+    onErrorContainer = Color(0xFF7A1C37),
+    background = Color(0xFFF8FAFC),
+    onBackground = Color(0xFF1E293B),
+    surface = Color(0xFFF8FAFC),
+    onSurface = Color(0xFF1E293B),
+    surfaceVariant = Color(0xFFEDF2F7),
+    onSurfaceVariant = Color(0xFF64748B),
+    outline = Color(0xFF94A3B8),
+    outlineVariant = Color(0xFFE8EEF4),
     surfaceContainerLowest = Color(0xFFFFFFFF),
-    surfaceContainerLow = Color(0xFFF0F4F9),
-    surfaceContainer = Color(0xFFE9EEF6),
-    surfaceContainerHigh = Color(0xFFDFE5F0),
-    surfaceContainerHighest = Color(0xFFD3DBE8),
+    surfaceContainerLow = Color(0xFFF2F6FA),
+    surfaceContainer = Color(0xFFEDF2F7),
+    surfaceContainerHigh = Color(0xFFE4EBF2),
+    surfaceContainerHighest = Color(0xFFD8E2EC),
 )
 
-// Gelap: Google Gemini Deep Charcoal (#131314) dengan kartu tonal (#1E1F20 / #252729) tanpa garis kotak ramai.
-// primaryContainer memakai biru navy tenang (#1B355C) dengan teks lembut (#D3E3FD) agar nyaman di mode malam.
+// Gelap: Dark-Slate selaras dengan aksen mint-teal (#4FD1C5) dan hero slate-biru lembut (#162738).
 private val DarkScheme: ColorScheme = darkColorScheme(
-    primary = Color(0xFFA8C7FA),
-    onPrimary = Color(0xFF062E6F),
-    primaryContainer = Color(0xFF1B355C),
-    onPrimaryContainer = Color(0xFFD3E3FD),
-    secondary = Color(0xFF86E0BC),
-    onSecondary = Color(0xFF0A3828),
-    secondaryContainer = Color(0xFF143329),
-    onSecondaryContainer = Color(0xFF86E0BC),
-    tertiary = Color(0xFFD0BCFF),
-    onTertiary = Color(0xFF381E72),
-    tertiaryContainer = Color(0xFF2A233D),
-    onTertiaryContainer = Color(0xFFEADDFF),
-    error = Color(0xFFFFA3B4),
-    onError = Color(0xFF471220),
-    errorContainer = Color(0xFF3B1B24),
-    onErrorContainer = Color(0xFFFFA3B4),
-    background = Color(0xFF131314),
-    onBackground = Color(0xFFE3E3E3),
-    surface = Color(0xFF131314),
-    onSurface = Color(0xFFE3E3E3),
-    surfaceVariant = Color(0xFF2B2D30),
-    onSurfaceVariant = Color(0xFFC4C7C5),
-    outline = Color(0xFF8E918F),
-    outlineVariant = Color(0xFF2E3134),
-    surfaceContainerLowest = Color(0xFF18191B),
-    surfaceContainerLow = Color(0xFF1E1F20),
-    surfaceContainer = Color(0xFF252729),
-    surfaceContainerHigh = Color(0xFF2D2F31),
-    surfaceContainerHighest = Color(0xFF383A3E),
+    primary = Color(0xFF4FD1C5),
+    onPrimary = Color(0xFF062E2B),
+    primaryContainer = Color(0xFF153835),
+    onPrimaryContainer = Color(0xFFC8F5EE),
+    secondary = Color(0xFF5CD6B8),
+    onSecondary = Color(0xFF072F26),
+    secondaryContainer = Color(0xFF13342C),
+    onSecondaryContainer = Color(0xFFC5F5E7),
+    tertiary = Color(0xFF93C5FD),
+    onTertiary = Color(0xFF0E2944),
+    tertiaryContainer = Color(0xFF162738),
+    onTertiaryContainer = Color(0xFFE2F0FC),
+    error = Color(0xFFF48BA7),
+    onError = Color(0xFF4A1023),
+    errorContainer = Color(0xFF381924),
+    onErrorContainer = Color(0xFFFFD6E2),
+    background = Color(0xFF0E1418),
+    onBackground = Color(0xFFE8EFF5),
+    surface = Color(0xFF0E1418),
+    onSurface = Color(0xFFE8EFF5),
+    surfaceVariant = Color(0xFF1E2831),
+    onSurfaceVariant = Color(0xFF94A3B3),
+    outline = Color(0xFF556677),
+    outlineVariant = Color(0xFF232F3A),
+    surfaceContainerLowest = Color(0xFF141C22),
+    surfaceContainerLow = Color(0xFF161F26),
+    surfaceContainer = Color(0xFF1E2831),
+    surfaceContainerHigh = Color(0xFF27333E),
+    surfaceContainerHighest = Color(0xFF31404D),
 )
 
 /**
- * Identitas visual tetap (tanpa dynamic color) supaya tampilan sama di semua ponsel.
- * Mode gelap mengikuti sistem.
+ * Identitas visual tetap berbasis Material 3 murni (tanpa dynamic color) supaya tampilan sama di semua ponsel.
  */
 @Composable
 fun XenonTheme(themeMode: ThemeMode = ThemeMode.SYSTEM, content: @Composable () -> Unit) {
@@ -101,7 +98,6 @@ fun XenonTheme(themeMode: ThemeMode = ThemeMode.SYSTEM, content: @Composable () 
         ThemeMode.LIGHT -> false
         ThemeMode.DARK -> true
     }
-    // Ikon status bar dan navigasi mengikuti tema pilihan, bukan tema sistem.
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
@@ -111,14 +107,11 @@ fun XenonTheme(themeMode: ThemeMode = ThemeMode.SYSTEM, content: @Composable () 
             controller.isAppearanceLightNavigationBars = !dark
         }
     }
-    val money = if (dark) {
-        MoneyColors(income = Color(0xFF86E0BC), expense = Color(0xFFFFA3B4))
-    } else {
-        MoneyColors(income = Color(0xFF1E7E5A), expense = Color(0xFFC83759))
-    }
+    val scheme = if (dark) DarkScheme else LightScheme
+    val money = MoneyColors(income = scheme.secondary, expense = scheme.error)
     CompositionLocalProvider(LocalMoneyColors provides money) {
         MaterialTheme(
-            colorScheme = if (dark) DarkScheme else LightScheme,
+            colorScheme = scheme,
             typography = XenonTypography,
             shapes = XenonShapes,
             content = content,

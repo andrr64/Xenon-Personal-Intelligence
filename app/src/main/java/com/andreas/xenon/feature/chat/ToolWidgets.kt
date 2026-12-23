@@ -1,6 +1,6 @@
 ﻿package com.andreas.xenon.feature.chat
 
-import com.andreas.xenon.core.ui.components.BadgeRow
+import com.andreas.xenon.core.ui.components.layout.BadgeRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -19,18 +19,19 @@ import androidx.compose.ui.res.stringResource
 import com.andreas.xenon.R
 import com.andreas.xenon.core.money.formatRupiah
 import com.andreas.xenon.core.time.DateFormat
-import com.andreas.xenon.core.ui.components.AmountText
-import com.andreas.xenon.core.ui.components.AppCard
-import com.andreas.xenon.core.ui.components.BalanceHero
-import com.andreas.xenon.core.ui.components.EmptyHint
-import com.andreas.xenon.core.ui.components.FlowTiles
-import com.andreas.xenon.core.ui.components.IconBadge
-import com.andreas.xenon.core.ui.components.InfoNote
-import com.andreas.xenon.core.ui.components.KeyValueRow
-import com.andreas.xenon.core.ui.components.NoteKind
-import com.andreas.xenon.core.ui.components.StatusPill
-import com.andreas.xenon.core.ui.components.Tone
-import com.andreas.xenon.core.ui.components.WalletAvatar
+import com.andreas.xenon.core.ui.components.finance.AmountText
+import com.andreas.xenon.core.ui.components.layout.AppCard
+import com.andreas.xenon.core.ui.components.finance.BalanceHero
+import com.andreas.xenon.core.ui.components.ChatBubbleText
+import com.andreas.xenon.core.ui.components.feedback.EmptyHint
+import com.andreas.xenon.core.ui.components.finance.FlowTiles
+import com.andreas.xenon.core.ui.components.feedback.IconBadge
+import com.andreas.xenon.core.ui.components.feedback.InfoNote
+import com.andreas.xenon.core.ui.components.layout.KeyValueRow
+import com.andreas.xenon.core.ui.components.feedback.NoteKind
+import com.andreas.xenon.core.ui.components.layout.StatusPill
+import com.andreas.xenon.core.ui.components.feedback.Tone
+import com.andreas.xenon.core.ui.components.feedback.WalletAvatar
 import com.andreas.xenon.core.ui.labels.labelRes
 import com.andreas.xenon.core.ui.text.asString
 import com.andreas.xenon.core.ui.text.toUiText
@@ -55,6 +56,7 @@ fun ColumnScope.ReplyWidget(reply: ToolReply) {
         is ToolReply.WalletCreated -> WalletWidget(reply.preview, status = stringResource(R.string.chat_status_created))
         is ToolReply.Summary -> SummaryWidget(reply)
         is ToolReply.Balance -> BalanceWidget(reply)
+        is ToolReply.Message -> ChatBubbleText(reply.text, fromUser = false)
         is ToolReply.Failure -> FailureWidget(reply)
     }
 }
@@ -160,7 +162,11 @@ private fun FailureWidget(r: ToolReply.Failure) {
         } else {
             stringResource(r.problem.messageRes())
         }
-    InfoNote(text, kind = if (r.problem == Problem.NOT_UNDERSTOOD) NoteKind.Info else NoteKind.Error)
+    if (r.problem == Problem.NOT_UNDERSTOOD) {
+        ChatBubbleText(text, fromUser = false)
+    } else {
+        InfoNote(text, kind = NoteKind.Error, richText = r.detail == null)
+    }
 }
 
 @Composable

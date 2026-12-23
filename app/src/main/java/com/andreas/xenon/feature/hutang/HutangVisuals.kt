@@ -34,15 +34,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.andreas.xenon.R
 import com.andreas.xenon.core.money.Money
 import com.andreas.xenon.core.money.formatRupiah
-import com.andreas.xenon.core.ui.components.AppCard
-import com.andreas.xenon.core.ui.components.LegendDot
-import com.andreas.xenon.core.ui.components.SectionLabel
+import com.andreas.xenon.core.ui.components.layout.AppCard
+import com.andreas.xenon.core.ui.components.chart.LegendDot
+import com.andreas.xenon.core.ui.components.layout.SectionLabel
 import com.andreas.xenon.core.ui.theme.LocalMoneyColors
 import com.andreas.xenon.core.ui.theme.Sizes
 import com.andreas.xenon.core.ui.theme.Spacing
-import com.andreas.xenon.domain.usecase.CreditorShare
-import com.andreas.xenon.domain.usecase.HutangStats
-import com.andreas.xenon.domain.usecase.MonthDue
+import com.andreas.xenon.domain.usecase.debt.CreditorShare
+import com.andreas.xenon.domain.usecase.debt.HutangStats
+import com.andreas.xenon.domain.usecase.debt.MonthDue
 
 /**
  * Sisa per kreditur sebagai satu batang bertumpuk, lalu daftar keterangan di bawahnya. Lebih mudah dibaca daripada

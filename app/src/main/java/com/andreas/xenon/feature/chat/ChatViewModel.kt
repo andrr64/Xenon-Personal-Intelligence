@@ -9,18 +9,12 @@ import com.andreas.xenon.domain.assistant.Problem
 import com.andreas.xenon.domain.assistant.ToolReply
 import com.andreas.xenon.domain.assistant.ToolSpec
 import com.andreas.xenon.domain.assistant.Utterance
-import com.andreas.xenon.domain.speech.SpeechError
-import com.andreas.xenon.domain.speech.SpeechToText
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-
-enum class MicPermission { UNKNOWN, DENIED, BLOCKED }
 
 enum class ProposalStatus { PENDING, CONFIRMING, SAVED, DECLINED, FAILED }
 
@@ -28,9 +22,9 @@ enum class ProposalStatus { PENDING, CONFIRMING, SAVED, DECLINED, FAILED }
 sealed interface ChatItem {
     val id: Long
 
-    data class User(override val id: Long, val text: String, val viaVoice: Boolean) : ChatItem
+    data class User(override val id: Long, val text: String) : ChatItem
 
-    /** Jawaban akhir sebuah tool; ditampilkan sebagai widget hasilnya. */
+    /** Jawaban akhir sebuah tool; ditampilkan sebagai widget hasilnya atau balasan teks percakapan. */
     data class Reply(override val id: Long, val reply: ToolReply) : ChatItem
 
     /** Usulan yang mengubah data. Tombol Simpan/Batal aktif selama [status] PENDING. */
@@ -50,29 +44,21 @@ sealed interface ChatItem {
  */
 class ChatViewModel(
     private val assistant: Assistant,
-    private val speech: SpeechToText,
     remoteAllowed: Flow<Boolean>,
     private val setRemoteAllowed: (Boolean) -> Unit,
     aiModelSelected: Flow<Boolean>,
-    /** Batas diam tanpa kabar dari pengenal suara sebelum sesi dihentikan paksa. */
-    private val listenTimeoutMs: Long = LISTEN_TIMEOUT_MS,
 ) : ViewModel() {
     data class Ui(
         val items: List<ChatItem> = emptyList(),
         val draft: String = "",
         val working: Boolean = false,
-        val listening: Boolean = false,
-        val partial: String = "",
-        val speechAvailable: Boolean = true,
-        val speechError: SpeechError? = null,
-        val micPermission: MicPermission = MicPermission.UNKNOWN,
         val tools: List<ToolSpec> = emptyList(),
         val remoteAllowed: Boolean = false,
         val aiModelSelected: Boolean = false,
         val askingConsent: Boolean = false,
     )
 
-    private val _ui = MutableStateFlow(Ui(speechAvailable = speech.isAvailable(), tools = assistant.tools))
+    private val _ui = MutableStateFlow(Ui(tools = assistant.tools))
     val ui: StateFlow<Ui> = _ui
 
     private var nextId = 1L
@@ -84,25 +70,18 @@ class ChatViewModel(
 
     fun onDraft(text: String) = _ui.update { it.copy(draft = text.take(MAX_LENGTH)) }
 
-    fun send() = submit(_ui.value.draft, InputSource.TEXT)
-
-    private fun submit(raw: String, source: InputSource) {
-        val text = raw.trim()
-        if (text.isEmpty()) return
-        if (_ui.value.working) {
-            // Jangan buang ucapan: taruh di kolom tulis supaya pengguna bisa mengirimnya setelah yang sebelumnya selesai.
-            _ui.update { it.copy(draft = text.take(MAX_LENGTH)) }
-            return
-        }
+    fun send() {
+        val text = _ui.value.draft.trim()
+        if (text.isEmpty() || _ui.value.working) return
         declinePending()
-        val userItem = ChatItem.User(newId(), text, viaVoice = source == InputSource.VOICE)
-        _ui.update { it.copy(items = (it.items + userItem).capped(), draft = "", working = true, speechError = null) }
+        val userItem = ChatItem.User(newId(), text)
+        _ui.update { it.copy(items = (it.items + userItem).capped(), draft = "", working = true) }
         viewModelScope.launch {
             val result = try {
-                assistant.interpret(Utterance(text, source))
+                assistant.interpret(Utterance(text, InputSource.TEXT))
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: Exception) {
+            } catch (_: Exception) {
                 Interpretation.Rejected(Problem.FAILED)
             }
             val item: ChatItem = when (result) {
@@ -124,7 +103,7 @@ class ChatViewModel(
                 assistant.confirm(proposal.pending)
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: Exception) {
+            } catch (_: Exception) {
                 ToolReply.Failure(Problem.FAILED)
             }
             val ok = reply !is ToolReply.Failure
@@ -165,66 +144,6 @@ class ChatViewModel(
         _ui.update { it.copy(items = emptyList(), draft = "") }
     }
 
-    private val listener = object : SpeechToText.Listener {
-        override fun onListening() {
-            _ui.update { it.copy(listening = true, speechError = null) }
-            armWatchdog()
-        }
-
-        override fun onPartial(text: String) {
-            _ui.update { it.copy(partial = text) }
-            armWatchdog()
-        }
-
-        override fun onFinal(text: String) {
-            watchdog?.cancel()
-            _ui.update { it.copy(listening = false, partial = "") }
-            submit(text, InputSource.VOICE)
-        }
-
-        override fun onError(error: SpeechError) {
-            watchdog?.cancel()
-            _ui.update {
-                it.copy(
-                    listening = false,
-                    partial = "",
-                    speechError = error,
-                    micPermission = if (error == SpeechError.PERMISSION_DENIED) MicPermission.DENIED else it.micPermission,
-                )
-            }
-        }
-    }
-
-    private var watchdog: Job? = null
-
-    /**
-     * Pengaman: bila pengenal suara tidak memberi kabar apa pun selama [listenTimeoutMs], sesi dibatalkan dan
-     * pengguna diberi tahu, supaya layar tidak terjebak di "mendengarkan". Dimulai ulang tiap ada kabar.
-     */
-    private fun armWatchdog() {
-        watchdog?.cancel()
-        watchdog = viewModelScope.launch {
-            delay(listenTimeoutMs)
-            if (_ui.value.listening) {
-                speech.cancel()
-                _ui.update { it.copy(listening = false, partial = "", speechError = SpeechError.NO_SPEECH) }
-            }
-        }
-    }
-
-    /** Dipanggil layar setelah izin mikrofon dipastikan ada. */
-    fun startListening() {
-        _ui.update { it.copy(micPermission = MicPermission.UNKNOWN, speechError = null, partial = "", listening = true) }
-        armWatchdog()
-        speech.start(listener)
-    }
-
-    fun stopListening() = speech.stop()
-
-    fun onMicPermissionDenied(blocked: Boolean) = _ui.update {
-        it.copy(micPermission = if (blocked) MicPermission.BLOCKED else MicPermission.DENIED)
-    }
-
     // Izin AI (ADR-014)
     /** Menyalakan meminta persetujuan eksplisit dulu; mematikan langsung berlaku. */
     fun onRemoteToggle(enable: Boolean) {
@@ -238,10 +157,6 @@ class ChatViewModel(
 
     fun dismissConsent() = _ui.update { it.copy(askingConsent = false) }
 
-    override fun onCleared() {
-        speech.release()
-    }
-
     private fun newId() = nextId++
 
     private fun List<ChatItem>.capped(): List<ChatItem> = if (size > MAX_ITEMS) takeLast(MAX_ITEMS) else this
@@ -249,6 +164,5 @@ class ChatViewModel(
     companion object {
         private const val MAX_LENGTH = 300
         private const val MAX_ITEMS = 200
-        const val LISTEN_TIMEOUT_MS = 15_000L
     }
 }

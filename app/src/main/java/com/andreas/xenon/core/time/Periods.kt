@@ -26,7 +26,7 @@ object Periods {
             LocalDate.of(year, 7, 1),
             LocalDate.of(year, 10, 1),
             LocalDate.of(year + 1, 1, 1),
-        ).map { it.atStartOfDay(zone).toInstant().toEpochMilli() }
+        ).map { it.startOfDayMillis(zone) }
 
     fun yearRange(year: Int, zone: ZoneId): TimeRange {
         val bounds = quarterBoundaries(year, zone)
@@ -36,10 +36,7 @@ object Periods {
     fun monthRange(year: Int, month: Int, zone: ZoneId): TimeRange {
         val start = LocalDate.of(year, month, 1)
         val end = start.plusMonths(1)
-        return TimeRange(
-            start.atStartOfDay(zone).toInstant().toEpochMilli(),
-            end.atStartOfDay(zone).toInstant().toEpochMilli(),
-        )
+        return TimeRange(start.startOfDayMillis(zone), end.startOfDayMillis(zone))
     }
 
     fun yearOf(epochMillis: Long, zone: ZoneId): Int = zoned(epochMillis, zone).year
@@ -75,6 +72,14 @@ fun YearMonth.toKey(): Int = year * 100 + monthValue
 fun Int.toYearMonth(): YearMonth = YearMonth.of(this / 100, this % 100)
 
 fun Int.toYearMonthOrNull(): YearMonth? = runCatching { toYearMonth() }.getOrNull()
+
+/** Awal hari (00:00) dalam epoch ms pada [zone]. */
+fun LocalDate.startOfDayMillis(zone: ZoneId = Periods.zone()): Long =
+    atStartOfDay(zone).toInstant().toEpochMilli()
+
+/** True bila bulan berada dalam rentang inklusif [start]..[end]. */
+fun YearMonth.isInRange(start: YearMonth, end: YearMonth): Boolean =
+    !isBefore(start) && !isAfter(end)
 
 /** Millis UTC tengah malam untuk tanggal ini, format yang dipakai pemilih tanggal Material 3. */
 fun LocalDate.toUtcPickerMillis(): Long = toEpochDay() * Periods.DAY_MILLIS

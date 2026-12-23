@@ -8,16 +8,16 @@ import com.andreas.xenon.R
 import com.andreas.xenon.core.ui.icons.CategoryPalette
 import com.andreas.xenon.core.money.Money
 import com.andreas.xenon.core.time.DateFormat
-import com.andreas.xenon.core.ui.components.AppBottomSheet
-import com.andreas.xenon.core.ui.components.EmptyHint
-import com.andreas.xenon.core.ui.components.SectionCard
-import com.andreas.xenon.core.ui.components.toComposeColor
+import com.andreas.xenon.core.ui.components.feedback.AppBottomSheet
+import com.andreas.xenon.core.ui.components.feedback.EmptyHint
+import com.andreas.xenon.core.ui.components.layout.SectionCard
+import com.andreas.xenon.core.ui.components.finance.toComposeColor
 import com.andreas.xenon.domain.model.DebtUrgency
-import com.andreas.xenon.domain.usecase.CreditorShare
-import com.andreas.xenon.domain.usecase.HutangKindFilter
-import com.andreas.xenon.domain.usecase.HutangStats
-import com.andreas.xenon.domain.usecase.HutangStatusFilter
-import com.andreas.xenon.domain.usecase.MonthDue
+import com.andreas.xenon.domain.usecase.debt.CreditorShare
+import com.andreas.xenon.domain.usecase.debt.HutangKindFilter
+import com.andreas.xenon.domain.usecase.debt.HutangStats
+import com.andreas.xenon.domain.usecase.debt.HutangStatusFilter
+import com.andreas.xenon.domain.usecase.debt.MonthDue
 
 /** Sheet filter lengkap (status, jenis, kreditur, urgensi) agar layar utama tetap ringkas. */
 @Composable

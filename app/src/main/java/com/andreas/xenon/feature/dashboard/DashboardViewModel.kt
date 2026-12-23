@@ -8,7 +8,7 @@ import com.andreas.xenon.core.ui.state.stateInUi
 import com.andreas.xenon.domain.repository.SpendLimitRepository
 import com.andreas.xenon.domain.repository.TransactionRepository
 import com.andreas.xenon.domain.repository.WalletRepository
-import com.andreas.xenon.domain.usecase.Stats
+import com.andreas.xenon.domain.usecase.transaction.Stats
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine

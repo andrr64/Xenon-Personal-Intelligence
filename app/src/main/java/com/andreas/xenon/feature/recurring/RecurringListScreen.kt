@@ -30,33 +30,37 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.andreas.xenon.R
 import com.andreas.xenon.core.time.DateFormat
 import com.andreas.xenon.core.time.Periods
-import com.andreas.xenon.core.ui.components.AddFab
-import com.andreas.xenon.core.ui.components.AmountText
-import com.andreas.xenon.core.ui.components.AppButton
-import com.andreas.xenon.core.ui.components.AppDatePickerDialog
-import com.andreas.xenon.core.ui.components.AppTimePickerDialog
-import com.andreas.xenon.core.ui.components.BadgeRow
-import com.andreas.xenon.core.ui.components.ButtonSize
-import com.andreas.xenon.core.ui.components.ButtonVariant
-import com.andreas.xenon.core.ui.components.Chevron
-import com.andreas.xenon.core.ui.components.DetailScaffold
-import com.andreas.xenon.core.ui.components.EmptyAction
-import com.andreas.xenon.core.ui.components.EmptyHint
-import com.andreas.xenon.core.ui.components.IconBadge
-import com.andreas.xenon.core.ui.components.InfoNote
-import com.andreas.xenon.core.ui.components.ListRow
-import com.andreas.xenon.core.ui.components.LoadingBox
-import com.andreas.xenon.core.ui.components.SectionLabel
-import com.andreas.xenon.core.ui.components.SelectField
-import com.andreas.xenon.core.ui.components.SoftDialog
-import com.andreas.xenon.core.ui.components.StatusPill
-import com.andreas.xenon.core.ui.components.Tone
+import com.andreas.xenon.core.ui.components.input.AddFab
+import com.andreas.xenon.core.ui.components.finance.AmountText
+import com.andreas.xenon.core.ui.components.input.AppButton
+import com.andreas.xenon.core.ui.components.input.AppDatePickerDialog
+import com.andreas.xenon.core.ui.components.input.AppTimePickerDialog
+import com.andreas.xenon.core.ui.components.layout.BadgeRow
+import com.andreas.xenon.core.ui.components.input.ButtonSize
+import com.andreas.xenon.core.ui.components.input.ButtonVariant
+import com.andreas.xenon.core.ui.components.layout.Chevron
+import com.andreas.xenon.core.ui.components.layout.DetailScaffold
+import com.andreas.xenon.core.ui.components.feedback.EmptyAction
+import com.andreas.xenon.core.ui.components.feedback.EmptyHint
+import com.andreas.xenon.core.ui.components.feedback.IconBadge
+import com.andreas.xenon.core.ui.components.feedback.InfoNote
+import com.andreas.xenon.core.ui.components.layout.ListRow
+import com.andreas.xenon.core.ui.components.layout.LoadingBox
+import com.andreas.xenon.core.ui.components.layout.SectionLabel
+import com.andreas.xenon.core.ui.components.input.SelectField
+import com.andreas.xenon.core.ui.components.feedback.SoftDialog
+import com.andreas.xenon.core.ui.components.layout.StatusPill
+import com.andreas.xenon.core.ui.components.feedback.Tone
+import com.andreas.xenon.core.money.Money
+import com.andreas.xenon.core.ui.preview.XenonScreenPreview
 import com.andreas.xenon.core.ui.text.resolve
 import com.andreas.xenon.core.ui.theme.Spacing
+import com.andreas.xenon.core.ui.theme.XenonTheme
 import com.andreas.xenon.domain.model.RecurringBill
 import com.andreas.xenon.domain.model.RecurringRule
 import com.andreas.xenon.domain.model.TxType
 import java.time.Instant
+import java.time.YearMonth
 
 /** Tagihan yang belum dibayar di atas, lalu daftar aturan. Tekan Bayar untuk mencatat tagihan sebagai transaksi. */
 @Composable
@@ -71,13 +75,36 @@ fun RecurringListScreen(
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
     LaunchedEffect(Unit) { vm.messages.collect { snackbar.showSnackbar(it.resolve(context)) } }
+    RecurringListContent(
+        rules = rules,
+        bills = bills,
+        nowMillis = vm::nowMillis,
+        onBack = onBack,
+        onAdd = onAdd,
+        onOpen = onOpen,
+        onPay = vm::pay,
+        snackbar = snackbar,
+    )
+}
+
+@Composable
+internal fun RecurringListContent(
+    rules: List<RecurringRule>?,
+    bills: List<RecurringBill>,
+    onBack: () -> Unit,
+    onAdd: () -> Unit,
+    onOpen: (Long) -> Unit,
+    onPay: (RecurringBill, Long) -> Unit,
+    nowMillis: () -> Long = { System.currentTimeMillis() },
+    snackbar: SnackbarHostState = remember { SnackbarHostState() },
+) {
     var paying by remember { mutableStateOf<RecurringBill?>(null) }
     paying?.let { bill ->
         PayBillDialog(
             bill = bill,
-            initialOccurredAt = vm.nowMillis(),
+            initialOccurredAt = nowMillis(),
             onConfirm = { occurredAt ->
-                vm.pay(bill, occurredAt)
+                onPay(bill, occurredAt)
                 paying = null
             },
             onDismiss = { paying = null },
@@ -263,4 +290,22 @@ private fun RuleRow(rule: RecurringRule, onClick: () -> Unit) {
         trailing = { Chevron() },
         onClick = onClick,
     )
+}
+
+@XenonScreenPreview
+@Composable
+private fun RecurringListContentPreview() {
+    val start = YearMonth.of(2026, 1)
+    val end = YearMonth.of(2026, 12)
+    val rule = RecurringRule(1L, TxType.EXPENSE, "Internet Rumah", Money(350_000L), 1L, 1L, start, end)
+    XenonTheme {
+        RecurringListContent(
+            rules = listOf(rule),
+            bills = listOf(RecurringBill(rule, YearMonth.of(2026, 12))),
+            onBack = {},
+            onAdd = {},
+            onOpen = {},
+            onPay = { _, _ -> },
+        )
+    }
 }

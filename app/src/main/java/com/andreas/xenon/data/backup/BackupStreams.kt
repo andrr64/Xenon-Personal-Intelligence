@@ -3,7 +3,7 @@
 import com.andreas.xenon.core.result.MsgKey
 import com.andreas.xenon.core.result.UserMessageException
 import com.andreas.xenon.core.result.UserMsg
-import com.andreas.xenon.core.result.userMsg
+import com.andreas.xenon.core.result.requireMsg
 import java.io.FilterInputStream
 import java.io.FilterOutputStream
 import java.io.InputStream
@@ -63,6 +63,6 @@ internal class LimitedInputStream(input: InputStream, private val limit: Long) :
 
     private fun count(bytes: Long) {
         consumed += bytes
-        if (consumed > limit) throw UserMessageException(userMsg(MsgKey.BACKUP_FILE_TOO_LARGE))
+        requireMsg(consumed <= limit, MsgKey.BACKUP_FILE_TOO_LARGE)
     }
 }

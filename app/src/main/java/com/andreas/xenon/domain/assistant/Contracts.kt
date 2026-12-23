@@ -125,6 +125,9 @@ sealed interface ToolReply {
 
     data class Balance(val walletName: String?, val balance: Money) : ToolReply
 
+    /** Balasan teks percakapan (mendukung Markdown ringan) bila tidak ada tool yang dijalankan. */
+    data class Message(val text: String) : ToolReply
+
     data class Failure(val problem: Problem, val detail: UserMsg? = null, val param: String? = null) : ToolReply
 }
 

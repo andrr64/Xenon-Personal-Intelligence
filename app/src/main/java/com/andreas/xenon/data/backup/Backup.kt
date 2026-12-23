@@ -4,7 +4,9 @@ import com.andreas.xenon.BuildConfig
 import androidx.room.withTransaction
 import com.andreas.xenon.core.money.Money
 import com.andreas.xenon.core.result.MsgKey
-import com.andreas.xenon.core.result.UserMessageException
+import com.andreas.xenon.core.result.failMsg
+import com.andreas.xenon.core.result.orFailMsg
+import com.andreas.xenon.core.result.requireMsg
 import com.andreas.xenon.core.result.userMsg
 import com.andreas.xenon.core.time.AppClock
 import com.andreas.xenon.core.time.SystemAppClock
@@ -20,7 +22,7 @@ import com.andreas.xenon.domain.model.BackupSecretKind
 import com.andreas.xenon.domain.model.OpenedBackup
 import com.andreas.xenon.domain.repository.BackupRepository
 import com.andreas.xenon.domain.usecase.NameRules
-import com.andreas.xenon.domain.usecase.TransactionRules
+import com.andreas.xenon.domain.usecase.transaction.TransactionRules
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.OutputStream
@@ -86,7 +88,7 @@ class BackupRepositoryImpl(
         val seal = if (encrypt) sealFor(secret, secretKind) else null
         // Pra-cek kasar: lampiran mentah yang sudah melewati batas hampir selalu membuat berkas melewatinya, karena foto
         // dan PDF hampir tidak mengecil oleh gzip. Ditolak sebelum BLOB dimuat. Batas pasti dijaga saat menulis.
-        if (attachmentBytesTotal() > MAX_FILE_BYTES) throw exportTooLarge()
+        requireMsg(attachmentBytesTotal() <= MAX_FILE_BYTES, MsgKey.BACKUP_EXPORT_TOO_LARGE, MAX_FILE_BYTES / MB)
         // Satu transaksi agar tautan pelunasan hutang selalu mengacu ke transaksi yang ikut tersimpan.
         val data = db.withTransaction {
             val offMonths = db.planOffMonthDao().all()
@@ -155,8 +157,8 @@ class BackupRepositoryImpl(
 
     /** Rahasia dan jenisnya untuk enkripsi. Kata sandi harus lolos aturan panjang dan tidak boleh hanya angka. */
     private fun sealFor(secret: CharArray?, kind: BackupSecretKind?): Pair<CharArray, BackupSecretKind> {
-        val rahasia = secret ?: throw UserMessageException(userMsg(MsgKey.BACKUP_SECRET_REQUIRED))
-        val jenis = kind ?: throw UserMessageException(userMsg(MsgKey.BACKUP_SECRET_KIND_MISSING))
+        val rahasia = secret.orFailMsg(MsgKey.BACKUP_SECRET_REQUIRED)
+        val jenis = kind.orFailMsg(MsgKey.BACKUP_SECRET_KIND_MISSING)
         if (jenis == BackupSecretKind.PASSWORD) validatePassword(rahasia)
         return rahasia to jenis
     }
@@ -167,32 +169,30 @@ class BackupRepositoryImpl(
     private suspend fun attachmentDtos(dao: TransactionAttachmentDao): List<AttachmentDto> =
         dao.allMeta().map { meta -> meta.toDto(dao.readBytes(meta.id, meta.sizeBytes)) }
 
-    private fun exportTooLarge() = UserMessageException(exportTooLargeMsg())
-
     private fun exportTooLargeMsg() = userMsg(MsgKey.BACKUP_EXPORT_TOO_LARGE, MAX_FILE_BYTES / MB)
 
     override suspend fun openBackup(bytes: ByteArray, secret: CharArray?): OpenedBackup =
         withContext(Dispatchers.Default) {
-            if (bytes.size > MAX_FILE_BYTES) throw UserMessageException(userMsg(MsgKey.BACKUP_FILE_TOO_LARGE))
+            requireMsg(bytes.size <= MAX_FILE_BYTES, MsgKey.BACKUP_FILE_TOO_LARGE)
             val encrypted = BackupCrypto.isEncrypted(bytes)
             // JSON dibaca langsung dari aliran, tanpa salinan teks penuh. Galat I/O dari aliran menjadi berkas rusak.
             val file = try {
                 if (encrypted) {
-                    val rahasia = secret ?: throw UserMessageException(userMsg(MsgKey.BACKUP_SECRET_REQUIRED))
+                    val rahasia = secret.orFailMsg(MsgKey.BACKUP_SECRET_REQUIRED)
                     BackupCodec.decodeFrom(BackupCrypto.decrypt(bytes, rahasia).openJson())
                 } else {
                     val firstChar = bytes.firstOrNull { it > ' '.code.toByte() }
-                    if (firstChar != '{'.code.toByte()) throw UserMessageException(userMsg(MsgKey.BACKUP_NOT_BACKUP_FILE))
+                    requireMsg(firstChar == '{'.code.toByte(), MsgKey.BACKUP_NOT_BACKUP_FILE)
                     BackupCodec.decode(bytes)
                 }
             } catch (e: IOException) {
-                throw UserMessageException(userMsg(MsgKey.BACKUP_FILE_CORRUPT))
+                failMsg(MsgKey.BACKUP_FILE_CORRUPT)
             }
             BackupValidator.validate(file, encrypted)
         }
 
     override suspend fun restore(opened: OpenedBackup, includeCredentials: Boolean) {
-        val payload = opened as? BackupPayload ?: throw UserMessageException(userMsg(MsgKey.BACKUP_FILE_INVALID))
+        val payload = (opened as? BackupPayload).orFailMsg(MsgKey.BACKUP_FILE_INVALID)
         withContext(Dispatchers.IO) {
             db.withTransaction {
                 // Anak dihapus dulu (FK RESTRICT), lalu diisi dari induk ke anak. Lihat RESTORE_INSERT_ORDER.
@@ -204,9 +204,7 @@ class BackupRepositoryImpl(
                 val actual = Money.sum(
                     db.walletDao().balances().filter { !it.isArchived }.map { Money(it.balance) },
                 )
-                if (actual != payload.preview.netWorth) {
-                    throw UserMessageException(userMsg(MsgKey.BACKUP_BALANCE_MISMATCH))
-                }
+                requireMsg(actual == payload.preview.netWorth, MsgKey.BACKUP_BALANCE_MISMATCH)
 
                 if (includeCredentials) {
                     payload.data.credentials.orEmpty().forEach { dto ->
@@ -250,11 +248,11 @@ class BackupRepositoryImpl(
 
     private suspend fun fillTable(table: BackupTable, data: BackupData) {
         when (table) {
-            BackupTable.WALLETS -> data.wallets.forEach { db.walletDao().insert(it.toEntity()) }
-            BackupTable.CATEGORIES -> data.categories.forEach { db.categoryDao().insert(it.toEntity()) }
-            BackupTable.TRANSACTIONS -> data.transactions.forEach { db.transactionDao().insert(it.toEntity()) }
+            BackupTable.WALLETS -> data.wallets.insertEntities({ it.toEntity() }, db.walletDao()::insert)
+            BackupTable.CATEGORIES -> data.categories.insertEntities({ it.toEntity() }, db.categoryDao()::insert)
+            BackupTable.TRANSACTIONS -> data.transactions.insertEntities({ it.toEntity() }, db.transactionDao()::insert)
             BackupTable.TRANSACTION_ATTACHMENTS ->
-                data.attachments.orEmpty().forEach { db.transactionAttachmentDao().insert(it.toEntity()) }
+                data.attachments.orEmpty().insertEntities({ it.toEntity() }, db.transactionAttachmentDao()::insert)
             BackupTable.TRANSACTION_CATEGORIES -> {
                 val splits = data.transactionCategories?.map { it.toEntity() } ?: data.transactions.mapNotNull { tx ->
                     val categoryId = tx.categoryId ?: return@mapNotNull null
@@ -271,25 +269,29 @@ class BackupRepositoryImpl(
                 db.expensePlanDao().insert(plan.toEntity())
                 db.planOffMonthDao().insertAll(plan.inactiveMonths.map { PlanOffMonthEntity(PlanKind.EXPENSE, plan.id, it) })
             }
-            BackupTable.DEBT_PLANS -> data.debtPlans.orEmpty().forEach { db.debtPlanDao().insert(it.toEntity()) }
+            BackupTable.DEBT_PLANS -> data.debtPlans.orEmpty().insertEntities({ it.toEntity() }, db.debtPlanDao()::insert)
             BackupTable.DEBTS -> data.debts.orEmpty().forEach { debt ->
                 db.debtDao().insert(debt.toEntity())
                 debt.offMonths.forEach { db.debtOffMonthDao().insert(DebtOffMonthEntity(debt.id, it)) }
             }
             BackupTable.DEBT_PAYMENT_BATCHES ->
-                data.debtPaymentBatches.orEmpty().forEach { db.debtPaymentBatchDao().insert(it.toEntity()) }
-            BackupTable.DEBT_PAYMENTS -> data.debtPayments.orEmpty().forEach { db.debtPaymentDao().insert(it.toEntity()) }
+                data.debtPaymentBatches.orEmpty().insertEntities({ it.toEntity() }, db.debtPaymentBatchDao()::insert)
+            BackupTable.DEBT_PAYMENTS -> data.debtPayments.orEmpty().insertEntities({ it.toEntity() }, db.debtPaymentDao()::insert)
             BackupTable.GOALS -> data.goals.orEmpty().forEach { goal ->
                 db.goalDao().insert(goal.toEntity())
                 goal.toPhotoEntity()?.let { db.goalPhotoDao().upsert(it) }
             }
-            BackupTable.SPEND_LIMITS -> data.spendLimits.orEmpty().forEach { db.spendLimitDao().insert(it.toEntity()) }
+            BackupTable.SPEND_LIMITS -> data.spendLimits.orEmpty().insertEntities({ it.toEntity() }, db.spendLimitDao()::insert)
             BackupTable.RECURRING_RULES ->
-                data.recurringRules.orEmpty().forEach { db.recurringDao().insertRule(it.toEntity()) }
+                data.recurringRules.orEmpty().insertEntities({ it.toEntity() }, db.recurringDao()::insertRule)
             BackupTable.RECURRING_POSTINGS ->
-                data.recurringPostings.orEmpty().forEach { db.recurringDao().insertPosting(it.toEntity()) }
-            BackupTable.MONTH_REDUCTIONS -> data.monthReductions.forEach { db.monthReductionDao().insert(it.toEntity()) }
+                data.recurringPostings.orEmpty().insertEntities({ it.toEntity() }, db.recurringDao()::insertPosting)
+            BackupTable.MONTH_REDUCTIONS -> data.monthReductions.insertEntities({ it.toEntity() }, db.monthReductionDao()::insert)
         }
+    }
+
+    private suspend inline fun <T, E> List<T>.insertEntities(map: (T) -> E, insert: suspend (E) -> Unit) {
+        for (item in this) insert(map(item))
     }
 
     override suspend fun lastBackupAt(): Long? = prefs.lastBackupAtFlow.first()
@@ -301,8 +303,8 @@ class BackupRepositoryImpl(
     override fun isEncrypted(bytes: ByteArray): Boolean = BackupCrypto.isEncrypted(bytes)
 
     private fun validatePassword(password: CharArray) {
-        if (password.size < MIN_PASSWORD) throw UserMessageException(userMsg(MsgKey.BACKUP_PASSWORD_TOO_SHORT, MIN_PASSWORD))
-        if (password.all { it.isDigit() }) throw UserMessageException(userMsg(MsgKey.BACKUP_PASSWORD_DIGITS_ONLY))
+        requireMsg(password.size >= MIN_PASSWORD, MsgKey.BACKUP_PASSWORD_TOO_SHORT, MIN_PASSWORD)
+        requireMsg(password.any { !it.isDigit() }, MsgKey.BACKUP_PASSWORD_DIGITS_ONLY)
     }
 }
 

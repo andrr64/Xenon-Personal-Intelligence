@@ -20,18 +20,29 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.andreas.xenon.BuildConfig
 import com.andreas.xenon.R
-import com.andreas.xenon.core.ui.components.DetailScaffold
-import com.andreas.xenon.core.ui.components.ListCard
-import com.andreas.xenon.core.ui.components.ListRow
-import com.andreas.xenon.core.ui.components.SectionLabel
+import com.andreas.xenon.core.ui.components.layout.DetailScaffold
+import com.andreas.xenon.core.ui.components.layout.ListCard
+import com.andreas.xenon.core.ui.components.layout.ListRow
+import com.andreas.xenon.core.ui.components.layout.SectionLabel
+import com.andreas.xenon.core.ui.preview.XenonScreenPreview
 import com.andreas.xenon.core.ui.theme.BadgeSize
 import com.andreas.xenon.core.ui.theme.Spacing
+import com.andreas.xenon.core.ui.theme.XenonTheme
 import com.andreas.xenon.core.ui.theme.isLight
 
 /** Layar Tentang: identitas aplikasi, pembaruan, lalu keterangan singkat dalam daftar polos. */
 @Composable
 fun AboutScreen(vm: UpdateViewModel, onBack: () -> Unit) {
     val update by vm.ui.collectAsStateWithLifecycle()
+    AboutContent(update = update, onCheck = vm::check, onBack = onBack)
+}
+
+@Composable
+internal fun AboutContent(
+    update: UpdateUi,
+    onCheck: () -> Unit,
+    onBack: () -> Unit,
+) {
     DetailScaffold(title = stringResource(R.string.about_title), onBack = onBack) { padding ->
         Column(
             modifier = Modifier
@@ -42,12 +53,12 @@ fun AboutScreen(vm: UpdateViewModel, onBack: () -> Unit) {
         ) {
             AppIdentity()
             SectionLabel(stringResource(R.string.update_section_title), Modifier.padding(horizontal = Spacing.sm))
-            UpdateSection(ui = update, onCheck = vm::check)
+            UpdateSection(ui = update, onCheck = onCheck)
             SectionLabel(stringResource(R.string.about_section_info), Modifier.padding(horizontal = Spacing.sm))
             ListCard {
                 ListRow(title = stringResource(R.string.about_section_author), subtitle = stringResource(R.string.about_author_name))
-                ListRow(title = stringResource(R.string.about_row_data), subtitle = stringResource(R.string.about_row_data_value))
-                ListRow(title = stringResource(R.string.about_row_ai), subtitle = stringResource(R.string.about_row_ai_value))
+//                ListRow(title = stringResource(R.string.about_row_data), subtitle = stringResource(R.string.about_row_data_value))
+//                ListRow(title = stringResource(R.string.about_row_ai), subtitle = stringResource(R.string.about_row_ai_value))
                 ListRow(title = stringResource(R.string.about_section_libraries), subtitle = stringResource(R.string.about_libraries))
             }
         }
@@ -81,5 +92,13 @@ private fun AppIdentity() {
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
+}
+
+@XenonScreenPreview
+@Composable
+private fun AboutContentPreview() {
+    XenonTheme {
+        AboutContent(update = UpdateUi.Idle, onCheck = {}, onBack = {})
     }
 }

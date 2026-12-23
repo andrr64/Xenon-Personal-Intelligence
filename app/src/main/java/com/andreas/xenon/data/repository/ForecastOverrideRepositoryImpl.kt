@@ -12,7 +12,7 @@ import com.andreas.xenon.domain.model.ForecastItemKind
 import com.andreas.xenon.domain.model.ForecastOverrides
 import com.andreas.xenon.domain.model.MonthItemKey
 import com.andreas.xenon.domain.repository.ForecastOverrideRepository
-import com.andreas.xenon.domain.usecase.MonthReductionRules
+import com.andreas.xenon.domain.usecase.future.MonthReductionRules
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import java.time.YearMonth

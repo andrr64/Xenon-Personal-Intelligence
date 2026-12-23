@@ -4,6 +4,9 @@ import com.andreas.xenon.core.money.Money
 import com.andreas.xenon.core.result.MsgKey
 import com.andreas.xenon.core.result.UserMsg
 import com.andreas.xenon.core.result.userMsg
+import com.andreas.xenon.core.time.Periods
+import com.andreas.xenon.core.time.isInRange
+import com.andreas.xenon.core.validation.isValidText
 import com.andreas.xenon.domain.model.IncomePlan
 import com.andreas.xenon.domain.model.RecurringDraft
 import com.andreas.xenon.domain.model.RecurringRule
@@ -26,8 +29,7 @@ object RecurringRules {
         if (draft.type != TxType.INCOME && draft.type != TxType.EXPENSE) return userMsg(MsgKey.RECURRING_TYPE_INVALID)
         // Transaksi pemasukan dan pengeluaran wajib berkategori. Tanpa ini kejadiannya tidak akan pernah tercatat.
         if (draft.categoryId == null) return userMsg(MsgKey.CATEGORY_REQUIRED)
-        val title = draft.title.trim()
-        if (title.isEmpty() || title.length > MAX_TITLE) return userMsg(MsgKey.RECURRING_TITLE_INVALID, MAX_TITLE)
+        if (!isValidText(draft.title, MAX_TITLE)) return userMsg(MsgKey.RECURRING_TITLE_INVALID, MAX_TITLE)
         draft.amount.validatePositive()?.let { return it }
         if (draft.startMonth.isAfter(draft.endMonth)) return userMsg(MsgKey.INCOME_RANGE_INVALID)
         return null
@@ -48,19 +50,14 @@ object RecurringRules {
 
     /** Rule yang rentangnya mencakup [month]. Setiap bulan dalam rentang punya tepat satu tagihan. */
     fun covers(rule: RecurringRule, month: YearMonth): Boolean =
-        !month.isBefore(rule.startMonth) && !month.isAfter(rule.endMonth)
+        month.isInRange(rule.startMonth, rule.endMonth)
 
     /**
      * Bulan-bulan dalam rentang rule yang sudah tiba pada [today]. Karena aturannya per bulan, bulan ini sudah tiba
      * sejak tanggal 1, sedangkan bulan setelahnya belum.
      */
-    fun dueMonths(rule: RecurringRule, today: LocalDate): List<YearMonth> {
-        val last = minOf(rule.endMonth, YearMonth.from(today))
-        if (last.isBefore(rule.startMonth)) return emptyList()
-        return generateSequence(rule.startMonth) { it.plusMonths(1) }
-            .takeWhile { !it.isAfter(last) }
-            .toList()
-    }
+    fun dueMonths(rule: RecurringRule, today: LocalDate): List<YearMonth> =
+        Periods.monthRange(rule.startMonth, minOf(rule.endMonth, YearMonth.from(today)))
 
     /** Tagihan yang belum dibayar: bulan yang sudah tiba, tanpa bulan yang sudah menjadi transaksi ([paid]). */
     fun pending(rule: RecurringRule, today: LocalDate, paid: Set<YearMonth>): List<YearMonth> =

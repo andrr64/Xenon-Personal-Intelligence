@@ -21,7 +21,7 @@ import com.andreas.xenon.domain.model.TxFilter
 import com.andreas.xenon.domain.model.TxType
 import com.andreas.xenon.domain.model.WalletDraft
 import com.andreas.xenon.domain.model.WalletType
-import com.andreas.xenon.domain.usecase.Stats
+import com.andreas.xenon.domain.usecase.transaction.Stats
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking

@@ -3,6 +3,8 @@
 import com.andreas.xenon.core.result.MsgKey
 import com.andreas.xenon.core.result.UserMsg
 import com.andreas.xenon.core.result.UserMessageException
+import com.andreas.xenon.core.result.orFailMsg
+import com.andreas.xenon.core.result.throwIfPresent
 import com.andreas.xenon.core.result.userMsg
 import com.andreas.xenon.core.time.DateFormat
 import com.andreas.xenon.data.db.AiCredentialEntity
@@ -67,7 +69,7 @@ class AiRepositoryImpl(
         val cleanLabel = label.trim()
         val key = apiKey.trim()
         val url = UrlRules.normalize(baseUrl)
-        AiCredentialRules.firstError(provider, cleanLabel, key, url)?.let { throw UserMessageException(it) }
+        AiCredentialRules.firstError(provider, cleanLabel, key, url).throwIfPresent()
         val now = clock()
         return mutex.withLock {
             if (id == null) {
@@ -84,7 +86,7 @@ class AiRepositoryImpl(
                     ),
                 )
             } else {
-                val existing = dao.byId(id) ?: throw UserMessageException(userMsg(MsgKey.AI_KEY_NOT_FOUND))
+                val existing = requireCredential(id)
                 // Mengganti key atau alamat mengulang status dari awal (dokumen 05 §7).
                 val resetStatus = existing.apiKey != key || existing.baseUrl != url
                 dao.update(
@@ -110,14 +112,14 @@ class AiRepositoryImpl(
 
     override suspend fun setEnabled(id: Long, enabled: Boolean) {
         mutex.withLock {
-            val existing = dao.byId(id) ?: throw UserMessageException(userMsg(MsgKey.AI_KEY_NOT_FOUND))
+            val existing = requireCredential(id)
             dao.update(existing.copy(enabled = enabled))
         }
     }
 
     override suspend fun move(id: Long, up: Boolean) {
         mutex.withLock {
-            val current = dao.byId(id) ?: throw UserMessageException(userMsg(MsgKey.AI_KEY_NOT_FOUND))
+            val current = requireCredential(id)
             val list = dao.byProvider(current.provider).toMutableList()
             val index = list.indexOfFirst { it.id == id }
             val target = if (up) index - 1 else index + 1
@@ -140,7 +142,7 @@ class AiRepositoryImpl(
     }
 
     override suspend fun testCredential(id: Long): AiTestResult {
-        val cred = dao.byId(id) ?: throw UserMessageException(userMsg(MsgKey.AI_KEY_NOT_FOUND))
+        val cred = requireCredential(id)
         val provider = AiProviderId.valueOf(cred.provider)
         val base = resolveBaseUrl(provider, cred.baseUrl)
         val adapter = AdapterFactory.forProvider(provider, http, clock)
@@ -183,7 +185,7 @@ class AiRepositoryImpl(
 
     override suspend fun completeText(system: String, user: String, maxTokens: Int): String {
         val provider = prefs.activeProviderFlow.first()
-        val model = dao.config(provider.name)?.model ?: throw UserMessageException(userMsg(MsgKey.AI_MODEL_NOT_SELECTED))
+        val model = dao.config(provider.name)?.model.orFailMsg(MsgKey.AI_MODEL_NOT_SELECTED)
         val adapter = AdapterFactory.forProvider(provider, http, clock)
         return when (val outcome = execute(provider) { cred, base ->
             adapter.complete(cred.apiKey, base, model, system, user, maxTokens)
@@ -302,8 +304,11 @@ class AiRepositoryImpl(
         }
     }
 
+    private suspend fun requireCredential(id: Long): AiCredentialEntity =
+        dao.byId(id).orFailMsg(MsgKey.AI_KEY_NOT_FOUND)
+
     private fun resolveBaseUrl(provider: AiProviderId, url: String?): String =
-        url ?: ProviderEndpoints.defaultBaseUrl(provider) ?: throw UserMessageException(userMsg(MsgKey.AI_BASE_URL_REQUIRED))
+        (url ?: ProviderEndpoints.defaultBaseUrl(provider)).orFailMsg(MsgKey.AI_BASE_URL_REQUIRED)
 
     private sealed interface Outcome<out T> {
         data class Success<T>(val value: T, val latencyMs: Long, val label: String) : Outcome<T>

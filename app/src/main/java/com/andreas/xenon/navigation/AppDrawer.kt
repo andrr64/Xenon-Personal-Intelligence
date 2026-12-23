@@ -21,6 +21,7 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
@@ -30,6 +31,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -40,6 +42,7 @@ import com.andreas.xenon.core.ui.theme.BadgeSize
 import com.andreas.xenon.core.ui.theme.ControlShape
 import com.andreas.xenon.core.ui.theme.Sizes
 import com.andreas.xenon.core.ui.theme.Spacing
+import com.andreas.xenon.core.ui.theme.cardSurface
 import com.andreas.xenon.core.ui.theme.isLight
 
 /**
@@ -53,7 +56,7 @@ internal fun AppDrawer(
     val scheme = MaterialTheme.colorScheme
     ModalDrawerSheet(
         modifier = modifier.width(Sizes.drawerWidth),
-        drawerContainerColor = scheme.surfaceContainerLow,
+        drawerContainerColor = scheme.cardSurface,
     ) {
         Column(
             modifier = Modifier
@@ -92,6 +95,8 @@ internal fun AppDrawer(
             }
 
             Spacer(Modifier.height(Spacing.lg))
+            HorizontalDivider(thickness = Sizes.borderThin, color = scheme.outlineVariant.copy(alpha = 0.5f))
+            Spacer(Modifier.height(Spacing.md))
 
             // Section Label: Pengaturan
             Text(
@@ -129,6 +134,8 @@ internal fun AppDrawer(
             )
 
             Spacer(Modifier.height(Spacing.lg))
+            HorizontalDivider(thickness = Sizes.borderThin, color = scheme.outlineVariant.copy(alpha = 0.5f))
+            Spacer(Modifier.height(Spacing.md))
 
             // Section Label: Lainnya
             Text(
@@ -178,7 +185,7 @@ private fun DrawerItem(
         shape = ControlShape,
         modifier = Modifier.padding(horizontal = Spacing.md),
         colors = NavigationDrawerItemDefaults.colors(
-            unselectedContainerColor = androidx.compose.ui.graphics.Color.Transparent,
+            unselectedContainerColor = Color.Transparent,
             unselectedTextColor = MaterialTheme.colorScheme.onSurface,
             unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
         ),

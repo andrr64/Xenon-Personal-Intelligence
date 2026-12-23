@@ -7,6 +7,8 @@ import com.andreas.xenon.core.money.Money
 import com.andreas.xenon.core.money.MoneyInput
 import com.andreas.xenon.core.result.UserMessageException
 import com.andreas.xenon.core.time.AppClock
+import com.andreas.xenon.core.ui.state.launchBusy
+import com.andreas.xenon.core.ui.state.stateInUi
 import com.andreas.xenon.core.ui.text.UiText
 import com.andreas.xenon.core.ui.text.toUiText
 import com.andreas.xenon.core.ui.text.uiText
@@ -17,20 +19,19 @@ import com.andreas.xenon.domain.model.DebtUrgency
 import com.andreas.xenon.domain.model.Wallet
 import com.andreas.xenon.domain.repository.DebtRepository
 import com.andreas.xenon.domain.repository.WalletRepository
-import com.andreas.xenon.domain.usecase.CreditorMonthSummary
-import com.andreas.xenon.domain.usecase.CreditorShare
-import com.andreas.xenon.domain.usecase.DebtRules
-import com.andreas.xenon.domain.usecase.HutangFilter
-import com.andreas.xenon.domain.usecase.HutangItem
-import com.andreas.xenon.domain.usecase.HutangKindFilter
-import com.andreas.xenon.domain.usecase.HutangOverview
-import com.andreas.xenon.domain.usecase.HutangStats
-import com.andreas.xenon.domain.usecase.HutangStatusFilter
-import com.andreas.xenon.domain.usecase.HutangViewMode
-import com.andreas.xenon.domain.usecase.MonthDue
+import com.andreas.xenon.domain.usecase.debt.CreditorMonthSummary
+import com.andreas.xenon.domain.usecase.debt.CreditorShare
+import com.andreas.xenon.domain.usecase.debt.DebtRules
+import com.andreas.xenon.domain.usecase.debt.HutangFilter
+import com.andreas.xenon.domain.usecase.debt.HutangItem
+import com.andreas.xenon.domain.usecase.debt.HutangKindFilter
+import com.andreas.xenon.domain.usecase.debt.HutangOverview
+import com.andreas.xenon.domain.usecase.debt.HutangStats
+import com.andreas.xenon.domain.usecase.debt.HutangStatusFilter
+import com.andreas.xenon.domain.usecase.debt.HutangViewMode
+import com.andreas.xenon.domain.usecase.debt.MonthDue
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import com.andreas.xenon.core.ui.state.stateInUi
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
@@ -176,17 +177,14 @@ class HutangViewModel(
             }
             DebtRules.splitEvenly(total, selected).map { (id, part) -> DebtPayment(id, walletOf.getValue(id), part) }
         }
-        viewModelScope.launch {
-            paySheet.update { it.copy(busy = true) }
-            try {
-                debts.payAll(payments)
-                paySheet.value = PayMonthUi()
-                messages.emit(uiText(R.string.hutang_paid_month_message, payments.size))
-            } catch (e: UserMessageException) {
-                messages.emit(e.toUiText())
-            } finally {
-                paySheet.update { it.copy(busy = false) }
-            }
+        launchBusy(
+            state = paySheet,
+            setBusy = { s, busy -> s.copy(busy = busy) },
+            onError = { messages.emit(it) },
+        ) {
+            debts.payAll(payments)
+            paySheet.value = PayMonthUi()
+            messages.emit(uiText(R.string.hutang_paid_month_message, payments.size))
         }
     }
 

@@ -6,7 +6,6 @@ import com.andreas.xenon.domain.model.Currency
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -35,7 +34,7 @@ class FrankfurterClient(private val http: OkHttpClient) {
                 if (!response.isSuccessful) return@use null
                 val body = response.body.readUtf8Limited(MAX_RESPONSE_BYTES)
                 SafeJson.checkDepth(body)
-                val json = Json.parseToJsonElement(body).jsonObject
+                val json = SafeJson.LenientJson.parseToJsonElement(body).jsonObject
                 val sourceDate = LocalDate.parse(json["date"]?.jsonPrimitive?.content ?: return@use null)
                 val rate = json["rates"]?.jsonObject?.get(Currency.IDR.name)?.jsonPrimitive?.content ?: return@use null
                 sourceDate to BigDecimal(rate)

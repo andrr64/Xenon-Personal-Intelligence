@@ -23,6 +23,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,35 +34,37 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.andreas.xenon.R
 import com.andreas.xenon.core.money.Money
-import com.andreas.xenon.core.ui.components.ActionIcon
-import com.andreas.xenon.core.ui.components.AmountText
-import com.andreas.xenon.core.ui.components.AppButton
-import com.andreas.xenon.core.ui.components.BadgeRow
-import com.andreas.xenon.core.ui.components.BalanceSummary
-import com.andreas.xenon.core.ui.components.ButtonSize
-import com.andreas.xenon.core.ui.components.ButtonVariant
-import com.andreas.xenon.core.ui.components.CatatButton
-import com.andreas.xenon.core.ui.components.Chevron
-import com.andreas.xenon.core.ui.components.ConfirmDialog
-import com.andreas.xenon.core.ui.components.DetailScaffold
-import com.andreas.xenon.core.ui.components.EmptyAction
-import com.andreas.xenon.core.ui.components.EmptyHint
-import com.andreas.xenon.core.ui.components.EmptyState
-import com.andreas.xenon.core.ui.components.InfoNote
-import com.andreas.xenon.core.ui.components.ListRow
-import com.andreas.xenon.core.ui.components.ScreenHeader
-import com.andreas.xenon.core.ui.components.SectionLabel
-import com.andreas.xenon.core.ui.components.StatusPill
-import com.andreas.xenon.core.ui.components.Tone
-import com.andreas.xenon.core.ui.components.WalletAvatar
-import com.andreas.xenon.core.ui.components.groupByDay
-import com.andreas.xenon.core.ui.components.icon
-import com.andreas.xenon.core.ui.components.transactionGroups
+import com.andreas.xenon.core.ui.components.input.ActionIcon
+import com.andreas.xenon.core.ui.components.finance.AmountText
+import com.andreas.xenon.core.ui.components.input.AppButton
+import com.andreas.xenon.core.ui.components.layout.BadgeRow
+import com.andreas.xenon.core.ui.components.finance.BalanceSummary
+import com.andreas.xenon.core.ui.components.finance.BalanceVisibility
+import com.andreas.xenon.core.ui.components.input.ButtonSize
+import com.andreas.xenon.core.ui.components.input.ButtonVariant
+import com.andreas.xenon.core.ui.components.input.CatatButton
+import com.andreas.xenon.core.ui.components.layout.Chevron
+import com.andreas.xenon.core.ui.components.feedback.ConfirmDialog
+import com.andreas.xenon.core.ui.components.layout.DetailScaffold
+import com.andreas.xenon.core.ui.components.feedback.EmptyAction
+import com.andreas.xenon.core.ui.components.feedback.EmptyHint
+import com.andreas.xenon.core.ui.components.feedback.EmptyState
+import com.andreas.xenon.core.ui.components.feedback.InfoNote
+import com.andreas.xenon.core.ui.components.layout.ListRow
+import com.andreas.xenon.core.ui.components.finance.LocalBalanceVisibility
+import com.andreas.xenon.core.ui.components.layout.ScreenHeader
+import com.andreas.xenon.core.ui.components.layout.SectionLabel
+import com.andreas.xenon.core.ui.components.layout.StatusPill
+import com.andreas.xenon.core.ui.components.feedback.Tone
+import com.andreas.xenon.core.ui.components.feedback.WalletAvatar
+import com.andreas.xenon.core.ui.components.finance.groupByDay
+import com.andreas.xenon.core.ui.components.feedback.icon
+import com.andreas.xenon.core.ui.components.finance.transactionGroups
 import com.andreas.xenon.core.ui.labels.labelRes
+import com.andreas.xenon.core.ui.preview.XenonScreenPreview
 import com.andreas.xenon.core.ui.text.resolve
 import com.andreas.xenon.core.ui.theme.LocalMoneyColors
 import com.andreas.xenon.core.ui.theme.Spacing
@@ -204,8 +207,6 @@ fun WalletDetailScreen(
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
     val undoLabel = stringResource(R.string.common_undo)
-    var confirmArchive by remember { mutableStateOf(false) }
-    val groups = remember(ui.transactions) { groupByDay(ui.transactions) }
 
     LaunchedEffect(ui.archived) {
         if (ui.archived) onBack()
@@ -220,6 +221,32 @@ fun WalletDetailScreen(
             if (result == SnackbarResult.ActionPerformed) event.undo?.let { vm.undo(it) }
         }
     }
+
+    WalletDetailContent(
+        ui = ui,
+        snackbar = snackbar,
+        onBack = onBack,
+        onEdit = onEdit,
+        onAddTransaction = onAddTransaction,
+        onOpenTransaction = onOpenTransaction,
+        onDeleteTransaction = vm::delete,
+        onArchive = vm::archive,
+    )
+}
+
+@Composable
+internal fun WalletDetailContent(
+    ui: WalletDetailViewModel.Ui,
+    onBack: () -> Unit,
+    onEdit: () -> Unit,
+    onAddTransaction: () -> Unit,
+    onOpenTransaction: (Long) -> Unit,
+    onDeleteTransaction: (Long) -> Unit,
+    onArchive: () -> Unit,
+    snackbar: SnackbarHostState = remember { SnackbarHostState() },
+) {
+    var confirmArchive by remember { mutableStateOf(false) }
+    val groups = remember(ui.transactions) { groupByDay(ui.transactions) }
 
     DetailScaffold(
         title = ui.wallet?.wallet?.name ?: stringResource(R.string.common_wallet),
@@ -297,7 +324,7 @@ fun WalletDetailScreen(
                     )
                 }
             }
-            transactionGroups(groups, onOpen = onOpenTransaction, onDelete = vm::delete)
+            transactionGroups(groups, onOpen = onOpenTransaction, onDelete = onDeleteTransaction)
         }
     }
 
@@ -309,33 +336,61 @@ fun WalletDetailScreen(
             icon = Icons.Rounded.Archive,
             onConfirm = {
                 confirmArchive = false
-                vm.archive()
+                onArchive()
             },
             onDismiss = { confirmArchive = false },
         )
     }
 }
 
-@Preview(showBackground = true)
+@XenonScreenPreview
 @Composable
 private fun WalletsContentPreview() {
     XenonTheme {
-        WalletsContent(
-            ui = WalletsViewModel.Ui(
-                wallets = listOf(
-                    WalletWithBalance(
-                        wallet = Wallet(1L, "Dompet Utama", WalletType.CASH, colorHex = null, isArchived = false),
-                        balance = Money(1_250_000L),
+        CompositionLocalProvider(LocalBalanceVisibility provides BalanceVisibility(false) {}) {
+            WalletsContent(
+                ui = WalletsViewModel.Ui(
+                    wallets = listOf(
+                        WalletWithBalance(
+                            wallet = Wallet(1L, "Dompet Utama", WalletType.CASH, colorHex = null, isArchived = false),
+                            balance = Money(1_250_000L),
+                        ),
                     ),
+                    netWorth = Money(1_250_000L),
+                    totalIncome = Money(2_000_000L),
+                    totalExpense = Money(750_000L),
+                    loaded = true,
                 ),
-                netWorth = Money(1_250_000L),
-                totalIncome = Money(2_000_000L),
-                totalExpense = Money(750_000L),
-                loaded = true,
-            ),
-            onOpenWallet = {},
-            onAddWallet = {},
-            onAddTransaction = {},
-        )
+                onOpenWallet = {},
+                onAddWallet = {},
+                onAddTransaction = {},
+            )
+        }
+    }
+}
+
+@XenonScreenPreview
+@Composable
+private fun WalletDetailContentPreview() {
+    XenonTheme {
+        CompositionLocalProvider(LocalBalanceVisibility provides BalanceVisibility(false) {}) {
+            WalletDetailContent(
+                ui = WalletDetailViewModel.Ui(
+                    wallet = WalletWithBalance(
+                        wallet = Wallet(1L, "BCA Utama", WalletType.BANK, colorHex = null, isArchived = false),
+                        balance = Money(3_500_000L),
+                    ),
+                    income = Money(5_000_000L),
+                    expense = Money(1_500_000L),
+                    loaded = true,
+                ),
+                onBack = {},
+                onEdit = {},
+                onAddTransaction = {},
+                onOpenTransaction = {},
+                onDeleteTransaction = {},
+                onArchive = {},
+            )
+        }
     }
 }

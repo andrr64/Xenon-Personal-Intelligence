@@ -1,37 +1,33 @@
 ﻿package com.andreas.xenon.feature.recurring
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.andreas.xenon.R
-import com.andreas.xenon.core.ui.components.ActionIcon
-import com.andreas.xenon.core.ui.components.AppCard
-import com.andreas.xenon.core.ui.components.AppTextField
-import com.andreas.xenon.core.ui.components.ConfirmDialog
-import com.andreas.xenon.core.ui.components.Dropdown
-import com.andreas.xenon.core.ui.components.FormScaffold
-import com.andreas.xenon.core.ui.components.InfoNote
-import com.andreas.xenon.core.ui.components.MoneyField
-import com.andreas.xenon.core.ui.components.MonthRangeFields
-import com.andreas.xenon.core.ui.components.NoteKind
-import com.andreas.xenon.core.ui.components.SegmentedChoice
+import com.andreas.xenon.core.ui.components.input.ActionIcon
+import com.andreas.xenon.core.ui.components.layout.AppCard
+import com.andreas.xenon.core.ui.components.input.AppTextField
+import com.andreas.xenon.core.ui.components.feedback.ConfirmDialog
+import com.andreas.xenon.core.ui.components.input.Dropdown
+import com.andreas.xenon.core.ui.components.layout.FormScaffold
+import com.andreas.xenon.core.ui.components.feedback.InfoNote
+import com.andreas.xenon.core.ui.components.input.MoneyField
+import com.andreas.xenon.core.ui.components.input.MonthRangeFields
+import com.andreas.xenon.core.ui.components.feedback.NoteKind
+import com.andreas.xenon.core.ui.components.input.SegmentedChoice
+import com.andreas.xenon.core.ui.preview.XenonScreenPreview
 import com.andreas.xenon.core.ui.text.UiText
+import com.andreas.xenon.core.ui.theme.XenonTheme
 import com.andreas.xenon.domain.model.Category
+import com.andreas.xenon.domain.model.CategoryKind
 import com.andreas.xenon.domain.model.TxType
 import com.andreas.xenon.domain.model.Wallet
-import com.andreas.xenon.domain.usecase.RecurringRules
+import com.andreas.xenon.domain.model.WalletType
 import java.time.YearMonth
 
 data class RecurringFormUi(
@@ -63,7 +59,41 @@ fun RecurringFormScreen(
 ) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     LaunchedEffect(ui.saved, ui.deleted) { if (ui.saved || ui.deleted) onBack() }
+    RecurringFormContent(
+        ui = ui,
+        firstMonth = vm.firstMonth,
+        lastMonth = vm.lastMonth,
+        onBack = onBack,
+        onType = vm::onType,
+        onTitle = vm::onTitle,
+        onAmount = vm::onAmount,
+        onWallet = vm::onWallet,
+        onCategory = vm::onCategory,
+        onStart = vm::onStart,
+        onEnd = vm::onEnd,
+        onSave = vm::save,
+        onAskDelete = vm::askDelete,
+        onDelete = vm::delete,
+    )
+}
 
+@Composable
+internal fun RecurringFormContent(
+    ui: RecurringFormUi,
+    firstMonth: YearMonth,
+    lastMonth: YearMonth,
+    onBack: () -> Unit,
+    onType: (TxType) -> Unit,
+    onTitle: (String) -> Unit,
+    onAmount: (String) -> Unit,
+    onWallet: (Long) -> Unit,
+    onCategory: (Long) -> Unit,
+    onStart: (YearMonth) -> Unit,
+    onEnd: (YearMonth) -> Unit,
+    onSave: () -> Unit,
+    onAskDelete: (Boolean) -> Unit,
+    onDelete: () -> Unit,
+) {
     // Label dihitung di sini (konteks Composable), karena SegmentedChoice meminta lambda biasa.
     val incomeLabel = stringResource(R.string.common_income)
     val expenseLabel = stringResource(R.string.common_expense)
@@ -72,7 +102,7 @@ fun RecurringFormScreen(
         title = stringResource(if (ui.isEdit) R.string.recurring_form_edit_title else R.string.recurring_form_new_title),
         onBack = onBack,
         saveLabel = stringResource(R.string.common_save),
-        onSave = vm::save,
+        onSave = onSave,
         busy = ui.busy,
         error = ui.error,
         saveEnabled = ui.loaded,
@@ -81,7 +111,7 @@ fun RecurringFormScreen(
                 ActionIcon(
                     icon = Icons.Rounded.Delete,
                     contentDescription = stringResource(R.string.recurring_form_delete),
-                    onClick = { vm.askDelete(true) },
+                    onClick = { onAskDelete(true) },
                     tint = MaterialTheme.colorScheme.error,
                 )
             }
@@ -92,42 +122,42 @@ fun RecurringFormScreen(
                     items = listOf(TxType.INCOME, TxType.EXPENSE),
                     selected = ui.type,
                     label = { if (it == TxType.INCOME) incomeLabel else expenseLabel },
-                    onSelect = vm::onType,
+                    onSelect = onType,
                 )
                 AppTextField(
                     value = ui.title,
-                    onValueChange = vm::onTitle,
+                    onValueChange = onTitle,
                     label = stringResource(R.string.recurring_form_name),
                     placeholder = stringResource(R.string.recurring_form_name_placeholder),
                 )
                 MoneyField(
                     label = stringResource(R.string.recurring_form_amount),
                     digits = ui.amountDigits,
-                    onDigitsChange = vm::onAmount,
+                    onDigitsChange = onAmount,
                 )
                 Dropdown(
                     label = stringResource(R.string.recurring_form_wallet),
                     items = ui.wallets,
                     selected = ui.wallets.firstOrNull { it.id == ui.walletId },
                     itemLabel = { it.name },
-                    onSelect = { vm.onWallet(it.id) },
+                    onSelect = { onWallet(it.id) },
                 )
                 Dropdown(
                     label = stringResource(R.string.recurring_form_category),
                     items = ui.categories,
                     selected = ui.categories.firstOrNull { it.id == ui.categoryId },
                     itemLabel = { it.name },
-                    onSelect = { vm.onCategory(it.id) },
+                    onSelect = { onCategory(it.id) },
                 )
                 MonthRangeFields(
                     startLabel = stringResource(R.string.recurring_form_start),
                     endLabel = stringResource(R.string.recurring_form_end),
                     start = ui.start,
                     end = ui.end,
-                    first = vm.firstMonth,
-                    last = vm.lastMonth,
-                    onStart = vm::onStart,
-                    onEnd = vm::onEnd,
+                    first = firstMonth,
+                    last = lastMonth,
+                    onStart = onStart,
+                    onEnd = onEnd,
                 )
             }
             InfoNote(stringResource(R.string.recurring_form_month_note))
@@ -141,9 +171,45 @@ fun RecurringFormScreen(
             title = stringResource(R.string.recurring_form_delete_title),
             text = stringResource(R.string.recurring_form_delete_text),
             confirmLabel = stringResource(R.string.common_delete),
-            onConfirm = vm::delete,
-            onDismiss = { vm.askDelete(false) },
+            onConfirm = onDelete,
+            onDismiss = { onAskDelete(false) },
             destructive = true,
+        )
+    }
+}
+
+@XenonScreenPreview
+@Composable
+private fun RecurringFormContentPreview() {
+    val start = YearMonth.of(2026, 1)
+    val end = YearMonth.of(2026, 12)
+    XenonTheme {
+        RecurringFormContent(
+            ui = RecurringFormUi(
+                loaded = true,
+                type = TxType.EXPENSE,
+                title = "Internet Rumah",
+                amountDigits = "350000",
+                walletId = 1L,
+                categoryId = 1L,
+                start = start,
+                end = end,
+                wallets = listOf(Wallet(1L, "BCA Utama", WalletType.BANK, null, false)),
+                categories = listOf(Category(1L, "Tagihan", CategoryKind.EXPENSE, "receipt", null, systemKey = null, isArchived = false)),
+            ),
+            firstMonth = start.minusYears(1),
+            lastMonth = end.plusYears(1),
+            onBack = {},
+            onType = {},
+            onTitle = {},
+            onAmount = {},
+            onWallet = {},
+            onCategory = {},
+            onStart = {},
+            onEnd = {},
+            onSave = {},
+            onAskDelete = {},
+            onDelete = {},
         )
     }
 }

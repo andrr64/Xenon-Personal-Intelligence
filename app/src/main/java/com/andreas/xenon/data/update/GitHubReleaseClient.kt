@@ -10,7 +10,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -40,7 +39,7 @@ class GitHubReleaseClient(
     private val repo: String = "andrr64/Xenon-Personal-Intelligence",
     private val baseUrl: String = "https://api.github.com",
 ) : UpdateRepository {
-    private val json = Json { ignoreUnknownKeys = true }
+    private val json = SafeJson.LenientJson
 
     override suspend fun latestRelease(): ReleaseInfo = withContext(Dispatchers.IO) {
         val request = Request.Builder()
@@ -73,10 +72,16 @@ class GitHubReleaseClient(
 
     private fun requireHttpsUrl(raw: String): String? {
         val parsed = raw.trim().toHttpUrlOrNull() ?: return null
-        return if (parsed.scheme == "https") parsed.toString() else null
+        if (parsed.scheme != "https" || parsed.username.isNotEmpty() || parsed.password.isNotEmpty()) return null
+        val host = parsed.host.lowercase().trimEnd('.')
+        val trustedHost = host in TRUSTED_HOSTS ||
+            host.endsWith(".githubusercontent.com") ||
+            host.endsWith(".github.com")
+        return if (trustedHost) parsed.toString() else null
     }
 
     private companion object {
         const val MAX_RESPONSE_BYTES = 512L * 1024L
+        val TRUSTED_HOSTS = setOf("github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com")
     }
 }

@@ -40,32 +40,32 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.andreas.xenon.R
 import com.andreas.xenon.core.money.Money
 import com.andreas.xenon.core.money.formatRupiah
-import com.andreas.xenon.core.ui.components.ActionIcon
-import com.andreas.xenon.core.ui.components.AmountText
-import com.andreas.xenon.core.ui.components.AppCard
-import com.andreas.xenon.core.ui.components.CatatButton
-import com.andreas.xenon.core.ui.components.DonutChart
-import com.andreas.xenon.core.ui.components.EmptyAction
-import com.andreas.xenon.core.ui.components.EmptyHint
-import com.andreas.xenon.core.ui.components.HeroCard
-import com.andreas.xenon.core.ui.components.KeyValueRow
-import com.andreas.xenon.core.ui.components.MonthColumns
-import com.andreas.xenon.core.ui.components.PillChip
-import com.andreas.xenon.core.ui.components.ScreenHeader
-import com.andreas.xenon.core.ui.components.SectionCard
-import com.andreas.xenon.core.ui.components.SectionLabel
-import com.andreas.xenon.core.ui.components.StatusPill
-import com.andreas.xenon.core.ui.components.Tone
-import com.andreas.xenon.core.ui.components.YearPicker
-import com.andreas.xenon.core.ui.components.groupByDay
-import com.andreas.xenon.core.ui.components.toComposeColor
-import com.andreas.xenon.core.ui.components.transactionGroups
+import com.andreas.xenon.core.ui.components.input.ActionIcon
+import com.andreas.xenon.core.ui.components.finance.AmountText
+import com.andreas.xenon.core.ui.components.layout.AppCard
+import com.andreas.xenon.core.ui.components.input.CatatButton
+import com.andreas.xenon.core.ui.components.chart.DonutChart
+import com.andreas.xenon.core.ui.components.feedback.EmptyAction
+import com.andreas.xenon.core.ui.components.feedback.EmptyHint
+import com.andreas.xenon.core.ui.components.finance.HeroCard
+import com.andreas.xenon.core.ui.components.layout.KeyValueRow
+import com.andreas.xenon.core.ui.components.chart.MonthColumns
+import com.andreas.xenon.core.ui.components.input.PillChip
+import com.andreas.xenon.core.ui.components.layout.ScreenHeader
+import com.andreas.xenon.core.ui.components.layout.SectionCard
+import com.andreas.xenon.core.ui.components.layout.SectionLabel
+import com.andreas.xenon.core.ui.components.layout.StatusPill
+import com.andreas.xenon.core.ui.components.feedback.Tone
+import com.andreas.xenon.core.ui.components.input.YearPicker
+import com.andreas.xenon.core.ui.components.finance.groupByDay
+import com.andreas.xenon.core.ui.components.finance.toComposeColor
+import com.andreas.xenon.core.ui.components.finance.transactionGroups
 import com.andreas.xenon.core.ui.labels.labelRes
+import com.andreas.xenon.core.ui.preview.XenonScreenPreview
 import com.andreas.xenon.core.ui.text.resolve
 import com.andreas.xenon.core.ui.theme.BalanceAmountStyle
 import com.andreas.xenon.core.ui.theme.LocalMoneyColors
@@ -73,7 +73,7 @@ import com.andreas.xenon.core.ui.theme.PillShape
 import com.andreas.xenon.core.ui.theme.Spacing
 import com.andreas.xenon.core.ui.theme.XenonTheme
 import com.andreas.xenon.domain.model.TxType
-import com.andreas.xenon.domain.usecase.Summary
+import com.andreas.xenon.domain.usecase.transaction.Summary
 
 @Composable
 fun TransactionsScreen(
@@ -340,7 +340,7 @@ private fun IncomeExpenseBar(income: Money, expense: Money) {
     }
 }
 
-@Preview(showBackground = true)
+@XenonScreenPreview
 @Composable
 private fun TransactionsContentPreview() {
     XenonTheme {

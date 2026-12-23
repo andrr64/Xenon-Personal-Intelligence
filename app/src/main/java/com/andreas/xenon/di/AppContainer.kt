@@ -3,15 +3,14 @@
 import android.content.Context
 import androidx.lifecycle.ProcessLifecycleOwner
 import com.andreas.xenon.data.ai.AiRepositoryImpl
+import com.andreas.xenon.data.ai.UrlRules
 import com.andreas.xenon.data.backup.BackupFileIo
 import com.andreas.xenon.data.backup.BackupRepositoryImpl
 import com.andreas.xenon.data.fx.ExchangeRateRepositoryImpl
 import com.andreas.xenon.data.repository.ForecastOverrideRepositoryImpl
 import com.andreas.xenon.data.fx.FrankfurterClient
-import com.andreas.xenon.data.speech.AndroidSpeechToText
 import com.andreas.xenon.data.update.GitHubReleaseClient
 import com.andreas.xenon.domain.repository.UpdateRepository
-import com.andreas.xenon.domain.speech.SpeechToText
 import com.andreas.xenon.data.crypto.AppLockController
 import com.andreas.xenon.data.crypto.KeyVault
 import com.andreas.xenon.data.db.DatabaseFactory
@@ -57,11 +56,16 @@ class AppContainer(context: Context, private val appScope: CoroutineScope) {
         .callTimeout(45, TimeUnit.SECONDS)
         .build()
 
+    // Client khusus AI: matikan seluruh redirect agar x-api-key / x-goog-api-key tidak terbawa lintas host,
+    // serta validasi IP hasil DNS untuk mencegah DNS rebinding / SSRF ke jaringan lokal.
+    private val aiHttp: OkHttpClient = http.newBuilder()
+        .followRedirects(false)
+        .followSslRedirects(false)
+        .dns(UrlRules.PublicOnlyDns())
+        .build()
+
     /** Pengecekan pembaruan dari GitHub. Tidak butuh data terbuka, jadi hidup di tingkat aplikasi. */
     val updates: UpdateRepository = GitHubReleaseClient(http)
-
-    /** Pengenal suara on-device. Disediakan lewat container agar layar tidak mengimpor data/ (SOL-01). */
-    fun createSpeechToText(): SpeechToText = AndroidSpeechToText(appContext)
 
     private val scopeHolder = MutableStateFlow<UnlockedScope?>(null)
     val scope: StateFlow<UnlockedScope?> = scopeHolder.asStateFlow()
@@ -120,7 +124,7 @@ class AppContainer(context: Context, private val appScope: CoroutineScope) {
             wallets = WalletRepositoryImpl(database, clock),
             categories = CategoryRepositoryImpl(database, clock),
             transactions = transactions,
-            ai = AiRepositoryImpl(database, prefs, http, clock = clock::nowMillis),
+            ai = AiRepositoryImpl(database, prefs, aiHttp, clock = clock::nowMillis),
             backup = BackupRepositoryImpl(database, prefs, clock = clock),
             debts = DebtRepositoryImpl(database, clock),
             incomePlans = IncomePlanRepositoryImpl(database, clock),

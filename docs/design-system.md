@@ -6,7 +6,7 @@ Tujuannya: setiap layar terlihat seragam, siapa pun (manusia atau model AI) yang
 Baca dokumen ini **sebelum** menulis atau mengubah kode di `feature/**` atau `core/ui/**`.
 Kalau aturan di sini bertentangan dengan kebiasaan Material 3 bawaan, **ikuti dokumen ini**.
 
-Keputusan revamp (terang sage, gelap netral, badge identitas netral, sudut tegas) dicatat di
+Keputusan revamp UI terbaru dirangkum di §15 (Riwayat keputusan), dengan referensi spesifikasi awal di
 [docs/superpowers/specs/2026-10-22-revamp-ui-design.md](superpowers/specs/2026-10-22-revamp-ui-design.md).
 
 ---
@@ -22,7 +22,7 @@ Keputusan revamp (terang sage, gelap netral, badge identitas netral, sudut tegas
 7. **Nominal uang selalu lewat `AmountText`** (atau pola `+ `/`− ` yang sama), tidak pernah mengandalkan warna saja.
 8. **Badge, bukan pemisah.** Keterangan ringkas (wallet, tanggal, catatan, jumlah, periode) ditampilkan sebagai beberapa `StatusPill` di dalam `BadgeRow`, bukan satu kalimat yang disambung ` · `, `–`, atau `—` (lihat §6.9).
 9. **Badge identitas itu netral.** Nama bank, nama dompet, nama kreditur, dan jenis memakai `Tone.Neutral`, bukan warna hijau. Hijau hanya untuk pemasukan.
-10. **Pastel hanya di mode terang.** Mode gelap netral murni, tanpa pastel.
+10. **Pastel hanya di mode terang.** Mode gelap memakai dark-slate yang tenang, tanpa pastel mencolok.
 
 Kalau ragu, cari layar yang sudah ada dengan pola serupa dan tiru strukturnya (lihat §12).
 
@@ -36,39 +36,47 @@ Kalau ragu, cari layar yang sudah ada dengan pola serupa dan tiru strukturnya (l
 |--------|-----|
 | `Theme.kt` | Skema warna terang dan gelap (`LightScheme`, `DarkScheme`), `MoneyColors` (`income`, `expense`), `LocalMoneyColors`, `XenonTheme` |
 | `Type.kt` | Tipografi (`XenonTypography`), `BalanceAmountStyle`, bentuk sudut (`XenonShapes`), `ControlShape`, `PillShape` |
-| `Dimens.kt` | Token jarak (`Spacing`), ukuran (`Sizes`), ukuran lencana (`BadgeSize`), dan helper `isLight`, `raised`, `ledgerHead`, `onLedgerHead` |
+| `Dimens.kt` | Token jarak (`Spacing`), ukuran (`Sizes`), ukuran lencana (`BadgeSize`), dan helper `isLight`, `cardSurface`, `raised`, `ledgerHead`, `onLedgerHead`, `navIndicatorColor`, `onNavIndicatorColor` |
 
-### 1.2 Komponen (`core/ui/components/`)
+### 1.2 Pratinjau (`core/ui/preview/`)
 
 | Berkas | Isi |
 |--------|-----|
-| `Components.kt` | `AmountText`, `Dot`, `String.toComposeColor` |
-| `Badges.kt` | `Tone` (dan `container()`, `onContainer()`, `cardContainer()`), `IconBadge`, `TintedBadge`, `CategoryAvatar`, `WalletType.icon()`, `WalletAvatar`, `TransferAvatar` |
-| `Buttons.kt` | `AppButton`, `ButtonVariant`, `ButtonSize`, `ActionIcon`, `AddFab`, `CatatButton` |
-| `Surfaces.kt` | `AppCard` (mendukung `tone`), `ListCard`, `ListDivider`, `SectionCard`, `ListRow`, `PreviewHeaderRow`, `Chevron`, `BadgeRow`, `StatusPill`, `MetricTile` |
-| `BalanceCards.kt` | `HeroCard`, `BalanceHero`, `BalanceSummary`, `FlowTiles`, `Modifier.dashedTopLine` |
-| `Feedback.kt` | `EmptyAction`, `EmptyState`, `EmptyHint`, `NoteKind`, `InfoNote`, `ErrorBanner` |
-| `Dialogs.kt` | `SoftDialog`, `ConfirmDialog`, `DialogText`, `AppBottomSheet` |
-| `DateTimePickers.kt` | `AppDatePickerDialog`, `AppTimePickerDialog` |
-| `CategoryEditorSheet.kt` | `CategoryEditorSheet` |
-| `Indicators.kt` | `SparkleIcon`, `UsageProgressBar`, `QuickShortcutPill` |
-| `Bars.kt` | `AppTopBar`, `DetailScaffold`, `BottomActionBar`, `FormScaffold` |
-| `ScreenLayout.kt` | `SectionLabel`, `ScreenHeader`, `KeyValueRow`, `LoadingBox` |
-| `FormFields.kt` | `AppTextField`, `SecretField`, `MoneyField`, `SuggestField`, `SelectField`, `Dropdown` |
-| `FormLayout.kt` | `FormSection`, `CheckRow`, `AmountEntry` |
-| `Pickers.kt` | `SegmentedChoice`, `PillChip`, `WalletPicker`, `ColorChoices` |
-| `CategoryPicker.kt` | `CategoryPicker` (daftar vertikal dengan mode pencarian) |
-| `MonthPicker.kt` | `MonthPickerDialog` |
-| `MonthRangeFields.kt` | `MonthRangeFields` |
-| `YearPicker.kt` | `YearPicker` |
-| `TransactionList.kt` | `DayGroup`, `groupByDay`, `DayHeader`, `TransactionRow`, `transactionGroups` |
-| `Charts.kt` | `BarChart`, `QuarterColumns`, `MonthColumns`, `PeriodColumns`, `LegendDot`, `DonutChart` |
-| `GroupedBarChart.kt` | `GroupedBarChart` |
-| `NavRow.kt` | `NavRow` |
-| `SwipeToDeleteRow.kt` | `SwipeToDeleteRow` |
-| `Chat.kt` | `ChatBubble`, `ChatBubbleText`, `ChatComposer` |
+| `XenonPreviews.kt` | Anotasi multipreview `@XenonScreenPreview` untuk pratinjau Light + Dark di Android Studio (dipakai oleh semua `*Screen.kt`) |
 
-Semua komponen berada di paket `com.andreas.xenon.core.ui.components`.
+### 1.3 Komponen (`core/ui/components/`)
+
+| Subpaket | Berkas | Isi |
+|----------|--------|-----|
+| `layout/` | `Bars.kt` | `AppTopBar`, `DetailScaffold`, `BottomActionBar`, `FormScaffold` |
+| `layout/` | `FormLayout.kt` | `FormSection`, `CheckRow`, `AmountEntry` |
+| `layout/` | `NavRow.kt` | `NavRow` |
+| `layout/` | `ScreenLayout.kt` | `SectionLabel`, `ScreenHeader`, `KeyValueRow`, `LoadingBox` |
+| `layout/` | `Surfaces.kt` | `AppCard` (mendukung `tone`), `ListCard`, `ListDivider`, `SectionCard`, `ListRow`, `PreviewHeaderRow`, `Chevron`, `BadgeRow`, `StatusPill`, `MetricTile` |
+| `layout/` | `SwipeToDeleteRow.kt` | `SwipeToDeleteRow` |
+| `input/` | `Buttons.kt` | `AppButton`, `ButtonVariant`, `ButtonSize`, `ActionIcon`, `AddFab`, `CatatButton` |
+| `input/` | `CategoryEditorSheet.kt` | `CategoryEditorSheet` |
+| `input/` | `CategoryPicker.kt` | `CategoryPicker` (daftar vertikal dengan mode pencarian) |
+| `input/` | `DateTimePickers.kt` | `AppDatePickerDialog`, `AppTimePickerDialog` |
+| `input/` | `FormFields.kt` | `AppTextField`, `SecretField`, `MoneyField`, `SuggestField`, `SelectField`, `Dropdown` |
+| `input/` | `MonthPicker.kt` | `MonthPickerDialog` |
+| `input/` | `MonthRangeFields.kt` | `MonthRangeFields` |
+| `input/` | `Pickers.kt` | `SegmentedChoice`, `PillChip`, `WalletPicker`, `ColorChoices` |
+| `input/` | `YearPicker.kt` | `YearPicker` |
+| `chart/` | `Charts.kt` | `BarChart`, `QuarterColumns`, `MonthColumns`, `PeriodColumns`, `LegendDot`, `DonutChart` |
+| `chart/` | `GroupedBarChart.kt` | `GroupedBarChart` |
+| `feedback/` | `Badges.kt` | `Tone` (dan `container()`, `onContainer()`, `cardContainer()`), `IconBadge`, `TintedBadge`, `CategoryAvatar`, `WalletType.icon()`, `WalletAvatar`, `TransferAvatar` |
+| `feedback/` | `Dialogs.kt` | `SoftDialog`, `ConfirmDialog`, `DialogText`, `AppBottomSheet` |
+| `feedback/` | `Feedback.kt` | `EmptyAction`, `EmptyState`, `EmptyHint`, `NoteKind`, `InfoNote`, `ErrorBanner` |
+| `feedback/` | `Indicators.kt` | `SparkleIcon`, `UsageProgressBar`, `QuickShortcutPill` |
+| `finance/` | `AmountDisplay.kt` | `AmountText`, `Dot`, `String.toComposeColor` |
+| `finance/` | `BalanceCards.kt` | `HeroCard`, `BalanceHero`, `BalanceSummary`, `FlowTiles`, `Modifier.dashedTopLine` |
+| `finance/` | `BalanceVisibility.kt` | `LocalBalanceVisibility`, `BALANCE_MASK` |
+| `finance/` | `TransactionList.kt` | `DayGroup`, `groupByDay`, `DayHeader`, `TransactionRow`, `transactionGroups` |
+| *(root)* | `Chat.kt` | `ChatBubble`, `ChatBubbleText`, `ChatComposer` |
+| *(root)* | `ChatRichText.kt` | `RichChatText`, parser Markdown ringan (`parseRichBlocks`, `parseRichSpans`, `isSafeHttpUrl`) |
+
+Komponen berada di subpaket `com.andreas.xenon.core.ui.components.<subpaket>` (kecuali `Chat.kt` di root `components`).
 Token berada di paket `com.andreas.xenon.core.ui.theme`.
 
 ---
@@ -104,7 +112,9 @@ Pengecualian yang boleh memakai `.dp` langsung: ketebalan garis (`1.dp`), ukuran
 | `Sizes.buttonMedium` | 44 dp | Tinggi tombol `ButtonSize.Medium` |
 | `Sizes.listRowMin` | 64 dp | Tinggi minimum `ListRow` |
 | `Sizes.field` | 56 dp | Tinggi minimum `SelectField` dan `MonthPicker` |
-| `Sizes.iconXSmall` / `iconSmall` / `iconMedium` / `iconLarge` | 16 / 18 / 20 / 36 dp | Ukuran ikon konsisten per konteks |
+| `Sizes.iconXSmall` / `iconSmall` / `iconMedium` / `iconShortcut` / `iconLarge` | 16 / 18 / 20 / 22 / 36 dp | Ukuran ikon konsisten per konteks |
+| `Sizes.borderThin` | 1 dp | Garis tepi tipis kartu, dialog, input, dan pembatas |
+| `Sizes.shortcutTileMin` | 72 dp | Tinggi minimum ubin pintasan cepat vertikal di beranda |
 | `Sizes.selectionBorder` / `spinnerStroke` | 2 dp | Cincin pilihan aktif dan tebal indikator muat |
 | `Sizes.chartSmall` / `chartMedium` / `chartDashboard` / `chartHutang` / `chartBar` / `chartLarge` | 88 / 96 / 150 / 160 / 180 / 200 dp | Tinggi grafik berulang |
 | `Sizes.donutSize` | 144 dp | Diameter grafik donat |
@@ -122,108 +132,105 @@ Biasanya tidak dipakai langsung di layar; komponen sudah memakainya.
 | `BadgeSize.Small` | 32 dp | 18 dp | Kepala kartu saldo, kepala `SectionCard` di dalam kartu bertopik |
 | `BadgeSize.Medium` | 40 dp | 20 dp | **Default.** Baris daftar, kepala `SectionCard`, `EmptyHint` |
 | `BadgeSize.Large` | 48 dp | 24 dp | Dialog, `EmptyState`, pratinjau di form |
-| `BadgeSize.Hero` | 88 dp | 40 dp | Identitas layar penuh: kunci PIN, onboarding, Tentang |
+| `BadgeSize.Hero` | 80 dp | 36 dp | Identitas layar penuh: kunci PIN, onboarding, Tentang |
 
-Bentuk lencana adalah *squircle* proporsional (`8 dp` s.d. `26 dp` via `BadgeSize.shape()`).
+Bentuk lencana adalah bulat penuh (`RoundedCornerShape(50)` via `BadgeSize.shape()`).
 
-### 2.4 Sudut
+### 2.4 Sudut (Soft Minimalist)
 
 | Bentuk | Radius | Dipakai untuk |
 |--------|--------|---------------|
-| `shapes.extraSmall` | 8 dp | Elemen sangat kecil (`ProgressBar`, indikator mikro) |
-| `shapes.small` | 16 dp | Field input tonal (`TextField`), `SelectField`, baris pilihan kategori |
-| `shapes.medium` | 20 dp | Sudut efek klik baris daftar (`ListRow`), dropdown menu |
-| `shapes.large` | 24 dp | Kartu standar tonal tanpa garis (`AppCard`, `SectionCard`), `EmptyHint`, `InfoNote`, ubin mosaik (`MetricTile`) |
-| `shapes.extraLarge` | 28 dp | Kartu saldo (`HeroCard`), dialog, bottom sheet |
-| `ControlShape` | Kapsul (50%) | Tombol (`AppButton`), chip (`PillChip`), wadah `SegmentedChoice`, FAB (`AddFab`) |
-| `PillShape` | Kapsul (50%) | Pil keterangan (`StatusPill`) |
-| `CircleShape` | bulat | Titik indikator (`Dot`), tombol aksi melingkar, cincin gradien AI |
+| `shapes.extraSmall` | 8 dp | Elemen sangat kecil (`UsageProgressBar`, indikator mikro) |
+| `shapes.small` | 12 dp | Sudut kontrol ringkas dan baris pilihan |
+| `shapes.medium` | 16 dp | Field input berbatas (`OutlinedTextField`), `SelectField`, baris daftar (`ListRow`), `QuickShortcutPill`, dropdown menu |
+| `shapes.large` | 20 dp | Kartu standar berbatas tipis (`AppCard`, `SectionCard`), `MetricTile`, `EmptyHint`, `InfoNote`, `ChatComposer` |
+| `shapes.extraLarge` | 24 dp | Kartu saldo (`HeroCard`), dialog (`SoftDialog`), bottom sheet |
+| `ControlShape` | kapsul (`999.dp`) | Tombol (`AppButton`), chip (`PillChip`), wadah dan segmen `SegmentedChoice`, item drawer |
+| `PillShape` | kapsul (`999.dp`) | Tag status (`StatusPill`) |
+| `CircleShape` | bulat | `AddFab`, `IconBadge`, titik indikator (`Dot`), chevron, tombol kirim Chat |
 
-### 2.5 Helper warna permukaan & Brush
+### 2.5 Helper warna permukaan
 
 - `MaterialTheme.colorScheme.isLight`: `true` bila tema aktif terang.
+- `MaterialTheme.colorScheme.cardSurface`: permukaan kartu utama (`surfaceContainerLowest` di terang, `surfaceContainerLow` di gelap).
 - `MaterialTheme.colorScheme.raised`: permukaan "terangkat" (`surfaceContainerLowest` di terang, `surfaceContainerHighest` di gelap).
-- `MaterialTheme.colorScheme.ledgerHead` / `onLedgerHead`: latar dan teks kepala kartu saldo.
-- `MaterialTheme.colorScheme.heroBrush`: gradien kartu hero gaya Google Gemini (Sky Wash → Indigo lembut di terang; Slate Indigo → Dusk Violet di gelap).
-- `MaterialTheme.colorScheme.geminiSparkleBrush`: gradien signature Google Gemini (`#4285F4` → `#7B6EF6` → `#D96570` di terang; `#8AB4F8` → `#A68AF9` → `#E88B98` di gelap) untuk ikon sparkle AI.
-- `MaterialTheme.colorScheme.heroAmbientAuraBrush`: gradien radial aura ambient halus di layar onboarding/lock/hero.
-- `MaterialTheme.colorScheme.geminiAmbientBrush`: gradien glow bawah layar Chat ala Gemini Mobile.
-- `MaterialTheme.colorScheme.accentRingBrush`: alias ke `geminiSparkleBrush`.
-- `MaterialTheme.colorScheme.navIndicatorColor` / `onNavIndicatorColor`: warna kapsul indikator tab navigasi bawah (selaras dengan `primaryContainer` dan `onPrimaryContainer`).
+- `MaterialTheme.colorScheme.ledgerHead` / `onLedgerHead`: latar dan teks kepala kartu saldo (`tertiaryContainer` dan `onTertiaryContainer`), solid tanpa gradien.
+- `MaterialTheme.colorScheme.navIndicatorColor` / `onNavIndicatorColor`: warna indikator tab navigasi bawah (`primaryContainer` dan `primary`).
 
 ---
 
-## 3. Warna
+## 3. Warna (Material 3 Murni — Soft Minimalist Mint-Teal & Ice-Slate)
 
-Palet aplikasi mengadopsi desain **Google Gemini**: kanvas bersih (`#FFFFFF`) dengan permukaan tonal dingin (`#F0F4F9` / `#E9EEF6`) di mode terang, serta **Deep Charcoal (`#131314`)** dengan lapisan kartu tonal lembut tanpa garis tepi ramai dan aksen biru malam yang tenang di mode gelap.
+Palet aplikasi memakai gaya **Soft Minimalist Mint-Teal & Ice-Slate** berbasis `MaterialTheme.colorScheme` murni tanpa gradien AI, tanpa efek glow/aura, dan tanpa warna hex lepas di luar `Theme.kt`.
 
-### 3.1 Terang (Google Gemini Clean Canvas)
+### 3.1 Terang (Soft Minimalist Mint-Teal & Ice-Slate)
 
-Latar utama: `background` `#FFFFFF`, kartu tonal (`surfaceContainerLow`) `#F0F4F9`, input (`surfaceContainer`) `#E9EEF6`, teks `#1F1F1F`.
+Latar utama: `background` `#F8FAFC`, kartu (`cardSurface` / `surfaceContainerLowest`) `#FFFFFF`, permukaan sekunder `#F2F6FA` / `#EDF2F7`, batas `outlineVariant` `#E8EEF4`, teks utama `onBackground` `#1E293B`.
 
 | Peran | Nilai | Dipakai untuk |
 |-------|-------|---------------|
-| `primaryContainer` | `#D3E3FD` | Tombol Primary, FAB, kepala kartu saldo, chip terpilih, indikator nav bar |
-| `onPrimaryContainer` | `#041E49` | Teks dan ikon di atas `primaryContainer` |
-| `primary` | `#0B57D0` | Aksen teks dan ikon di atas latar terang, tombol kirim Chat |
-| `onPrimary` | `#FFFFFF` | Teks di atas warna `primary` |
+| `primary` | `#178579` | Tombol Primary, FAB kapsul, border input fokus, ikon/label tab aktif, tombol kirim Chat |
+| `onPrimary` | `#FFFFFF` | Teks dan ikon di atas `primary` |
+| `primaryContainer` | `#DFF5F1` | Tombol Tonal, segmen aktif, chip terpilih, bubble chat pengguna, indikator nav bar |
+| `onPrimaryContainer` | `#0D5C54` | Teks dan ikon di atas `primaryContainer` |
+| `secondary` | `#178579` | Pemasukan (`LocalMoneyColors.current.income`) |
+| `tertiary` | `#3B7CC4` | Ikon pintasan cepat (`QuickShortcutPill`) |
+| `tertiaryContainer` | `#E6F2FC` | Kepala kartu saldo (`ledgerHead`), teks `onTertiaryContainer` `#1D283A` |
+| `error` | `#C93B62` | Pengeluaran (`LocalMoneyColors.current.expense`) dan aksi merusak |
 
-### 3.2 Gelap (Google Gemini Deep Charcoal)
+### 3.2 Gelap (Dark-Slate & Mint-Teal)
 
 | Peran | Nilai |
 |-------|-------|
-| `background`, `surface` | `#131314` (Gemini Deep Charcoal) |
-| `surfaceContainerLowest` | `#18191B` |
-| `surfaceContainerLow` (kartu, bottom bar, drawer, dialog) | `#1E1F20` |
-| `surfaceContainer` (input field, chip tak terpilih, composer chat) | `#252729` |
-| `surfaceContainerHigh` (bubble user, `ButtonVariant.Tonal`) | `#2D2F31` |
-| `surfaceContainerHighest` (`raised`, track grafik donat) | `#383A3E` |
-| `outlineVariant` | `#2E3134` |
-| `onSurface` | `#E3E3E3` |
-| `onSurfaceVariant` | `#C4C7C5` |
-| `outline` | `#8E918F` |
-| `primaryContainer` (tombol Primary, FAB, chip terpilih) | `#1B355C`, teks `onPrimaryContainer` `#D3E3FD` |
-| `primary` (aksen teks & tombol aksi) | `#A8C7FA` |
-| `error` | `#FFA3B4` |
-
-Di mode gelap, tombol utama, FAB, dan opsi aktif memakai biru malam tenang (`#1B355C`) dengan teks lembut (`#D3E3FD`) agar nyaman di malam hari tanpa silau biru berlebihan.
+| `background`, `surface` | `#0E1418` (Dark-Slate, teks `#E8EFF5`) |
+| `surfaceContainerLowest` | `#141C22` |
+| `surfaceContainerLow` (`cardSurface`, bottom bar, drawer, dialog) | `#161F26` |
+| `surfaceContainer` (`ActionIcon` tonal gelap) | `#1E2831` |
+| `surfaceContainerHigh` | `#27333E` |
+| `surfaceContainerHighest` (`raised`, track grafik donat) | `#31404D` |
+| `outlineVariant` (garis tepi tipis kartu & divider) | `#232F3A` |
+| `outline` | `#556677` |
+| `onSurface` | `#E8EFF5` |
+| `onSurfaceVariant` | `#94A3B3` |
+| `primary` | `#4FD1C5`, teks `onPrimary` `#062E2B` |
+| `primaryContainer` (tombol Tonal, segmen aktif, chip aktif, indikator nav) | `#153835`, teks `onPrimaryContainer` `#C8F5EE` |
+| `tertiaryContainer` (kepala kartu saldo gelap) | `#162738`, teks `onTertiaryContainer` `#E2F0FC` |
+| `error` | `#F48BA7` |
 
 ### 3.3 Peran warna permukaan
 
 | Warna | Peran |
 |-------|-------|
-| `colorScheme.background` | Latar layar utama (`Scaffold`: `#FFFFFF` terang / `#131314` gelap) |
-| `colorScheme.surfaceContainerLowest` | Dialog/menu/datepicker di mode terang (`#FFFFFF`), `raised` terang |
-| `colorScheme.surfaceContainerLow` | Latar **kartu tonal tanpa border** (`AppCard`, `SectionCard`, `EmptyHint`), `NavigationBar`, `AppDrawer`, dialog/sheet gelap (`#1E1F20`) |
-| `colorScheme.surfaceContainer` | Latar **input tonal membulat** (`AppTextField`, `SelectField`, `AmountEntry`), track `SegmentedChoice`, `PillChip` tak terpilih, `ActionIcon` tonal, `ChatComposer` |
-| `colorScheme.surfaceContainerHigh` | Bubble pesan pengguna, input fokus, `Tone.Neutral` badge, `AppButton` `Tonal` |
-| `colorScheme.primaryContainer` | Tombol `Primary`, FAB, chip terpilih, kepala kartu saldo (terang), indikator navigasi |
-| `colorScheme.primary` | Teks dan ikon aksen, indikator pilihan (`Check`), angka terpilih |
-| `colorScheme.outlineVariant` | Hanya untuk garis aksen sangat selektif (`Outline` button, dashed ledger line) |
+| `colorScheme.background` | Latar layar utama (`Scaffold`: `#F8FAFC` terang / `#0E1418` gelap) |
+| `colorScheme.cardSurface` | Latar **kartu berbatas tipis `outlineVariant`** (`AppCard`, `SectionCard`, `HeroCard`), `OutlinedTextField`, `SelectField`, `NavigationBar`, `AppDrawer`, `SoftDialog`, `BottomActionBar` |
+| `colorScheme.surfaceContainerLow` | Track `SegmentedChoice`, `PillChip` tak terpilih, `ActionIcon` tonal (terang) |
+| `colorScheme.surfaceContainerHigh` | `Tone.Neutral` badge |
+| `colorScheme.primary` / `onPrimary` | Tombol `Primary`, `AddFab` kapsul, tombol kirim Chat aktif |
+| `colorScheme.primaryContainer` / `onPrimaryContainer` | Tombol `Tonal`, segmen/chip terpilih, bubble pesan pengguna, indikator navigasi |
+| `colorScheme.tertiaryContainer` / `onTertiaryContainer` | Kepala `BalanceHero` (`ledgerHead` / `onLedgerHead`) |
+| `colorScheme.outline` | Tombol `Outline` |
+| `colorScheme.outlineVariant` | Garis tepi tipis kartu/input/dialog/pembatas (`ListDivider`, `SectionCard`, `NavigationBar`) |
 | `colorScheme.onSurfaceVariant` | Teks sekunder (subjudul, label, keterangan) |
-| `colorScheme.outline` | Teks paling redup (placeholder, chevron) |
-| `colorScheme.error` / `errorContainer` | Hanya untuk aksi merusak dan galat |
+| `colorScheme.error` / `errorContainer` | Hanya untuk pengeluaran, error, dan aksi merusak |
 
-### 3.4 `Tone`: pasangan warna lencana & kartu (Multi-Pastel Soft)
+### 3.4 `Tone`: pasangan warna lencana & kartu (100% `MaterialTheme.colorScheme`)
 
-`Tone` dipakai untuk lencana ikon (`IconBadge`), badge (`StatusPill`), `InfoNote`, `MetricTile`, dan kartu bertint lembut (`AppCard(tone = ...)`). Setiap `Tone` punya latar lencana (`tone.container()`), isi (`tone.onContainer()`), serta latar kartu lembut (`tone.cardContainer()`, selaras `#F0F4F9` / `#1E1F20`).
+`Tone` dipakai untuk lencana ikon (`IconBadge`), badge (`StatusPill`), `InfoNote`, `MetricTile`, dan kartu bertint lembut (`AppCard(tone = ...)`). Seluruh nilai `Tone.container()`, `Tone.onContainer()`, dan `Tone.cardContainer()` diturunkan langsung dari `MaterialTheme.colorScheme` tanpa hex lepas.
 
-| Tone | Terang (latar / isi) | Gelap (latar / isi) | Arti yang disarankan |
-|------|----------------------|---------------------|----------------------|
-| `Lavender` | `#E6DEFF` / `#2E1A6E` | `#232038` / `#D3C4FF` | Aksi menonjol, keamanan, tentang |
-| `Sky` | `#D3E3FD` / `#041E49` | `#1B355C` / `#D3E3FD` | Transfer, data & cadangan, aksen utama |
-| `Mint` | `#D3F2E3` / `#0C4730` | `#143329` / `#86E0BC` | Pemasukan, berhasil, aktif, kategori |
-| `Peach` | `#FFE4CC` / `#5C280B` | `#332217` / `#F7C9A6` | Tampilan, peringatan ringan, diarsipkan |
-| `Rose` | `#FDE2E7` / `#63122A` | `#3B1B24` / `#FFA3B4` | Pengeluaran, AI, hapus, hutang |
-| `Butter` | `#FFF2C2` / `#523C00` | `#332B12` / `#F7DF8B` | Bahasa, transaksi berulang, segera |
-| `Neutral` | `#DFE5F0` / `#444746` | `#2D2F31` / `#C4C7C5` | Identitas (nama bank, dompet, jenis), tanggal, catatan |
+| Tone | Token `MaterialTheme.colorScheme` | Arti yang disarankan |
+|------|-----------------------------------|----------------------|
+| `Lavender` | `primaryContainer` / `onPrimaryContainer` | Aksi menonjol, keamanan, data & cadangan |
+| `Sky`, `Peach`, `Butter` | `tertiaryContainer` / `onTertiaryContainer` | Transfer, tampilan, bahasa, pengingat, peringatan ringan |
+| `Mint` | `secondaryContainer` / `onSecondaryContainer` | Pemasukan, berhasil, aktif, kategori |
+| `Rose` | `errorContainer` / `onErrorContainer` | Pengeluaran, AI, hapus, hutang |
+| `Neutral` | `surfaceContainerHigh` / `onSurfaceVariant` | Identitas (nama bank, dompet, jenis), tanggal, catatan |
 
 ### 3.5 Warna uang
 
 ```kotlin
 val money = LocalMoneyColors.current
-money.income   // hijau mint: #1E7E5A (terang), #86E0BC (gelap)
-money.expense  // merah mawar: #C83759 (terang), #FFA3B4 (gelap)
+money.income   // scheme.secondary: #178579 (terang), #5CD6B8 (gelap)
+money.expense  // scheme.error: #C93B62 (terang), #F48BA7 (gelap)
 ```
 
 Aturan: warna uang **selalu** disertai tanda `+ ` atau `− ` (minus Unicode U+2212, bukan tanda hubung). `AmountText(money, type = ...)` sudah melakukannya.
@@ -236,11 +243,11 @@ Warna kustom kategori dan wallet disimpan sebagai hex di database. Tampilkan lew
 
 ## 4. Tipografi
 
-Satu keluarga huruf (sans-serif sistem, 100% offline-first). Hierarki dibangun dari proporsi ukuran dan ketebalan Material 3 yang rapi tanpa penjejalan letter-spacing negatif.
+Satu keluarga huruf (sans-serif sistem, 100% offline-first). Hierarki dibangun dari proporsi ukuran, bobot, dan angka tabular (`tnum`) Material 3.
 
 | Gaya | Ukuran / Bobot | Dipakai untuk |
 |------|----------------|---------------|
-| `BalanceAmountStyle` | `32 sp` Bold (tnum) | Angka saldo besar di kartu hero (`BalanceHero`) |
+| `BalanceAmountStyle` | `36 sp` Bold (tnum) | Angka saldo besar di kartu hero (`BalanceHero`) |
 | `displaySmall` | `28 sp` Bold (tnum) | Nominal yang sedang diketik di `AmountEntry` |
 | `headlineMedium` | `24 sp` Bold | Judul tab utama (`ScreenHeader`), judul onboarding |
 | `headlineSmall` | `20 sp` SemiBold | Judul dialog dan bottom sheet |
@@ -301,7 +308,7 @@ Beranda (`feature/dashboard/DashboardScreen.kt`) adalah satu-satunya layar yang 
 1. `ScreenHeader` (judul, subjudul, aksi chat dan pemilih tahun).
 2. `BalanceHero`: satu kartu saldo.
 3. **Baris ubin**: dua `MetricTile` sejajar (pemasukan dan pengeluaran periode terpilih), jarak `Spacing.sm`, tepi `Spacing.gutter`.
-4. **Kisi ubin fitur**: ubin persegi `NavTile` (Masa depan, Hutang, Berulang, Impian, Batas) dalam tata letak maksimal 4 card per baris.
+4. **Baris pintasan cepat**: 4 `QuickShortcutPill` vertikal sama lebar (`Chat`, `Hutang`, `Masa depan`, `Transaksi`).
 5. **Pratinjau batas pengeluaran**: `SectionLabel("Batas pengeluaran")` + `AppCard` berisi hingga 3 batas pengeluaran teratas yang paling mendekati batas pemakaian (`LimiterDashboardRow`), dilengkapi tautan "Lihat semua" bila total batas > 3.
 6. `AppCard` berisi `SegmentedChoice` (Bulan atau Kuartal), `PeriodStepper`, dan grafik (`BarChart` atau `QuarterColumns`).
 7. `SectionLabel` + daftar transaksi per hari (`transactionGroups`).
@@ -393,7 +400,7 @@ Titik bulat 8 dp, penanda status. Dipakai di dalam `StatusPill(dot = true)`. Jan
 Lima pilihan: `Lavender`, `Mint`, `Peach`, `Rose`, `Neutral`. Aturan pemilihan ada di §3.4. `Tone.container()` dan `Tone.onContainer()` mengembalikan warna sesuai tema aktif.
 
 #### `IconBadge(icon, tone, modifier, size)` dan `IconBadge(icon, container, content, modifier, size)`
-Satu-satunya cara menampilkan ikon dengan latar. Kotak 8 dp dengan ukuran dari `BadgeSize`.
+Satu-satunya cara menampilkan ikon dengan latar. Lencana bulat penuh (`RoundedCornerShape(50)`) dengan ukuran dari `BadgeSize`.
 ```kotlin
 IconBadge(Icons.Rounded.Lock, Tone.Lavender)                          // Medium, default
 IconBadge(Icons.Rounded.Warning, Tone.Rose, size = BadgeSize.Large)
@@ -422,8 +429,8 @@ Hanya di dalam `ActionIcon`, field (`leadingIcon`), menu dropdown, dan `Chevron(
 
 | `ButtonVariant` | Tampilan terang | Tampilan gelap | Kapan |
 |-----------------|-----------------|----------------|-------|
-| `Primary` | Sage (`primaryContainer`), teks gelap | Putih keabuan, teks gelap | Aksi utama layar/dialog. **Maksimal satu per layar.** |
-| `Tonal` | Abu muda (`surfaceContainerHigh`) | Abu gelap | Aksi kedua yang penting (Ubah PIN, Uji pool, aksi di `EmptyHint`) |
+| `Primary` | Teal (`primary`), teks putih (`onPrimary`) | Mint-teal (`primary`), teks gelap (`onPrimary`) | Aksi utama layar/dialog. **Maksimal satu per layar.** |
+| `Tonal` | Mint lembut (`primaryContainer`), teks `onPrimaryContainer` | Teal gelap (`primaryContainer`), teks `onPrimaryContainer` | Aksi kedua yang penting (Ubah PIN, Uji pool, aksi di `EmptyHint`) |
 | `Outline` | Transparan bergaris | Transparan bergaris | Alternatif netral (Pulihkan, Tes koneksi, Arsipkan) |
 | `DangerSoft` | Rose muda | Rose gelap | **Membuka** aksi merusak (Atur ulang, Matikan PIN). Belum merusak. |
 | `Danger` | Merah penuh | Rose terang | **Mengonfirmasi** aksi merusak. Hanya di dialog. |
@@ -451,12 +458,12 @@ Tombol ikon. `contentDescription` **wajib** berisi teks bahasa Indonesia ("Kemba
 - `tint = MaterialTheme.colorScheme.error` untuk ikon hapus.
 
 #### `AddFab(label, onClick, modifier, icon)` dan `CatatButton(onClick, modifier)`
-FAB berbentuk pil dengan label, memakai `primaryContainer`. `CatatButton` = `AddFab("Catat", ...)`. Untuk layar lain: `AddFab("Kategori", ...)`, `AddFab("API key", ...)`. Jangan memakai `FloatingActionButton` bulat tanpa label.
+FAB berbentuk kapsul penuh (`CircleShape`) dengan label, memakai `primary`/`onPrimary` tanpa bayangan. `CatatButton` = `AddFab("Catat", ...)`. Untuk layar lain: `AddFab("Kategori", ...)`, `AddFab("API key", ...)`. Jangan memakai `FloatingActionButton` bulat tanpa label.
 
 ### 6.4 Kartu dan daftar (`Surfaces.kt`)
 
 #### `AppCard(modifier, contentPadding, spacing, onClick, content)`
-Kartu dasar tonal **tanpa border** berpadding 20 dp, isi berjarak `Spacing.lg`, sudut 24 dp (`shapes.large`), latar `surfaceContainerLow` (atau `tone.cardContainer()`). Untuk mengelompokkan field atau konten form.
+Kartu dasar berbatas tipis `outlineVariant` berpadding 20 dp, isi berjarak `Spacing.lg`, sudut 20 dp (`shapes.large`), latar `cardSurface` (atau `tone.cardContainer()`). Untuk mengelompokkan field atau konten form.
 ```kotlin
 AppCard(Modifier.padding(horizontal = Spacing.gutter)) { /* ... */ }   // di LazyColumn tanpa padding horizontal
 AppCard { /* ... */ }                                                  // di Column yang sudah berpadding gutter
@@ -464,8 +471,8 @@ AppCard(spacing = Spacing.xl) { FormSection(...) ; FormSection(...) }  // banyak
 ```
 `AppCard` sudah `fillMaxWidth()`. Tepi layar diatur oleh pemanggil (lihat §8).
 
-#### `ListCard(modifier, content)` dan `ListDivider(modifier, inset)` (Open List)
-Mengikuti pendekatan **Open List Google Play / Gemini**: `ListCard` adalah wadah transparan tanpa kotak putih pembungkus dan tanpa garis pemisah melintang (`ListDivider` adalah no-op). Baris daftar tampil bersih langsung di atas latar layar.
+#### `ListCard(modifier, content)` dan `ListDivider(modifier, inset)`
+`ListCard` adalah wadah transparan berjarak vertikal halus (`Spacing.xxs`) sehingga baris daftar tampil bersih langsung di atas latar layar. `ListDivider` merender garis pemisah tipis `outlineVariant` (alpha `0.45f`) bila dibutuhkan di dalam kartu atau daftar.
 
 ```kotlin
 ListCard(Modifier.padding(horizontal = Spacing.gutter)) {
@@ -482,7 +489,7 @@ ListCard(Modifier.padding(horizontal = Spacing.gutter)) {
 ```
 
 #### `SectionCard(title, modifier, subtitle, icon, tone, trailing, content)`
-Kartu tonal terpadu tanpa border (`surfaceContainerLow`, sudut 24 dp) bergaya Gemini: kepala menyatu mulus dengan badan kartu berisi `content`. Tanpa `content`, kartu hanya berisi kepalanya.
+Kartu terpadu berbatas tipis `outlineVariant` (`cardSurface`, sudut 20 dp): kepala dipisah garis tipis dengan badan kartu berisi `content`. Tanpa `content`, kartu hanya berisi kepalanya.
 - Dengan `icon`: judul besar (`titleMedium`).
 - Tanpa `icon`: judul kecil redup (`titleSmall`), cocok untuk kartu grafik.
 - `trailing`: biasanya `StatusPill`.
@@ -517,7 +524,7 @@ Panah kanan untuk baris yang membuka layar lain. Warna `outline`.
 Deretan badge berjarak `Spacing.xs`, membungkus ke baris berikutnya bila tidak muat (`FlowRow`). **Jangan memakai `Modifier.weight` di dalamnya.** Hanya badge yang lebih lebar dari seluruh baris yang terpotong dengan elipsis.
 
 #### `StatusPill(text, modifier, tone, dot)`
-Badge kecil dengan sudut 6 dp (`PillShape`): status sekaligus keterangan ringkas. Teks panjang terpotong dengan elipsis. **Selalu tulis `tone =` dengan nama** (parameter kedua adalah `modifier`). Untuk beberapa badge berjajar, pakai `BadgeRow`.
+Badge kecil berbentuk kapsul penuh (`PillShape`): status sekaligus keterangan ringkas. Teks panjang terpotong dengan elipsis. **Selalu tulis `tone =` dengan nama** (parameter kedua adalah `modifier`). Untuk beberapa badge berjajar, pakai `BadgeRow`.
 ```kotlin
 StatusPill("Aktif", tone = Tone.Mint, dot = true)
 StatusPill("Diarsipkan", tone = Tone.Peach)
@@ -528,17 +535,17 @@ StatusPill("BCA")                              // identitas: Tone.Neutral (bawaa
 Baris kepala pratinjau langsung di bagian atas kartu form (wallet, kategori), menampilkan lencana dan ringkasan di sebelah kanan.
 
 #### `MetricTile(label, amount, type, modifier)`
-Ubin angka tonal tanpa border untuk mosaik beranda: label kecil dan satu nominal bertanda dengan latar `tone.cardContainer()` (`Mint` untuk masuk, `Rose` untuk keluar) di kedua mode. Dipakai sejajar dalam `Row` dengan `Modifier.weight(1f)`.
+Ubin angka horizontal untuk mosaik beranda (`shapes.large`, berbatas tipis `outlineVariant`, latar `tone.cardContainer()`): lencana bulat `+`/`−` (`Mint`/`Rose`) di kiri, label redup dan nominal bertanda di kanan. Dipakai sejajar dalam `Row` dengan `Modifier.weight(1f)`.
 - Jangan dipakai untuk daftar. Untuk daftar, pakai `ListRow`.
 - Jangan dipakai di layar lain tanpa keputusan pemilik (lihat §5.1).
 
 ### 6.5 Kartu saldo dan ringkasan (`BalanceCards.kt`)
 
-- `HeroCard(modifier, content)`: kartu tonal tanpa border bersudut 28 dp (`shapes.extraLarge`) berlatar `surfaceContainerLow`.
-- `BalanceHero(title, amount, icon, modifier)`: `HeroCard` dengan gradien lembut `heroBrush` dan satu angka besar di badan. Hanya satu kartu hero per layar, di bagian atas.
+- `HeroCard(modifier, content)`: kartu berbatas tipis `outlineVariant` bersudut 24 dp (`shapes.extraLarge`) berlatar `cardSurface`.
+- `BalanceHero(title, amount, icon, modifier)`: `HeroCard` dengan latar kepala solid `ledgerHead` (`tertiaryContainer`, tanpa gradien), satu angka saldo besar (`BalanceAmountStyle`), dan tombol mata di dalam lingkaran putih lembut. Hanya satu kartu hero per layar, di bagian atas.
 - `BalanceSummary(title, amount, incomeLabel, income, expenseLabel, expense, modifier, icon)`: kartu saldo plus baris mutasi pemasukan dan pengeluaran.
 - `FlowTiles(incomeLabel, income, expenseLabel, expense, modifier, onHero)`: dua baris mutasi dengan badge label di kiri dan nominal bertanda di kanan, dipisah garis putus-putus (`dashedTopLine`). Dipakai di dalam `AppCard` atau di kartu saldo (`onHero = true`).
-- Di Beranda, angka periode sekarang ditampilkan dengan `MetricTile`, dilengkapi deretan pil pintasan cepat ala Gemini. `FlowTiles` tetap dipakai di tempat lain.
+- Di Beranda, angka periode sekarang ditampilkan dengan `MetricTile`, dilengkapi 4 ubin pintasan cepat vertikal (`QuickShortcutPill`). `FlowTiles` tetap dipakai di tempat lain.
 
 ### 6.6 Teks bagian dan header (`ScreenLayout.kt`)
 
@@ -550,7 +557,7 @@ Ubin angka tonal tanpa border untuk mosaik beranda: label kecil dan satu nominal
 ### 6.7 Form (`FormFields.kt`, `FormLayout.kt`, `Pickers.kt`)
 
 #### `AppTextField(value, onValueChange, label, modifier, placeholder, supportingText, error, isError, singleLine, enabled, readOnly, prefix, leadingIcon, trailingIcon, keyboardOptions, keyboardActions, visualTransformation)`
-Field teks bergaya *filled borderless* Gemini (`TextField` dengan sudut 16 dp / `shapes.small`, indikator garis transparan, latar `surfaceContainer` saat idle dan `surfaceContainerHigh` saat fokus), sudah `fillMaxWidth()`.
+Field teks Soft Minimalist (`OutlinedTextField` dengan sudut 16 dp / `shapes.medium`, latar `cardSurface`, garis tepi tipis `outlineVariant` saat idle dan `primary` saat fokus), sudah `fillMaxWidth()`.
 - `error` (String) menggantikan `supportingText` dan memberi tint galat lembut.
 - `isError = true` tanpa `error` untuk menandai field tanpa teks galat (galat ditampilkan di `ErrorBanner`).
 - Beri `placeholder` berisi contoh nyata: "Misalnya: makan siang".
@@ -580,10 +587,10 @@ Label kecil di atas sekelompok input (Wallet, Kategori, Warna, Ikon). Jangan men
 Kotak centang; seluruh baris bisa diketuk.
 
 #### `SegmentedChoice(items, selected, label, onSelect, modifier, accent)`
-Pilihan tunggal 2 sampai 3 opsi yang selalu terlihat (jenis transaksi, Bulan/Kuartal). Wadah memakai `surfaceContainer`, segmen terpilih memakai `raised`.
+Pilihan tunggal 2 sampai 3 opsi berbentuk kapsul (jenis transaksi, Bulan/Kuartal). Track memakai `surfaceContainerLow` tanpa border, segmen terpilih memakai `primaryContainer` dengan `onPrimaryContainer`.
 
 #### `PillChip(label, selected, onClick, leading, trailingIcon, contentDescription)`
-Chip pilihan tonal tanpa border. Tak terpilih memakai `surfaceContainer`; terpilih memakai `primaryContainer` dengan `onPrimaryContainer`. Dipakai untuk filter dan oleh picker. Jangan memakai `FilterChip`/`AssistChip`.
+Chip pilihan berbentuk kapsul (`ControlShape`) tanpa border. Tak terpilih memakai `surfaceContainerLow`; terpilih memakai `primaryContainer` dengan `onPrimaryContainer`. Dipakai untuk filter dan oleh picker. Jangan memakai `FilterChip`/`AssistChip`.
 
 #### `CategoryPicker` (dari `CategoryPicker.kt`) dan `WalletPicker(wallets, selectedId, onSelect, emptyTitle, emptyMessage, emptyAction)`
 `CategoryPicker` menampilkan **daftar vertikal yang dapat dicari (mode search)** dengan kotak pencarian kategori di bagian atas, lencana ikon kategori, dan tanda centang terpilih (mendukung multi-pilihan maupun single-pilihan). `WalletPicker` tetap berupa chip berlencana. **Bila daftarnya kosong, komponen otomatis menampilkan `EmptyHint`.** Selalu isi `emptyAction` dengan aksi yang menyelesaikan masalah (mis. `EmptyAction("Tambah wallet", onAddWallet, Icons.Rounded.Add)`), dan isi `emptyTitle`/`emptyMessage` yang spesifik untuk konteks.
@@ -598,7 +605,7 @@ Pemilih tanggal, jam, bulan, dan rentang bulan bersama. Jangan menduplikasi `Dat
 Bottom sheet bersama untuk membuat atau menyunting kategori beserta ikon (`IconCatalog`) dan warnanya. Dipakai di form transaksi maupun pengaturan kategori.
 
 #### `SparkleIcon`, `UsageProgressBar`, dan `QuickShortcutPill` (`Indicators.kt`)
-Ikon AI bergaya Gemini Sparkle, progress bar pemakaian batas pengeluaran yang dianimasikan, dan pil pintasan cepat beranda.
+Ikon AI warna solid `primary` (tanpa gradien), progress bar pemakaian batas pengeluaran, dan ubin pintasan cepat vertikal beranda (`Sizes.shortcutTileMin`).
 
 #### `YearPicker(years, selected, onSelect, modifier)`
 Pemilih tahun di header tab utama. Tahun terpilih memakai `primary`.
@@ -634,7 +641,7 @@ Untuk konfirmasi singkat setelah aksi ("Transaksi dihapus" + "Urungkan"). Terusk
 ### 6.9 Modal (`Dialogs.kt`)
 
 #### `SoftDialog(title, onDismissRequest, icon, tone, confirmLabel, onConfirm, confirmEnabled, destructive, secondaryLabel, onSecondary, content)`
-Dialog standar, sudut 16 dp. Isi dialog berjarak `Spacing.md` dan bisa digulir.
+Dialog standar, sudut 24 dp (`shapes.extraLarge`), berbatas tipis `outlineVariant`. Isi dialog berjarak `Spacing.md` dan bisa digulir.
 - `icon` + `tone`: lencana besar di tengah atas. Disarankan untuk semua dialog.
 - `destructive = true`: tombol konfirmasi merah (`Danger`).
 - `confirmLabel = null`: tanpa tombol utama (dialog yang isinya pilihan berupa tombol sendiri). Tombol kedua lalu tampil sebagai `Tonal`.
@@ -650,7 +657,7 @@ Wajib dikonfirmasi: hapus data, atur ulang, ganti penyedia AI, arsipkan, pulihka
 Teks isi dialog dengan gaya `bodyMedium`.
 
 #### `AppBottomSheet(title, onDismissRequest, confirmLabel, onConfirm, confirmEnabled, content)`
-Sheet dari bawah (form singkat, filter, atau detail ringkasan). `confirmLabel` dan `onConfirm` opsional: bila diisi menampilkan tombol utama di bagian bawah. Sudut atas 16 dp.
+Sheet dari bawah (form singkat, filter, atau detail ringkasan). `confirmLabel` dan `onConfirm` opsional: bila diisi menampilkan tombol utama di bagian bawah. Sudut atas 24 dp (`shapes.extraLarge`).
 
 Jangan memakai `AlertDialog` atau `ModalBottomSheet` mentah.
 
@@ -691,12 +698,12 @@ Grafik diletakkan di dalam `AppCard` atau `SectionCard`. Bila tidak ada data, ta
 - `NavRow(title, icon, tone, onClick, subtitle)` (`NavRow.kt`): baris navigasi dengan lencana ikon dan chevron. Dipakai di daftar menu (Setting). Dibungkus `ListCard`.
 - `SwipeToDeleteRow(onDelete, modifier, background, content)` (`SwipeToDeleteRow.kt`): geser untuk hapus. Wajib ada padanannya di layar detail (lihat §11).
 
-### 6.14 Chat (`Chat.kt`)
+### 6.14 Chat (`Chat.kt`, `ChatRichText.kt`)
 
-- `ChatBubble(fromUser, modifier, content)`: pesan pengguna tampil sebagai kapsul tonal kanan (`surfaceContainerHigh`, sudut asimetris 22 dp / kanan bawah 6 dp); balasan asisten tampil terbuka **tanpa kotak batas** dengan ikon sparkle AI gradient Gemini (`geminiSparkleBrush`) di sisi kiri, sementara widget terstruktur (`ReplyWidget`, `PreviewWidget`) membungkus datanya di dalam kartu tonal `AppCard`.
-- `ChatBubbleText(text, fromUser, modifier)`: teks gelembung/aliran percakapan.
-- `ChatComposer(value, onValueChange, onSend, label, placeholder, sendDescription, modifier, sendEnabled, onMic, listening, ...)`: kolom ketik mengambang berbentuk kapsul tonal tanpa border (*Floating Pill Capsule* 28 dp, latar `surfaceContainer`), dilengkapi tombol mikrofon dan tombol kirim melingkar beraksen di sisi kanan.
-- `EmptyChat` & `ChatScreen`: dilengkapi *ambient glow* Gemini di bagian bawah layar (`geminiAmbientBrush`), ikon sparkle hero, dan kartu saran prompt siap ketuk.
+- `ChatBubble(fromUser, modifier, content)`: pesan pengguna rata kanan memakai `primaryContainer`/`onPrimaryContainer` (sudut asimetris `16/16/16/4 dp`, lebar maks `280 dp`); balasan asisten rata kiri memakai `surfaceContainer`/`onSurface` (sudut asimetris `16/16/4/16 dp`, margin kanan `Spacing.lg`, lebar maks `340 dp`).
+- `ChatBubbleText(text, fromUser, modifier)`: merender teks percakapan via `RichChatText` (`bodyMedium`) dengan dukungan Markdown ringan offline: heading (`#`–`###`), tebal (`**`), miring (`*`/`_`), tebal-miring (`***`), coret (`~~`), kode inline (`` ` ``), blok kode (```` ``` ````), daftar poin (`- `)/bernomor (`1. `), kutipan (`>`), dan tautan aman khusus `https://` tanpa userinfo.
+- `ChatComposer(value, onValueChange, onSend, label, placeholder, sendDescription, modifier, sendEnabled)`: kolom ketik berbentuk kartu `shapes.large` berlatar `cardSurface` dan berbatas tipis `outlineVariant`, dilengkapi tombol kirim `44 dp` di sisi kanan.
+- `EmptyChat` & `ChatScreen`: layar bersih tanpa glow dekoratif, menampilkan kartu saran prompt siap ketuk.
 
 ---
 
@@ -800,14 +807,14 @@ Yang **boleh** dipakai langsung: `Text`, `Icon` (di dalam komponen), `Row`, `Col
 | Tab utama dengan hero, ubin mosaik, kartu, dan daftar transaksi | `feature/dashboard/DashboardScreen.kt` |
 | Tab utama dengan daftar di `ListCard` | `feature/wallets/WalletScreens.kt` → `WalletsScreen` |
 | Menu pengaturan | `feature/settings/SettingsScreens.kt` → `SettingsScreen` |
-| Form dengan `BottomActionBar`, picker, empty state di form | `feature/transactions/TransactionScreens.kt` → `TransactionFormScreen` |
-| Form sederhana dengan pratinjau | `feature/wallets/WalletScreens.kt` → `WalletFormScreen` |
-| `SectionCard` dengan status dan tombol | `feature/settings/SettingsScreens.kt` → `SecurityScreen`, `feature/settings/DataScreens.kt` |
+| Form dengan `BottomActionBar`, picker, empty state di form | `feature/transactions/TransactionFormScreen.kt` → `TransactionFormScreen` |
+| Form sederhana dengan pratinjau | `feature/wallets/WalletFormScreen.kt` → `WalletFormScreen` |
+| `SectionCard` dengan status dan tombol | `feature/settings/SecurityScreen.kt`, `feature/settings/DataScreens.kt` |
 | Daftar kartu dengan aksi per item | `feature/settings/AiScreens.kt` → `CredentialCard` |
 | Pilihan radio dalam daftar | `feature/settings/AppearanceScreen.kt` |
-| Bottom sheet form | `feature/settings/SettingsScreens.kt` → `CategoryEditorSheet` |
-| Alur dialog bertahap | `feature/settings/DataScreens.kt` → `DataScreen` (`BackupStage`) |
-| Dialog dengan kode yang harus diketik | `feature/settings/DataScreens.kt` → `RecoveryDialog` |
+| Bottom sheet form | `core/ui/components/CategoryEditorSheet.kt` → `CategoryEditorSheet` |
+| Alur dialog bertahap | `feature/settings/DataScreens.kt` + `feature/settings/DataBackupDialogs.kt` (`BackupStage`) |
+| Dialog dengan kode yang harus diketik | `feature/settings/DataBackupDialogs.kt` → `RecoveryDialog` |
 | Layar penuh tanpa navigasi | `feature/lock/LockScreen.kt` |
 
 ---
@@ -891,4 +898,5 @@ Centang semua sebelum menyatakan pekerjaan UI selesai:
 | 2026-10-27 | Batang grafik (`BarChart`, `QuarterColumns`) dibuat persegi, sama dengan `GroupedBarChart` | [Rencana revamp](superpowers/plans/2026-10-27-revamp-ui-bertahap.md) tahap 1 |
 | 2026-10-27 | Ringkasan hutang satu kartu per angka. Tombol Lunasi bulan ini jadi tonal supaya satu tombol utama per layar | Rencana tahap 6, aturan §0 nomor 6 |
 | 2026-10-27 | Audit `feature/` bersih: tidak ada komponen Material mentah, `Color(0x…)`, atau `.dp` jarak lepas | Rencana tahap 10, langkah 3 |
-| 2026-11-15 | Revamp UI keseluruhan bergaya **Google Gemini**: kanvas terang `#FFFFFF`/`#F0F4F9` & Deep Charcoal `#131314`/`#1E1F20`, kartu tonal tanpa border, input *filled borderless* membulat, Chat editorial terbuka berikon *sparkle*, dan pintasan cepat beranda | Penyeragaman komponen & token |
+| 2026-11-15 | Revamp UI keseluruhan bergaya **Google Gemini** | Digantikan oleh revamp di bawah |
+| 2026-12-23 | Revamp **Soft Minimalist Mint-Teal & Ice-Slate** Material 3: kanvas `#F8FAFC`/`#FFFFFF`/`#178579`/`#DFF5F1`/`#E6F2FC` & dark-slate `#0E1418`/`#161F26`/`#4FD1C5`/`#153835`/`#162738`, radius `8–24 dp`, kontrol & FAB kapsul penuh, lencana ikon bulat, tanpa gradien/glow, dan multipreview Light + Dark (`@XenonScreenPreview`) di seluruh 29 layar `feature/` | Penyeragaman komponen, token, dan tooling Android Studio |

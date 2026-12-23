@@ -18,19 +18,26 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.andreas.xenon.R
+import com.andreas.xenon.core.money.Money
 import com.andreas.xenon.core.money.formatCompact
-import com.andreas.xenon.core.ui.components.AddFab
-import com.andreas.xenon.core.ui.components.BadgeRow
-import com.andreas.xenon.core.ui.components.Chevron
-import com.andreas.xenon.core.ui.components.DetailScaffold
-import com.andreas.xenon.core.ui.components.EmptyAction
-import com.andreas.xenon.core.ui.components.EmptyHint
-import com.andreas.xenon.core.ui.components.InfoNote
-import com.andreas.xenon.core.ui.components.ListRow
-import com.andreas.xenon.core.ui.components.LoadingBox
-import com.andreas.xenon.core.ui.components.StatusPill
-import com.andreas.xenon.core.ui.components.UsageProgressBar
-import com.andreas.xenon.core.ui.components.onContainer
+import com.andreas.xenon.core.ui.preview.XenonScreenPreview
+import com.andreas.xenon.core.ui.theme.XenonTheme
+import com.andreas.xenon.domain.model.PeriodWindow
+import com.andreas.xenon.domain.model.SpendLimit
+import com.andreas.xenon.domain.model.SpendLimitPeriod
+import java.time.LocalDate
+import com.andreas.xenon.core.ui.components.input.AddFab
+import com.andreas.xenon.core.ui.components.layout.BadgeRow
+import com.andreas.xenon.core.ui.components.layout.Chevron
+import com.andreas.xenon.core.ui.components.layout.DetailScaffold
+import com.andreas.xenon.core.ui.components.feedback.EmptyAction
+import com.andreas.xenon.core.ui.components.feedback.EmptyHint
+import com.andreas.xenon.core.ui.components.feedback.InfoNote
+import com.andreas.xenon.core.ui.components.layout.ListRow
+import com.andreas.xenon.core.ui.components.layout.LoadingBox
+import com.andreas.xenon.core.ui.components.layout.StatusPill
+import com.andreas.xenon.core.ui.components.feedback.UsageProgressBar
+import com.andreas.xenon.core.ui.components.feedback.onContainer
 import com.andreas.xenon.core.ui.theme.Spacing
 import com.andreas.xenon.domain.model.SpendLimitLevel
 import com.andreas.xenon.domain.model.SpendLimitStatus
@@ -44,6 +51,21 @@ fun SpendLimitsScreen(
     onOpen: (Long) -> Unit,
 ) {
     val statuses by vm.statuses.collectAsStateWithLifecycle()
+    SpendLimitsContent(
+        statuses = statuses,
+        onBack = onBack,
+        onAdd = onAdd,
+        onOpen = onOpen,
+    )
+}
+
+@Composable
+internal fun SpendLimitsContent(
+    statuses: List<SpendLimitStatus>?,
+    onBack: () -> Unit,
+    onAdd: () -> Unit,
+    onOpen: (Long) -> Unit,
+) {
     DetailScaffold(
         title = stringResource(R.string.limit_title),
         onBack = onBack,
@@ -127,4 +149,31 @@ private fun LimitListRow(status: SpendLimitStatus, onClick: () -> Unit) {
         },
         onClick = onClick,
     )
+}
+
+@XenonScreenPreview
+@Composable
+private fun SpendLimitsContentPreview() {
+    val window = PeriodWindow(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31))
+    XenonTheme {
+        SpendLimitsContent(
+            statuses = listOf(
+                SpendLimitStatus(
+                    limit = SpendLimit(1L, 1L, "Makan", Money(1_500_000L), SpendLimitPeriod.MONTHLY),
+                    spent = Money(950_000L),
+                    window = window,
+                    level = SpendLimitLevel.OK,
+                ),
+                SpendLimitStatus(
+                    limit = SpendLimit(2L, 2L, "Hiburan", Money(500_000L), SpendLimitPeriod.MONTHLY),
+                    spent = Money(420_000L),
+                    window = window,
+                    level = SpendLimitLevel.NEAR,
+                ),
+            ),
+            onBack = {},
+            onAdd = {},
+            onOpen = {},
+        )
+    }
 }

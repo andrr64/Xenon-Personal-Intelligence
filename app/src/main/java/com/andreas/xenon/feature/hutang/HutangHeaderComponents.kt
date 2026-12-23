@@ -27,16 +27,16 @@ import androidx.compose.ui.text.font.FontWeight
 import com.andreas.xenon.R
 import com.andreas.xenon.core.money.formatRupiah
 import com.andreas.xenon.core.time.DateFormat
-import com.andreas.xenon.core.ui.components.AppCard
-import com.andreas.xenon.core.ui.components.BadgeRow
-import com.andreas.xenon.core.ui.components.PillChip
-import com.andreas.xenon.core.ui.components.StatusPill
-import com.andreas.xenon.core.ui.components.Tone
+import com.andreas.xenon.core.ui.components.layout.AppCard
+import com.andreas.xenon.core.ui.components.layout.BadgeRow
+import com.andreas.xenon.core.ui.components.input.PillChip
+import com.andreas.xenon.core.ui.components.layout.StatusPill
+import com.andreas.xenon.core.ui.components.feedback.Tone
 import com.andreas.xenon.core.ui.theme.ControlShape
 import com.andreas.xenon.core.ui.theme.Sizes
 import com.andreas.xenon.core.ui.theme.Spacing
-import com.andreas.xenon.domain.usecase.HutangFilter
-import com.andreas.xenon.domain.usecase.HutangStatusFilter
+import com.andreas.xenon.domain.usecase.debt.HutangFilter
+import com.andreas.xenon.domain.usecase.debt.HutangStatusFilter
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

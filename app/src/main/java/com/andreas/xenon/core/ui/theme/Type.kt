@@ -21,45 +21,45 @@ val XenonTypography = Typography(
         fontFamily = Sans,
         fontWeight = FontWeight.Bold,
         fontSize = 40.sp,
-        lineHeight = 48.sp,
-        letterSpacing = (-0.25).sp,
+        lineHeight = 46.sp,
+        letterSpacing = (-0.5).sp,
         fontFeatureSettings = TABULAR,
     ),
     displayMedium = base.displayMedium.copy(
         fontFamily = Sans,
         fontWeight = FontWeight.Bold,
         fontSize = 32.sp,
-        lineHeight = 40.sp,
-        letterSpacing = (-0.25).sp,
+        lineHeight = 38.sp,
+        letterSpacing = (-0.4).sp,
         fontFeatureSettings = TABULAR,
     ),
     displaySmall = base.displaySmall.copy(
         fontFamily = Sans,
         fontWeight = FontWeight.Bold,
         fontSize = 28.sp,
-        lineHeight = 36.sp,
-        letterSpacing = (-0.15).sp,
+        lineHeight = 34.sp,
+        letterSpacing = (-0.25).sp,
         fontFeatureSettings = TABULAR,
     ),
     headlineLarge = base.headlineLarge.copy(
         fontFamily = Sans,
         fontWeight = FontWeight.Bold,
         fontSize = 26.sp,
-        lineHeight = 34.sp,
-        letterSpacing = (-0.15).sp,
+        lineHeight = 32.sp,
+        letterSpacing = (-0.2).sp,
     ),
     headlineMedium = base.headlineMedium.copy(
         fontFamily = Sans,
         fontWeight = FontWeight.Bold,
         fontSize = 24.sp,
         lineHeight = 30.sp,
-        letterSpacing = (-0.1).sp,
+        letterSpacing = (-0.15).sp,
     ),
     headlineSmall = base.headlineSmall.copy(
         fontFamily = Sans,
         fontWeight = FontWeight.SemiBold,
         fontSize = 20.sp,
-        lineHeight = 28.sp,
+        lineHeight = 26.sp,
         letterSpacing = 0.sp,
     ),
     titleLarge = base.titleLarge.copy(
@@ -129,27 +129,27 @@ val XenonTypography = Typography(
     ),
 )
 
-/** Gaya angka besar di kartu saldo (proporsional dan tidak dempet). */
+/** Gaya angka besar di kartu saldo (proporsional, angka tabular, tidak dempet). */
 val BalanceAmountStyle = TextStyle(
     fontFamily = Sans,
     fontWeight = FontWeight.Bold,
-    fontSize = 32.sp,
-    lineHeight = 40.sp,
-    letterSpacing = (-0.25).sp,
+    fontSize = 36.sp,
+    lineHeight = 42.sp,
+    letterSpacing = (-0.5).sp,
     fontFeatureSettings = TABULAR,
 )
 
-// Sudut modern ala Google Gemini: field 16 dp, baris/ubin 20 dp, kartu tonal 24 dp, hero/dialog/sheet 28 dp, kapsul 50%.
+// Soft Minimalist: tangga radius lapang dan lembut (8 / 12 / 16 / 20 / 24 dp) dengan kontrol kapsul penuh.
 val XenonShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(16.dp),
-    medium = RoundedCornerShape(20.dp),
-    large = RoundedCornerShape(24.dp),
-    extraLarge = RoundedCornerShape(28.dp),
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(16.dp),
+    large = RoundedCornerShape(20.dp),
+    extraLarge = RoundedCornerShape(24.dp),
 )
 
-/** Sudut tombol, chip, FAB, dan wadah segmen: kapsul penuh (full pill). */
-val ControlShape = RoundedCornerShape(percent = 50)
+/** Sudut tombol, segmen, dan kontrol interaktif: kapsul penuh. */
+val ControlShape = RoundedCornerShape(999.dp)
 
-/** Sudut pil keterangan (StatusPill): kapsul penuh (full pill). */
-val PillShape = RoundedCornerShape(percent = 50)
+/** Sudut label status (StatusPill): kapsul penuh. */
+val PillShape = RoundedCornerShape(999.dp)

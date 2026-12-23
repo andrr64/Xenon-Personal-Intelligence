@@ -3,10 +3,12 @@
 import androidx.room.withTransaction
 import com.andreas.xenon.core.money.Money
 import com.andreas.xenon.core.result.MsgKey
-import com.andreas.xenon.core.result.UserMessageException
-import com.andreas.xenon.core.result.userMsg
+import com.andreas.xenon.core.result.orFailMsg
+import com.andreas.xenon.core.result.requireMsg
+import com.andreas.xenon.core.result.throwIfPresent
 import com.andreas.xenon.core.time.AppClock
 import com.andreas.xenon.core.time.Periods
+import com.andreas.xenon.core.time.startOfDayMillis
 import com.andreas.xenon.data.db.AppDatabase
 import com.andreas.xenon.data.db.SpendLimitEntity
 import com.andreas.xenon.data.db.SpendLimitRow
@@ -36,9 +38,9 @@ class SpendLimitRepositoryImpl(private val db: AppDatabase, private val clock: A
             val spentByLimitId = HashMap<Long, Money>(limits.size)
             for ((period, window) in windowsByPeriod) {
                 val periodLimits = limits.filter { it.period == period }
-                val from = window.start.atStartOfDay(zone).toInstant().toEpochMilli()
-                val to = window.end.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
-                val totalsByCat = periodLimits.map { it.categoryId }.distinct().chunked(500).flatMap { chunk ->
+                val from = window.start.startOfDayMillis(zone)
+                val to = window.end.plusDays(1).startOfDayMillis(zone)
+                val totalsByCat = periodLimits.map { it.categoryId }.distinct().flatMapBatched { chunk ->
                     dao.spentInBatch(chunk, from, to)
                 }.associate { it.categoryId to Money(it.total) }
                 periodLimits.forEach { limit ->
@@ -61,17 +63,13 @@ class SpendLimitRepositoryImpl(private val db: AppDatabase, private val clock: A
     override suspend fun get(id: Long): SpendLimit? = dao.row(id)?.toDomain()
 
     override suspend fun save(id: Long?, draft: SpendLimitDraft): Long = db.withTransaction {
-        SpendLimitRules.validate(draft)?.let { throw UserMessageException(it) }
-        val categoryId = draft.categoryId ?: throw UserMessageException(userMsg(MsgKey.SPEND_LIMIT_CATEGORY_REQUIRED))
-        if (dao.categoryKind(categoryId) != CategoryKind.EXPENSE.name) {
-            throw UserMessageException(userMsg(MsgKey.SPEND_LIMIT_CATEGORY_INVALID))
-        }
-        val existing = id?.let { dao.find(it) ?: throw UserMessageException(userMsg(MsgKey.SPEND_LIMIT_NOT_FOUND)) }
+        SpendLimitRules.validate(draft).throwIfPresent()
+        val categoryId = draft.categoryId.orFailMsg(MsgKey.SPEND_LIMIT_CATEGORY_REQUIRED)
+        requireMsg(dao.categoryKind(categoryId) == CategoryKind.EXPENSE.name, MsgKey.SPEND_LIMIT_CATEGORY_INVALID)
+        val existing = id?.let { dao.find(it).orFailMsg(MsgKey.SPEND_LIMIT_NOT_FOUND) }
         // Indeks unik di database juga menjaga aturan ini, tetapi pesan yang jelas perlu dicek lebih dulu.
         val taken = dao.byCategory(categoryId)
-        if (taken != null && taken.id != id) {
-            throw UserMessageException(userMsg(MsgKey.SPEND_LIMIT_CATEGORY_TAKEN))
-        }
+        requireMsg(taken == null || taken.id == id, MsgKey.SPEND_LIMIT_CATEGORY_TAKEN)
         val entity = SpendLimitEntity(
             id = existing?.id ?: 0L,
             categoryId = categoryId,
@@ -88,7 +86,7 @@ class SpendLimitRepositoryImpl(private val db: AppDatabase, private val clock: A
     }
 
     override suspend fun delete(id: Long) = db.withTransaction {
-        dao.find(id) ?: throw UserMessageException(userMsg(MsgKey.SPEND_LIMIT_NOT_FOUND))
+        dao.find(id).orFailMsg(MsgKey.SPEND_LIMIT_NOT_FOUND)
         dao.delete(id)
     }
 

@@ -3,8 +3,9 @@
 import androidx.room.withTransaction
 import com.andreas.xenon.core.money.Money
 import com.andreas.xenon.core.result.MsgKey
-import com.andreas.xenon.core.result.UserMessageException
-import com.andreas.xenon.core.result.userMsg
+import com.andreas.xenon.core.result.orFailMsg
+import com.andreas.xenon.core.result.requireMsg
+import com.andreas.xenon.core.result.throwIfPresent
 import com.andreas.xenon.core.time.AppClock
 import com.andreas.xenon.core.time.Periods
 import com.andreas.xenon.core.time.TimeRange
@@ -30,7 +31,7 @@ import com.andreas.xenon.domain.model.TransactionRecord
 import com.andreas.xenon.domain.model.TxFilter
 import com.andreas.xenon.domain.model.TxType
 import com.andreas.xenon.domain.repository.TransactionRepository
-import com.andreas.xenon.domain.usecase.TransactionRules
+import com.andreas.xenon.domain.usecase.transaction.TransactionRules
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -94,12 +95,10 @@ class TransactionRepositoryImpl(private val db: AppDatabase, private val clock: 
             } else {
                 db.categoryDao().byIds(categoryIds).associate { it.id to it.toDomain() }
             }
-            TransactionRules.validate(clean, wallets, categories)?.let { throw UserMessageException(it) }
-            if (id != null && db.transactionDao().linkedDebtCount(id) > 0) {
-                throw UserMessageException(userMsg(MsgKey.DEBT_TX_LINKED))
-            }
+            TransactionRules.validate(clean, wallets, categories).throwIfPresent()
+            requireMsg(id == null || db.transactionDao().linkedDebtCount(id) == 0, MsgKey.DEBT_TX_LINKED)
             val existingIds = if (id == null) emptyList() else attachments.idsOfTransaction(id)
-            TransactionRules.validateAttachments(clean, existingIds)?.let { throw UserMessageException(it) }
+            TransactionRules.validateAttachments(clean, existingIds).throwIfPresent()
 
             val createdAt = if (id == null) now else (dao.byId(id)?.createdAt ?: now)
             val primaryCategoryId = if (clean.type == TxType.TRANSFER) {
@@ -145,8 +144,8 @@ class TransactionRepositoryImpl(private val db: AppDatabase, private val clock: 
         }
 
     override suspend fun delete(id: Long): TransactionRecord = db.withTransaction {
-        val entity = dao.byId(id) ?: throw UserMessageException(userMsg(MsgKey.TX_NOT_FOUND))
-        if (dao.linkedDebtCount(id) > 0) throw UserMessageException(userMsg(MsgKey.DEBT_TX_LINKED))
+        val entity = dao.byId(id).orFailMsg(MsgKey.TX_NOT_FOUND)
+        requireMsg(dao.linkedDebtCount(id) == 0, MsgKey.DEBT_TX_LINKED)
         // Lampiran dan split kategori disimpan ke record undo sebelum dihapus.
         val removedSplits = dao.categorySplits(id).map {
             CategorySplit(categoryId = it.categoryId, amount = Money(it.amount))

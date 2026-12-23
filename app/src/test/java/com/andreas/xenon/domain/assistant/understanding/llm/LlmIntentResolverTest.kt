@@ -7,6 +7,7 @@ import com.andreas.xenon.domain.assistant.Interpretation
 import com.andreas.xenon.domain.assistant.Problem
 import com.andreas.xenon.domain.assistant.ToolCall
 import com.andreas.xenon.domain.assistant.ToolPreview
+import com.andreas.xenon.domain.assistant.ToolReply
 import com.andreas.xenon.domain.assistant.Utterance
 import com.andreas.xenon.domain.assistant.say
 import com.andreas.xenon.domain.assistant.testAssistant
@@ -242,5 +243,41 @@ class LlmIntentResolverTest {
     fun model_outage_degrades_to_not_understood() {
         val (assistant, _) = assistantWith("", llm = FakeLlm { error("kuota habis") })
         assertEquals(Interpretation.Rejected(Problem.NOT_UNDERSTOOD), assistant.say("tolong lakukan sesuatu"))
+    }
+
+    @Test
+    fun prompt_teaches_supported_rich_text_for_reply() {
+        val system = LlmPrompt.system(specs, ctx)
+        assertTrue(system.contains("\"reply\""))
+        assertTrue(system.contains("**tebal**"))
+        assertTrue(system.contains("tanpa HTML"))
+        assertTrue(system.contains("Jangan mengarang saldo"))
+    }
+
+    @Test
+    fun parses_rich_text_reply_when_tool_is_null_and_sanitizes_control_chars() {
+        val known = specs.map { it.name }.toSet()
+        val raw = "{\"tool\":null,\"reply\":\"Halo **kamu**\\n- `cek saldo`\\u0000\"}"
+        val out = LlmPrompt.parseOutput(raw, known) as LlmOutput.Reply
+        assertEquals("Halo **kamu**\n- `cek saldo`", out.text)
+
+        val long = LlmPrompt.parseOutput("{\"tool\":null,\"reply\":\"${"a".repeat(2000)}\"}", known) as LlmOutput.Reply
+        assertEquals(LlmPrompt.MAX_REPLY, long.text.length)
+
+        // Tool palsu tidak boleh jatuh ke reply.
+        assertNull(LlmPrompt.parseOutput("""{"tool":"hapus_semua","reply":"aman kok"}""", known))
+        assertNull(LlmPrompt.parseOutput("""{"tool":null,"reply":"   "}""", known))
+    }
+
+    @Test
+    fun remote_reply_returns_message_only_when_allowed() {
+        val answer = """{"tool":null,"reply":"Halo! Coba ketik `berapa saldo saya`."}"""
+        val (blocked, llmBlocked) = assistantWith(answer, allowRemote = false)
+        assertEquals(Interpretation.Rejected(Problem.NOT_UNDERSTOOD), blocked.say("halo apa kabar"))
+        assertTrue(llmBlocked.users.isEmpty())
+
+        val (allowed, _) = assistantWith(answer, allowRemote = true)
+        val result = allowed.say("halo apa kabar") as Interpretation.Answer
+        assertEquals(ToolReply.Message("Halo! Coba ketik `berapa saldo saya`."), result.reply)
     }
 }

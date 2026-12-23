@@ -12,17 +12,17 @@ import androidx.compose.ui.res.stringResource
 import com.andreas.xenon.R
 import com.andreas.xenon.core.money.formatRupiah
 import com.andreas.xenon.core.time.DateFormat
-import com.andreas.xenon.core.ui.components.AmountText
-import com.andreas.xenon.core.ui.components.BadgeRow
-import com.andreas.xenon.core.ui.components.Chevron
-import com.andreas.xenon.core.ui.components.IconBadge
-import com.andreas.xenon.core.ui.components.ListRow
-import com.andreas.xenon.core.ui.components.StatusPill
-import com.andreas.xenon.core.ui.components.Tone
+import com.andreas.xenon.core.ui.components.finance.AmountText
+import com.andreas.xenon.core.ui.components.layout.BadgeRow
+import com.andreas.xenon.core.ui.components.layout.Chevron
+import com.andreas.xenon.core.ui.components.feedback.IconBadge
+import com.andreas.xenon.core.ui.components.layout.ListRow
+import com.andreas.xenon.core.ui.components.layout.StatusPill
+import com.andreas.xenon.core.ui.components.feedback.Tone
 import com.andreas.xenon.core.ui.labels.tone
 import com.andreas.xenon.core.ui.theme.Spacing
-import com.andreas.xenon.domain.usecase.DebtRules
-import com.andreas.xenon.domain.usecase.HutangItem
+import com.andreas.xenon.domain.usecase.debt.DebtRules
+import com.andreas.xenon.domain.usecase.debt.HutangItem
 import java.time.LocalDate
 
 @Composable

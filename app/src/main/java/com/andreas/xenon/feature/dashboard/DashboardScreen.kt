@@ -16,32 +16,35 @@ import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.andreas.xenon.R
 import com.andreas.xenon.core.money.Money
 import com.andreas.xenon.core.time.DateFormat
 import com.andreas.xenon.core.time.Periods
-import com.andreas.xenon.core.ui.components.ActionIcon
-import com.andreas.xenon.core.ui.components.AppCard
-import com.andreas.xenon.core.ui.components.BalanceHero
-import com.andreas.xenon.core.ui.components.BarChart
-import com.andreas.xenon.core.ui.components.CatatButton
-import com.andreas.xenon.core.ui.components.EmptyAction
-import com.andreas.xenon.core.ui.components.EmptyHint
-import com.andreas.xenon.core.ui.components.MetricTile
-import com.andreas.xenon.core.ui.components.QuarterColumns
-import com.andreas.xenon.core.ui.components.ScreenHeader
-import com.andreas.xenon.core.ui.components.SectionLabel
-import com.andreas.xenon.core.ui.components.SegmentedChoice
-import com.andreas.xenon.core.ui.components.Tone
-import com.andreas.xenon.core.ui.components.YearPicker
-import com.andreas.xenon.core.ui.components.groupByDay
-import com.andreas.xenon.core.ui.components.transactionGroups
+import com.andreas.xenon.core.ui.components.input.ActionIcon
+import com.andreas.xenon.core.ui.components.layout.AppCard
+import com.andreas.xenon.core.ui.components.finance.BalanceHero
+import com.andreas.xenon.core.ui.components.finance.BalanceVisibility
+import com.andreas.xenon.core.ui.components.chart.BarChart
+import com.andreas.xenon.core.ui.components.input.CatatButton
+import com.andreas.xenon.core.ui.components.feedback.EmptyAction
+import com.andreas.xenon.core.ui.components.feedback.EmptyHint
+import com.andreas.xenon.core.ui.components.finance.LocalBalanceVisibility
+import com.andreas.xenon.core.ui.components.layout.MetricTile
+import com.andreas.xenon.core.ui.components.chart.QuarterColumns
+import com.andreas.xenon.core.ui.components.layout.ScreenHeader
+import com.andreas.xenon.core.ui.components.layout.SectionLabel
+import com.andreas.xenon.core.ui.components.input.SegmentedChoice
+import com.andreas.xenon.core.ui.components.feedback.Tone
+import com.andreas.xenon.core.ui.components.input.YearPicker
+import com.andreas.xenon.core.ui.components.finance.groupByDay
+import com.andreas.xenon.core.ui.components.finance.transactionGroups
+import com.andreas.xenon.core.ui.preview.XenonScreenPreview
 import com.andreas.xenon.core.ui.text.UiText
 import com.andreas.xenon.core.ui.text.uiText
 import com.andreas.xenon.core.ui.theme.Sizes
@@ -91,10 +94,9 @@ fun DashboardScreen(
     onChat: () -> Unit,
     onFuture: () -> Unit,
     onDebts: () -> Unit,
-    onRecurring: () -> Unit,
-    onGoals: () -> Unit,
     onSpendLimits: () -> Unit,
     onOpenLimit: (Long) -> Unit = {},
+    onTransactions: () -> Unit = {},
     onOpenDrawer: () -> Unit = {},
 ) {
     val ui by vm.ui.collectAsStateWithLifecycle()
@@ -108,10 +110,9 @@ fun DashboardScreen(
         onChat = onChat,
         onFuture = onFuture,
         onDebts = onDebts,
-        onRecurring = onRecurring,
-        onGoals = onGoals,
         onSpendLimits = onSpendLimits,
         onOpenLimit = onOpenLimit,
+        onTransactions = onTransactions,
         onOpenDrawer = onOpenDrawer,
     )
 }
@@ -127,10 +128,9 @@ internal fun DashboardContent(
     onChat: () -> Unit,
     onFuture: () -> Unit,
     onDebts: () -> Unit,
-    onRecurring: () -> Unit,
-    onGoals: () -> Unit,
     onSpendLimits: () -> Unit,
     onOpenLimit: (Long) -> Unit,
+    onTransactions: () -> Unit = {},
     onOpenDrawer: () -> Unit,
 ) {
     val groups = remember(ui.recent) { groupByDay(ui.recent) }
@@ -155,7 +155,6 @@ internal fun DashboardContent(
             item(key = "header") {
                 ScreenHeader(
                     title = stringResource(R.string.app_name),
-                    subtitle = stringResource(R.string.dashboard_subtitle),
                     navigationIcon = {
                         ActionIcon(
                             icon = Icons.Rounded.Menu,
@@ -165,13 +164,13 @@ internal fun DashboardContent(
                         )
                     },
                 ) {
-                    ActionIcon(
-                        icon = Icons.Rounded.AutoAwesome,
-                        contentDescription = stringResource(R.string.chat_open_description),
-                        onClick = onChat,
-                        tonal = true,
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
+//                    ActionIcon(
+//                        icon = Icons.Rounded.AutoAwesome,
+//                        contentDescription = stringResource(R.string.chat_open_description),
+//                        onClick = onChat,
+//                        tonal = true,
+//                        tint = MaterialTheme.colorScheme.primary,
+//                    )
                     YearPicker(ui.years, ui.year, onSelectYear)
                 }
             }
@@ -197,7 +196,7 @@ internal fun DashboardContent(
                 }
             }
             item(key = "shortcuts") {
-                DashboardShortcutsRow(onChat, onDebts, onFuture, onRecurring, onGoals)
+                DashboardShortcutsRow(onChat, onDebts, onFuture, onTransactions)
             }
             item(key = "limitHeader") {
                 SectionLabel(
@@ -256,33 +255,33 @@ internal fun DashboardContent(
     }
 }
 
-@Preview(showBackground = true)
+@XenonScreenPreview
 @Composable
 private fun DashboardContentPreview() {
     XenonTheme {
-        DashboardContent(
-            ui = DashboardUi(
-                netWorth = Money(12_500_000L),
-                year = 2026,
-                years = listOf(2026, 2025),
-                income = List(12) { Money(3_000_000L) },
-                expense = List(12) { Money(1_800_000L) },
-                selected = 9,
-                loaded = true,
-            ),
-            onSelectYear = {},
-            onSelectMode = {},
-            onStep = {},
-            onAddTransaction = {},
-            onOpenTransaction = {},
-            onChat = {},
-            onFuture = {},
-            onDebts = {},
-            onRecurring = {},
-            onGoals = {},
-            onSpendLimits = {},
-            onOpenLimit = {},
-            onOpenDrawer = {},
-        )
+        CompositionLocalProvider(LocalBalanceVisibility provides BalanceVisibility(false) {}) {
+            DashboardContent(
+                ui = DashboardUi(
+                    netWorth = Money(12_500_000L),
+                    year = 2026,
+                    years = listOf(2026, 2025),
+                    income = List(12) { Money(3_000_000L) },
+                    expense = List(12) { Money(1_800_000L) },
+                    selected = 9,
+                    loaded = true,
+                ),
+                onSelectYear = {},
+                onSelectMode = {},
+                onStep = {},
+                onAddTransaction = {},
+                onOpenTransaction = {},
+                onChat = {},
+                onFuture = {},
+                onDebts = {},
+                onSpendLimits = {},
+                onOpenLimit = {},
+                onOpenDrawer = {},
+            )
+        }
     }
 }

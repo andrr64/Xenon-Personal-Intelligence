@@ -18,16 +18,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.tooling.preview.Preview
 import com.andreas.xenon.R
-import com.andreas.xenon.core.ui.components.DetailScaffold
-import com.andreas.xenon.core.ui.components.IconBadge
-import com.andreas.xenon.core.ui.components.ListCard
-import com.andreas.xenon.core.ui.components.ListRow
-import com.andreas.xenon.core.ui.components.NavRow
-import com.andreas.xenon.core.ui.components.SectionLabel
-import com.andreas.xenon.core.ui.components.StatusPill
-import com.andreas.xenon.core.ui.components.Tone
+import com.andreas.xenon.core.ui.preview.XenonScreenPreview
+import com.andreas.xenon.core.ui.components.layout.DetailScaffold
+import com.andreas.xenon.core.ui.components.feedback.IconBadge
+import com.andreas.xenon.core.ui.components.layout.ListCard
+import com.andreas.xenon.core.ui.components.layout.ListRow
+import com.andreas.xenon.core.ui.components.layout.NavRow
+import com.andreas.xenon.core.ui.components.layout.SectionLabel
+import com.andreas.xenon.core.ui.components.layout.StatusPill
+import com.andreas.xenon.core.ui.components.feedback.Tone
 import com.andreas.xenon.core.ui.theme.Spacing
 import com.andreas.xenon.core.ui.theme.XenonTheme
 
@@ -113,7 +113,7 @@ private fun SettingRow(
     )
 }
 
-@Preview(showBackground = true)
+@XenonScreenPreview
 @Composable
 private fun SettingsContentPreview() {
     XenonTheme {

@@ -31,9 +31,9 @@ import com.andreas.xenon.feature.onboarding.FeaturesScreen
 import com.andreas.xenon.feature.onboarding.IntroScreen
 import com.andreas.xenon.feature.onboarding.SetupScreen
 import com.andreas.xenon.feature.onboarding.SetupViewModel
-import com.andreas.xenon.core.ui.components.EmptyAction
-import com.andreas.xenon.core.ui.components.EmptyState
-import com.andreas.xenon.core.ui.components.Tone
+import com.andreas.xenon.core.ui.components.feedback.EmptyAction
+import com.andreas.xenon.core.ui.components.feedback.EmptyState
+import com.andreas.xenon.core.ui.components.feedback.Tone
 import com.andreas.xenon.core.ui.viewModelFor
 import com.andreas.xenon.R
 import com.andreas.xenon.core.result.UserMsg

@@ -25,7 +25,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
-import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Lock
@@ -38,29 +37,28 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.annotation.StringRes
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.andreas.xenon.core.ui.labels.labelRes
 import com.andreas.xenon.R
 import com.andreas.xenon.core.ui.text.UiText
 import com.andreas.xenon.core.ui.text.asString
-import com.andreas.xenon.core.ui.components.AppButton
-import com.andreas.xenon.core.ui.components.AppCard
-import com.andreas.xenon.core.ui.components.AppTextField
-import com.andreas.xenon.core.ui.components.ButtonVariant
-import com.andreas.xenon.core.ui.components.Dropdown
-import com.andreas.xenon.core.ui.components.ErrorBanner
-import com.andreas.xenon.core.ui.components.IconBadge
-import com.andreas.xenon.core.ui.components.InfoNote
-import com.andreas.xenon.core.ui.components.MoneyField
-import com.andreas.xenon.core.ui.components.Tone
-import com.andreas.xenon.core.ui.components.WalletAvatar
+import com.andreas.xenon.core.ui.components.input.AppButton
+import com.andreas.xenon.core.ui.components.layout.AppCard
+import com.andreas.xenon.core.ui.components.input.AppTextField
+import com.andreas.xenon.core.ui.components.input.ButtonVariant
+import com.andreas.xenon.core.ui.components.input.Dropdown
+import com.andreas.xenon.core.ui.components.feedback.ErrorBanner
+import com.andreas.xenon.core.ui.components.feedback.IconBadge
+import com.andreas.xenon.core.ui.components.feedback.InfoNote
+import com.andreas.xenon.core.ui.components.input.MoneyField
+import com.andreas.xenon.core.ui.components.feedback.Tone
+import com.andreas.xenon.core.ui.components.feedback.WalletAvatar
+import com.andreas.xenon.core.ui.preview.XenonScreenPreview
 import com.andreas.xenon.core.ui.theme.BadgeSize
 import com.andreas.xenon.core.ui.theme.Sizes
 import com.andreas.xenon.core.ui.theme.Spacing
-import com.andreas.xenon.core.ui.theme.heroAmbientAuraBrush
-import com.andreas.xenon.core.ui.theme.ledgerHead
+import com.andreas.xenon.core.ui.theme.XenonTheme
 import com.andreas.xenon.domain.model.WalletType
 import kotlinx.coroutines.launch
 
@@ -70,8 +68,7 @@ fun IntroScreen(onNext: () -> Unit) {
     Box(
         Modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(scheme.ledgerHead, scheme.background), endY = 1600f))
-            .background(scheme.heroAmbientAuraBrush),
+            .background(scheme.background),
     ) {
         Column(
             modifier = Modifier
@@ -80,7 +77,7 @@ fun IntroScreen(onNext: () -> Unit) {
                 .padding(Spacing.xxl + Spacing.xs),
             verticalArrangement = Arrangement.Bottom,
         ) {
-            IconBadge(Icons.Rounded.AutoAwesome, scheme.primaryContainer, scheme.onPrimaryContainer, size = BadgeSize.Hero)
+            IconBadge(Icons.Rounded.AccountBalanceWallet, scheme.primaryContainer, scheme.onPrimaryContainer, size = BadgeSize.Hero)
             Text(stringResource(R.string.onboarding_intro_title), style = MaterialTheme.typography.displayMedium, modifier = Modifier.padding(top = Spacing.xxl + Spacing.xs))
             Text(
                 stringResource(R.string.onboarding_intro_body),
@@ -172,6 +169,23 @@ data class SetupUi(
 @Composable
 fun SetupScreen(viewModel: SetupViewModel) {
     val ui by viewModel.ui.collectAsStateWithLifecycle()
+    SetupContent(
+        ui = ui,
+        onName = viewModel::onName,
+        onType = viewModel::onType,
+        onBalance = viewModel::onBalance,
+        onSave = viewModel::save,
+    )
+}
+
+@Composable
+internal fun SetupContent(
+    ui: SetupUi,
+    onName: (String) -> Unit,
+    onType: (WalletType) -> Unit,
+    onBalance: (String) -> Unit,
+    onSave: () -> Unit,
+) {
     val typeLabels = WalletType.entries.associateWith { stringResource(it.labelRes()) }
     Column(
         modifier = Modifier
@@ -200,7 +214,7 @@ fun SetupScreen(viewModel: SetupViewModel) {
             }
             AppTextField(
                 value = ui.name,
-                onValueChange = viewModel::onName,
+                onValueChange = onName,
                 label = stringResource(R.string.onboarding_name_label),
                 isError = ui.error != null,
             )
@@ -209,18 +223,44 @@ fun SetupScreen(viewModel: SetupViewModel) {
                 items = WalletType.entries,
                 selected = ui.type,
                 itemLabel = { typeLabels.getValue(it) },
-                onSelect = viewModel::onType,
+                onSelect = onType,
                 modifier = Modifier.fillMaxWidth(),
             )
             MoneyField(
                 label = stringResource(R.string.onboarding_balance_label),
                 digits = ui.balanceDigits,
-                onDigitsChange = viewModel::onBalance,
+                onDigitsChange = onBalance,
                 supportingText = stringResource(R.string.onboarding_balance_support),
             )
         }
         ui.error?.let { ErrorBanner(it.asString()) }
-        AppButton(stringResource(R.string.onboarding_finish), viewModel::save, loading = ui.busy, icon = Icons.Rounded.Check, modifier = Modifier.fillMaxWidth())
+        AppButton(stringResource(R.string.onboarding_finish), onSave, loading = ui.busy, icon = Icons.Rounded.Check, modifier = Modifier.fillMaxWidth())
         InfoNote(stringResource(R.string.onboarding_backup_note))
+    }
+}
+
+@XenonScreenPreview
+@Composable
+private fun IntroScreenPreview() {
+    XenonTheme { IntroScreen(onNext = {}) }
+}
+
+@XenonScreenPreview
+@Composable
+private fun FeaturesScreenPreview() {
+    XenonTheme { FeaturesScreen(onNext = {}) }
+}
+
+@XenonScreenPreview
+@Composable
+private fun SetupContentPreview() {
+    XenonTheme {
+        SetupContent(
+            ui = SetupUi(name = "BCA Utama", type = WalletType.BANK, balanceDigits = "1500000"),
+            onName = {},
+            onType = {},
+            onBalance = {},
+            onSave = {},
+        )
     }
 }

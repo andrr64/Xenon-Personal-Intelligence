@@ -9,16 +9,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.andreas.xenon.R
-import com.andreas.xenon.core.ui.components.AppButton
-import com.andreas.xenon.core.ui.components.ButtonSize
-import com.andreas.xenon.core.ui.components.ButtonVariant
-import com.andreas.xenon.core.ui.components.FormSection
-import com.andreas.xenon.core.ui.components.PillChip
-import com.andreas.xenon.core.ui.components.SegmentedChoice
+import com.andreas.xenon.core.ui.components.input.AppButton
+import com.andreas.xenon.core.ui.components.input.ButtonSize
+import com.andreas.xenon.core.ui.components.input.ButtonVariant
+import com.andreas.xenon.core.ui.components.layout.FormSection
+import com.andreas.xenon.core.ui.components.input.PillChip
+import com.andreas.xenon.core.ui.components.input.SegmentedChoice
 import com.andreas.xenon.core.ui.theme.Spacing
 import com.andreas.xenon.domain.model.DebtUrgency
-import com.andreas.xenon.domain.usecase.HutangKindFilter
-import com.andreas.xenon.domain.usecase.HutangStatusFilter
+import com.andreas.xenon.domain.usecase.debt.HutangKindFilter
+import com.andreas.xenon.domain.usecase.debt.HutangStatusFilter
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

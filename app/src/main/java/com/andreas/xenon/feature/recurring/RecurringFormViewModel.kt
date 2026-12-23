@@ -2,7 +2,6 @@
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.andreas.xenon.core.money.Money
 import com.andreas.xenon.core.money.MoneyInput
 import com.andreas.xenon.core.result.MsgKey
 import com.andreas.xenon.core.result.userMsg
@@ -110,7 +109,7 @@ class RecurringFormViewModel(
         val draft = RecurringDraft(
             type = current.type,
             title = current.title,
-            amount = MoneyInput.parse(current.amountDigits) ?: Money.ZERO,
+            amount = MoneyInput.parseOrZero(current.amountDigits),
             walletId = walletId,
             categoryId = current.categoryId,
             startMonth = current.start,

@@ -3,8 +3,10 @@
 import androidx.room.withTransaction
 import com.andreas.xenon.core.money.Money
 import com.andreas.xenon.core.result.MsgKey
-import com.andreas.xenon.core.result.UserMessageException
-import com.andreas.xenon.core.result.userMsg
+import com.andreas.xenon.core.result.failMsg
+import com.andreas.xenon.core.result.orFailMsg
+import com.andreas.xenon.core.result.requireMsg
+import com.andreas.xenon.core.result.throwIfPresent
 import com.andreas.xenon.core.time.AppClock
 import com.andreas.xenon.data.db.AppDatabase
 import com.andreas.xenon.data.db.DebtEntity
@@ -24,7 +26,7 @@ import com.andreas.xenon.domain.model.ForecastItemKind
 import com.andreas.xenon.domain.model.InstallmentCategory
 import com.andreas.xenon.domain.model.InstallmentPlanDraft
 import com.andreas.xenon.domain.repository.DebtRepository
-import com.andreas.xenon.domain.usecase.DebtRules
+import com.andreas.xenon.domain.usecase.debt.DebtRules
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.time.LocalDate
@@ -55,7 +57,7 @@ class DebtRepositoryImpl(private val db: AppDatabase, private val clock: AppCloc
     override suspend fun createClassic(draft: ClassicDebtDraft): Long = db.withTransaction { insertClassic(draft) }
 
     private suspend fun insertClassic(draft: ClassicDebtDraft): Long {
-        DebtRules.validateClassic(draft)?.let { throw UserMessageException(it) }
+        DebtRules.validateClassic(draft).throwIfPresent()
         val now = clock.nowMillis()
         return debts.insert(
             DebtEntity(
@@ -80,7 +82,7 @@ class DebtRepositoryImpl(private val db: AppDatabase, private val clock: AppCloc
      */
     override suspend fun updateDebt(id: Long, draft: DebtEditDraft) = db.withTransaction {
         val existing = requireDebt(id)
-        DebtRules.validateEdit(draft)?.let { throw UserMessageException(it) }
+        DebtRules.validateEdit(draft).throwIfPresent()
 
         val title = draft.title.trim()
         val description = draft.description.trim()
@@ -104,7 +106,7 @@ class DebtRepositoryImpl(private val db: AppDatabase, private val clock: AppCloc
             return@withTransaction
         }
         // Induk dan semua cicilan memakai teks yang sama, supaya tidak ada cicilan yang namanya berbeda.
-        val plan = plans.byId(planId) ?: throw UserMessageException(userMsg(MsgKey.DEBT_PLAN_NOT_FOUND))
+        val plan = plans.byId(planId).orFailMsg(MsgKey.DEBT_PLAN_NOT_FOUND)
         plans.update(
             plan.copy(
                 title = title,
@@ -121,7 +123,7 @@ class DebtRepositoryImpl(private val db: AppDatabase, private val clock: AppCloc
     override suspend fun createPlan(draft: InstallmentPlanDraft): Long = db.withTransaction { insertPlan(draft) }
 
     private suspend fun insertPlan(draft: InstallmentPlanDraft): Long {
-        DebtRules.validateInstallment(draft)?.let { throw UserMessageException(it) }
+        DebtRules.validateInstallment(draft).throwIfPresent()
         val now = clock.nowMillis()
         val schedule = DebtRules.schedule(draft.principal, draft.interestBps, draft.tenor, draft.firstDueDate)
         val planId = plans.insert(
@@ -165,22 +167,17 @@ class DebtRepositoryImpl(private val db: AppDatabase, private val clock: AppCloc
 
     override suspend fun deleteDebt(id: Long) = db.withTransaction {
         val existing = requireEditable(id)
-        if (existing.planId != null) throw UserMessageException(userMsg(MsgKey.DEBT_INSTALLMENT_NOT_EDITABLE))
+        requireMsg(existing.planId == null, MsgKey.DEBT_INSTALLMENT_NOT_EDITABLE)
         debts.delete(id)
         db.monthReductionDao().deleteFor(ForecastItemKind.DEBT.name, id)
     }
 
     /**
-     * Menghapus kredit beserta seluruh cicilannya, termasuk yang sudah lunas. Pelunasan yang dibayar dari dompet
-     * dibatalkan: tautannya dilepas dulu, lalu transaksinya dihapus, sehingga saldo dompet kembali. Cicilan yang
-     * lunas tanpa transaksi (dicatat saat input) tidak mengubah saldo apa pun.
-     */
-    /**
      * Menghapus kredit beserta seluruh cicilannya. Setiap aksi bayar yang memuat cicilannya dibatalkan dulu, jadi saldo
      * dompet kembali dan tidak ada tautan yang tersisa.
      */
     override suspend fun deletePlan(planId: Long) = db.withTransaction {
-        plans.byId(planId) ?: throw UserMessageException(userMsg(MsgKey.DEBT_PLAN_NOT_FOUND))
+        plans.byId(planId).orFailMsg(MsgKey.DEBT_PLAN_NOT_FOUND)
         for (installment in debts.byPlan(planId)) {
             cancelBatchesOf(installment.id)
             db.monthReductionDao().deleteFor(ForecastItemKind.DEBT.name, installment.id)
@@ -191,7 +188,7 @@ class DebtRepositoryImpl(private val db: AppDatabase, private val clock: AppCloc
 
     override suspend fun pay(debtId: Long, walletId: Long, amount: Money) = db.withTransaction {
         val chosen = requireDebtWithPaid(debtId)
-        if (chosen.debt.paidAt != null) throw UserMessageException(userMsg(MsgKey.DEBT_ALREADY_PAID))
+        requireMsg(chosen.debt.paidAt == null, MsgKey.DEBT_ALREADY_PAID)
         val planId = chosen.debt.planId
         // Cicilan yang melewati satu bulan: sisa di atas cicilan ini turun ke cicilan berikutnya dari rencana yang sama.
         val chain = if (planId == null) {
@@ -199,8 +196,8 @@ class DebtRepositoryImpl(private val db: AppDatabase, private val clock: AppCloc
         } else {
             debts.installmentsFrom(planId, chosen.debt.installmentNo ?: 0).map { it.toDomain() }
         }
-        DebtRules.partialIssue(amount, DebtRules.outstanding(chain))?.let { throw UserMessageException(it) }
-        val parts = DebtRules.fillInOrder(amount, chain) ?: throw UserMessageException(userMsg(MsgKey.DEBT_PARTIAL_EXCEEDS_REMAINING))
+        DebtRules.partialIssue(amount, DebtRules.outstanding(chain)).throwIfPresent()
+        val parts = DebtRules.fillInOrder(amount, chain).orFailMsg(MsgKey.DEBT_PARTIAL_EXCEEDS_REMAINING)
         writePayments(parts.map { (id, part) -> DebtPayment(id, walletId, part) })
     }
 
@@ -213,7 +210,7 @@ class DebtRepositoryImpl(private val db: AppDatabase, private val clock: AppCloc
      * jadi bila satu bagian gagal, seluruh aksi ikut batal. Bagian untuk hutang yang sama boleh lebih dari satu.
      */
     private suspend fun writePayments(parts: List<DebtPayment>) {
-        if (parts.isEmpty()) throw UserMessageException(userMsg(MsgKey.DEBT_PARTIAL_NOT_POSITIVE))
+        requireMsg(parts.isNotEmpty(), MsgKey.DEBT_PARTIAL_NOT_POSITIVE)
         val now = clock.nowMillis()
         val categoryId = paymentCategoryId()
         val titles = parts.map { requireDebtWithPaid(it.debtId).debt.title }
@@ -221,11 +218,10 @@ class DebtRepositoryImpl(private val db: AppDatabase, private val clock: AppCloc
         for (part in parts) {
             // Dibaca ulang setiap bagian, supaya bagian sebelumnya dari batch yang sama ikut terhitung.
             val current = requireDebtWithPaid(part.debtId)
-            if (current.debt.paidAt != null) throw UserMessageException(userMsg(MsgKey.DEBT_ALREADY_PAID))
-            DebtRules.partialIssue(part.amount, Money(current.debt.amount - current.paidAmount))
-                ?.let { throw UserMessageException(it) }
-            val wallet = db.walletDao().byId(part.walletId) ?: throw UserMessageException(userMsg(MsgKey.WALLET_NOT_FOUND))
-            if (wallet.isArchived) throw UserMessageException(userMsg(MsgKey.WALLET_ARCHIVED))
+            requireMsg(current.debt.paidAt == null, MsgKey.DEBT_ALREADY_PAID)
+            DebtRules.partialIssue(part.amount, Money(current.debt.amount - current.paidAmount)).throwIfPresent()
+            val wallet = db.walletDao().byId(part.walletId).orFailMsg(MsgKey.WALLET_NOT_FOUND)
+            requireMsg(!wallet.isArchived, MsgKey.WALLET_ARCHIVED)
             val txId = db.transactionDao().insert(
                 TransactionEntity(
                     type = "EXPENSE",
@@ -258,7 +254,7 @@ class DebtRepositoryImpl(private val db: AppDatabase, private val clock: AppCloc
         val debt = requireDebt(debtId)
         if (payments.countForDebt(debtId) == 0) {
             // Lunas yang dicatat saat input tidak punya transaksi, jadi cukup tanda lunasnya yang dilepas.
-            if (debt.paidAt == null) throw UserMessageException(userMsg(MsgKey.DEBT_NOT_PAID))
+            requireMsg(debt.paidAt != null, MsgKey.DEBT_NOT_PAID)
             debts.update(debt.copy(paidAt = null))
             return@withTransaction
         }
@@ -276,9 +272,9 @@ class DebtRepositoryImpl(private val db: AppDatabase, private val clock: AppCloc
         val rows = batchIds.flatMap { payments.byBatch(it) }
         val affected = rows.mapTo(linkedSetOf()) { it.debtId }
         // Bagian dihapus dulu, karena tautannya ke hutang dan transaksi memakai aturan RESTRICT.
-        rows.map { it.id }.chunked(500).forEach { payments.deleteByIds(it) }
-        rows.map { it.transactionId }.chunked(500).forEach { db.transactionDao().deleteByIds(it) }
-        batchIds.chunked(500).forEach { batches.deleteByIds(it) }
+        rows.map { it.id }.forEachBatched { payments.deleteByIds(it) }
+        rows.map { it.transactionId }.forEachBatched { db.transactionDao().deleteByIds(it) }
+        batchIds.forEachBatched { batches.deleteByIds(it) }
         for (id in affected) {
             val current = debts.byIdWithPaid(id) ?: continue
             // Lunas tetap lunas bila sudah tertutup oleh aksi lain. Selain itu tandanya dilepas.
@@ -287,18 +283,15 @@ class DebtRepositoryImpl(private val db: AppDatabase, private val clock: AppCloc
         }
     }
 
-    private suspend fun requireDebt(id: Long): DebtEntity =
-        debts.byId(id) ?: throw UserMessageException(userMsg(MsgKey.DEBT_NOT_FOUND))
+    private suspend fun requireDebt(id: Long): DebtEntity = debts.byId(id).orFailMsg(MsgKey.DEBT_NOT_FOUND)
 
     private suspend fun requireDebtWithPaid(id: Long): DebtWithPaid =
-        debts.byIdWithPaid(id) ?: throw UserMessageException(userMsg(MsgKey.DEBT_NOT_FOUND))
+        debts.byIdWithPaid(id).orFailMsg(MsgKey.DEBT_NOT_FOUND)
 
     /** Hutang yang belum dibayar sama sekali. Yang sudah lunas atau sudah dibayar sebagian harus dibatalkan dulu. */
     private suspend fun requireEditable(id: Long): DebtEntity {
         val entity = requireDebt(id)
-        if (entity.paidAt != null || payments.countForDebt(id) > 0) {
-            throw UserMessageException(userMsg(MsgKey.DEBT_PAID_LOCKED))
-        }
+        requireMsg(entity.paidAt == null && payments.countForDebt(id) == 0, MsgKey.DEBT_PAID_LOCKED)
         return entity
     }
 
@@ -306,8 +299,7 @@ class DebtRepositoryImpl(private val db: AppDatabase, private val clock: AppCloc
     private suspend fun paymentCategoryId(): Long {
         val bills = db.categoryDao().bySystemKey(TAGIHAN_KEY)
         if (bills != null && !bills.isArchived) return bills.id
-        return db.categoryDao().firstActiveExpense()?.id
-            ?: throw UserMessageException(userMsg(MsgKey.CATEGORY_NOT_FOUND))
+        return db.categoryDao().firstActiveExpense()?.id.orFailMsg(MsgKey.CATEGORY_NOT_FOUND)
     }
 }
 

@@ -2,7 +2,7 @@
 
 import androidx.annotation.StringRes
 import com.andreas.xenon.R
-import com.andreas.xenon.core.ui.components.Tone
+import com.andreas.xenon.core.ui.components.feedback.Tone
 import com.andreas.xenon.domain.model.AiProviderId
 import com.andreas.xenon.domain.model.CategoryKind
 import com.andreas.xenon.domain.model.CredentialStatus

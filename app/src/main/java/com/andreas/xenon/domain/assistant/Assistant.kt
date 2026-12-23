@@ -50,13 +50,18 @@ class Assistant(
     suspend fun interpret(utterance: Utterance): Interpretation {
         val ctx = contextProvider.load()
         val resolved = resolvers.resolve(utterance, ctx, registry.specs)
-        val tool = resolved?.let { registry.find(it.call.tool) }
-        if (resolved == null || tool == null) {
+        if (resolved is ResolverChain.Result.Reply) {
+            emit(AssistantEvent.Unmatched(utterance.source))
+            return Interpretation.Answer(ToolReply.Message(resolved.text))
+        }
+        val callResult = resolved as? ResolverChain.Result.Call
+        val tool = callResult?.let { registry.find(it.call.tool) }
+        if (callResult == null || tool == null) {
             emit(AssistantEvent.Unmatched(utterance.source))
             return Interpretation.Rejected(Problem.NOT_UNDERSTOOD)
         }
-        val call = resolved.call
-        emit(AssistantEvent.Resolved(tool.spec.name, utterance.source, resolved.boundary))
+        val call = callResult.call
+        emit(AssistantEvent.Resolved(tool.spec.name, utterance.source, callResult.boundary))
 
         ToolCallValidator.validate(tool.spec, call)?.let { violation ->
             emit(AssistantEvent.Rejected(tool.spec.name, violation.problem))
@@ -73,7 +78,7 @@ class Assistant(
                 is PrepareResult.Ready -> {
                     val level = strictest(policy.levelFor(tool.spec), floorFor(tool.spec.risk))
                     emit(AssistantEvent.Proposed(tool.spec.name, level))
-                    Interpretation.NeedsConfirmation(call, tool.spec, prepared.preview, level, resolved.boundary)
+                    Interpretation.NeedsConfirmation(call, tool.spec, prepared.preview, level, callResult.boundary)
                 }
             }
         }

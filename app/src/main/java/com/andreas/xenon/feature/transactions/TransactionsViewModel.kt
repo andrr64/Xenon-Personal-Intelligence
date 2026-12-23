@@ -11,6 +11,7 @@ import com.andreas.xenon.core.time.AppClock
 import com.andreas.xenon.core.time.DateFormat
 import com.andreas.xenon.core.time.Periods
 import com.andreas.xenon.core.time.TimeRange
+import com.andreas.xenon.core.time.startOfDayMillis
 import com.andreas.xenon.core.ui.state.UiEvent
 import com.andreas.xenon.core.ui.state.stateInUi
 import com.andreas.xenon.core.ui.text.toUiText
@@ -21,9 +22,9 @@ import com.andreas.xenon.domain.model.TransactionRecord
 import com.andreas.xenon.domain.model.TxFilter
 import com.andreas.xenon.domain.model.TxType
 import com.andreas.xenon.domain.repository.TransactionRepository
-import com.andreas.xenon.domain.usecase.CategorySlice
-import com.andreas.xenon.domain.usecase.Stats
-import com.andreas.xenon.domain.usecase.Summary
+import com.andreas.xenon.domain.usecase.transaction.CategorySlice
+import com.andreas.xenon.domain.usecase.transaction.Stats
+import com.andreas.xenon.domain.usecase.transaction.Summary
 import java.time.YearMonth
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -83,9 +84,7 @@ class TransactionsViewModel(
 
     private val chartRange = focusMonth.map { focus ->
         val m0 = focus.minusMonths(2)
-        val start = m0.atDay(1).atStartOfDay(zone).toInstant().toEpochMilli()
-        val end = focus.plusMonths(1).atDay(1).atStartOfDay(zone).toInstant().toEpochMilli()
-        TimeRange(start, end)
+        TimeRange(m0.atDay(1).startOfDayMillis(zone), focus.plusMonths(1).atDay(1).startOfDayMillis(zone))
     }
     private val chartRows = chartRange.flatMapLatest { transactions.observeStatRows(it) }
 

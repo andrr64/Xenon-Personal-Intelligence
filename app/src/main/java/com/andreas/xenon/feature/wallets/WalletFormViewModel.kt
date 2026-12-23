@@ -4,7 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.andreas.xenon.domain.repository.WalletRepository
 import com.andreas.xenon.core.money.MoneyInput
-import com.andreas.xenon.core.money.Money
 import com.andreas.xenon.core.ui.state.launchMutation
 import com.andreas.xenon.core.ui.text.UiText
 import com.andreas.xenon.domain.model.WalletDraft
@@ -52,7 +51,7 @@ class WalletFormViewModel(
     fun save() {
         val state = _ui.value
         if (state.busy || state.saved) return
-        val balance = MoneyInput.parse(state.balanceDigits) ?: Money.ZERO
+        val balance = MoneyInput.parseOrZero(state.balanceDigits)
         val draft = WalletDraft(state.name, state.type, balance, state.colorHex)
         launchMutation(
             state = _ui,

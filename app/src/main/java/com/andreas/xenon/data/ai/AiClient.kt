@@ -2,15 +2,15 @@
 
 import com.andreas.xenon.core.json.SafeJson
 import com.andreas.xenon.core.result.MsgKey
-import com.andreas.xenon.core.result.UserMessageException
 import com.andreas.xenon.core.result.UserMsg
+import com.andreas.xenon.core.result.orFailMsg
+import com.andreas.xenon.core.result.requireMsg
 import com.andreas.xenon.core.result.userMsg
 import com.andreas.xenon.data.net.readUtf8Limited
 import com.andreas.xenon.domain.model.AiProviderId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonArray
@@ -19,6 +19,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
+import okhttp3.Dns
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
@@ -27,6 +28,7 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.IOException
 import java.net.InetAddress
+import java.net.UnknownHostException
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 
@@ -54,7 +56,6 @@ interface AiAdapter {
     suspend fun complete(apiKey: String, baseUrl: String, model: String, system: String, user: String, maxTokens: Int): AiCallResult<String>
 }
 
-/** Validasi base URL (dokumen 05 §5): hanya https, tanpa userinfo, query, atau fragment. */
 /** Alamat dasar resmi tiap penyedia. Detail jaringan, jadi milik lapisan data. */
 object ProviderEndpoints {
     fun defaultBaseUrl(provider: AiProviderId): String? = when (provider) {
@@ -66,24 +67,19 @@ object ProviderEndpoints {
     }
 }
 
+/** Validasi base URL (dokumen 05 §5): hanya https, tanpa userinfo, query, atau fragment. */
 object UrlRules {
     private const val MAX_LENGTH = 200
 
     fun normalize(raw: String?): String? {
         val trimmed = raw?.trim().orEmpty()
         if (trimmed.isEmpty()) return null
-        if (trimmed.length > MAX_LENGTH) throw UserMessageException(userMsg(MsgKey.AI_BASE_URL_TOO_LONG, MAX_LENGTH))
-        val url = trimmed.toHttpUrlOrNull() ?: throw UserMessageException(userMsg(MsgKey.AI_BASE_URL_INVALID))
-        if (url.scheme != "https") throw UserMessageException(userMsg(MsgKey.AI_BASE_URL_NOT_HTTPS))
-        if (url.username.isNotEmpty() || url.password.isNotEmpty()) {
-            throw UserMessageException(userMsg(MsgKey.AI_BASE_URL_HAS_USERINFO))
-        }
-        if (url.query != null || url.fragment != null) {
-            throw UserMessageException(userMsg(MsgKey.AI_BASE_URL_HAS_QUERY))
-        }
-        if (isDisallowedHost(url.host)) {
-            throw UserMessageException(userMsg(MsgKey.AI_BASE_URL_INVALID))
-        }
+        requireMsg(trimmed.length <= MAX_LENGTH, MsgKey.AI_BASE_URL_TOO_LONG, MAX_LENGTH)
+        val url = trimmed.toHttpUrlOrNull().orFailMsg(MsgKey.AI_BASE_URL_INVALID)
+        requireMsg(url.scheme == "https", MsgKey.AI_BASE_URL_NOT_HTTPS)
+        requireMsg(url.username.isEmpty() && url.password.isEmpty(), MsgKey.AI_BASE_URL_HAS_USERINFO)
+        requireMsg(url.query == null && url.fragment == null, MsgKey.AI_BASE_URL_HAS_QUERY)
+        requireMsg(!isDisallowedHost(url.host), MsgKey.AI_BASE_URL_INVALID)
         return trimmed.trimEnd('/')
     }
 
@@ -94,17 +90,43 @@ object UrlRules {
             return true
         }
         val literal = parseIpLiteralOrNull(host) ?: return false
-        if (literal.isAnyLocalAddress || literal.isLoopbackAddress || literal.isLinkLocalAddress ||
-            literal.isSiteLocalAddress || literal.isMulticastAddress
+        return isDisallowedAddress(literal)
+    }
+
+    /** Memeriksa apakah [address] termasuk alamat non-publik (loopback, RFC-1918, link-local, CGNAT, ULA, multicast). */
+    internal fun isDisallowedAddress(address: InetAddress): Boolean {
+        if (address.isAnyLocalAddress || address.isLoopbackAddress || address.isLinkLocalAddress ||
+            address.isSiteLocalAddress || address.isMulticastAddress
         ) {
             return true
         }
-        val bytes = literal.address
-        // IPv6 ULA (fc00::/7) dan IPv4-mapped IPv6 yang sudah dinormalisasi JVM
+        val bytes = address.address
+        // IPv6 ULA (fc00::/7)
         if (bytes.size == 16 && (bytes[0].toInt() and 0xFE) == 0xFC) return true
-        // IPv4 CGNAT (100.64.0.0/10)
-        if (bytes.size == 4 && (bytes[0].toInt() and 0xFF) == 100 && (bytes[1].toInt() and 0xC0) == 64) return true
+        // IPv4 CGNAT (100.64.0.0/10) dan IPv4 benchmark/reserved (0.0.0.0/8, 240.0.0.0/4)
+        if (bytes.size == 4) {
+            val b0 = bytes[0].toInt() and 0xFF
+            val b1 = bytes[1].toInt() and 0xFF
+            if (b0 == 0 || b0 >= 240 || (b0 == 100 && (b1 and 0xC0) == 64)) return true
+        }
         return false
+    }
+
+    /** Resolver DNS khusus client AI untuk mencegah DNS rebinding / hostname yang mengarah ke IP privat atau lokal. */
+    class PublicOnlyDns(private val delegate: Dns = Dns.SYSTEM) : Dns {
+        override fun lookup(hostname: String): List<InetAddress> {
+            val normalized = hostname.lowercase().trimEnd('.')
+            if (normalized.isEmpty() || normalized == "localhost" ||
+                normalized.endsWith(".localhost") || normalized.endsWith(".local")
+            ) {
+                throw UnknownHostException("Host lokal tidak diizinkan")
+            }
+            val addresses = delegate.lookup(hostname)
+            if (addresses.isEmpty() || addresses.any(::isDisallowedAddress)) {
+                throw UnknownHostException("Alamat tujuan tidak diizinkan")
+            }
+            return addresses
+        }
     }
 
     /** Mem-parse literal IPv4/IPv6 tanpa melakukan DNS lookup jaringan. */
@@ -168,8 +190,21 @@ internal suspend fun OkHttpClient.send(request: Request): Triple<Int, String, St
 }
 
 internal val jsonMedia = "application/json; charset=utf-8".toMediaType()
-internal val json = Json { ignoreUnknownKeys = true }
+internal val json = SafeJson.LenientJson
 internal const val TEST_PROMPT = "Balas: OK"
+
+private fun buildJsonRequest(
+    url: String,
+    body: String?,
+    vararg headers: Pair<String, String>,
+): Request = Request.Builder().url(url).apply {
+    for ((name, value) in headers) header(name, value)
+    if (body == null) get() else post(body.toRequestBody(jsonMedia))
+}.build()
+
+private fun parseModelIds(raw: String, arrayKey: String = "data", idKey: String = "id"): List<String> =
+    json.parseToJsonElement(raw).jsonObject[arrayKey]?.jsonArray.orEmpty()
+        .mapNotNull { it.jsonObject[idKey]?.jsonPrimitive?.content }
 
 /** Format OpenAI-compatible: OpenAI, OpenRouter, dan kustom. */
 class OpenAiCompatibleAdapter(
@@ -178,101 +213,71 @@ class OpenAiCompatibleAdapter(
     private val clock: () -> Long,
 ) : AiAdapter {
     override suspend fun listModels(apiKey: String, baseUrl: String): AiCallResult<List<String>> =
-        RawCall({
-            Request.Builder().url("$baseUrl/models").header("Authorization", "Bearer $apiKey").get().build()
-        }, http, clock).parse { body ->
-            json.parseToJsonElement(body).jsonObject["data"]?.jsonArray.orEmpty()
-                .mapNotNull { it.jsonObject["id"]?.jsonPrimitive?.content }
-        }
+        RawCall({ buildJsonRequest("$baseUrl/models", null, "Authorization" to "Bearer $apiKey") }, http, clock)
+            .parse { parseModelIds(it) }
 
-    override suspend fun ping(apiKey: String, baseUrl: String, model: String): AiCallResult<Unit> {
-        val body = buildJsonObject {
-            put("model", model)
-            putJsonArray("messages") {
-                addJsonObject { put("role", "user"); put("content", TEST_PROMPT) }
-            }
-            if (useMaxCompletionTokens) put("max_completion_tokens", 8) else put("max_tokens", 8)
-        }.toString()
-        return RawCall({
-            Request.Builder()
-                .url("$baseUrl/chat/completions")
-                .header("Authorization", "Bearer $apiKey")
-                .post(body.toRequestBody(jsonMedia))
-                .build()
-        }, http, clock).parse { }
-    }
+    override suspend fun ping(apiKey: String, baseUrl: String, model: String): AiCallResult<Unit> =
+        postCompletion(apiKey, baseUrl, buildBody(model, system = null, user = TEST_PROMPT, maxTokens = 8)) { }
 
     override suspend fun complete(
         apiKey: String, baseUrl: String, model: String, system: String, user: String, maxTokens: Int,
-    ): AiCallResult<String> {
-        val body = buildJsonObject {
-            put("model", model)
-            putJsonArray("messages") {
-                addJsonObject { put("role", "system"); put("content", system) }
-                addJsonObject { put("role", "user"); put("content", user) }
-            }
-            if (useMaxCompletionTokens) put("max_completion_tokens", maxTokens) else put("max_tokens", maxTokens)
-        }.toString()
-        return RawCall({
-            Request.Builder()
-                .url("$baseUrl/chat/completions")
-                .header("Authorization", "Bearer $apiKey")
-                .post(body.toRequestBody(jsonMedia))
-                .build()
-        }, http, clock).parse { raw ->
-            json.parseToJsonElement(raw).jsonObject["choices"]?.jsonArray?.firstOrNull()
-                ?.jsonObject?.get("message")?.jsonObject?.get("content")?.jsonPrimitive?.content.orEmpty()
-        }
+    ): AiCallResult<String> = postCompletion(apiKey, baseUrl, buildBody(model, system, user, maxTokens)) { raw ->
+        json.parseToJsonElement(raw).jsonObject["choices"]?.jsonArray?.firstOrNull()
+            ?.jsonObject?.get("message")?.jsonObject?.get("content")?.jsonPrimitive?.content.orEmpty()
     }
+
+    private fun buildBody(model: String, system: String?, user: String, maxTokens: Int): String = buildJsonObject {
+        put("model", model)
+        putJsonArray("messages") {
+            if (system != null) addJsonObject { put("role", "system"); put("content", system) }
+            addJsonObject { put("role", "user"); put("content", user) }
+        }
+        put(if (useMaxCompletionTokens) "max_completion_tokens" else "max_tokens", maxTokens)
+    }.toString()
+
+    private suspend fun <T> postCompletion(
+        apiKey: String,
+        baseUrl: String,
+        body: String,
+        transform: (String) -> T,
+    ): AiCallResult<T> = RawCall(
+        { buildJsonRequest("$baseUrl/chat/completions", body, "Authorization" to "Bearer $apiKey") },
+        http,
+        clock,
+    ).parse(transform)
 }
 
 /** Format Anthropic Messages API. */
 class AnthropicAdapter(private val http: OkHttpClient, private val clock: () -> Long) : AiAdapter {
     override suspend fun listModels(apiKey: String, baseUrl: String): AiCallResult<List<String>> =
-        RawCall({
-            Request.Builder().url("$baseUrl/v1/models")
-                .header("x-api-key", apiKey).header("anthropic-version", ANTHROPIC_VERSION).get().build()
-        }, http, clock).parse { body ->
-            json.parseToJsonElement(body).jsonObject["data"]?.jsonArray.orEmpty()
-                .mapNotNull { it.jsonObject["id"]?.jsonPrimitive?.content }
-        }
+        RawCall({ request(apiKey, "$baseUrl/v1/models", null) }, http, clock)
+            .parse { parseModelIds(it) }
 
-    override suspend fun ping(apiKey: String, baseUrl: String, model: String): AiCallResult<Unit> {
-        val body = buildJsonObject {
-            put("model", model)
-            put("max_tokens", 8)
-            putJsonArray("messages") {
-                addJsonObject { put("role", "user"); put("content", TEST_PROMPT) }
-            }
-        }.toString()
-        return RawCall({
-            Request.Builder().url("$baseUrl/v1/messages")
-                .header("x-api-key", apiKey).header("anthropic-version", ANTHROPIC_VERSION)
-                .post(body.toRequestBody(jsonMedia)).build()
-        }, http, clock).parse { }
-    }
+    override suspend fun ping(apiKey: String, baseUrl: String, model: String): AiCallResult<Unit> =
+        RawCall({ request(apiKey, "$baseUrl/v1/messages", buildBody(model, system = null, user = TEST_PROMPT, maxTokens = 8)) }, http, clock)
+            .parse { }
 
     override suspend fun complete(
         apiKey: String, baseUrl: String, model: String, system: String, user: String, maxTokens: Int,
-    ): AiCallResult<String> {
-        val body = buildJsonObject {
-            put("model", model)
-            put("max_tokens", maxTokens)
-            put("system", system)
-            putJsonArray("messages") {
-                addJsonObject { put("role", "user"); put("content", user) }
+    ): AiCallResult<String> =
+        RawCall({ request(apiKey, "$baseUrl/v1/messages", buildBody(model, system, user, maxTokens)) }, http, clock)
+            .parse { raw ->
+                json.parseToJsonElement(raw).jsonObject["content"]?.jsonArray.orEmpty()
+                    .mapNotNull { it.jsonObject["text"]?.jsonPrimitive?.content }
+                    .joinToString("")
             }
-        }.toString()
-        return RawCall({
-            Request.Builder().url("$baseUrl/v1/messages")
-                .header("x-api-key", apiKey).header("anthropic-version", ANTHROPIC_VERSION)
-                .post(body.toRequestBody(jsonMedia)).build()
-        }, http, clock).parse { raw ->
-            json.parseToJsonElement(raw).jsonObject["content"]?.jsonArray.orEmpty()
-                .mapNotNull { it.jsonObject["text"]?.jsonPrimitive?.content }
-                .joinToString("")
+
+    private fun buildBody(model: String, system: String?, user: String, maxTokens: Int): String = buildJsonObject {
+        put("model", model)
+        put("max_tokens", maxTokens)
+        if (system != null) put("system", system)
+        putJsonArray("messages") {
+            addJsonObject { put("role", "user"); put("content", user) }
         }
-    }
+    }.toString()
+
+    private fun request(apiKey: String, url: String, body: String?): Request =
+        buildJsonRequest(url, body, "x-api-key" to apiKey, "anthropic-version" to ANTHROPIC_VERSION)
 
     private companion object {
         const val ANTHROPIC_VERSION = "2023-06-01"
@@ -282,12 +287,8 @@ class AnthropicAdapter(private val http: OkHttpClient, private val clock: () -> 
 /** Format Google Gemini (generateContent). Kunci dikirim lewat header, bukan query. */
 class GeminiAdapter(private val http: OkHttpClient, private val clock: () -> Long) : AiAdapter {
     override suspend fun listModels(apiKey: String, baseUrl: String): AiCallResult<List<String>> =
-        RawCall({
-            Request.Builder().url("$baseUrl/v1beta/models").header("x-goog-api-key", apiKey).get().build()
-        }, http, clock).parse { body ->
-            json.parseToJsonElement(body).jsonObject["models"]?.jsonArray.orEmpty()
-                .mapNotNull { it.jsonObject["name"]?.jsonPrimitive?.content?.removePrefix("models/") }
-        }
+        RawCall({ buildJsonRequest("$baseUrl/v1beta/models", null, "x-goog-api-key" to apiKey) }, http, clock)
+            .parse { raw -> parseModelIds(raw, arrayKey = "models", idKey = "name").map { it.removePrefix("models/") } }
 
     override suspend fun ping(apiKey: String, baseUrl: String, model: String): AiCallResult<Unit> {
         val body = buildJsonObject {
@@ -299,9 +300,7 @@ class GeminiAdapter(private val http: OkHttpClient, private val clock: () -> Lon
             putJsonObject("generationConfig") { put("maxOutputTokens", 8) }
         }.toString()
         return RawCall({
-            Request.Builder().url(geminiGenerateUrl(baseUrl, model))
-                .header("x-goog-api-key", apiKey)
-                .post(body.toRequestBody(jsonMedia)).build()
+            buildJsonRequest(geminiGenerateUrl(baseUrl, model), body, "x-goog-api-key" to apiKey)
         }, http, clock).parse { }
     }
 
@@ -324,9 +323,7 @@ class GeminiAdapter(private val http: OkHttpClient, private val clock: () -> Lon
             }
         }.toString()
         return RawCall({
-            Request.Builder().url(geminiGenerateUrl(baseUrl, model))
-                .header("x-goog-api-key", apiKey)
-                .post(body.toRequestBody(jsonMedia)).build()
+            buildJsonRequest(geminiGenerateUrl(baseUrl, model), body, "x-goog-api-key" to apiKey)
         }, http, clock).parse { raw ->
             json.parseToJsonElement(raw).jsonObject["candidates"]?.jsonArray?.firstOrNull()
                 ?.jsonObject?.get("content")?.jsonObject?.get("parts")?.jsonArray.orEmpty()
@@ -335,14 +332,15 @@ class GeminiAdapter(private val http: OkHttpClient, private val clock: () -> Lon
         }
     }
 
-    private fun geminiGenerateUrl(baseUrl: String, model: String) = run {
+    private fun geminiGenerateUrl(baseUrl: String, model: String): String {
         require(model.isNotBlank() && !model.contains("..") && model.none { it in "/\\?#\r\n" || it.isISOControl() }) {
             "Nama model tidak sah"
         }
-        baseUrl.toHttpUrl().newBuilder()
+        return baseUrl.toHttpUrl().newBuilder()
             .addPathSegments("v1beta/models")
             .addPathSegment("$model:generateContent")
             .build()
+            .toString()
     }
 }
 

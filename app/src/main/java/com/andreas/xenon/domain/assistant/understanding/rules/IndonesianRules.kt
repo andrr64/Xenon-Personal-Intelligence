@@ -14,7 +14,7 @@ import com.andreas.xenon.domain.assistant.text.Words
 import com.andreas.xenon.domain.model.Category
 import com.andreas.xenon.domain.model.CategoryKind
 import com.andreas.xenon.domain.model.TxType
-import com.andreas.xenon.domain.usecase.TransactionRules
+import com.andreas.xenon.domain.usecase.transaction.TransactionRules
 
 /** Aturan Bahasa Indonesia bawaan, satu [RuleMatcher] per tool. */
 object IndonesianRules {

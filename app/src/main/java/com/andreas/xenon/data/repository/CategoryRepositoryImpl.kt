@@ -3,7 +3,9 @@
 import androidx.room.withTransaction
 import com.andreas.xenon.core.result.MsgKey
 import com.andreas.xenon.core.result.UserMessageException
-import com.andreas.xenon.core.result.userMsg
+import com.andreas.xenon.core.result.orFailMsg
+import com.andreas.xenon.core.result.requireMsg
+import com.andreas.xenon.core.result.throwIfPresent
 import com.andreas.xenon.core.time.AppClock
 import com.andreas.xenon.data.db.AppDatabase
 import com.andreas.xenon.data.db.CategoryEntity
@@ -27,9 +29,7 @@ class CategoryRepositoryImpl(private val db: AppDatabase, private val clock: App
 
     override suspend fun create(name: String, kind: CategoryKind, iconKey: String, colorHex: String?): Long {
         val clean = validName(name)
-        if (dao.nameTakenCount(kind.name, clean, excludeId = 0L) > 0) {
-            throw UserMessageException(userMsg(MsgKey.CATEGORY_NAME_TAKEN))
-        }
+        requireMsg(dao.nameTakenCount(kind.name, clean, excludeId = 0L) == 0, MsgKey.CATEGORY_NAME_TAKEN)
         return dao.insert(
             CategoryEntity(
                 name = clean,
@@ -44,11 +44,9 @@ class CategoryRepositoryImpl(private val db: AppDatabase, private val clock: App
     }
 
     override suspend fun update(id: Long, name: String, iconKey: String, colorHex: String?) {
-        val existing = dao.byId(id) ?: throw UserMessageException(userMsg(MsgKey.CATEGORY_NOT_FOUND))
+        val existing = dao.byId(id).orFailMsg(MsgKey.CATEGORY_NOT_FOUND)
         val clean = validName(name)
-        if (dao.nameTakenCount(existing.kind, clean, excludeId = id) > 0) {
-            throw UserMessageException(userMsg(MsgKey.CATEGORY_NAME_TAKEN))
-        }
+        requireMsg(dao.nameTakenCount(existing.kind, clean, excludeId = id) == 0, MsgKey.CATEGORY_NAME_TAKEN)
         dao.update(existing.copy(name = clean, iconKey = iconKey, colorHex = colorHex))
     }
 
@@ -59,16 +57,15 @@ class CategoryRepositoryImpl(private val db: AppDatabase, private val clock: App
     override suspend fun usageCount(id: Long): Int = dao.usageCount(id)
 
     override suspend fun delete(id: Long, moveTransactionsTo: Long?) {
-        val category = dao.byId(id)?.toDomain() ?: throw UserMessageException(userMsg(MsgKey.CATEGORY_NOT_FOUND))
-        CategoryRules.deleteError(category)?.let { throw UserMessageException(it) }
+        val category = dao.byId(id)?.toDomain().orFailMsg(MsgKey.CATEGORY_NOT_FOUND)
+        CategoryRules.deleteError(category).throwIfPresent()
         db.withTransaction {
             val used = dao.usageCount(id)
             if (used > 0) {
                 val target = moveTransactionsTo
                     ?: throw UserMessageException(CategoryRules.transferRequiredError(used))
-                val targetCategory = dao.byId(target)?.toDomain()
-                    ?: throw UserMessageException(userMsg(MsgKey.CATEGORY_TARGET_NOT_FOUND))
-                CategoryRules.transferError(category, targetCategory)?.let { throw UserMessageException(it) }
+                val targetCategory = dao.byId(target)?.toDomain().orFailMsg(MsgKey.CATEGORY_TARGET_NOT_FOUND)
+                CategoryRules.transferError(category, targetCategory).throwIfPresent()
                 dao.moveTransactions(fromId = id, toId = target)
                 dao.moveTransactionCategories(fromId = id, toId = target)
             }

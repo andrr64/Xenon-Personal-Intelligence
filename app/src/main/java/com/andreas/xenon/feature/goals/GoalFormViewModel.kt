@@ -2,7 +2,6 @@
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.andreas.xenon.core.money.Money
 import com.andreas.xenon.core.money.MoneyInput
 import com.andreas.xenon.core.result.MsgKey
 import com.andreas.xenon.core.result.userMsg
@@ -145,7 +144,7 @@ class GoalFormViewModel(
     private fun GoalFormUi.toDraft(): GoalDraft = GoalDraft(
         title = title,
         description = description,
-        price = MoneyInput.parse(priceDigits) ?: Money.ZERO,
+        price = MoneyInput.parseOrZero(priceDigits),
         priority = priority,
         target = when (targetKind) {
             GoalTargetKind.NONE -> GoalTarget.None

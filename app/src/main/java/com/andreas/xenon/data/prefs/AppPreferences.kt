@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.andreas.xenon.core.validation.enumValueOrNull
 import com.andreas.xenon.domain.model.AiProviderId
 import com.andreas.xenon.domain.model.ThemeMode
 import kotlinx.coroutines.flow.Flow
@@ -29,6 +30,8 @@ class AppPreferences(private val store: DataStore<Preferences>) {
         val pinEnabled = booleanPreferencesKey("pin_enabled")
         val pinFailures = intPreferencesKey("pin_failures")
         val lockUntil = longPreferencesKey("pin_lock_until")
+        val lockElapsedUntil = longPreferencesKey("pin_lock_elapsed_until")
+        val lockBootCount = intPreferencesKey("pin_lock_boot_count")
         val autoLockMinutes = intPreferencesKey("auto_lock_minutes")
         val activeProvider = stringPreferencesKey("active_provider")
         val lastBackupAt = longPreferencesKey("last_backup_at")
@@ -40,7 +43,7 @@ class AppPreferences(private val store: DataStore<Preferences>) {
     val pinEnabledFlow: Flow<Boolean> = store.data.map { it[Keys.pinEnabled] ?: false }
     val autoLockMinutesFlow: Flow<Int> = store.data.map { it[Keys.autoLockMinutes] ?: DEFAULT_AUTO_LOCK_MINUTES }
     val themeModeFlow: Flow<ThemeMode> = store.data.map { prefs ->
-        prefs[Keys.themeMode]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.SYSTEM
+        prefs[Keys.themeMode]?.let { enumValueOrNull<ThemeMode>(it) } ?: ThemeMode.SYSTEM
     }
     /** Izin eksplisit agar AI penyedia aktif ikut memahami perintah (ADR-014). Bawaan: mati. */
     val assistantRemoteAllowedFlow: Flow<Boolean> = store.data.map { it[Keys.assistantRemoteAllowed] ?: false }
@@ -48,8 +51,7 @@ class AppPreferences(private val store: DataStore<Preferences>) {
     /** Saldo disembunyikan di layar utama. Bawaan: tampil. Tidak rahasia, jadi cukup disimpan di DataStore biasa. */
     val balanceHiddenFlow: Flow<Boolean> = store.data.map { it[Keys.balanceHidden] ?: false }
     val activeProviderFlow: Flow<AiProviderId> = store.data.map { prefs ->
-        prefs[Keys.activeProvider]?.let { runCatching { AiProviderId.valueOf(it) }.getOrNull() }
-            ?: AiProviderId.OPENAI
+        prefs[Keys.activeProvider]?.let { enumValueOrNull<AiProviderId>(it) } ?: AiProviderId.OPENAI
     }
 
     suspend fun isOnboardingDone(): Boolean = store.data.first()[Keys.onboardingDone] ?: false
@@ -74,14 +76,25 @@ class AppPreferences(private val store: DataStore<Preferences>) {
 
     suspend fun lockUntil(): Long = store.data.first()[Keys.lockUntil] ?: 0L
 
-    suspend fun saveFailures(count: Int, lockUntilMillis: Long) {
+    suspend fun lockElapsedUntil(): Long = store.data.first()[Keys.lockElapsedUntil] ?: 0L
+
+    suspend fun lockBootCount(): Int = store.data.first()[Keys.lockBootCount] ?: -1
+
+    suspend fun saveFailures(
+        count: Int,
+        lockUntilMillis: Long,
+        lockElapsedUntilMillis: Long = 0L,
+        bootCount: Int = -1,
+    ) {
         store.edit {
             it[Keys.pinFailures] = count
             it[Keys.lockUntil] = lockUntilMillis
+            it[Keys.lockElapsedUntil] = lockElapsedUntilMillis
+            it[Keys.lockBootCount] = bootCount
         }
     }
 
-    suspend fun clearFailures() = saveFailures(0, 0L)
+    suspend fun clearFailures() = saveFailures(0, 0L, 0L, -1)
 
     suspend fun setAutoLockMinutes(minutes: Int) {
         store.edit { it[Keys.autoLockMinutes] = minutes }

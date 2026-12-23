@@ -8,7 +8,7 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.core.content.FileProvider
 import com.andreas.xenon.domain.model.AttachmentFile
-import com.andreas.xenon.domain.usecase.TransactionRules
+import com.andreas.xenon.domain.usecase.transaction.TransactionRules
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.InputStream
@@ -90,8 +90,9 @@ suspend fun openAttachment(context: Context, file: AttachmentFile): Boolean = wi
     val parentPrefix = parentDir.canonicalPath.let { if (it.endsWith(File.separator)) it else it + File.separator }
     if (!target.canonicalPath.startsWith(parentPrefix)) return@withContext false
     target.writeBytes(file.bytes)
+    val safeMime = safeOpenMimeType(file.mimeType)
     val view = Intent(Intent.ACTION_VIEW).apply {
-        setDataAndType(attachmentUri(context, target), file.mimeType)
+        setDataAndType(attachmentUri(context, target), safeMime)
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
     try {
@@ -101,6 +102,30 @@ suspend fun openAttachment(context: Context, file: AttachmentFile): Boolean = wi
         false
     }
 }
+
+/** Allowlist MIME untuk Intent ACTION_VIEW; tipe aktif/berisiko (APK, HTML, SVG) diturunkan ke octet-stream. */
+internal fun safeOpenMimeType(raw: String): String {
+    val clean = raw.substringBefore(';').trim().lowercase()
+    return when {
+        clean in SAFE_EXACT_MIMES -> clean
+        clean.startsWith("image/") && clean != "image/svg+xml" -> clean
+        else -> "application/octet-stream"
+    }
+}
+
+private val SAFE_EXACT_MIMES = setOf(
+    "application/pdf",
+    "text/plain",
+    "text/csv",
+    "application/msword",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "application/vnd.ms-excel",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "application/vnd.ms-powerpoint",
+    "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    "application/vnd.oasis.opendocument.text",
+    "application/vnd.oasis.opendocument.spreadsheet",
+)
 
 /** Folder di cache aplikasi yang sudah dikosongkan dan siap dipakai. */
 private fun freshCacheDir(context: Context, name: String): File =

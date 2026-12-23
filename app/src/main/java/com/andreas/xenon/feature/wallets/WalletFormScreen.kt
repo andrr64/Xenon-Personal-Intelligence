@@ -10,29 +10,52 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.andreas.xenon.R
-import com.andreas.xenon.core.ui.components.AppCard
-import com.andreas.xenon.core.ui.components.AppTextField
-import com.andreas.xenon.core.ui.components.ColorChoices
-import com.andreas.xenon.core.ui.components.Dropdown
-import com.andreas.xenon.core.ui.components.FormScaffold
-import com.andreas.xenon.core.ui.components.FormSection
-import com.andreas.xenon.core.ui.components.MoneyField
-import com.andreas.xenon.core.ui.components.PreviewHeaderRow
-import com.andreas.xenon.core.ui.components.WalletAvatar
+import com.andreas.xenon.core.ui.components.layout.AppCard
+import com.andreas.xenon.core.ui.components.input.AppTextField
+import com.andreas.xenon.core.ui.components.input.ColorChoices
+import com.andreas.xenon.core.ui.components.input.Dropdown
+import com.andreas.xenon.core.ui.components.layout.FormScaffold
+import com.andreas.xenon.core.ui.components.layout.FormSection
+import com.andreas.xenon.core.ui.components.input.MoneyField
+import com.andreas.xenon.core.ui.components.layout.PreviewHeaderRow
+import com.andreas.xenon.core.ui.components.feedback.WalletAvatar
 import com.andreas.xenon.core.ui.labels.labelRes
+import com.andreas.xenon.core.ui.preview.XenonScreenPreview
 import com.andreas.xenon.core.ui.theme.BadgeSize
+import com.andreas.xenon.core.ui.theme.XenonTheme
 import com.andreas.xenon.domain.model.WalletType
 
 @Composable
 fun WalletFormScreen(vm: WalletFormViewModel, onBack: () -> Unit) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     LaunchedEffect(ui.saved) { if (ui.saved) onBack() }
+    WalletFormContent(
+        ui = ui,
+        onBack = onBack,
+        onName = vm::onName,
+        onType = vm::onType,
+        onBalance = vm::onBalance,
+        onColor = vm::onColor,
+        onSave = vm::save,
+    )
+}
+
+@Composable
+internal fun WalletFormContent(
+    ui: WalletFormViewModel.Ui,
+    onBack: () -> Unit,
+    onName: (String) -> Unit,
+    onType: (WalletType) -> Unit,
+    onBalance: (String) -> Unit,
+    onColor: (String?) -> Unit,
+    onSave: () -> Unit,
+) {
     val typeLabels = WalletType.entries.associateWith { stringResource(it.labelRes()) }
     FormScaffold(
         title = stringResource(if (ui.isEdit) R.string.wallet_form_title_edit else R.string.wallet_new),
         onBack = onBack,
         saveLabel = stringResource(R.string.common_save),
-        onSave = vm::save,
+        onSave = onSave,
         busy = ui.busy,
         error = ui.error,
         saveEnabled = !ui.busy,
@@ -48,7 +71,7 @@ fun WalletFormScreen(vm: WalletFormViewModel, onBack: () -> Unit) {
             }
             AppTextField(
                 value = ui.name,
-                onValueChange = vm::onName,
+                onValueChange = onName,
                 label = stringResource(R.string.common_name),
                 placeholder = stringResource(R.string.wallet_form_name_placeholder),
                 isError = ui.error != null,
@@ -58,7 +81,7 @@ fun WalletFormScreen(vm: WalletFormViewModel, onBack: () -> Unit) {
                 items = WalletType.entries,
                 selected = ui.type,
                 itemLabel = { typeLabels.getValue(it) },
-                onSelect = vm::onType,
+                onSelect = onType,
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -68,15 +91,31 @@ fun WalletFormScreen(vm: WalletFormViewModel, onBack: () -> Unit) {
                 MoneyField(
                     label = stringResource(R.string.wallet_form_balance_label),
                     digits = ui.balanceDigits,
-                    onDigitsChange = vm::onBalance,
+                    onDigitsChange = onBalance,
                     supportingText = stringResource(R.string.wallet_form_balance_support),
                 )
             }
         }
         AppCard {
             FormSection(stringResource(R.string.wallet_form_color_section)) {
-                ColorChoices(selected = ui.colorHex, onSelect = vm::onColor)
+                ColorChoices(selected = ui.colorHex, onSelect = onColor)
             }
         }
+    }
+}
+
+@XenonScreenPreview
+@Composable
+private fun WalletFormContentPreview() {
+    XenonTheme {
+        WalletFormContent(
+            ui = WalletFormViewModel.Ui(name = "BCA Utama", type = WalletType.BANK, balanceDigits = "2500000"),
+            onBack = {},
+            onName = {},
+            onType = {},
+            onBalance = {},
+            onColor = {},
+            onSave = {},
+        )
     }
 }

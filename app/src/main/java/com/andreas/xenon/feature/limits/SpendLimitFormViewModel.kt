@@ -2,7 +2,6 @@
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.andreas.xenon.core.money.Money
 import com.andreas.xenon.core.money.MoneyInput
 import com.andreas.xenon.core.result.MsgKey
 import com.andreas.xenon.core.result.userMsg
@@ -82,7 +81,7 @@ class SpendLimitFormViewModel(
         if (form.busy || form.saved) return
         val draft = SpendLimitDraft(
             categoryId = form.categoryId,
-            amount = MoneyInput.parse(form.amountDigits) ?: Money.ZERO,
+            amount = MoneyInput.parseOrZero(form.amountDigits),
             period = form.period,
         )
         launchMutation(

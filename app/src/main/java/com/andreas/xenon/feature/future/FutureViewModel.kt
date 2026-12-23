@@ -13,8 +13,8 @@ import com.andreas.xenon.domain.repository.IncomePlanRepository
 import com.andreas.xenon.domain.repository.RecurringRepository
 import com.andreas.xenon.domain.repository.TransactionRepository
 import com.andreas.xenon.domain.repository.WalletRepository
-import com.andreas.xenon.domain.usecase.FutureUi
-import com.andreas.xenon.domain.usecase.observeFutureUi
+import com.andreas.xenon.domain.usecase.future.FutureUi
+import com.andreas.xenon.domain.usecase.future.observeFutureUi
 import java.time.YearMonth
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch

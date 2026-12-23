@@ -14,6 +14,10 @@ enum class DataBoundary { ON_DEVICE, REMOTE }
 sealed interface Resolution {
     /** [confidence] 0..1. */
     data class Matched(val call: ToolCall, val confidence: Double) : Resolution
+
+    /** Balasan teks percakapan ketika tidak ada fungsi yang cocok. */
+    data class Replied(val text: String) : Resolution
+
     data object NoMatch : Resolution
 }
 
@@ -36,14 +40,20 @@ class ResolverChain(
     private val allowRemote: () -> Boolean = { false },
     private val minConfidence: Double = MIN_CONFIDENCE,
 ) {
-    data class Result(val call: ToolCall, val boundary: DataBoundary)
+    sealed interface Result {
+        data class Call(val call: ToolCall, val boundary: DataBoundary) : Result
+        data class Reply(val text: String, val boundary: DataBoundary) : Result
+    }
 
     suspend fun resolve(utterance: Utterance, ctx: AssistantContext, specs: List<ToolSpec>): Result? {
         for (resolver in resolvers) {
             if (resolver.boundary == DataBoundary.REMOTE && !allowRemote()) continue
             val resolution = resolver.resolve(utterance, ctx, specs)
-            if (resolution is Resolution.Matched && resolution.confidence >= minConfidence) {
-                return Result(resolution.call, resolver.boundary)
+            when {
+                resolution is Resolution.Matched && resolution.confidence >= minConfidence ->
+                    return Result.Call(resolution.call, resolver.boundary)
+                resolution is Resolution.Replied && resolution.text.isNotBlank() ->
+                    return Result.Reply(resolution.text, resolver.boundary)
             }
         }
         return null

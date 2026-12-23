@@ -6,7 +6,7 @@ import androidx.compose.ui.res.stringResource
 import com.andreas.xenon.R
 import com.andreas.xenon.core.money.formatRupiah
 import com.andreas.xenon.core.time.DateFormat
-import com.andreas.xenon.core.ui.components.Tone
+import com.andreas.xenon.core.ui.components.feedback.Tone
 import com.andreas.xenon.domain.model.PeriodWindow
 import com.andreas.xenon.domain.model.SpendLimitLevel
 import com.andreas.xenon.domain.model.SpendLimitPeriod

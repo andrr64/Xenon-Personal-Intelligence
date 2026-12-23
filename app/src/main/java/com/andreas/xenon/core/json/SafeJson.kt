@@ -3,9 +3,38 @@ package com.andreas.xenon.core.json
 import java.io.FilterInputStream
 import java.io.IOException
 import java.io.InputStream
+import kotlinx.serialization.json.Json
 
 /** Dilempar saat kedalaman bersarang JSON melebihi batas aman (mitigasi CVE-2026-135271 / stack exhaustion). */
 class JsonDepthLimitExceededException(maxDepth: Int) : IOException("Kedalaman JSON melebihi batas $maxDepth")
+
+/** Pelacak state kurung JSON bersama untuk pemindaian string maupun streaming UTF-8. */
+private class JsonDepthTracker(private val maxDepth: Int) {
+    private var depth = 0
+    private var inString = false
+    private var escaped = false
+
+    fun feed(code: Int) {
+        if (inString) {
+            if (escaped) {
+                escaped = false
+            } else if (code == '\\'.code) {
+                escaped = true
+            } else if (code == '"'.code) {
+                inString = false
+            }
+        } else {
+            when (code) {
+                '"'.code -> inString = true
+                '{'.code, '['.code -> {
+                    depth++
+                    if (depth > maxDepth) throw JsonDepthLimitExceededException(maxDepth)
+                }
+                '}'.code, ']'.code -> if (depth > 0) depth--
+            }
+        }
+    }
+}
 
 /**
  * Pengaman ringan terhadap JSON bersarang terlalu dalam sebelum diserahkan ke parser rekursif kotlinx.serialization.
@@ -14,30 +43,13 @@ class JsonDepthLimitExceededException(maxDepth: Int) : IOException("Kedalaman JS
 object SafeJson {
     const val DEFAULT_MAX_DEPTH = 32
 
+    /** Instance JSON bersama yang mengabaikan field tak dikenal. */
+    val LenientJson: Json = Json { ignoreUnknownKeys = true }
+
     fun checkDepth(raw: CharSequence, maxDepth: Int = DEFAULT_MAX_DEPTH) {
-        var depth = 0
-        var inString = false
-        var escaped = false
+        val tracker = JsonDepthTracker(maxDepth)
         for (i in 0 until raw.length) {
-            val c = raw[i]
-            if (inString) {
-                if (escaped) {
-                    escaped = false
-                } else if (c == '\\') {
-                    escaped = true
-                } else if (c == '"') {
-                    inString = false
-                }
-            } else {
-                when (c) {
-                    '"' -> inString = true
-                    '{', '[' -> {
-                        depth++
-                        if (depth > maxDepth) throw JsonDepthLimitExceededException(maxDepth)
-                    }
-                    '}', ']' -> if (depth > 0) depth--
-                }
-            }
+            tracker.feed(raw[i].code)
         }
     }
 }
@@ -48,15 +60,13 @@ object SafeJson {
  */
 class DepthLimitingInputStream(
     delegate: InputStream,
-    private val maxDepth: Int = SafeJson.DEFAULT_MAX_DEPTH,
+    maxDepth: Int = SafeJson.DEFAULT_MAX_DEPTH,
 ) : FilterInputStream(delegate) {
-    private var depth = 0
-    private var inString = false
-    private var escaped = false
+    private val tracker = JsonDepthTracker(maxDepth)
 
     override fun read(): Int {
         val b = super.read()
-        if (b != -1) inspect(b)
+        if (b != -1) tracker.feed(b)
         return b
     }
 
@@ -64,30 +74,9 @@ class DepthLimitingInputStream(
         val count = super.read(b, off, len)
         if (count > 0) {
             for (i in off until off + count) {
-                inspect(b[i].toInt() and 0xFF)
+                tracker.feed(b[i].toInt() and 0xFF)
             }
         }
         return count
-    }
-
-    private fun inspect(byte: Int) {
-        if (inString) {
-            if (escaped) {
-                escaped = false
-            } else if (byte == '\\'.code) {
-                escaped = true
-            } else if (byte == '"'.code) {
-                inString = false
-            }
-        } else {
-            when (byte) {
-                '"'.code -> inString = true
-                '{'.code, '['.code -> {
-                    depth++
-                    if (depth > maxDepth) throw JsonDepthLimitExceededException(maxDepth)
-                }
-                '}'.code, ']'.code -> if (depth > 0) depth--
-            }
-        }
     }
 }

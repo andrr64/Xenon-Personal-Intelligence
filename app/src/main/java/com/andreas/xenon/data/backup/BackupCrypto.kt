@@ -1,8 +1,9 @@
 package com.andreas.xenon.data.backup
 
 import com.andreas.xenon.core.result.MsgKey
-import com.andreas.xenon.core.result.UserMessageException
-import com.andreas.xenon.core.result.userMsg
+import com.andreas.xenon.core.result.failMsg
+import com.andreas.xenon.core.result.orFailMsg
+import com.andreas.xenon.core.result.requireMsg
 import com.andreas.xenon.domain.model.BackupSecretKind
 import com.lambdapioneer.argon2kt.Argon2Kt
 import com.lambdapioneer.argon2kt.Argon2Mode
@@ -122,23 +123,15 @@ object BackupCrypto {
     }
 
     fun decrypt(file: ByteArray, secret: CharArray): Decrypted {
-        if (!isEncrypted(file)) {
-            throw UserMessageException(userMsg(MsgKey.BACKUP_NOT_BACKUP_FILE))
-        }
-        if (file[4] != CONTAINER_VERSION.toByte() || file[5] != KDF_ARGON2ID) {
-            throw UserMessageException(userMsg(MsgKey.BACKUP_VERSION_UNSUPPORTED))
-        }
+        requireMsg(isEncrypted(file), MsgKey.BACKUP_NOT_BACKUP_FILE)
+        requireMsg(file[4] == CONTAINER_VERSION.toByte() && file[5] == KDF_ARGON2ID, MsgKey.BACKUP_VERSION_UNSUPPORTED)
         val m = ByteBuffer.wrap(file, 6, 4).int
         val t = file[10].toInt() and 0xff
         val p = file[11].toInt() and 0xff
-        if (m !in 8_192..262_144 || t !in 1..10 || p !in 1..4) {
-            throw UserMessageException(userMsg(MsgKey.BACKUP_FILE_INVALID))
-        }
+        requireMsg(m in 8_192..262_144 && t in 1..10 && p in 1..4, MsgKey.BACKUP_FILE_INVALID)
         val kind = BackupSecretKind.entries.firstOrNull { it.code == file[28].toInt() }
-            ?: throw UserMessageException(userMsg(MsgKey.BACKUP_FILE_INVALID))
-        if (file.size < HEADER_LEN + IV_LEN + TAG_BYTES) {
-            throw UserMessageException(userMsg(MsgKey.BACKUP_FILE_INVALID))
-        }
+            .orFailMsg(MsgKey.BACKUP_FILE_INVALID)
+        requireMsg(file.size >= HEADER_LEN + IV_LEN + TAG_BYTES, MsgKey.BACKUP_FILE_INVALID)
         val salt = file.copyOfRange(12, 12 + SALT_LEN)
         val iv = file.copyOfRange(HEADER_LEN, HEADER_LEN + IV_LEN)
 
@@ -151,7 +144,7 @@ object BackupCrypto {
                 doFinal(file, HEADER_LEN + IV_LEN, file.size - HEADER_LEN - IV_LEN)
             }
         } catch (e: AEADBadTagException) {
-            throw UserMessageException(userMsg(MsgKey.BACKUP_DECRYPT_FAILED))
+            failMsg(MsgKey.BACKUP_DECRYPT_FAILED)
         } finally {
             key.fill(0)
         }
@@ -169,12 +162,14 @@ object BackupCrypto {
             return argon2.hash(Argon2Mode.ARGON2_ID, passwordBuffer, saltBuffer, t, m, p, KEY_LEN)
                 .rawHashAsByteArray()
         } finally {
-            encodedBytes.clear()
-            repeat(encodedBytes.capacity()) { encodedBytes.put(0) }
-            passwordBuffer.clear()
-            repeat(passwordBuffer.capacity()) { passwordBuffer.put(0) }
-            saltBuffer.clear()
-            repeat(saltBuffer.capacity()) { saltBuffer.put(0) }
+            encodedBytes.wipe()
+            passwordBuffer.wipe()
+            saltBuffer.wipe()
         }
+    }
+
+    private fun ByteBuffer.wipe() {
+        clear()
+        repeat(capacity()) { put(0) }
     }
 }

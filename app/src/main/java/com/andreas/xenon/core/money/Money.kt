@@ -56,10 +56,10 @@ fun pow10(digits: Int): Long {
 }
 
 /** Format rupiah sendiri agar hasilnya sama di semua perangkat. Contoh: Rp 1.234.567 */
-fun Money.formatRupiah(): String {
-    val digits = abs(minor).toString().reversed().chunked(3).joinToString(".").reversed()
-    return (if (minor < 0) "-Rp " else "Rp ") + digits
-}
+fun Money.formatRupiah(): String =
+    (if (minor < 0) "-Rp " else "Rp ") + abs(minor).toString().groupThousands()
+
+private fun String.groupThousands(): String = reversed().chunked(3).joinToString(".").reversed()
 
 /**
  * Ringkas untuk label grafik, tanpa "Rp": 350 rb, 1,2 jt, 2,5 M (miliar), 1 T (triliun).
@@ -95,8 +95,7 @@ object MoneyInput {
     /** Digit mentah yang disimpan di state: tanpa nol di depan, karena tampilannya memang tidak menampilkannya. */
     fun normalize(text: String): String = digitsOnly(text).trimStart('0')
 
-    fun grouped(text: String): String =
-        digitsOnly(text).trimStart('0').reversed().chunked(3).joinToString(".").reversed()
+    fun grouped(text: String): String = normalize(text).groupThousands()
 
     /**
      * Posisi kursor di teks yang dikelompokkan, dari posisi [offset] di digit mentah [digits].
@@ -127,5 +126,7 @@ object MoneyInput {
     private fun leadingZeros(digits: String): Int = digits.length - digits.trimStart('0').length
 
     /** Null bila kosong atau nol; pemanggil menampilkan pesan validasi. */
-    fun parse(text: String): Money? = digitsOnly(text).trimStart('0').toLongOrNull()?.let { Money(it) }
+    fun parse(text: String): Money? = normalize(text).toLongOrNull()?.let { Money(it) }
+
+    fun parseOrZero(text: String): Money = parse(text) ?: Money.ZERO
 }

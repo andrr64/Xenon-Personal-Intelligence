@@ -29,28 +29,34 @@ import com.andreas.xenon.core.money.Money
 import com.andreas.xenon.core.money.formatRupiah
 import com.andreas.xenon.core.money.percentOf
 import com.andreas.xenon.core.time.DateFormat
-import com.andreas.xenon.core.ui.components.ActionIcon
-import com.andreas.xenon.core.ui.components.AmountText
-import com.andreas.xenon.core.ui.components.AppCard
-import com.andreas.xenon.core.ui.components.BadgeRow
-import com.andreas.xenon.core.ui.components.Chevron
-import com.andreas.xenon.core.ui.components.DetailScaffold
-import com.andreas.xenon.core.ui.components.EmptyHint
-import com.andreas.xenon.core.ui.components.IconBadge
-import com.andreas.xenon.core.ui.components.InfoNote
-import com.andreas.xenon.core.ui.components.KeyValueRow
-import com.andreas.xenon.core.ui.components.ListRow
-import com.andreas.xenon.core.ui.components.LoadingBox
-import com.andreas.xenon.core.ui.components.SectionLabel
-import com.andreas.xenon.core.ui.components.StatusPill
-import com.andreas.xenon.core.ui.components.Tone
+import com.andreas.xenon.core.ui.components.input.ActionIcon
+import com.andreas.xenon.core.ui.components.finance.AmountText
+import com.andreas.xenon.core.ui.components.layout.AppCard
+import com.andreas.xenon.core.ui.components.layout.BadgeRow
+import com.andreas.xenon.core.ui.components.layout.Chevron
+import com.andreas.xenon.core.ui.components.layout.DetailScaffold
+import com.andreas.xenon.core.ui.components.feedback.EmptyHint
+import com.andreas.xenon.core.ui.components.feedback.IconBadge
+import com.andreas.xenon.core.ui.components.feedback.InfoNote
+import com.andreas.xenon.core.ui.components.layout.KeyValueRow
+import com.andreas.xenon.core.ui.components.layout.ListRow
+import com.andreas.xenon.core.ui.components.layout.LoadingBox
+import com.andreas.xenon.core.ui.components.layout.SectionLabel
+import com.andreas.xenon.core.ui.components.layout.StatusPill
+import com.andreas.xenon.core.ui.components.feedback.Tone
 import com.andreas.xenon.core.ui.labels.tone
+import com.andreas.xenon.core.ui.preview.XenonScreenPreview
 import com.andreas.xenon.core.ui.theme.Spacing
+import com.andreas.xenon.core.ui.theme.XenonTheme
 import com.andreas.xenon.domain.model.Debt
+import com.andreas.xenon.domain.model.DebtUrgency
 import com.andreas.xenon.domain.model.ForecastItemKind
+import com.andreas.xenon.domain.model.FutureResult
+import com.andreas.xenon.domain.model.FutureStatus
 import com.andreas.xenon.domain.model.MonthForecast
-import com.andreas.xenon.domain.usecase.DebtRules
-import com.andreas.xenon.domain.usecase.MonthReductionRules
+import com.andreas.xenon.domain.usecase.debt.DebtRules
+import com.andreas.xenon.domain.usecase.future.FutureUi
+import com.andreas.xenon.domain.usecase.future.MonthReductionRules
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -63,6 +69,27 @@ fun FutureMonthScreen(
     onOpenDebt: (Long) -> Unit,
 ) {
     val ui by vm.ui.collectAsStateWithLifecycle()
+    FutureMonthContent(
+        ui = ui,
+        month = month,
+        onBack = onBack,
+        onOpenDebt = onOpenDebt,
+        onSetDebtOff = { id, off -> vm.setDebtOff(id, month, off) },
+        onSetPlanOff = { id, off -> vm.setPlanOff(id, month, off) },
+        onSetReduction = { kind, itemId, amount -> vm.setReduction(kind, itemId, month, amount) },
+    )
+}
+
+@Composable
+internal fun FutureMonthContent(
+    ui: FutureUi,
+    month: YearMonth,
+    onBack: () -> Unit,
+    onOpenDebt: (Long) -> Unit,
+    onSetDebtOff: (Long, Boolean) -> Unit,
+    onSetPlanOff: (Long, Boolean) -> Unit,
+    onSetReduction: (ForecastItemKind, Long, Money) -> Unit,
+) {
     // Item yang sedang dibuka pengurangannya. Null berarti dialog tertutup.
     var reducing by remember { mutableStateOf<ReductionTarget?>(null) }
     DetailScaffold(title = DateFormat.monthYear(month), onBack = onBack) { padding ->
@@ -97,8 +124,8 @@ fun FutureMonthScreen(
                     today = ui.today,
                     isCurrent = ui.result?.currentMonth == month,
                     onOpenDebt = onOpenDebt,
-                    onDebtActive = { id, active -> vm.setDebtOff(id, month, off = !active) },
-                    onPlanActive = { id, active -> vm.setPlanOff(id, month, off = !active) },
+                    onDebtActive = { id, active -> onSetDebtOff(id, !active) },
+                    onPlanActive = { id, active -> onSetPlanOff(id, !active) },
                     onReduce = { reducing = it },
                 )
             }
@@ -109,7 +136,7 @@ fun FutureMonthScreen(
         MonthReductionDialog(
             target = target,
             onSave = {
-                vm.setReduction(target.kind, target.itemId, month, it)
+                onSetReduction(target.kind, target.itemId, it)
                 reducing = null
             },
             onDismiss = { reducing = null },
@@ -320,4 +347,55 @@ private fun ReduceAction(onClick: () -> Unit) {
         contentDescription = stringResource(R.string.future_month_reduce_action),
         onClick = onClick,
     )
+}
+
+@XenonScreenPreview
+@Composable
+private fun FutureMonthContentPreview() {
+    val dec = YearMonth.of(2026, 12)
+    XenonTheme {
+        FutureMonthContent(
+            ui = FutureUi(
+                loaded = true,
+                today = LocalDate.of(2026, 12, 15),
+                netWorth = Money(5_000_000L),
+                result = FutureResult(
+                    status = FutureStatus.READY,
+                    currentMonth = dec,
+                    startBalance = Money(5_000_000L),
+                    firstUncovered = null,
+                    horizonEnd = dec.plusMonths(2),
+                    months = listOf(
+                        MonthForecast(
+                            month = dec,
+                            income = Money(8_000_000L),
+                            debt = Money(1_500_000L),
+                            balance = Money(11_500_000L),
+                            debts = listOf(
+                                Debt(
+                                    id = 1L,
+                                    planId = null,
+                                    installmentNo = null,
+                                    title = "Cicilan Laptop",
+                                    description = "",
+                                    creditor = "Tokopedia",
+                                    urgency = DebtUrgency.PRIMER,
+                                    amount = Money(1_500_000L),
+                                    dueDate = LocalDate.of(2026, 12, 25),
+                                    paidAt = null,
+                                ),
+                            ),
+                        ),
+                    ),
+                    advice = emptyList(),
+                ),
+            ),
+            month = dec,
+            onBack = {},
+            onOpenDebt = {},
+            onSetDebtOff = { _, _ -> },
+            onSetPlanOff = { _, _ -> },
+            onSetReduction = { _, _, _ -> },
+        )
+    }
 }

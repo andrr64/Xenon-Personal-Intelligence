@@ -1,8 +1,7 @@
 ﻿package com.andreas.xenon.data.fx
 
 import com.andreas.xenon.core.result.MsgKey
-import com.andreas.xenon.core.result.UserMessageException
-import com.andreas.xenon.core.result.userMsg
+import com.andreas.xenon.core.result.failMsg
 import com.andreas.xenon.data.db.AppDatabase
 import com.andreas.xenon.data.db.ExchangeRateEntity
 import com.andreas.xenon.domain.model.Currency
@@ -34,7 +33,7 @@ class ExchangeRateRepositoryImpl(
         }
 
         dao.nearestBefore(currency.name, key)?.let { return it.toDomain(currency, date, RateSource.CACHE) }
-        throw UserMessageException(userMsg(MsgKey.FX_RATE_UNAVAILABLE))
+        failMsg(MsgKey.FX_RATE_UNAVAILABLE)
     }
 
     private fun ExchangeRateEntity.toDomain(currency: Currency, date: LocalDate, source: RateSource) = ExchangeRate(

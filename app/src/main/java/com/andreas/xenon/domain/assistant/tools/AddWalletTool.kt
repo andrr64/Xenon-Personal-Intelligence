@@ -4,6 +4,7 @@ import com.andreas.xenon.core.money.Money
 import com.andreas.xenon.core.result.MsgKey
 import com.andreas.xenon.core.result.UserMessageException
 import com.andreas.xenon.core.result.userMsg
+import com.andreas.xenon.core.validation.enumValueOrNull
 import com.andreas.xenon.domain.assistant.ActionTool
 import com.andreas.xenon.domain.assistant.AssistantContext
 import com.andreas.xenon.domain.assistant.ParamType
@@ -73,7 +74,7 @@ class AddWalletTool(private val wallets: WalletRepository) : ActionTool {
         if (ctx.finance.wallets.any { !it.isArchived && Words.normalize(it.name) == Words.normalize(name) }) {
             return Resolved.Bad(Problem.WALLET_EXISTS)
         }
-        val type = call.arg("type")?.let { runCatching { WalletType.valueOf(it) }.getOrNull() } ?: WalletType.OTHER
+        val type = call.arg("type")?.let { enumValueOrNull<WalletType>(it) } ?: WalletType.OTHER
         val balance = call.arg("initial_balance")?.toLongOrNull() ?: 0L
         if (balance < 0L) return Resolved.Bad(Problem.INVALID_ARGUMENT)
         if (balance > Money.MAX_PER_TRANSACTION) return Resolved.Bad(Problem.FAILED, userMsg(MsgKey.AMOUNT_TOO_LARGE))

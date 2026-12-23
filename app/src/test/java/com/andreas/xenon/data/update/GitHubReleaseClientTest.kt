@@ -41,8 +41,8 @@ class GitHubReleaseClientTest {
                   "html_url": "https://github.com/andrr64/xenon/releases/tag/v1.4.0",
                   "body": "Perbaikan bug",
                   "assets": [
-                    {"name": "catatan.txt", "browser_download_url": "https://dl/catatan.txt"},
-                    {"name": "xenon-1.4.0.apk", "browser_download_url": "https://dl/xenon-1.4.0.apk"}
+                    {"name": "catatan.txt", "browser_download_url": "https://objects.githubusercontent.com/catatan.txt"},
+                    {"name": "xenon-1.4.0.apk", "browser_download_url": "https://objects.githubusercontent.com/xenon-1.4.0.apk"}
                   ]
                 }
                 """.trimIndent(),
@@ -54,7 +54,7 @@ class GitHubReleaseClientTest {
         assertEquals("/repos/andrr64/Xenon-Personal-Intelligence/releases/latest", server.takeRequest().path)
         assertEquals("1.4.0", release.version)
         assertEquals("Perbaikan bug", release.notes)
-        assertEquals("https://dl/xenon-1.4.0.apk", release.downloadUrl)
+        assertEquals("https://objects.githubusercontent.com/xenon-1.4.0.apk", release.downloadUrl)
     }
 
     @Test
@@ -76,6 +76,33 @@ class GitHubReleaseClientTest {
     fun `404 dilaporkan sebagai galat dan tidak dianggap tidak ada pembaruan`() {
         server.enqueue(MockResponse().setResponseCode(404))
         assertThrows(IOException::class.java) { runBlocking { client().latestRelease() } }
+    }
+
+    @Test
+    fun `host rilis atau apk di luar github ditolak`() {
+        server.enqueue(
+            MockResponse().setBody(
+                """{"tag_name": "v1.4.0", "html_url": "https://evil.example/release", "assets": []}""",
+            ),
+        )
+        assertThrows(IOException::class.java) { runBlocking { client().latestRelease() } }
+
+        runBlocking {
+            server.enqueue(
+                MockResponse().setBody(
+                    """
+                    {
+                      "tag_name": "v1.4.0",
+                      "html_url": "https://github.com/andrr64/xenon/releases/tag/v1.4.0",
+                      "assets": [{"name": "xenon.apk", "browser_download_url": "https://evil.example/xenon.apk"}]
+                    }
+                    """.trimIndent(),
+                ),
+            )
+            val release = client().latestRelease()!!
+            assertNull(release.apkUrl)
+            assertEquals("https://github.com/andrr64/xenon/releases/tag/v1.4.0", release.downloadUrl)
+        }
     }
 
     @Test

@@ -14,11 +14,11 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import com.andreas.xenon.R
 import com.andreas.xenon.core.ui.attachments.rememberGoalPhoto
-import com.andreas.xenon.core.ui.components.AppButton
-import com.andreas.xenon.core.ui.components.AppCard
-import com.andreas.xenon.core.ui.components.ButtonSize
-import com.andreas.xenon.core.ui.components.ButtonVariant
-import com.andreas.xenon.core.ui.components.InfoNote
+import com.andreas.xenon.core.ui.components.input.AppButton
+import com.andreas.xenon.core.ui.components.layout.AppCard
+import com.andreas.xenon.core.ui.components.input.ButtonSize
+import com.andreas.xenon.core.ui.components.input.ButtonVariant
+import com.andreas.xenon.core.ui.components.feedback.InfoNote
 import com.andreas.xenon.core.ui.theme.Spacing
 
 /** Kartu foto impian: tampilkan foto yang ada, lalu tombol pilih atau hapus. Tanpa foto, teks penjelas tampil. */

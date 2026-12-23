@@ -35,29 +35,42 @@ import androidx.compose.runtime.setValue
 import com.andreas.xenon.R
 import com.andreas.xenon.core.ui.text.UiText
 import com.andreas.xenon.core.ui.text.asString
-import com.andreas.xenon.core.ui.components.AppButton
-import com.andreas.xenon.core.ui.components.IconBadge
-import com.andreas.xenon.core.ui.components.SecretField
-import com.andreas.xenon.core.ui.components.Tone
+import com.andreas.xenon.core.ui.components.input.AppButton
+import com.andreas.xenon.core.ui.components.feedback.IconBadge
+import com.andreas.xenon.core.ui.components.input.SecretField
+import com.andreas.xenon.core.ui.components.feedback.Tone
+import com.andreas.xenon.core.ui.preview.XenonScreenPreview
 import com.andreas.xenon.core.ui.theme.BadgeSize
 import com.andreas.xenon.core.ui.theme.Spacing
-import com.andreas.xenon.core.ui.theme.heroAmbientAuraBrush
+import com.andreas.xenon.core.ui.theme.XenonTheme
 
 data class LockUi(val busy: Boolean = false, val error: UiText? = null, val attempt: Int = 0)
 
 @Composable
 fun LockScreen(viewModel: LockViewModel) {
     val ui by viewModel.ui.collectAsStateWithLifecycle()
+    LockContent(
+        ui = ui,
+        onTyped = viewModel::onTyped,
+        onSubmit = viewModel::submit,
+    )
+}
+
+@Composable
+internal fun LockContent(
+    ui: LockUi,
+    onTyped: () -> Unit,
+    onSubmit: (CharArray) -> Unit,
+) {
     // Teks PIN hanya dipegang layar untuk ditampilkan. VM menerima salinan CharArray saat dikirim.
     var pinText by remember { mutableStateOf("") }
     LaunchedEffect(ui.attempt) { pinText = "" }
-    fun submit() = viewModel.submit(pinText.toCharArray())
+    fun submit() = onSubmit(pinText.toCharArray())
     val scheme = MaterialTheme.colorScheme
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(scheme.background)
-            .background(scheme.heroAmbientAuraBrush),
+            .background(scheme.background),
     ) {
         Column(
             modifier = Modifier
@@ -82,7 +95,7 @@ fun LockScreen(viewModel: LockViewModel) {
                 value = pinText,
                 onValueChange = {
                     pinText = it
-                    viewModel.onTyped()
+                    onTyped()
                 },
                 label = stringResource(R.string.common_pin),
                 error = ui.error?.asString(),
@@ -99,5 +112,13 @@ fun LockScreen(viewModel: LockViewModel) {
                 modifier = Modifier.fillMaxWidth(),
             )
         }
+    }
+}
+
+@XenonScreenPreview
+@Composable
+private fun LockContentPreview() {
+    XenonTheme {
+        LockContent(ui = LockUi(), onTyped = {}, onSubmit = {})
     }
 }

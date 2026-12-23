@@ -3,10 +3,11 @@
 import androidx.room.withTransaction
 import com.andreas.xenon.core.money.Money
 import com.andreas.xenon.core.result.MsgKey
-import com.andreas.xenon.core.result.UserMessageException
 import com.andreas.xenon.core.result.UserMsg
-import com.andreas.xenon.core.result.userMsg
+import com.andreas.xenon.core.result.orFailMsg
+import com.andreas.xenon.core.result.throwIfPresent
 import com.andreas.xenon.core.time.AppClock
+import com.andreas.xenon.core.time.isInRange
 import com.andreas.xenon.core.time.toKey
 import com.andreas.xenon.core.time.toYearMonth
 import com.andreas.xenon.data.db.AppDatabase
@@ -22,8 +23,8 @@ import com.andreas.xenon.domain.model.IncomePlan
 import com.andreas.xenon.domain.model.IncomePlanDraft
 import com.andreas.xenon.domain.repository.ExpensePlanRepository
 import com.andreas.xenon.domain.repository.IncomePlanRepository
-import com.andreas.xenon.domain.usecase.ExpensePlanRules
-import com.andreas.xenon.domain.usecase.IncomePlanRules
+import com.andreas.xenon.domain.usecase.future.ExpensePlanRules
+import com.andreas.xenon.domain.usecase.future.IncomePlanRules
 import java.time.YearMonth
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -139,11 +140,11 @@ private suspend inline fun <E> AppDatabase.savePlan(
     crossinline insert: suspend (E) -> Long,
     crossinline update: suspend (E) -> Unit,
 ): Long = withTransaction {
-    validationError?.let { throw UserMessageException(it) }
+    validationError.throwIfPresent()
     val planId = if (id == null) {
         insert(buildEntity(nowMillis))
     } else {
-        val existing = findById(id) ?: throw UserMessageException(userMsg(notFoundKey))
+        val existing = findById(id).orFailMsg(notFoundKey)
         update(buildEntity(createdAtOf(existing)))
         id
     }
@@ -159,7 +160,7 @@ private suspend inline fun <E> AppDatabase.deletePlan(
     crossinline findById: suspend (Long) -> E?,
     crossinline deleteRow: suspend (Long) -> Unit,
 ) = withTransaction {
-    findById(id) ?: throw UserMessageException(userMsg(notFoundKey))
+    findById(id).orFailMsg(notFoundKey)
     deleteRow(id)
     planOffMonthDao().deleteFor(planKind, id)
     monthReductionDao().deleteFor(reductionKind.name, id)
@@ -182,7 +183,7 @@ internal suspend fun PlanOffMonthDao.replaceFor(
 ) {
     deleteFor(kind, planId)
     val rows = inactive
-        .filter { !it.isBefore(start) && !it.isAfter(end) }
+        .filter { it.isInRange(start, end) }
         .map { PlanOffMonthEntity(kind, planId, it.toKey()) }
     if (rows.isNotEmpty()) insertAll(rows)
 }

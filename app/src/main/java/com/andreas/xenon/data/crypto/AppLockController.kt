@@ -1,11 +1,18 @@
 package com.andreas.xenon.data.crypto
 
 import android.content.Context
+import android.os.SystemClock
+import android.provider.Settings
 import com.andreas.xenon.core.result.MsgKey
-import com.andreas.xenon.core.result.UserMessageException
+import com.andreas.xenon.core.result.failMsg
+import com.andreas.xenon.core.result.orFailMsg
+import com.andreas.xenon.core.result.requireMsg
+import com.andreas.xenon.core.result.throwIfPresent
 import com.andreas.xenon.core.result.userMsg
 import com.andreas.xenon.core.time.AppClock
+import com.andreas.xenon.data.backup.BackupFileIo
 import com.andreas.xenon.data.db.DatabaseFactory
+import java.io.File
 import com.andreas.xenon.data.prefs.AppPreferences
 import com.andreas.xenon.domain.model.WalletDraft
 import com.andreas.xenon.domain.repository.AppLock
@@ -40,11 +47,18 @@ class AppLockController<S : UnlockedSession>(
     /** Isi awal onboarding (kategori dan wallet pertama). Berupa use case, bukan urusan kunci. */
     private val firstRun: suspend (S, WalletDraft) -> Unit,
     appScope: CoroutineScope,
+    private val elapsedMillis: () -> Long = { SystemClock.elapsedRealtime() },
+    private val bootCount: () -> Int = {
+        runCatching { Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, -1) }.getOrDefault(-1)
+    },
 ) : AppLock {
     override val state = MutableStateFlow<AppLockState>(AppLockState.Booting)
     override val pinEnabled = MutableStateFlow(false)
     override val autoLockMinutes = MutableStateFlow(AppPreferences.DEFAULT_AUTO_LOCK_MINUTES)
     private val mutex = Mutex()
+
+    @Volatile
+    private var lockRequested = false
 
     init {
         appScope.launch { prefs.pinEnabledFlow.collect { pinEnabled.value = it } }
@@ -53,6 +67,7 @@ class AppLockController<S : UnlockedSession>(
 
     /** Dipanggil sekali saat aplikasi mulai: menentukan layar pertama yang tampil. */
     suspend fun start() = mutex.withLock {
+        clearSensitiveCaches()
         val blob = prefs.wrappedKey()
         when {
             !prefs.isOnboardingDone() || blob == null -> state.value = AppLockState.NeedsOnboarding
@@ -78,66 +93,46 @@ class AppLockController<S : UnlockedSession>(
     }
 
     override suspend fun unlock(pin: CharArray) = mutex.withLock {
+        lockRequested = false
         val now = clock.nowMillis()
-        val until = prefs.lockUntil()
-        if (now < until) {
-            throw UserMessageException(userMsg(MsgKey.LOCK_WAIT, (until - now + 999) / 1000))
-        }
-        val blob = prefs.wrappedKey() ?: throw UserMessageException(userMsg(MsgKey.KEY_LOST))
+        val blob = requireUnlockedBlob(now)
         try {
             val dek = withContext(Dispatchers.Default) { keyVault.unwrap(blob, pin) }
             prefs.clearFailures()
-            scopeHolder.value = openScope(dek)
-            state.value = AppLockState.Unlocked
-        } catch (e: WrongPinException) {
-            val failures = prefs.failures() + 1
-            val wait = PinThrottle.waitMillisAfter(failures)
-            val newUntil = if (wait > 0) now + wait else 0L
-            prefs.saveFailures(failures, newUntil)
-            state.value = AppLockState.Locked(newUntil.takeIf { it > 0L }, failures)
-            throw UserMessageException(userMsg(MsgKey.PIN_WRONG))
-        } catch (e: DeviceKeyLostException) {
+            val scope = openScope(dek)
+            if (lockRequested && pinEnabled.value) {
+                lockRequested = false
+                scope.close()
+                clearSensitiveCaches()
+                state.value = AppLockState.Locked(null, 0)
+            } else {
+                scopeHolder.value = scope
+                state.value = AppLockState.Unlocked
+            }
+        } catch (_: WrongPinException) {
+            recordWrongPin(now, lockOnThrottle = false)
+        } catch (_: DeviceKeyLostException) {
             state.value = AppLockState.Fatal(userMsg(MsgKey.KEY_LOST))
-            throw UserMessageException(userMsg(MsgKey.KEY_LOST))
+            failMsg(MsgKey.KEY_LOST)
         }
     }
 
     override suspend fun enablePin(newPin: CharArray) = mutex.withLock {
-        PinPolicy.validate(newPin)?.let { throw UserMessageException(it) }
-        val scope = currentScope()
-        val dekCopy = scope.dek.clone()
-        try {
-            val blob = withContext(Dispatchers.Default) { keyVault.wrap(dekCopy, newPin) }
-            prefs.saveWrappedKey(blob, pinEnabled = true)
-        } finally {
-            dekCopy.fill(0)
-        }
+        PinPolicy.validate(newPin).throwIfPresent()
+        rewrapDek(newPin)
     }
 
     override suspend fun changePin(oldPin: CharArray, newPin: CharArray) = mutex.withLock {
-        PinPolicy.validate(newPin)?.let { throw UserMessageException(it) }
-        val scope = currentScope()
+        PinPolicy.validate(newPin).throwIfPresent()
+        currentScope()
         verifyPin(oldPin)
-        val dekCopy = scope.dek.clone()
-        try {
-            val blob = withContext(Dispatchers.Default) { keyVault.wrap(dekCopy, newPin) }
-            prefs.saveWrappedKey(blob, pinEnabled = true)
-        } finally {
-            dekCopy.fill(0)
-        }
+        rewrapDek(newPin)
     }
 
     override suspend fun disablePin(pin: CharArray) = mutex.withLock {
-        val scope = currentScope()
+        currentScope()
         verifyPin(pin)
-        val dekCopy = scope.dek.clone()
-        try {
-            val blob = withContext(Dispatchers.Default) { keyVault.wrap(dekCopy, null) }
-            prefs.saveWrappedKey(blob, pinEnabled = false)
-            prefs.clearFailures()
-        } finally {
-            dekCopy.fill(0)
-        }
+        rewrapDek(null, clearFailures = true)
     }
 
     override suspend fun setAutoLockMinutes(minutes: Int) {
@@ -147,8 +142,10 @@ class AppLockController<S : UnlockedSession>(
     /** Mengunci langsung: state berubah dulu agar UI berhenti, baru database ditutup dan kunci dinolkan. */
     override fun lockNow() {
         if (!pinEnabled.value) return
+        lockRequested = true
         if (state.value !is AppLockState.Unlocked) return
         val scope = scopeHolder.getAndUpdate { null } ?: return
+        lockRequested = false
         state.value = AppLockState.Locked(null, 0)
         scope.close()
         clearSensitiveCaches()
@@ -175,40 +172,72 @@ class AppLockController<S : UnlockedSession>(
     }
 
     private suspend fun lockedState(): AppLockState.Locked {
-        val until = prefs.lockUntil()
-        val retry = until.takeIf { it > clock.nowMillis() }
+        val remaining = remainingLockMillis(clock.nowMillis())
+        val retry = if (remaining > 0L) clock.nowMillis() + remaining else null
         return AppLockState.Locked(retry, prefs.failures())
+    }
+
+    private suspend fun remainingLockMillis(now: Long): Long {
+        val savedBoot = prefs.lockBootCount()
+        val currentBoot = bootCount()
+        val elapsedUntil = prefs.lockElapsedUntil()
+        if (savedBoot >= 0 && savedBoot == currentBoot && elapsedUntil > 0L) {
+            return (elapsedUntil - elapsedMillis()).coerceAtLeast(0L)
+        }
+        val until = prefs.lockUntil()
+        return (until - now).coerceAtLeast(0L)
     }
 
     private suspend fun verifyPin(pin: CharArray) {
         val now = clock.nowMillis()
-        val until = prefs.lockUntil()
-        if (now < until) {
-            throw UserMessageException(userMsg(MsgKey.LOCK_WAIT, (until - now + 999) / 1000))
-        }
-        val blob = prefs.wrappedKey() ?: throw UserMessageException(userMsg(MsgKey.KEY_LOST))
+        val blob = requireUnlockedBlob(now)
         try {
             withContext(Dispatchers.Default) { keyVault.unwrap(blob, pin).fill(0) }
             prefs.clearFailures()
-        } catch (e: WrongPinException) {
-            val failures = prefs.failures() + 1
-            val wait = PinThrottle.waitMillisAfter(failures)
-            val newUntil = if (wait > 0) now + wait else 0L
-            prefs.saveFailures(failures, newUntil)
-            if (wait > 0) {
-                lockNow()
-                state.value = AppLockState.Locked(newUntil.takeIf { it > 0L }, failures)
-            }
-            throw UserMessageException(userMsg(MsgKey.PIN_WRONG))
+        } catch (_: WrongPinException) {
+            recordWrongPin(now, lockOnThrottle = true)
         }
     }
 
-    /** Menghapus salinan lampiran/foto kamera di cache agar tidak tersisa polos di disk saat terkunci atau direset. */
-    private fun clearSensitiveCaches() {
-        runCatching { java.io.File(context.cacheDir, "attachments").deleteRecursively() }
-        runCatching { java.io.File(context.cacheDir, "camera").deleteRecursively() }
+    private suspend fun requireUnlockedBlob(now: Long): ByteArray {
+        val remaining = remainingLockMillis(now)
+        requireMsg(remaining == 0L, MsgKey.LOCK_WAIT, (remaining + 999) / 1000)
+        return prefs.wrappedKey().orFailMsg(MsgKey.KEY_LOST)
     }
 
-    private fun currentScope(): S =
-        scopeHolder.value ?: throw UserMessageException(userMsg(MsgKey.LOCK_NOT_OPEN))
+    private suspend fun recordWrongPin(now: Long, lockOnThrottle: Boolean): Nothing {
+        val failures = prefs.failures() + 1
+        val wait = PinThrottle.waitMillisAfter(failures)
+        val newUntil = if (wait > 0) now + wait else 0L
+        val newElapsedUntil = if (wait > 0) elapsedMillis() + wait else 0L
+        val currentBoot = if (wait > 0) bootCount() else -1
+        prefs.saveFailures(failures, newUntil, newElapsedUntil, currentBoot)
+        if (lockOnThrottle && wait > 0) {
+            lockNow()
+            state.value = AppLockState.Locked(newUntil.takeIf { it > 0L }, failures)
+        } else if (!lockOnThrottle) {
+            state.value = AppLockState.Locked(newUntil.takeIf { it > 0L }, failures)
+        }
+        failMsg(MsgKey.PIN_WRONG)
+    }
+
+    private suspend fun rewrapDek(pin: CharArray?, clearFailures: Boolean = false) {
+        val dekCopy = currentScope().dek.clone()
+        try {
+            val blob = withContext(Dispatchers.Default) { keyVault.wrap(dekCopy, pin) }
+            prefs.saveWrappedKey(blob, pinEnabled = pin != null)
+            if (clearFailures) prefs.clearFailures()
+        } finally {
+            dekCopy.fill(0)
+        }
+    }
+
+    /** Menghapus salinan lampiran, foto kamera, dan berkas cadangan sementara agar tidak tersisa di disk saat terkunci atau direset. */
+    private fun clearSensitiveCaches() {
+        runCatching { File(context.cacheDir, "attachments").deleteRecursively() }
+        runCatching { File(context.cacheDir, "camera").deleteRecursively() }
+        runCatching { File(context.cacheDir, BackupFileIo.PENDING_NAME).delete() }
+    }
+
+    private fun currentScope(): S = scopeHolder.value.orFailMsg(MsgKey.LOCK_NOT_OPEN)
 }

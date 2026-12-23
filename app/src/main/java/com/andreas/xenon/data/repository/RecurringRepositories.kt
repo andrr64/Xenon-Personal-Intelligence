@@ -3,8 +3,9 @@
 import androidx.room.withTransaction
 import com.andreas.xenon.core.money.Money
 import com.andreas.xenon.core.result.MsgKey
-import com.andreas.xenon.core.result.UserMessageException
-import com.andreas.xenon.core.result.userMsg
+import com.andreas.xenon.core.result.orFailMsg
+import com.andreas.xenon.core.result.requireMsg
+import com.andreas.xenon.core.result.throwIfPresent
 import com.andreas.xenon.core.time.AppClock
 import com.andreas.xenon.core.time.toKey
 import com.andreas.xenon.core.time.toYearMonth
@@ -44,7 +45,7 @@ class RecurringRepositoryImpl(
     override suspend fun get(id: Long): RecurringRule? = dao.byId(id)?.toDomain()
 
     override suspend fun save(id: Long?, draft: RecurringDraft): Long {
-        RecurringRules.validate(draft)?.let { throw UserMessageException(it) }
+        RecurringRules.validate(draft).throwIfPresent()
         val entity = RecurringRuleEntity(
             id = id ?: 0L,
             type = draft.type.name,
@@ -58,14 +59,14 @@ class RecurringRepositoryImpl(
             createdAt = clock.nowMillis(),
         )
         if (id == null) return dao.insertRule(entity)
-        val existing = dao.byId(id) ?: throw UserMessageException(userMsg(MsgKey.RECURRING_NOT_FOUND))
+        val existing = dao.byId(id).orFailMsg(MsgKey.RECURRING_NOT_FOUND)
         // Nilai kolom lama dibiarkan apa adanya saat diubah; tidak ada gunanya menimpanya.
         dao.updateRule(entity.copy(createdAt = existing.createdAt, dayOfMonth = existing.dayOfMonth))
         return id
     }
 
     override suspend fun delete(id: Long) {
-        dao.byId(id) ?: throw UserMessageException(userMsg(MsgKey.RECURRING_NOT_FOUND))
+        dao.byId(id).orFailMsg(MsgKey.RECURRING_NOT_FOUND)
         dao.deleteRule(id)
     }
 
@@ -81,14 +82,10 @@ class RecurringRepositoryImpl(
 
     override suspend fun pay(ruleId: Long, period: YearMonth, occurredAt: Long) {
         db.withTransaction {
-            val rule = dao.byId(ruleId)?.toDomain() ?: throw UserMessageException(userMsg(MsgKey.RECURRING_NOT_FOUND))
-            if (period !in RecurringRules.dueMonths(rule, clock.today())) {
-                throw UserMessageException(userMsg(MsgKey.RECURRING_NOT_DUE))
-            }
+            val rule = dao.byId(ruleId)?.toDomain().orFailMsg(MsgKey.RECURRING_NOT_FOUND)
+            requireMsg(period in RecurringRules.dueMonths(rule, clock.today()), MsgKey.RECURRING_NOT_DUE)
             val key = period.toKey()
-            if (dao.hasPosting(ruleId, key)) {
-                throw UserMessageException(userMsg(MsgKey.RECURRING_ALREADY_PAID))
-            }
+            requireMsg(!dao.hasPosting(ruleId, key), MsgKey.RECURRING_ALREADY_PAID)
             val txId = transactions.save(
                 null,
                 TransactionDraft(

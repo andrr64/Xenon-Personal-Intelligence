@@ -16,14 +16,16 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import com.andreas.xenon.R
-import com.andreas.xenon.core.ui.components.DetailScaffold
-import com.andreas.xenon.core.ui.components.IconBadge
-import com.andreas.xenon.core.ui.components.ListCard
-import com.andreas.xenon.core.ui.components.ListDivider
-import com.andreas.xenon.core.ui.components.ListRow
-import com.andreas.xenon.core.ui.components.SectionLabel
-import com.andreas.xenon.core.ui.components.Tone
+import com.andreas.xenon.core.ui.components.layout.DetailScaffold
+import com.andreas.xenon.core.ui.components.feedback.IconBadge
+import com.andreas.xenon.core.ui.components.layout.ListCard
+import com.andreas.xenon.core.ui.components.layout.ListDivider
+import com.andreas.xenon.core.ui.components.layout.ListRow
+import com.andreas.xenon.core.ui.components.layout.SectionLabel
+import com.andreas.xenon.core.ui.components.feedback.Tone
+import com.andreas.xenon.core.ui.preview.XenonScreenPreview
 import com.andreas.xenon.core.ui.theme.Spacing
+import com.andreas.xenon.core.ui.theme.XenonTheme
 import com.andreas.xenon.domain.model.ThemeMode
 
 /** Pilihan tema. Perubahan langsung berlaku dan tersimpan. */
@@ -74,4 +76,12 @@ private fun ThemeMode.visual(): Pair<ImageVector, Tone> = when (this) {
     ThemeMode.SYSTEM -> Icons.Rounded.BrightnessAuto to Tone.Lavender
     ThemeMode.LIGHT -> Icons.Rounded.LightMode to Tone.Peach
     ThemeMode.DARK -> Icons.Rounded.DarkMode to Tone.Mint
+}
+
+@XenonScreenPreview
+@Composable
+private fun AppearanceScreenPreview() {
+    XenonTheme {
+        AppearanceScreen(selected = ThemeMode.SYSTEM, onSelect = {}, onBack = {})
+    }
 }

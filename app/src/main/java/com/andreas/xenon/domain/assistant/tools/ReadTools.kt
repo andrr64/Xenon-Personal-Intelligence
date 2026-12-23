@@ -2,6 +2,8 @@
 
 import com.andreas.xenon.core.time.Periods
 import com.andreas.xenon.core.time.TimeRange
+import com.andreas.xenon.core.time.startOfDayMillis
+import com.andreas.xenon.core.validation.enumValueOrNull
 import com.andreas.xenon.domain.assistant.AssistantContext
 import com.andreas.xenon.domain.assistant.ParamType
 import com.andreas.xenon.domain.assistant.Problem
@@ -16,7 +18,7 @@ import com.andreas.xenon.domain.assistant.text.Words
 import com.andreas.xenon.domain.model.TxType
 import com.andreas.xenon.domain.repository.TransactionRepository
 import com.andreas.xenon.domain.repository.WalletRepository
-import com.andreas.xenon.domain.usecase.Stats
+import com.andreas.xenon.domain.usecase.transaction.Stats
 import kotlinx.coroutines.flow.first
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -45,8 +47,8 @@ class SummaryTool(private val transactions: TransactionRepository) : QueryTool {
     override suspend fun query(call: ToolCall, ctx: AssistantContext): ToolReply {
         val month = call.arg("month")?.toIntOrNull()
         val quarter = call.arg("quarter")?.toIntOrNull().takeIf { month == null }
-        val focus = call.arg("type")?.let { runCatching { TxType.valueOf(it) }.getOrNull() }
-        val period = call.arg("period")?.let { runCatching { SummaryPeriod.valueOf(it) }.getOrNull() } ?: SummaryPeriod.THIS_MONTH
+        val focus = call.arg("type")?.let { enumValueOrNull<TxType>(it) }
+        val period = call.arg("period")?.let { enumValueOrNull<SummaryPeriod>(it) } ?: SummaryPeriod.THIS_MONTH
         val range = when {
             month != null -> Periods.monthRange(ctx.today.year, month, ctx.zone)
             quarter != null -> quarterRange(ctx.today.year, quarter, ctx.zone)
@@ -70,7 +72,7 @@ class SummaryTool(private val transactions: TransactionRepository) : QueryTool {
 
         /** Rentang setengah terbuka untuk [period]. Minggu dimulai hari Senin. */
         fun rangeOf(period: SummaryPeriod, today: LocalDate, zone: ZoneId): TimeRange {
-            fun ms(d: LocalDate) = d.atStartOfDay(zone).toInstant().toEpochMilli()
+            fun ms(d: LocalDate) = d.startOfDayMillis(zone)
             return when (period) {
                 SummaryPeriod.TODAY -> TimeRange(ms(today), ms(today.plusDays(1)))
                 SummaryPeriod.YESTERDAY -> TimeRange(ms(today.minusDays(1)), ms(today))

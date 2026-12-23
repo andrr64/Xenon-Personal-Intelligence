@@ -3,8 +3,8 @@
 import androidx.room.withTransaction
 import com.andreas.xenon.core.money.Money
 import com.andreas.xenon.core.result.MsgKey
-import com.andreas.xenon.core.result.UserMessageException
-import com.andreas.xenon.core.result.userMsg
+import com.andreas.xenon.core.result.orFailMsg
+import com.andreas.xenon.core.result.throwIfPresent
 import com.andreas.xenon.core.time.AppClock
 import com.andreas.xenon.core.time.toKey
 import com.andreas.xenon.core.time.toYearMonth
@@ -34,8 +34,8 @@ class GoalRepositoryImpl(private val db: AppDatabase, private val clock: AppCloc
     override suspend fun photo(goalId: Long): ByteArray? = photos.dataOf(goalId)
 
     override suspend fun save(id: Long?, draft: GoalDraft): Long = db.withTransaction {
-        GoalRules.validate(draft)?.let { throw UserMessageException(it) }
-        val existing = id?.let { goals.find(it) ?: throw UserMessageException(userMsg(MsgKey.GOAL_NOT_FOUND)) }
+        GoalRules.validate(draft).throwIfPresent()
+        val existing = id?.let { goals.find(it).orFailMsg(MsgKey.GOAL_NOT_FOUND) }
         val entity = GoalEntity(
             id = existing?.id ?: 0L,
             title = draft.title.trim(),
@@ -68,7 +68,7 @@ class GoalRepositoryImpl(private val db: AppDatabase, private val clock: AppCloc
     }
 
     override suspend fun delete(id: Long) = db.withTransaction {
-        goals.find(id) ?: throw UserMessageException(userMsg(MsgKey.GOAL_NOT_FOUND))
+        goals.find(id).orFailMsg(MsgKey.GOAL_NOT_FOUND)
         photos.delete(id)
         goals.delete(id)
     }

@@ -574,9 +574,9 @@
     <string name="chat_clear_title">Hapus percakapan?</string>
     <string name="chat_clear_text">Riwayat chat ini hanya ada di memori dan akan hilang. Transaksi dan dompet yang sudah tersimpan tidak terpengaruh.</string>
     <string name="chat_composer_label">Pesan</string>
-    <string name="chat_composer_placeholder">Ketik atau ucapkan perintah</string>
+    <string name="chat_composer_placeholder">Ketik perintah</string>
     <string name="chat_send_description">Kirim</string>
-    <string name="chat_thinking">Memproses…</string>
+    <string name="chat_thinking">*Memproses…*</string>
     <string name="chat_empty_title">Tanya atau perintahkan apa saja</string>
     <string name="chat_empty_message">Catat transaksi, buat dompet, atau lihat ringkasan dengan bahasa sehari-hari. Ketuk contoh untuk mencoba.</string>
     <string name="chat_status_saved">Tersimpan</string>
@@ -587,56 +587,43 @@
     <string name="chat_label_note">Catatan</string>
     <string name="voice_line_initial_balance_label">Saldo awal</string>
 
-    <!-- Perintah suara -->
-    <string name="voice_mic_start">Mulai bicara</string>
-    <string name="voice_mic_stop">Selesai bicara</string>
-    <string name="voice_listening">Mendengarkan</string>
-    <string name="voice_listening_hint">Silakan bicara.</string>
+    <!-- Privasi dan balasan chat asisten -->
     <string name="voice_privacy_title">Privasi</string>
-    <string name="voice_privacy">Suara dikenali di ponsel ini dan tidak dikirim ke server. Perintah yang mengubah data selalu meminta persetujuanmu dulu.</string>
-    <string name="voice_unavailable">Pengenalan suara di perangkat belum tersedia di ponsel ini (butuh Android 12 atau lebih baru dan paket bahasa Indonesia). Kamu tetap bisa mengetik perintah.</string>
-    <string name="voice_permission_denied">Izin mikrofon diperlukan untuk bicara. Kamu tetap bisa mengetik perintah tanpa izin ini.</string>
-    <string name="voice_permission_blocked_title">Izin mikrofon ditolak</string>
-    <string name="voice_permission_blocked_message">Aktifkan izin Mikrofon untuk aplikasi ini di pengaturan ponsel agar bisa bicara.</string>
-    <string name="voice_permission_open_settings">Buka pengaturan</string>
-    <string name="voice_error_no_speech">Tidak ada suara yang terdengar. Coba lagi.</string>
-    <string name="voice_error_busy">Pengenal suara sedang sibuk. Coba lagi sebentar lagi.</string>
-    <string name="voice_error_language">Paket bahasa Indonesia untuk pengenalan suara di perangkat belum terpasang. Pasang lewat pengaturan suara ponsel, atau ketik perintahnya.</string>
-    <string name="voice_error_other">Pengenalan suara gagal. Coba lagi atau ketik perintahnya.</string>
-    <string name="voice_confirm_title">Catat transaksi ini?</string>
+    <string name="voice_privacy">Perintah diproses **di ponsel ini** dan tidak dikirim ke server kecuali **AI** kamu aktifkan. Perintah yang mengubah data selalu meminta persetujuanmu dulu.</string>
+    <string name="voice_confirm_title">**Catat transaksi** ini?</string>
     <string name="voice_balance_all">Total saldo</string>
     <string name="voice_summary_empty_title">Belum ada transaksi</string>
     <string name="voice_summary_empty_message">Tidak ada pemasukan atau pengeluaran di periode ini. Coba periode lain atau catat transaksi dulu.</string>
     <string name="voice_summary_net">Selisih</string>
     <string name="voice_summary_count">Jumlah transaksi</string>
     <string name="voice_summary_top">Pengeluaran terbesar</string>
-    <string name="voice_confirm_wallet_title">Buat dompet ini?</string>
+    <string name="voice_confirm_wallet_title">**Buat dompet** ini?</string>
     <string name="voice_period_last_week">Minggu lalu</string>
     <string name="voice_period_quarter">Kuartal ini</string>
     <string name="voice_period_last_quarter">Kuartal lalu</string>
     <string name="voice_period_last_year">Tahun lalu</string>
     <string name="voice_period_quarter_n">Kuartal %1$d</string>
-    <string name="voice_problem_wallet_exists">Dompet dengan nama itu sudah ada. Pakai nama lain.</string>
-    <string name="voice_problem_name_missing">Nama dompetnya belum terdengar. Contoh: buat dompet bernama BCA.</string>
+    <string name="voice_problem_wallet_exists">Dompet dengan nama itu **sudah ada**. Pakai nama lain.</string>
+    <string name="voice_problem_name_missing">Nama dompetnya **belum disebutkan**.\nContoh: `buat dompet bernama BCA`</string>
     <string name="voice_period_today">Hari ini</string>
     <string name="voice_period_yesterday">Kemarin</string>
     <string name="voice_period_week">Minggu ini</string>
     <string name="voice_period_month">Bulan ini</string>
     <string name="voice_period_last_month">Bulan lalu</string>
     <string name="voice_period_year">Tahun ini</string>
-    <string name="voice_ai_no_model">Belum ada model AI yang dipilih. Pilih penyedia, API key, dan model di Setting, bagian AI.</string>
+    <string name="voice_ai_no_model">Belum ada model AI yang dipilih. Pilih penyedia, API key, dan model di **Setting**, bagian **AI**.</string>
     <string name="voice_ai_consent_title">Izinkan AI memahami perintah?</string>
     <string name="voice_ai_consent_text">Hanya bila aturan di ponsel tidak paham, hal berikut dikirim ke penyedia AI yang kamu pilih memakai API key-mu: teks perintah, daftar fungsi aplikasi, tanggal hari ini, serta nama dompet dan kategori.\n\nTidak dikirim: saldo, riwayat transaksi, PIN, dan API key. AI hanya mengusulkan; setiap perintah yang mengubah data tetap menunggu persetujuanmu. Kamu bisa mematikannya kapan saja.</string>
     <string name="voice_ai_consent_allow">Izinkan</string>
-    <string name="voice_confirm_ai_note">Perintah ini dipahami oleh AI. Periksa kembali sebelum menyimpan.</string>
-    <string name="voice_problem_not_understood">Perintah belum dikenali. Coba salah satu contoh di bawah.</string>
-    <string name="voice_problem_amount_missing">Nominalnya belum terdengar. Sebutkan jumlahnya, misalnya 25 ribu.</string>
-    <string name="voice_problem_missing_argument">Ada bagian perintah yang belum lengkap. Coba ucapkan lebih lengkap.</string>
-    <string name="voice_problem_invalid_argument">Ada bagian perintah yang tidak valid. Coba ucapkan ulang.</string>
-    <string name="voice_problem_no_wallet">Belum ada dompet aktif. Buat dompet dulu.</string>
-    <string name="voice_problem_wallet_not_found">Dompet yang disebut tidak ditemukan. Sebutkan nama dompet yang sudah ada.</string>
-    <string name="voice_problem_no_category">Tidak ada kategori yang cocok. Aktifkan kategori Lainnya di Setting.</string>
-    <string name="voice_problem_failed">Perintah gagal dijalankan.</string>
+    <string name="voice_confirm_ai_note">Perintah ini dipahami oleh **AI**. Periksa kembali sebelum menyimpan.</string>
+    <string name="voice_problem_not_understood">Maaf, aku **belum mengerti** perintah itu. Coba salah satu contoh berikut:\n- `berapa saldo saya`\n- `ringkasan bulan ini`\n- `catat pengeluaran 25 ribu untuk makan`\n- `buat dompet baru bernama Mandiri`</string>
+    <string name="voice_problem_amount_missing">Nominalnya **belum disebutkan**.\nTulis jumlahnya, misalnya `25 ribu`.</string>
+    <string name="voice_problem_missing_argument">Ada bagian perintah yang **belum lengkap**. Coba tulis lebih jelas, misalnya `catat pengeluaran 25 ribu untuk makan`.</string>
+    <string name="voice_problem_invalid_argument">Ada bagian perintah yang **tidak valid**. Periksa lagi lalu coba tulis ulang.</string>
+    <string name="voice_problem_no_wallet">Belum ada dompet aktif. **Buat dompet dulu** di tab Dompet atau ketik `buat dompet bernama Tunai`.</string>
+    <string name="voice_problem_wallet_not_found">Dompet yang disebut **tidak ditemukan**. Sebutkan nama dompet yang sudah ada.</string>
+    <string name="voice_problem_no_category">Tidak ada kategori yang cocok. Aktifkan kategori **Lainnya** di **Setting**.</string>
+    <string name="voice_problem_failed">Perintah **gagal dijalankan**. Coba ulangi beberapa saat lagi.</string>
 
     <string name="msg_debt_title_invalid">Judul wajib diisi, maksimal %1$d karakter.</string>
     <string name="msg_debt_description_too_long">Deskripsi maksimal %1$d karakter.</string>
@@ -690,9 +677,9 @@
     <string name="msg_future_debt_order">Urutan pelunasan: dahulukan urgensi primer, lalu cicilan dengan bunga tertinggi.</string>
     <!-- Hutang, Future, dan rencana pemasukan (dokumen 09). -->
     <string name="dashboard_future_title">Masa depan</string>
-    <string name="dashboard_future_desc">Perkiraan saldo beberapa bulan ke depan</string>
+    <string name="dashboard_future_desc">Proyeksi saldo bulanan</string>
     <string name="dashboard_debt_title">Hutang</string>
-    <string name="dashboard_debt_desc">Hutang yang sudah pasti: catat, lalu lunasi dari dompet</string>
+    <string name="dashboard_debt_desc">Catat &amp; lunasi cicilan</string>
     <string name="hutang_title">Hutang</string>
     <string name="hutang_summary_outstanding">Total sisa hutang</string>
     <string name="hutang_summary_overdue_value">%1$d lewat tempo</string>
@@ -959,7 +946,7 @@
 
     <!-- Transaksi berulang (dokumen 09 §4). -->
     <string name="dashboard_recurring_title">Transaksi berulang</string>
-    <string name="dashboard_recurring_desc">Pengingat tagihan rutin. Tekan Bayar untuk mencatatnya sebagai transaksi</string>
+    <string name="dashboard_recurring_desc">Pengingat tagihan rutin</string>
     <string name="recurring_title">Transaksi berulang</string>
     <string name="recurring_add">Tambah</string>
     <string name="recurring_empty_title">Belum ada transaksi berulang</string>
@@ -994,7 +981,7 @@
     <string name="recurring_form_delete">Hapus transaksi berulang</string>
     <!-- Impian (goals): barang atau tujuan dengan harga, target waktu, dan prioritas. -->
     <string name="dashboard_goals_title">Impian</string>
-    <string name="dashboard_goals_desc">Barang atau tujuan yang ingin dicapai, lengkap dengan harga dan target waktu</string>
+    <string name="dashboard_goals_desc">Target &amp; dana impian</string>
     <string name="goals_title">Impian</string>
     <string name="goals_add">Tambah impian</string>
     <string name="goals_empty_title">Belum ada impian</string>
@@ -1028,7 +1015,7 @@
     <string name="goals_delete_text">Impian ini dan fotonya akan dihapus permanen.</string>
     <!-- Batas pengeluaran per kategori. -->
     <string name="dashboard_limit_title">Batas pengeluaran</string>
-    <string name="dashboard_limit_desc">Batas per kategori, harian, mingguan, atau bulanan, dengan pemakaian yang langsung terhitung</string>
+    <string name="dashboard_limit_desc">Pantau kuota per kategori</string>
     <string name="limit_title">Batas pengeluaran</string>
     <string name="limit_add">Tambah batas</string>
     <string name="limit_empty_title">Belum ada batas</string>

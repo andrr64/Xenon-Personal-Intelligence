@@ -23,25 +23,25 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.andreas.xenon.core.ui.preview.XenonScreenPreview
 import com.andreas.xenon.R
 import com.andreas.xenon.core.money.Money
-import com.andreas.xenon.core.ui.components.ActionIcon
-import com.andreas.xenon.core.ui.components.AddFab
-import com.andreas.xenon.core.ui.components.DetailScaffold
-import com.andreas.xenon.core.ui.components.EmptyAction
-import com.andreas.xenon.core.ui.components.EmptyHint
-import com.andreas.xenon.core.ui.components.LoadingBox
-import com.andreas.xenon.core.ui.components.MonthPickerDialog
-import com.andreas.xenon.core.ui.components.SectionLabel
-import com.andreas.xenon.core.ui.components.SegmentedChoice
+import com.andreas.xenon.core.ui.components.input.ActionIcon
+import com.andreas.xenon.core.ui.components.input.AddFab
+import com.andreas.xenon.core.ui.components.layout.DetailScaffold
+import com.andreas.xenon.core.ui.components.feedback.EmptyAction
+import com.andreas.xenon.core.ui.components.feedback.EmptyHint
+import com.andreas.xenon.core.ui.components.layout.LoadingBox
+import com.andreas.xenon.core.ui.components.input.MonthPickerDialog
+import com.andreas.xenon.core.ui.components.layout.SectionLabel
+import com.andreas.xenon.core.ui.components.input.SegmentedChoice
 import com.andreas.xenon.core.ui.text.resolve
 import com.andreas.xenon.core.ui.theme.Spacing
 import com.andreas.xenon.core.ui.theme.XenonTheme
-import com.andreas.xenon.domain.usecase.HutangItem
-import com.andreas.xenon.domain.usecase.HutangStatusFilter
-import com.andreas.xenon.domain.usecase.HutangViewMode
+import com.andreas.xenon.domain.usecase.debt.HutangItem
+import com.andreas.xenon.domain.usecase.debt.HutangStatusFilter
+import com.andreas.xenon.domain.usecase.debt.HutangViewMode
 import java.time.YearMonth
 
 /**
@@ -323,7 +323,7 @@ internal fun HutangContent(
     }
 }
 
-@Preview(showBackground = true)
+@XenonScreenPreview
 @Composable
 private fun HutangContentPreview() {
     XenonTheme {

@@ -28,3 +28,22 @@ internal inline fun <T> ViewModel.launchMutation(
         }
     }
 }
+
+/** Menjalankan aksi satu-kali dengan indikator sibuk dan pengiriman galat bisnis lewat callback terpisah. */
+internal inline fun <T> ViewModel.launchBusy(
+    state: MutableStateFlow<T>,
+    crossinline setBusy: (T, Boolean) -> T,
+    crossinline onError: suspend (UiText) -> Unit,
+    crossinline block: suspend () -> Unit,
+) {
+    viewModelScope.launch {
+        state.update { setBusy(it, true) }
+        try {
+            block()
+        } catch (e: UserMessageException) {
+            onError(e.toUiText())
+        } finally {
+            state.update { setBusy(it, false) }
+        }
+    }
+}

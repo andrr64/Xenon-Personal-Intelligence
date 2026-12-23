@@ -1,7 +1,6 @@
 ﻿package com.andreas.xenon.feature.onboarding
 
 import androidx.lifecycle.ViewModel
-import com.andreas.xenon.core.money.Money
 import com.andreas.xenon.core.money.MoneyInput
 import com.andreas.xenon.R
 import com.andreas.xenon.core.ui.state.launchMutation
@@ -30,7 +29,7 @@ class SetupViewModel(private val lock: AppLock, defaultName: String) : ViewModel
             _ui.update { it.copy(error = uiText(R.string.onboarding_error_name_empty)) }
             return
         }
-        val balance = Money(MoneyInput.digitsOnly(state.balanceDigits).toLongOrNull() ?: 0L)
+        val balance = MoneyInput.parseOrZero(state.balanceDigits)
         launchMutation(
             state = _ui,
             onStart = { it.copy(busy = true, error = null) },

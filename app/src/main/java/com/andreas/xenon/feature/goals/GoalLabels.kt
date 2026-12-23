@@ -5,7 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.andreas.xenon.R
 import com.andreas.xenon.core.time.DateFormat
-import com.andreas.xenon.core.ui.components.Tone
+import com.andreas.xenon.core.ui.components.feedback.Tone
 import com.andreas.xenon.domain.model.GoalPriority
 import com.andreas.xenon.domain.model.GoalTarget
 

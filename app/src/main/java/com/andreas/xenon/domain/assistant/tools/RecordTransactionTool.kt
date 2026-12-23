@@ -3,6 +3,7 @@
 import com.andreas.xenon.core.money.Money
 import com.andreas.xenon.core.result.UserMessageException
 import com.andreas.xenon.core.result.UserMsg
+import com.andreas.xenon.core.validation.enumValueOrNull
 import com.andreas.xenon.domain.assistant.ActionTool
 import com.andreas.xenon.domain.assistant.AssistantContext
 import com.andreas.xenon.domain.assistant.ParamType
@@ -20,7 +21,7 @@ import com.andreas.xenon.domain.model.TransactionDraft
 import com.andreas.xenon.domain.model.TxType
 import com.andreas.xenon.domain.model.Wallet
 import com.andreas.xenon.domain.repository.TransactionRepository
-import com.andreas.xenon.domain.usecase.TransactionRules
+import com.andreas.xenon.domain.usecase.transaction.TransactionRules
 import java.time.LocalDate
 import java.time.LocalTime
 
@@ -73,7 +74,7 @@ class RecordTransactionTool(private val transactions: TransactionRepository) : A
     }
 
     private fun resolve(call: ToolCall, ctx: AssistantContext): Resolved {
-        val type = call.arg("type")?.let { runCatching { TxType.valueOf(it) }.getOrNull() }
+        val type = call.arg("type")?.let { enumValueOrNull<TxType>(it) }
             ?.takeIf { it != TxType.TRANSFER } ?: return Resolved.Bad(Problem.INVALID_ARGUMENT)
         val minor = call.arg("amount")?.toLongOrNull()?.takeIf { it > 0 } ?: return Resolved.Bad(Problem.AMOUNT_MISSING)
 

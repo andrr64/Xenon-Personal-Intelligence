@@ -10,13 +10,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.andreas.xenon.R
-import com.andreas.xenon.core.ui.components.ActionIcon
-import com.andreas.xenon.core.ui.components.AppCard
-import com.andreas.xenon.core.ui.components.CategoryPicker
-import com.andreas.xenon.core.ui.components.ConfirmDialog
-import com.andreas.xenon.core.ui.components.FormScaffold
-import com.andreas.xenon.core.ui.components.MoneyField
-import com.andreas.xenon.core.ui.components.SegmentedChoice
+import com.andreas.xenon.core.ui.components.input.ActionIcon
+import com.andreas.xenon.core.ui.components.layout.AppCard
+import com.andreas.xenon.core.ui.components.input.CategoryPicker
+import com.andreas.xenon.core.ui.components.feedback.ConfirmDialog
+import com.andreas.xenon.core.ui.components.layout.FormScaffold
+import com.andreas.xenon.core.ui.components.input.MoneyField
+import com.andreas.xenon.core.ui.components.input.SegmentedChoice
+import com.andreas.xenon.core.ui.preview.XenonScreenPreview
+import com.andreas.xenon.core.ui.theme.XenonTheme
+import com.andreas.xenon.domain.model.Category
+import com.andreas.xenon.domain.model.CategoryKind
 import com.andreas.xenon.domain.model.SpendLimitPeriod
 
 /** Form batas pengeluaran: kategori, jumlah batas, dan periodenya. */
@@ -27,7 +31,29 @@ fun SpendLimitFormScreen(
 ) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     LaunchedEffect(ui.saved, ui.deleted) { if (ui.saved || ui.deleted) onBack() }
+    SpendLimitFormContent(
+        ui = ui,
+        onBack = onBack,
+        onCategory = vm::onCategory,
+        onAmount = vm::onAmount,
+        onPeriod = vm::onPeriod,
+        onSave = vm::save,
+        onAskDelete = vm::askDelete,
+        onDelete = vm::delete,
+    )
+}
 
+@Composable
+internal fun SpendLimitFormContent(
+    ui: SpendLimitFormUi,
+    onBack: () -> Unit,
+    onCategory: (Long) -> Unit,
+    onAmount: (String) -> Unit,
+    onPeriod: (SpendLimitPeriod) -> Unit,
+    onSave: () -> Unit,
+    onAskDelete: (Boolean) -> Unit,
+    onDelete: () -> Unit,
+) {
     // Label dihitung di sini (konteks Composable), karena SegmentedChoice meminta lambda biasa.
     val periodLabels = SpendLimitPeriod.entries.associateWith { stringResource(it.labelRes()) }
 
@@ -35,7 +61,7 @@ fun SpendLimitFormScreen(
         title = stringResource(if (ui.isEdit) R.string.limit_edit_title else R.string.limit_new_title),
         onBack = onBack,
         saveLabel = stringResource(R.string.common_save),
-        onSave = vm::save,
+        onSave = onSave,
         busy = ui.busy,
         error = ui.error,
         saveEnabled = ui.loaded,
@@ -44,7 +70,7 @@ fun SpendLimitFormScreen(
                 ActionIcon(
                     icon = Icons.Rounded.Delete,
                     contentDescription = stringResource(R.string.limit_delete),
-                    onClick = { vm.askDelete(true) },
+                    onClick = { onAskDelete(true) },
                     tint = MaterialTheme.colorScheme.error,
                 )
             }
@@ -55,12 +81,12 @@ fun SpendLimitFormScreen(
                 CategoryPicker(
                     categories = ui.categories,
                     selectedId = ui.categoryId,
-                    onSelect = vm::onCategory,
+                    onSelect = onCategory,
                 )
                 MoneyField(
                     label = stringResource(R.string.limit_field_amount),
                     digits = ui.amountDigits,
-                    onDigitsChange = vm::onAmount,
+                    onDigitsChange = onAmount,
                 )
             }
             AppCard {
@@ -69,7 +95,7 @@ fun SpendLimitFormScreen(
                     items = SpendLimitPeriod.entries,
                     selected = ui.period,
                     label = { periodLabels.getValue(it) },
-                    onSelect = vm::onPeriod,
+                    onSelect = onPeriod,
                 )
             }
     }
@@ -79,9 +105,35 @@ fun SpendLimitFormScreen(
             title = stringResource(R.string.limit_delete_title),
             text = stringResource(R.string.limit_delete_text),
             confirmLabel = stringResource(R.string.common_delete),
-            onConfirm = vm::delete,
-            onDismiss = { vm.askDelete(false) },
+            onConfirm = onDelete,
+            onDismiss = { onAskDelete(false) },
             destructive = true,
+        )
+    }
+}
+
+@XenonScreenPreview
+@Composable
+private fun SpendLimitFormContentPreview() {
+    XenonTheme {
+        SpendLimitFormContent(
+            ui = SpendLimitFormUi(
+                loaded = true,
+                categories = listOf(
+                    Category(1L, "Makan", CategoryKind.EXPENSE, "restaurant", null, systemKey = null, isArchived = false),
+                    Category(2L, "Transport", CategoryKind.EXPENSE, "directions_car", null, systemKey = null, isArchived = false),
+                ),
+                categoryId = 1L,
+                amountDigits = "1500000",
+                period = SpendLimitPeriod.MONTHLY,
+            ),
+            onBack = {},
+            onCategory = {},
+            onAmount = {},
+            onPeriod = {},
+            onSave = {},
+            onAskDelete = {},
+            onDelete = {},
         )
     }
 }

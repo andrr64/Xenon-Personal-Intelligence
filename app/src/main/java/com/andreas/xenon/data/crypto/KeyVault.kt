@@ -88,10 +88,16 @@ class KeyVault {
         val ciphertext = blob.copyOfRange(HEADER_LEN + IV_LEN, BLOB_LEN)
 
         val kdf = if (kdfId == KDF_ARGON2ID) {
+            val memoryKib = ByteBuffer.wrap(blob, 2, 4).int
+            val iterations = blob[6].toInt() and 0xFF
+            val parallelism = blob[7].toInt() and 0xFF
+            check(memoryKib in 8_192..262_144 && iterations in 1..10 && parallelism in 1..4) {
+                "Parameter kunci tidak valid"
+            }
             KdfParams(
-                memoryKib = ByteBuffer.wrap(blob, 2, 4).int,
-                iterations = blob[6].toInt(),
-                parallelism = blob[7].toInt(),
+                memoryKib = memoryKib,
+                iterations = iterations,
+                parallelism = parallelism,
             )
         } else {
             null

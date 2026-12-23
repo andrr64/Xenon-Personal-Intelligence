@@ -1,0 +1,72 @@
+package com.andreas.xenon.feature.settings.security
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.andreas.xenon.R
+import com.andreas.xenon.core.result.UserMessageException
+import com.andreas.xenon.core.ui.text.UiText
+import com.andreas.xenon.core.ui.text.toUiText
+import com.andreas.xenon.core.ui.text.uiText
+import com.andreas.xenon.domain.repository.AppLock
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.launch
+
+class SecurityViewModel(private val lock: AppLock) : ViewModel() {
+    private val _message = MutableSharedFlow<UiText>(extraBufferCapacity = 4)
+    val message: SharedFlow<UiText> = _message.asSharedFlow()
+
+    val pinEnabled: StateFlow<Boolean> = lock.pinEnabled
+    val autoLockMinutes: StateFlow<Int> = lock.autoLockMinutes
+
+    /** PIN diterima sebagai CharArray dan diisi nol setelah dipakai (dokumen 03 §6). */
+    fun enablePin(pin: CharArray, confirm: CharArray, onDone: () -> Unit) {
+        val same = pin.contentEquals(confirm)
+        confirm.fill('\u0000')
+        if (!same) {
+            pin.fill('\u0000')
+            return reject(uiText(R.string.security_msg_pin_mismatch))
+        }
+        perform(onDone, pin) { lock.enablePin(pin); uiText(R.string.security_msg_pin_enabled) }
+    }
+
+    fun changePin(old: CharArray, pin: CharArray, confirm: CharArray, onDone: () -> Unit) {
+        val same = pin.contentEquals(confirm)
+        confirm.fill('\u0000')
+        if (!same) {
+            old.fill('\u0000')
+            pin.fill('\u0000')
+            return reject(uiText(R.string.security_msg_pin_mismatch))
+        }
+        perform(onDone, old, pin) { lock.changePin(old, pin); uiText(R.string.security_msg_pin_changed) }
+    }
+
+    fun disablePin(pin: CharArray, onDone: () -> Unit) {
+        perform(onDone, pin) { lock.disablePin(pin); uiText(R.string.security_msg_pin_disabled) }
+    }
+
+    fun setAutoLock(minutes: Int) {
+        viewModelScope.launch { lock.setAutoLockMinutes(minutes) }
+    }
+
+    private fun reject(text: UiText) {
+        viewModelScope.launch { _message.emit(text) }
+    }
+
+    /** Menjalankan aksi PIN; pesan galat tampil, dialog tetap terbuka bila gagal. PIN diisi nol di akhir. */
+    private fun perform(onDone: () -> Unit, vararg pins: CharArray, block: suspend () -> UiText) {
+        viewModelScope.launch {
+            try {
+                val text = block()
+                _message.emit(text)
+                onDone()
+            } catch (e: UserMessageException) {
+                _message.emit(e.toUiText())
+            } finally {
+                pins.forEach { it.fill('\u0000') }
+            }
+        }
+    }
+}

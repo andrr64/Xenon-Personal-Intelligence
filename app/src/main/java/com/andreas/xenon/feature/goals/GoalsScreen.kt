@@ -23,22 +23,28 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.andreas.xenon.R
+import com.andreas.xenon.core.money.Money
 import com.andreas.xenon.core.money.formatRupiah
-import com.andreas.xenon.core.ui.attachments.rememberGoalPhoto
-import com.andreas.xenon.core.ui.components.AddFab
-import com.andreas.xenon.core.ui.components.BadgeRow
-import com.andreas.xenon.core.ui.components.Chevron
-import com.andreas.xenon.core.ui.components.DetailScaffold
-import com.andreas.xenon.core.ui.components.EmptyAction
-import com.andreas.xenon.core.ui.components.EmptyHint
-import com.andreas.xenon.core.ui.components.IconBadge
-import com.andreas.xenon.core.ui.components.InfoNote
-import com.andreas.xenon.core.ui.components.ListRow
-import com.andreas.xenon.core.ui.components.LoadingBox
-import com.andreas.xenon.core.ui.components.StatusPill
+import com.andreas.xenon.core.ui.preview.XenonScreenPreview
 import com.andreas.xenon.core.ui.theme.BadgeSize
 import com.andreas.xenon.core.ui.theme.Spacing
+import com.andreas.xenon.core.ui.theme.XenonTheme
 import com.andreas.xenon.domain.model.Goal
+import com.andreas.xenon.domain.model.GoalPriority
+import com.andreas.xenon.domain.model.GoalTarget
+import java.time.YearMonth
+import com.andreas.xenon.core.ui.attachments.rememberGoalPhoto
+import com.andreas.xenon.core.ui.components.input.AddFab
+import com.andreas.xenon.core.ui.components.layout.BadgeRow
+import com.andreas.xenon.core.ui.components.layout.Chevron
+import com.andreas.xenon.core.ui.components.layout.DetailScaffold
+import com.andreas.xenon.core.ui.components.feedback.EmptyAction
+import com.andreas.xenon.core.ui.components.feedback.EmptyHint
+import com.andreas.xenon.core.ui.components.feedback.IconBadge
+import com.andreas.xenon.core.ui.components.feedback.InfoNote
+import com.andreas.xenon.core.ui.components.layout.ListRow
+import com.andreas.xenon.core.ui.components.layout.LoadingBox
+import com.andreas.xenon.core.ui.components.layout.StatusPill
 
 /** Daftar impian, diurutkan menurut prioritas. Tekan baris untuk mengubah atau menghapus. */
 @Composable
@@ -49,6 +55,23 @@ fun GoalsScreen(
     onOpen: (Long) -> Unit,
 ) {
     val items by vm.items.collectAsStateWithLifecycle()
+    GoalsContent(
+        items = items,
+        photoOf = vm::photoOf,
+        onBack = onBack,
+        onAdd = onAdd,
+        onOpen = onOpen,
+    )
+}
+
+@Composable
+internal fun GoalsContent(
+    items: List<Goal>?,
+    onBack: () -> Unit,
+    onAdd: () -> Unit,
+    onOpen: (Long) -> Unit,
+    photoOf: suspend (Long) -> ByteArray? = { null },
+) {
     DetailScaffold(
         title = stringResource(R.string.goals_title),
         onBack = onBack,
@@ -86,7 +109,7 @@ fun GoalsScreen(
                     InfoNote(stringResource(R.string.goals_note))
                 }
                 items(list, key = { it.id }) { goal ->
-                    GoalListRow(goal, vm) { onOpen(goal.id) }
+                    GoalListRow(goal, photoOf) { onOpen(goal.id) }
                 }
             }
         }
@@ -94,11 +117,11 @@ fun GoalsScreen(
 }
 
 @Composable
-private fun GoalListRow(goal: Goal, vm: GoalsListViewModel, onClick: () -> Unit) {
+private fun GoalListRow(goal: Goal, photoOf: suspend (Long) -> ByteArray?, onClick: () -> Unit) {
     val target = goal.target.summaryOrNull()
     ListRow(
         title = goal.title,
-        leading = { GoalThumbnail(goal, vm) },
+        leading = { GoalThumbnail(goal, photoOf) },
         subtitleContent = {
             BadgeRow {
                 StatusPill(stringResource(goal.priority.labelRes()), tone = goal.priority.tone())
@@ -115,9 +138,9 @@ private fun GoalListRow(goal: Goal, vm: GoalsListViewModel, onClick: () -> Unit)
 
 /** Foto impian kalau ada, atau lencana ikon berwarna prioritas. Foto dibaca per baris saat tampil. */
 @Composable
-private fun GoalThumbnail(goal: Goal, vm: GoalsListViewModel) {
+private fun GoalThumbnail(goal: Goal, photoOf: suspend (Long) -> ByteArray?) {
     val bytes by produceState<ByteArray?>(initialValue = null, goal.id, goal.hasPhoto) {
-        value = if (goal.hasPhoto) vm.photoOf(goal.id) else null
+        value = if (goal.hasPhoto) photoOf(goal.id) else null
     }
     val bitmap = rememberGoalPhoto(bytes)
     if (bitmap != null) {
@@ -129,5 +152,21 @@ private fun GoalThumbnail(goal: Goal, vm: GoalsListViewModel) {
         )
     } else {
         IconBadge(Icons.Rounded.Star, goal.priority.tone(), size = BadgeSize.Medium)
+    }
+}
+
+@XenonScreenPreview
+@Composable
+private fun GoalsContentPreview() {
+    XenonTheme {
+        GoalsContent(
+            items = listOf(
+                Goal(1L, "Dana Darurat", "Target 6 bulan biaya hidup", Money(30_000_000L), GoalPriority.PRIMARY, GoalTarget.Month(YearMonth.of(2027, 6)), false),
+                Goal(2L, "Laptop Kerja", "Untuk pengembangan aplikasi", Money(18_000_000L), GoalPriority.SECONDARY, GoalTarget.None, false),
+            ),
+            onBack = {},
+            onAdd = {},
+            onOpen = {},
+        )
     }
 }

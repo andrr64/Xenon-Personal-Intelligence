@@ -23,11 +23,11 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import com.andreas.xenon.R
-import com.andreas.xenon.core.ui.components.IconBadge
-import com.andreas.xenon.core.ui.components.NoteKind
-import com.andreas.xenon.core.ui.components.SectionLabel
-import com.andreas.xenon.core.ui.components.container
-import com.andreas.xenon.core.ui.components.onContainer
+import com.andreas.xenon.core.ui.components.feedback.IconBadge
+import com.andreas.xenon.core.ui.components.feedback.NoteKind
+import com.andreas.xenon.core.ui.components.layout.SectionLabel
+import com.andreas.xenon.core.ui.components.feedback.container
+import com.andreas.xenon.core.ui.components.feedback.onContainer
 import com.andreas.xenon.core.ui.text.asString
 import com.andreas.xenon.core.ui.text.toUiText
 import com.andreas.xenon.core.ui.theme.BadgeSize

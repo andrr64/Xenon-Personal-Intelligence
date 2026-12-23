@@ -1,14 +1,5 @@
 ﻿package com.andreas.xenon.feature.chat
 
-import android.Manifest
-import android.content.Intent
-import android.content.pm.PackageManager
-import android.net.Uri
-import android.provider.Settings
-import androidx.activity.compose.LocalActivity
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,7 +17,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.MicOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -40,64 +30,66 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.core.app.ActivityCompat
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.andreas.xenon.R
-import com.andreas.xenon.core.ui.components.ActionIcon
-import com.andreas.xenon.core.ui.components.AppButton
-import com.andreas.xenon.core.ui.components.ButtonSize
-import com.andreas.xenon.core.ui.components.ButtonVariant
+import com.andreas.xenon.core.money.Money
+import com.andreas.xenon.core.ui.components.input.ActionIcon
+import com.andreas.xenon.core.ui.components.input.AppButton
+import com.andreas.xenon.core.ui.components.input.ButtonSize
+import com.andreas.xenon.core.ui.components.input.ButtonVariant
 import com.andreas.xenon.core.ui.components.ChatBubble
 import com.andreas.xenon.core.ui.components.ChatBubbleText
 import com.andreas.xenon.core.ui.components.ChatComposer
-import com.andreas.xenon.core.ui.components.ConfirmDialog
-import com.andreas.xenon.core.ui.components.EmptyAction
-import com.andreas.xenon.core.ui.components.EmptyHint
-import com.andreas.xenon.core.ui.components.InfoNote
-import com.andreas.xenon.core.ui.components.NoteKind
-import com.andreas.xenon.core.ui.components.ScreenHeader
-import com.andreas.xenon.core.ui.components.SparkleIcon
-import com.andreas.xenon.core.ui.components.StatusPill
-import com.andreas.xenon.core.ui.components.Tone
+import com.andreas.xenon.core.ui.components.feedback.ConfirmDialog
+import com.andreas.xenon.core.ui.components.feedback.InfoNote
+import com.andreas.xenon.core.ui.components.feedback.NoteKind
+import com.andreas.xenon.core.ui.components.layout.ScreenHeader
+import com.andreas.xenon.core.ui.components.layout.StatusPill
+import com.andreas.xenon.core.ui.components.feedback.Tone
+import com.andreas.xenon.core.ui.preview.XenonScreenPreview
 import com.andreas.xenon.core.ui.theme.Sizes
 import com.andreas.xenon.core.ui.theme.Spacing
-import com.andreas.xenon.core.ui.theme.geminiAmbientBrush
+import com.andreas.xenon.core.ui.theme.XenonTheme
 import com.andreas.xenon.domain.assistant.Confirmation
+import com.andreas.xenon.domain.assistant.Problem
+import com.andreas.xenon.domain.assistant.SummaryPeriod
 import com.andreas.xenon.domain.assistant.ToolPreview
+import com.andreas.xenon.domain.assistant.ToolReply
 import com.andreas.xenon.domain.assistant.understanding.DataBoundary
-import com.andreas.xenon.domain.speech.SpeechError
 
 @Composable
 fun ChatScreen(vm: ChatViewModel) {
     val ui by vm.ui.collectAsStateWithLifecycle()
-    val context = LocalContext.current
-    val activity = LocalActivity.current
+    ChatContent(
+        ui = ui,
+        onDraft = vm::onDraft,
+        onSend = vm::send,
+        onRemoteToggle = { vm.onRemoteToggle(!ui.remoteAllowed) },
+        onGrantRemote = vm::grantRemote,
+        onDismissConsent = vm::dismissConsent,
+        onClear = vm::clear,
+        onConfirm = vm::confirm,
+        onDecline = vm::decline,
+    )
+}
+
+@Composable
+internal fun ChatContent(
+    ui: ChatViewModel.Ui,
+    onDraft: (String) -> Unit,
+    onSend: () -> Unit,
+    onRemoteToggle: () -> Unit,
+    onGrantRemote: () -> Unit,
+    onDismissConsent: () -> Unit,
+    onClear: () -> Unit,
+    onConfirm: (Long) -> Unit,
+    onDecline: (Long) -> Unit,
+) {
     val listState = rememberLazyListState()
     var confirmClear by remember { mutableStateOf(false) }
-
-    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) {
-            vm.startListening()
-        } else {
-            // Setelah penolakan, bila sistem tidak lagi mau menampilkan dialog izin, pengguna harus lewat pengaturan.
-            val canAskAgain = activity?.let {
-                ActivityCompat.shouldShowRequestPermissionRationale(it, Manifest.permission.RECORD_AUDIO)
-            } ?: false
-            vm.onMicPermissionDenied(blocked = !canAskAgain)
-        }
-    }
-    val onMic = {
-        when {
-            ui.listening -> vm.stopListening()
-            ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED ->
-                vm.startListening()
-            else -> permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-        }
-    }
 
     // Selalu tampilkan pesan terbaru.
     val rowCount = ui.items.size + if (ui.working) 1 else 0
@@ -105,14 +97,6 @@ fun ChatScreen(vm: ChatViewModel) {
 
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
-            // Ambient glow bergaya Gemini di bagian bawah layar
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .height(Sizes.chatAmbientHeight)
-                    .align(Alignment.BottomCenter)
-                    .background(MaterialTheme.colorScheme.geminiAmbientBrush),
-            )
             Column(Modifier.fillMaxSize()) {
                 ScreenHeader(
                     title = stringResource(R.string.chat_title),
@@ -121,9 +105,9 @@ fun ChatScreen(vm: ChatViewModel) {
                     ActionIcon(
                         Icons.Rounded.AutoAwesome,
                         stringResource(R.string.chat_ai_description),
-                        { vm.onRemoteToggle(!ui.remoteAllowed) },
+                        onRemoteToggle,
                         tonal = true,
-                        tint = if (ui.remoteAllowed) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Unspecified,
+                        tint = if (ui.remoteAllowed) MaterialTheme.colorScheme.primary else Color.Unspecified,
                     )
                     if (ui.items.isNotEmpty()) {
                         ActionIcon(Icons.Rounded.Delete, stringResource(R.string.chat_clear_description), { confirmClear = true }, tonal = true)
@@ -136,33 +120,32 @@ fun ChatScreen(vm: ChatViewModel) {
                     contentPadding = PaddingValues(horizontal = Spacing.gutter, vertical = Spacing.sm),
                     verticalArrangement = Arrangement.spacedBy(Spacing.md),
                 ) {
-                    if (ui.items.isEmpty()) item(key = "empty") { EmptyChat(ui, onPick = vm::onDraft) }
+                    if (ui.items.isEmpty()) item(key = "empty") { EmptyChat(ui, onPick = onDraft) }
                     items(ui.items.size, key = { ui.items[it].id }) { index ->
-                        ChatRow(ui.items[index], onConfirm = vm::confirm, onDecline = vm::decline)
+                        ChatRow(ui.items[index], onConfirm = onConfirm, onDecline = onDecline)
                     }
                     if (ui.working) item(key = "working") {
                         ChatBubble(fromUser = false) { ChatBubbleText(stringResource(R.string.chat_thinking), fromUser = false) }
                     }
                 }
 
-                Notices(ui, onOpenSettings = {
-                    context.startActivity(
-                        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
+                if (ui.remoteAllowed && !ui.aiModelSelected) {
+                    InfoNote(
+                        text = stringResource(R.string.voice_ai_no_model),
+                        kind = NoteKind.Warning,
+                        modifier = Modifier.padding(horizontal = Spacing.gutter),
+                        richText = true,
                     )
-                })
+                }
 
                 ChatComposer(
                     value = ui.draft,
-                    onValueChange = vm::onDraft,
-                    onSend = vm::send,
+                    onValueChange = onDraft,
+                    onSend = onSend,
                     label = stringResource(R.string.chat_composer_label),
                     placeholder = stringResource(R.string.chat_composer_placeholder),
                     sendDescription = stringResource(R.string.chat_send_description),
                     sendEnabled = ui.draft.isNotBlank() && !ui.working,
-                    onMic = if (ui.speechAvailable) onMic else null,
-                    listening = ui.listening,
-                    micStartDescription = stringResource(R.string.voice_mic_start),
-                    micStopDescription = stringResource(R.string.voice_mic_stop),
                 )
             }
         }
@@ -173,9 +156,8 @@ fun ChatScreen(vm: ChatViewModel) {
             title = stringResource(R.string.voice_ai_consent_title),
             text = stringResource(R.string.voice_ai_consent_text),
             confirmLabel = stringResource(R.string.voice_ai_consent_allow),
-            onConfirm = vm::grantRemote,
-            onDismiss = vm::dismissConsent,
-            icon = Icons.Rounded.AutoAwesome,
+            onConfirm = onGrantRemote,
+            onDismiss = onDismissConsent,
         )
     }
     if (confirmClear) {
@@ -184,7 +166,7 @@ fun ChatScreen(vm: ChatViewModel) {
             text = stringResource(R.string.chat_clear_text),
             confirmLabel = stringResource(R.string.common_delete),
             onConfirm = {
-                vm.clear()
+                onClear()
                 confirmClear = false
             },
             onDismiss = { confirmClear = false },
@@ -214,7 +196,7 @@ private fun ProposalBubble(item: ChatItem.Proposal, onConfirm: (Long) -> Unit, o
         val open = item.status == ProposalStatus.PENDING || item.status == ProposalStatus.CONFIRMING
         if (open) PreviewWidget(preview)
         if (open && item.pending.origin == DataBoundary.REMOTE) {
-            InfoNote(stringResource(R.string.voice_confirm_ai_note), kind = NoteKind.Warning)
+            InfoNote(stringResource(R.string.voice_confirm_ai_note), kind = NoteKind.Warning, richText = true)
         }
         when (item.status) {
             ProposalStatus.PENDING, ProposalStatus.CONFIRMING -> {
@@ -253,7 +235,6 @@ private fun EmptyChat(ui: ChatViewModel.Ui, onPick: (String) -> Unit) {
         verticalArrangement = Arrangement.spacedBy(Spacing.xl),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-            SparkleIcon(size = Sizes.iconLarge)
             Text(
                 text = stringResource(R.string.chat_empty_title),
                 style = MaterialTheme.typography.headlineMedium,
@@ -279,12 +260,6 @@ private fun EmptyChat(ui: ChatViewModel.Ui, onPick: (String) -> Unit) {
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(Spacing.md),
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.AutoAwesome,
-                            contentDescription = null,
-                            tint = scheme.primary,
-                            modifier = Modifier.size(Sizes.iconSmall),
-                        )
                         Text(
                             text = example,
                             style = MaterialTheme.typography.bodyMedium,
@@ -303,49 +278,41 @@ private fun EmptyChat(ui: ChatViewModel.Ui, onPick: (String) -> Unit) {
             }
         }
         Spacer(Modifier.height(Spacing.xxs))
-        if (!ui.speechAvailable) InfoNote(stringResource(R.string.voice_unavailable), kind = NoteKind.Warning)
-        InfoNote(stringResource(R.string.voice_privacy), title = stringResource(R.string.voice_privacy_title))
+        InfoNote(stringResource(R.string.voice_privacy), title = stringResource(R.string.voice_privacy_title), richText = true)
     }
 }
 
-/** Pesan status di atas kolom tulis: mendengarkan, galat suara, izin mikrofon, model AI belum dipilih. */
+@XenonScreenPreview
 @Composable
-private fun Notices(ui: ChatViewModel.Ui, onOpenSettings: () -> Unit) {
-    Column(
-        Modifier.fillMaxWidth().padding(horizontal = Spacing.gutter),
-        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-    ) {
-        if (ui.listening) {
-            InfoNote(
-                text = ui.partial.ifEmpty { stringResource(R.string.voice_listening_hint) },
-                title = stringResource(R.string.voice_listening),
-            )
-        }
-        ui.speechError?.let { error ->
-            if (error != SpeechError.PERMISSION_DENIED) InfoNote(stringResource(error.messageRes()), kind = NoteKind.Warning)
-        }
-        when (ui.micPermission) {
-            MicPermission.UNKNOWN -> Unit
-            MicPermission.DENIED -> InfoNote(stringResource(R.string.voice_permission_denied), kind = NoteKind.Warning)
-            MicPermission.BLOCKED -> EmptyHint(
-                title = stringResource(R.string.voice_permission_blocked_title),
-                message = stringResource(R.string.voice_permission_blocked_message),
-                icon = Icons.Rounded.MicOff,
-                tone = Tone.Peach,
-                action = EmptyAction(stringResource(R.string.voice_permission_open_settings), onOpenSettings),
-            )
-        }
-        if (ui.remoteAllowed && !ui.aiModelSelected) {
-            InfoNote(stringResource(R.string.voice_ai_no_model), kind = NoteKind.Warning)
-        }
+private fun ChatContentPreview() {
+    XenonTheme {
+        ChatContent(
+            ui = ChatViewModel.Ui(
+                items = listOf(
+                    ChatItem.User(1L, "Ringkasan bulan ini"),
+                    ChatItem.Reply(
+                        2L,
+                        ToolReply.Summary(
+                            period = SummaryPeriod.THIS_MONTH,
+                            month = null,
+                            income = Money(6_500_000L),
+                            expense = Money(2_350_000L),
+                            count = 18,
+                            topCategory = "Makan",
+                        ),
+                    ),
+                    ChatItem.User(3L, "Halo apa kabar"),
+                    ChatItem.Reply(4L, ToolReply.Failure(Problem.NOT_UNDERSTOOD)),
+                ),
+            ),
+            onDraft = {},
+            onSend = {},
+            onRemoteToggle = {},
+            onGrantRemote = {},
+            onDismissConsent = {},
+            onClear = {},
+            onConfirm = {},
+            onDecline = {},
+        )
     }
-}
-
-/** Teks galat pengenal suara. Dipakai juga oleh form transaksi. */
-internal fun SpeechError.messageRes(): Int = when (this) {
-    SpeechError.NO_SPEECH -> R.string.voice_error_no_speech
-    SpeechError.BUSY -> R.string.voice_error_busy
-    SpeechError.LANGUAGE_UNAVAILABLE -> R.string.voice_error_language
-    SpeechError.UNAVAILABLE -> R.string.voice_unavailable
-    SpeechError.PERMISSION_DENIED, SpeechError.OTHER -> R.string.voice_error_other
 }

@@ -29,32 +29,32 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.andreas.xenon.core.ui.preview.XenonScreenPreview
 import com.andreas.xenon.R
 import com.andreas.xenon.core.money.Money
 import com.andreas.xenon.core.money.formatCompact
 import com.andreas.xenon.core.money.formatRupiah
 import com.andreas.xenon.core.time.DateFormat
-import com.andreas.xenon.core.ui.components.ActionIcon
-import com.andreas.xenon.core.ui.components.AmountText
-import com.andreas.xenon.core.ui.components.AppCard
-import com.andreas.xenon.core.ui.components.BadgeScrollRow
-import com.andreas.xenon.core.ui.components.BalanceHero
-import com.andreas.xenon.core.ui.components.ChartSeries
-import com.andreas.xenon.core.ui.components.Chevron
-import com.andreas.xenon.core.ui.components.DetailScaffold
-import com.andreas.xenon.core.ui.components.EmptyAction
-import com.andreas.xenon.core.ui.components.EmptyHint
-import com.andreas.xenon.core.ui.components.GroupedBarChart
-import com.andreas.xenon.core.ui.components.InfoNote
-import com.andreas.xenon.core.ui.components.KeyValueRow
-import com.andreas.xenon.core.ui.components.ListRow
-import com.andreas.xenon.core.ui.components.LoadingBox
-import com.andreas.xenon.core.ui.components.SectionCard
-import com.andreas.xenon.core.ui.components.SectionLabel
-import com.andreas.xenon.core.ui.components.StatusPill
-import com.andreas.xenon.core.ui.components.Tone
+import com.andreas.xenon.core.ui.components.input.ActionIcon
+import com.andreas.xenon.core.ui.components.finance.AmountText
+import com.andreas.xenon.core.ui.components.layout.AppCard
+import com.andreas.xenon.core.ui.components.layout.BadgeScrollRow
+import com.andreas.xenon.core.ui.components.finance.BalanceHero
+import com.andreas.xenon.core.ui.components.chart.ChartSeries
+import com.andreas.xenon.core.ui.components.layout.Chevron
+import com.andreas.xenon.core.ui.components.layout.DetailScaffold
+import com.andreas.xenon.core.ui.components.feedback.EmptyAction
+import com.andreas.xenon.core.ui.components.feedback.EmptyHint
+import com.andreas.xenon.core.ui.components.chart.GroupedBarChart
+import com.andreas.xenon.core.ui.components.feedback.InfoNote
+import com.andreas.xenon.core.ui.components.layout.KeyValueRow
+import com.andreas.xenon.core.ui.components.layout.ListRow
+import com.andreas.xenon.core.ui.components.layout.LoadingBox
+import com.andreas.xenon.core.ui.components.layout.SectionCard
+import com.andreas.xenon.core.ui.components.layout.SectionLabel
+import com.andreas.xenon.core.ui.components.layout.StatusPill
+import com.andreas.xenon.core.ui.components.feedback.Tone
 import com.andreas.xenon.core.ui.theme.LocalMoneyColors
 import com.andreas.xenon.core.ui.theme.Spacing
 import com.andreas.xenon.core.ui.theme.XenonTheme
@@ -62,7 +62,7 @@ import com.andreas.xenon.domain.model.FutureResult
 import com.andreas.xenon.domain.model.FutureStatus
 import com.andreas.xenon.domain.model.MonthForecast
 import com.andreas.xenon.domain.model.TxType
-import com.andreas.xenon.domain.usecase.FutureUi
+import com.andreas.xenon.domain.usecase.future.FutureUi
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -356,7 +356,7 @@ private fun LazyListScope.planSection(
     }
 }
 
-@Preview(showBackground = true)
+@XenonScreenPreview
 @Composable
 private fun FutureContentPreview() {
     XenonTheme {

@@ -11,3 +11,15 @@ fun userMsg(key: MsgKey, vararg args: Any): UserMsg = UserMsg(key, args.toList()
 
 /** Galat bisnis yang aman ditampilkan. Pesan Exception hanya berisi nama kunci, bukan kalimat. */
 class UserMessageException(val msg: UserMsg) : Exception(msg.key.name)
+
+fun failMsg(key: MsgKey, vararg args: Any): Nothing = throw UserMessageException(userMsg(key, *args))
+
+fun requireMsg(condition: Boolean, key: MsgKey, vararg args: Any) {
+    if (!condition) failMsg(key, *args)
+}
+
+fun <T> T?.orFailMsg(key: MsgKey, vararg args: Any): T = this ?: failMsg(key, *args)
+
+fun UserMsg?.throwIfPresent() {
+    if (this != null) throw UserMessageException(this)
+}

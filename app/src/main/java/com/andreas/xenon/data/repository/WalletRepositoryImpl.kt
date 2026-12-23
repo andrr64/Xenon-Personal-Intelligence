@@ -2,8 +2,8 @@
 
 import com.andreas.xenon.core.money.Money
 import com.andreas.xenon.core.result.MsgKey
-import com.andreas.xenon.core.result.UserMessageException
-import com.andreas.xenon.core.result.userMsg
+import com.andreas.xenon.core.result.orFailMsg
+import com.andreas.xenon.core.result.throwIfPresent
 import com.andreas.xenon.core.time.AppClock
 import com.andreas.xenon.data.db.AppDatabase
 import com.andreas.xenon.data.db.WalletBalanceRow
@@ -43,7 +43,7 @@ class WalletRepositoryImpl(private val db: AppDatabase, private val clock: AppCl
         )
 
     override suspend fun update(id: Long, draft: WalletDraft) {
-        val existing = dao.byId(id) ?: throw UserMessageException(userMsg(MsgKey.WALLET_NOT_FOUND))
+        val existing = dao.byId(id).orFailMsg(MsgKey.WALLET_NOT_FOUND)
         dao.update(
             existing.copy(
                 name = validName(draft.name),
@@ -55,9 +55,9 @@ class WalletRepositoryImpl(private val db: AppDatabase, private val clock: AppCl
     }
 
     override suspend fun archive(id: Long) {
-        val existing = dao.byId(id) ?: throw UserMessageException(userMsg(MsgKey.WALLET_NOT_FOUND))
+        val existing = dao.byId(id).orFailMsg(MsgKey.WALLET_NOT_FOUND)
         val balance = Money(dao.balanceOf(id)?.balance ?: 0L)
-        WalletRules.archiveError(balance)?.let { throw UserMessageException(it) }
+        WalletRules.archiveError(balance).throwIfPresent()
         dao.update(existing.copy(isArchived = true))
     }
 }

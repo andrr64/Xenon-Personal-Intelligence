@@ -10,12 +10,12 @@ import com.andreas.xenon.R
 import com.andreas.xenon.core.money.Money
 import com.andreas.xenon.core.money.MoneyInput
 import com.andreas.xenon.core.money.formatRupiah
-import com.andreas.xenon.core.ui.components.InfoNote
-import com.andreas.xenon.core.ui.components.KeyValueRow
-import com.andreas.xenon.core.ui.components.MoneyField
-import com.andreas.xenon.core.ui.components.SoftDialog
+import com.andreas.xenon.core.ui.components.feedback.InfoNote
+import com.andreas.xenon.core.ui.components.layout.KeyValueRow
+import com.andreas.xenon.core.ui.components.input.MoneyField
+import com.andreas.xenon.core.ui.components.feedback.SoftDialog
 import com.andreas.xenon.domain.model.ForecastItemKind
-import com.andreas.xenon.domain.usecase.MonthReductionRules
+import com.andreas.xenon.domain.usecase.future.MonthReductionRules
 
 /** Satu item yang sedang diatur pengurangannya untuk satu bulan. [reduction] adalah pengurangan yang sudah berlaku. */
 data class ReductionTarget(

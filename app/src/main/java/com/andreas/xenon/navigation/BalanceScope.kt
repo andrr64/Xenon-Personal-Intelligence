@@ -5,8 +5,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.andreas.xenon.core.ui.components.BalanceVisibility
-import com.andreas.xenon.core.ui.components.LocalBalanceVisibility
+import com.andreas.xenon.core.ui.components.finance.BalanceVisibility
+import com.andreas.xenon.core.ui.components.finance.LocalBalanceVisibility
 import com.andreas.xenon.di.AppContainer
 
 /**

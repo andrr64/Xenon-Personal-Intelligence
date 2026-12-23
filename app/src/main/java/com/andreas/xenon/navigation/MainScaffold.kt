@@ -2,10 +2,12 @@
 
 package com.andreas.xenon.navigation
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalNavigationDrawer
@@ -27,11 +29,21 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.andreas.xenon.core.ui.theme.Sizes
+import com.andreas.xenon.core.ui.theme.cardSurface
 import com.andreas.xenon.core.ui.theme.navIndicatorColor
 import com.andreas.xenon.core.ui.theme.onNavIndicatorColor
 import com.andreas.xenon.di.AppContainer
 import com.andreas.xenon.di.UnlockedScope
 import kotlinx.coroutines.launch
+import com.andreas.xenon.navigation.routes.goalRoutes
+import com.andreas.xenon.navigation.routes.homeRoutes
+import com.andreas.xenon.navigation.routes.hutangRoutes
+import com.andreas.xenon.navigation.routes.planRoutes
+import com.andreas.xenon.navigation.routes.settingsRoutes
+import com.andreas.xenon.navigation.routes.spendLimitRoutes
+import com.andreas.xenon.navigation.routes.toolsRoutes
+import com.andreas.xenon.navigation.routes.transactionRoutes
+import com.andreas.xenon.navigation.routes.walletRoutes
 
 /**
  * Kerangka utama setelah kunci terbuka: drawer sidebar kiri untuk pengaturan, bilah tab di bawah (Home - Tools - Chat - Wallet), dan [NavHost].
@@ -76,22 +88,25 @@ internal fun MainScaffold(scope: UnlockedScope, container: AppContainer) {
             bottomBar = {
                 if (showBottomBar) {
                     val scheme = MaterialTheme.colorScheme
-                    NavigationBar(containerColor = scheme.surfaceContainerLow, tonalElevation = Sizes.elevationNone) {
-                        tabs.forEach { tab ->
-                            val selected = destination?.hasRoute(tab.route::class) == true
-                            NavigationBarItem(
-                                selected = selected,
-                                onClick = { goTab(tab.route) },
-                                icon = { Icon(if (selected) tab.selectedIcon else tab.icon, contentDescription = null) },
-                                label = { Text(stringResource(tab.labelRes)) },
-                                colors = NavigationBarItemDefaults.colors(
-                                    indicatorColor = scheme.navIndicatorColor,
-                                    selectedIconColor = scheme.onNavIndicatorColor,
-                                    selectedTextColor = scheme.onSurface,
-                                    unselectedIconColor = scheme.onSurfaceVariant,
-                                    unselectedTextColor = scheme.onSurfaceVariant,
-                                ),
-                            )
+                    Column {
+                        HorizontalDivider(thickness = Sizes.borderThin, color = scheme.outlineVariant.copy(alpha = 0.5f))
+                        NavigationBar(containerColor = scheme.cardSurface, tonalElevation = Sizes.elevationNone) {
+                            tabs.forEach { tab ->
+                                val selected = destination?.hasRoute(tab.route::class) == true
+                                NavigationBarItem(
+                                    selected = selected,
+                                    onClick = { goTab(tab.route) },
+                                    icon = { Icon(if (selected) tab.selectedIcon else tab.icon, contentDescription = null) },
+                                    label = { Text(stringResource(tab.labelRes)) },
+                                    colors = NavigationBarItemDefaults.colors(
+                                        indicatorColor = scheme.navIndicatorColor,
+                                        selectedIconColor = scheme.onNavIndicatorColor,
+                                        selectedTextColor = scheme.primary,
+                                        unselectedIconColor = scheme.onSurfaceVariant,
+                                        unselectedTextColor = scheme.onSurfaceVariant,
+                                    ),
+                                )
+                            }
                         }
                     }
                 }

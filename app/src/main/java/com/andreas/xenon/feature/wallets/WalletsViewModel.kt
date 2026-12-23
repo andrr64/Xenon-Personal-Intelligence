@@ -10,8 +10,8 @@ import com.andreas.xenon.core.ui.state.stateInUi
 import com.andreas.xenon.domain.model.WalletWithBalance
 import com.andreas.xenon.domain.repository.TransactionRepository
 import com.andreas.xenon.domain.repository.WalletRepository
-import com.andreas.xenon.domain.usecase.MonthFlow
-import com.andreas.xenon.domain.usecase.Stats
+import com.andreas.xenon.domain.usecase.transaction.MonthFlow
+import com.andreas.xenon.domain.usecase.transaction.Stats
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 

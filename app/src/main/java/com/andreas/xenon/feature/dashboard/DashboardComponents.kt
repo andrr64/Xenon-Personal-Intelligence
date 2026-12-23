@@ -1,23 +1,19 @@
 package com.andreas.xenon.feature.dashboard
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.TrendingUp
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.Insights
-import androidx.compose.material.icons.rounded.Payments
-import androidx.compose.material.icons.rounded.Repeat
-import androidx.compose.material.icons.rounded.Speed
-import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -32,20 +28,20 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.andreas.xenon.R
 import com.andreas.xenon.core.money.formatRupiah
 import com.andreas.xenon.core.money.percentOf
-import com.andreas.xenon.core.ui.components.ActionIcon
-import com.andreas.xenon.core.ui.components.AppButton
-import com.andreas.xenon.core.ui.components.AppCard
-import com.andreas.xenon.core.ui.components.BALANCE_MASK
-import com.andreas.xenon.core.ui.components.ButtonSize
-import com.andreas.xenon.core.ui.components.ButtonVariant
-import com.andreas.xenon.core.ui.components.CategoryAvatar
-import com.andreas.xenon.core.ui.components.IconBadge
-import com.andreas.xenon.core.ui.components.LocalBalanceVisibility
-import com.andreas.xenon.core.ui.components.QuickShortcutPill
-import com.andreas.xenon.core.ui.components.StatusPill
-import com.andreas.xenon.core.ui.components.Tone
-import com.andreas.xenon.core.ui.components.UsageProgressBar
-import com.andreas.xenon.core.ui.components.onContainer
+import com.andreas.xenon.core.ui.components.input.ActionIcon
+import com.andreas.xenon.core.ui.components.input.AppButton
+import com.andreas.xenon.core.ui.components.layout.AppCard
+import com.andreas.xenon.core.ui.components.finance.BALANCE_MASK
+import com.andreas.xenon.core.ui.components.input.ButtonSize
+import com.andreas.xenon.core.ui.components.input.ButtonVariant
+import com.andreas.xenon.core.ui.components.feedback.CategoryAvatar
+import com.andreas.xenon.core.ui.components.feedback.IconBadge
+import com.andreas.xenon.core.ui.components.finance.LocalBalanceVisibility
+import com.andreas.xenon.core.ui.components.feedback.QuickShortcutPill
+import com.andreas.xenon.core.ui.components.layout.StatusPill
+import com.andreas.xenon.core.ui.components.feedback.Tone
+import com.andreas.xenon.core.ui.components.feedback.UsageProgressBar
+import com.andreas.xenon.core.ui.components.feedback.onContainer
 import com.andreas.xenon.core.ui.text.asString
 import com.andreas.xenon.core.ui.theme.BadgeSize
 import com.andreas.xenon.core.ui.theme.LocalMoneyColors
@@ -58,22 +54,19 @@ internal fun DashboardShortcutsRow(
     onChat: () -> Unit,
     onDebts: () -> Unit,
     onFuture: () -> Unit,
-    onRecurring: () -> Unit,
-    onGoals: () -> Unit,
+    onTransactions: () -> Unit,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
             .padding(horizontal = Spacing.gutter)
             .padding(top = Spacing.md),
         horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {
-        QuickShortcutPill(stringResource(R.string.common_chat), Icons.Rounded.AutoAwesome, onChat)
-        QuickShortcutPill(stringResource(R.string.dashboard_debt_title), Icons.Rounded.Payments, onDebts)
-        QuickShortcutPill(stringResource(R.string.dashboard_future_title), Icons.Rounded.Insights, onFuture)
-        QuickShortcutPill(stringResource(R.string.dashboard_recurring_title), Icons.Rounded.Repeat, onRecurring)
-        QuickShortcutPill(stringResource(R.string.dashboard_goals_title), Icons.Rounded.Star, onGoals)
+        QuickShortcutPill(stringResource(R.string.common_chat), Icons.Outlined.ChatBubbleOutline, onChat, Modifier.weight(1f))
+        QuickShortcutPill(stringResource(R.string.dashboard_debt_title), Icons.Rounded.AccountBalanceWallet, onDebts, Modifier.weight(1f))
+        QuickShortcutPill(stringResource(R.string.dashboard_future_title), Icons.AutoMirrored.Rounded.TrendingUp, onFuture, Modifier.weight(1f))
+        QuickShortcutPill(stringResource(R.string.common_transactions), Icons.Rounded.SwapHoriz, onTransactions, Modifier.weight(1f))
     }
 }
 
@@ -119,7 +112,7 @@ internal fun DashboardLimitsCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Spacing.md),
             ) {
-                IconBadge(Icons.Rounded.Speed, Tone.Mint)
+                IconBadge(Icons.Rounded.AccountBalanceWallet, Tone.Mint)
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = stringResource(R.string.limit_empty_title),

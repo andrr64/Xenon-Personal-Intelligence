@@ -21,24 +21,24 @@ import androidx.compose.ui.semantics.Role
 import com.andreas.xenon.R
 import com.andreas.xenon.core.money.formatRupiah
 import com.andreas.xenon.core.time.DateFormat
-import com.andreas.xenon.core.ui.components.AmountText
-import com.andreas.xenon.core.ui.components.AppBottomSheet
-import com.andreas.xenon.core.ui.components.AppButton
-import com.andreas.xenon.core.ui.components.ButtonVariant
-import com.andreas.xenon.core.ui.components.BadgeRow
-import com.andreas.xenon.core.ui.components.FormSection
-import com.andreas.xenon.core.ui.components.InfoNote
-import com.andreas.xenon.core.ui.components.ListCard
-import com.andreas.xenon.core.ui.components.ListDivider
-import com.andreas.xenon.core.ui.components.MoneyField
-import com.andreas.xenon.core.ui.components.NoteKind
-import com.andreas.xenon.core.ui.components.PillChip
-import com.andreas.xenon.core.ui.components.StatusPill
-import com.andreas.xenon.core.ui.components.Tone
+import com.andreas.xenon.core.ui.components.finance.AmountText
+import com.andreas.xenon.core.ui.components.feedback.AppBottomSheet
+import com.andreas.xenon.core.ui.components.input.AppButton
+import com.andreas.xenon.core.ui.components.input.ButtonVariant
+import com.andreas.xenon.core.ui.components.layout.BadgeRow
+import com.andreas.xenon.core.ui.components.layout.FormSection
+import com.andreas.xenon.core.ui.components.feedback.InfoNote
+import com.andreas.xenon.core.ui.components.layout.ListCard
+import com.andreas.xenon.core.ui.components.layout.ListDivider
+import com.andreas.xenon.core.ui.components.input.MoneyField
+import com.andreas.xenon.core.ui.components.feedback.NoteKind
+import com.andreas.xenon.core.ui.components.input.PillChip
+import com.andreas.xenon.core.ui.components.layout.StatusPill
+import com.andreas.xenon.core.ui.components.feedback.Tone
 import com.andreas.xenon.core.ui.theme.Spacing
 import com.andreas.xenon.domain.model.Debt
 import com.andreas.xenon.domain.model.Wallet
-import com.andreas.xenon.domain.usecase.DebtRules
+import com.andreas.xenon.domain.usecase.debt.DebtRules
 
 /** Tombol "lunasi bulan ini". Bila filter kreditur aktif, catatan di bawahnya menyebut kreditur itu. */
 @Composable
