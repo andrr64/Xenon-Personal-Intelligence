@@ -28,7 +28,7 @@ A private personal finance app for Android. Track wallets, spending, debts, and 
 ---
 
 > [!NOTE]
-> **Current version: `3.2.1`.** Xenon is local-first: everything is stored on your phone. The app interface is currently in **Indonesian**; this README is in English for a wider audience.
+> **Current version: `3.3.0`.** Xenon is local-first: everything is stored on your phone. The app interface is currently in **Indonesian**; this README is in English for a wider audience.
 
 ---
 
