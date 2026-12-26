@@ -34,9 +34,11 @@ import com.andreas.xenon.R
 import com.andreas.xenon.core.money.Money
 import com.andreas.xenon.core.money.formatRupiah
 import com.andreas.xenon.core.ui.components.layout.AppCard
+import com.andreas.xenon.core.ui.components.chart.ChartEmptyState
 import com.andreas.xenon.core.ui.components.layout.KeyValueRow
 import com.andreas.xenon.core.ui.components.chart.LegendDot
 import com.andreas.xenon.core.ui.components.layout.SectionLabel
+import com.andreas.xenon.core.ui.theme.AmountTitleStyle
 import com.andreas.xenon.core.ui.theme.LocalMoneyColors
 import com.andreas.xenon.core.ui.theme.Sizes
 import com.andreas.xenon.core.ui.theme.Spacing
@@ -54,12 +56,17 @@ internal fun CreditorBreakdown(
     colors: List<Color>,
     total: Money,
     otherLabel: String,
+    emptyText: String? = null,
 ) {
+    if (shares.isEmpty() || total.minor <= 0L) {
+        ChartEmptyState(text = emptyText)
+        return
+    }
     val onVariant = MaterialTheme.colorScheme.onSurfaceVariant
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.lg)) {
         Column {
             Text(stringResource(R.string.hutang_chart_creditor_total), style = MaterialTheme.typography.labelMedium, color = onVariant)
-            Text(total.formatRupiah(), style = MaterialTheme.typography.headlineSmall)
+            Text(total.formatRupiah(), style = AmountTitleStyle)
         }
         Row(
             Modifier
@@ -101,7 +108,13 @@ internal fun DueByMonthChart(
     paidLabel: String,
     unpaidLabel: String,
     description: String,
+    emptyText: String? = null,
 ) {
+    val hasDue = months.isNotEmpty() && months.any { it.paid.minor > 0L || it.unpaid.minor > 0L }
+    if (!hasDue) {
+        ChartEmptyState(text = emptyText)
+        return
+    }
     val money = LocalMoneyColors.current
     val track = MaterialTheme.colorScheme.surfaceContainerHigh
     val peak = months.maxOf { it.paid.minor + it.unpaid.minor }.coerceAtLeast(1L)

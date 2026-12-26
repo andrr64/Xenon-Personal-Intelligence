@@ -204,6 +204,9 @@ fun <T> Dropdown(
             } else {
                 MaterialTheme.colorScheme.surfaceContainerLow
             },
+            tonalElevation = Sizes.elevationNone,
+            shadowElevation = Sizes.elevationNone,
+            border = BorderStroke(Sizes.borderThin, MaterialTheme.colorScheme.outlineVariant),
         ) {
             items.forEach { item ->
                 val isSelected = item == selected
@@ -211,7 +214,8 @@ fun <T> Dropdown(
                     text = {
                         Text(
                             itemLabel(item),
-                            fontWeight = if (isSelected) FontWeight.SemiBold else null,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
                             color = if (isSelected) MaterialTheme.colorScheme.primary else Color.Unspecified,
                         )
                     },
@@ -275,10 +279,13 @@ fun SuggestField(
             } else {
                 MaterialTheme.colorScheme.surfaceContainerLow
             },
+            tonalElevation = Sizes.elevationNone,
+            shadowElevation = Sizes.elevationNone,
+            border = BorderStroke(Sizes.borderThin, MaterialTheme.colorScheme.outlineVariant),
         ) {
             matches.forEach { name ->
                 DropdownMenuItem(
-                    text = { Text(name) },
+                    text = { Text(name, style = MaterialTheme.typography.bodyMedium) },
                     onClick = {
                         onValueChange(name)
                         expanded = false

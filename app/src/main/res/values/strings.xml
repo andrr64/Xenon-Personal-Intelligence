@@ -38,6 +38,7 @@
     <string name="tools_subtitle">Pusat perencanaan &amp; alat finansial</string>
     <string name="tools_section_planning">Perencanaan &amp; Komitmen</string>
     <string name="tools_section_management">Manajemen &amp; Kontrol</string>
+    <string name="tools_badge_forecast">Proyeksi</string>
     <string name="menu_open_description">Buka menu navigasi</string>
     <string name="drawer_title_settings">Pengaturan</string>
     <string name="drawer_title_other">Lainnya</string>
@@ -389,6 +390,15 @@
     <string name="ui_category_picker_empty_title">Belum ada kategori</string>
     <string name="ui_chart_bar_desc">Grafik batang.</string>
     <string name="ui_chart_bar_item">%1$s: %2$s %3$s, %4$s %5$s.</string>
+    <string-array name="ui_chart_empty_messages">
+        <item>Hmm, belum ada yang bisa ditampilkan di sini.</item>
+        <item>Masih sepi nih, belum ada data buat digambar.</item>
+        <item>Grafiknya lagi istirahat, belum ada catatan di periode ini.</item>
+        <item>Kosong dulu ya, catat transaksi biar grafiknya mulai hidup.</item>
+        <item>Belum ada pergerakan apa-apa di periode ini.</item>
+        <item>Hmm, sepertinya belum ada angka yang mampir ke sini.</item>
+        <item>Tenang, grafiknya bakal langsung muncul begitu ada catatan.</item>
+    </string-array>
     <string name="ui_chart_max">maks. %1$s</string>
     <string name="ui_color_default">Warna bawaan</string>
     <string name="ui_color_hex">Warna %1$s</string>
@@ -656,11 +666,11 @@
     <string name="msg_goal_not_found">Impian tidak ditemukan.</string>
     <string name="msg_goal_photo_invalid">Foto tidak bisa dibaca. Coba pilih foto lain.</string>
     <string name="msg_goal_title_invalid">Judul impian wajib diisi, maksimal %1$d karakter.</string>
-    <string name="msg_spend_limit_category_invalid">Batas hanya bisa dibuat untuk kategori pengeluaran.</string>
-    <string name="msg_spend_limit_category_required">Pilih kategori untuk batas ini.</string>
-    <string name="msg_spend_limit_category_taken">Kategori ini sudah punya batas. Ubah batas yang sudah ada.</string>
+    <string name="msg_spend_limit_category_invalid">Pembatas Pengeluaran hanya bisa dibuat untuk kategori pengeluaran.</string>
+    <string name="msg_spend_limit_category_required">Pilih kategori untuk Pembatas Pengeluaran ini.</string>
+    <string name="msg_spend_limit_category_taken">Kategori ini sudah punya Pembatas Pengeluaran. Ubah yang sudah ada.</string>
     <string name="msg_spend_limit_day_invalid">Pilih tanggal reset antara 1 sampai 31.</string>
-    <string name="msg_spend_limit_not_found">Batas pengeluaran tidak ditemukan.</string>
+    <string name="msg_spend_limit_not_found">Pembatas Pengeluaran tidak ditemukan.</string>
     <string name="msg_recurring_title_invalid">Nama transaksi berulang wajib diisi, maksimal %1$d karakter.</string>
     <string name="msg_recurring_day_invalid">Tanggal harus antara 1 dan 31.</string>
     <string name="msg_recurring_type_invalid">Transaksi berulang hanya boleh pemasukan atau pengeluaran.</string>
@@ -1030,18 +1040,18 @@
     <string name="goals_delete">Hapus impian</string>
     <string name="goals_delete_title">Hapus impian?</string>
     <string name="goals_delete_text">Impian ini dan fotonya akan dihapus permanen.</string>
-    <!-- Batas pengeluaran per kategori. -->
-    <string name="dashboard_limit_title">Batas pengeluaran</string>
+    <!-- Pembatas Pengeluaran per kategori. -->
+    <string name="dashboard_limit_title">Pembatas Pengeluaran</string>
     <string name="dashboard_limit_desc">Pantau kuota per kategori</string>
-    <string name="limit_title">Batas pengeluaran</string>
-    <string name="limit_add">Tambah batas</string>
-    <string name="limit_empty_title">Belum ada batas</string>
-    <string name="limit_empty_message">Pasang batas untuk kategori pengeluaran, misalnya makan 500 ribu per minggu. Pemakaiannya dihitung otomatis dari transaksi.</string>
+    <string name="limit_title">Pembatas Pengeluaran</string>
+    <string name="limit_add">Pembatas Pengeluaran</string>
+    <string name="limit_empty_title">Belum ada Pembatas Pengeluaran</string>
+    <string name="limit_empty_message">Pasang Pembatas Pengeluaran untuk kategori pengeluaran, misalnya makan 500 ribu per minggu. Pemakaiannya dihitung otomatis dari transaksi.</string>
     <string name="limit_note">Semua pengeluaran di kategori ini dihitung, termasuk tagihan berulang dan pembayaran hutang. Minggu dimulai hari Senin.</string>
-    <string name="limit_new_title">Batas baru</string>
-    <string name="limit_edit_title">Ubah batas</string>
+    <string name="limit_new_title">Pembatas Pengeluaran baru</string>
+    <string name="limit_edit_title">Ubah Pembatas Pengeluaran</string>
     <string name="limit_field_category">Kategori</string>
-    <string name="limit_field_amount">Jumlah batas</string>
+    <string name="limit_field_amount">Jumlah Pembatas Pengeluaran</string>
     <string name="limit_field_period">Periode</string>
     <string name="limit_period_daily">Harian</string>
     <string name="limit_period_weekly">Mingguan</string>
@@ -1055,10 +1065,10 @@
     <string name="limit_used">%1$s dari %2$s</string>
     <string name="limit_remaining">Sisa %1$s</string>
     <string name="limit_near">Hampir habis, sisa %1$s</string>
-    <string name="limit_reached">Batas sudah tercapai</string>
-    <string name="limit_delete">Hapus batas</string>
-    <string name="limit_delete_title">Hapus batas ini?</string>
-    <string name="limit_delete_text">Batas untuk kategori ini dihapus. Transaksinya tetap ada.</string>
+    <string name="limit_reached">Pembatas Pengeluaran sudah tercapai</string>
+    <string name="limit_delete">Hapus Pembatas Pengeluaran</string>
+    <string name="limit_delete_title">Hapus Pembatas Pengeluaran ini?</string>
+    <string name="limit_delete_text">Pembatas Pengeluaran untuk kategori ini dihapus. Transaksinya tetap ada.</string>
     <string name="limit_see_more">Lihat semua</string>
     <!-- Sembunyikan saldo (mirip mBanking). -->
     <string name="balance_hide">Sembunyikan saldo</string>

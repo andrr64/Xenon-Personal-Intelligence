@@ -88,7 +88,7 @@ internal fun DeltaAmountSection(
     val walletLabel = buildAnnotatedString {
         append(stringResource(R.string.tx_delta_current_balance_prefix))
         append(" ")
-        withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)) {
+        withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)) {
             append(currentWallet?.name ?: "-")
         }
     }
@@ -119,7 +119,6 @@ internal fun DeltaAmountSection(
             Text(
                 text = currentBalance.formatRupiah(),
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
             )
         }
@@ -170,7 +169,6 @@ internal fun DeltaAmountSection(
                 Text(
                     text = resultTitle,
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
                     color = badgeTone.onContainer(),
                 )
                 Text(

@@ -22,24 +22,42 @@ data class MoneyColors(val income: Color, val expense: Color)
 
 val LocalMoneyColors = staticCompositionLocalOf { MoneyColors(income = Color(0xFF187A5C), expense = Color(0xFFC23B4E)) }
 
-// Terang: Orbital Graphite — monokrom minimalis presisi (#F7F7F8 kanvas, #FFFFFF kartu, #1F242D graphite utama).
-private val LightScheme: ColorScheme = lightColorScheme(
+/** Pasangan warna pastel tambahan khusus Mode Terang (Peach & Butter); di Mode Gelap mengikuti tertiaryContainer yang tenang. */
+@Immutable
+data class PastelTones(
+    val peachContainer: Color,
+    val onPeachContainer: Color,
+    val butterContainer: Color,
+    val onButterContainer: Color,
+)
+
+internal val LightPastelTones = PastelTones(
+    peachContainer = Color(0xFFFDE1CC),
+    onPeachContainer = Color(0xFF6E3510),
+    butterContainer = Color(0xFFF8EAC2),
+    onButterContainer = Color(0xFF59420D),
+)
+
+val LocalPastelTones = staticCompositionLocalOf { LightPastelTones }
+
+// Terang: Orbital Graphite + 6 pastel berbeda yang jelas terbaca di atas kanvas #F7F7F8 & kartu #FFFFFF.
+internal val LightScheme: ColorScheme = lightColorScheme(
     primary = Color(0xFF1F242D),
     onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFECEEF2),
-    onPrimaryContainer = Color(0xFF181B22),
+    primaryContainer = Color(0xFFDDE4F6),
+    onPrimaryContainer = Color(0xFF1C2747),
     secondary = Color(0xFF187A5C),
     onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFFEAF5F0),
-    onSecondaryContainer = Color(0xFF11543F),
+    secondaryContainer = Color(0xFFCBEFE0),
+    onSecondaryContainer = Color(0xFF0E4B37),
     tertiary = Color(0xFF475569),
     onTertiary = Color(0xFFFFFFFF),
-    tertiaryContainer = Color(0xFFF1F2F5),
-    onTertiaryContainer = Color(0xFF1E222B),
+    tertiaryContainer = Color(0xFFD4E8FA),
+    onTertiaryContainer = Color(0xFF143554),
     error = Color(0xFFC23B4E),
     onError = Color(0xFFFFFFFF),
-    errorContainer = Color(0xFFFBEFF1),
-    onErrorContainer = Color(0xFF7D1F2D),
+    errorContainer = Color(0xFFF9D6DC),
+    onErrorContainer = Color(0xFF751B2A),
     background = Color(0xFFF7F7F8),
     onBackground = Color(0xFF16181D),
     surface = Color(0xFFF7F7F8),
@@ -109,7 +127,17 @@ fun XenonTheme(themeMode: ThemeMode = ThemeMode.SYSTEM, content: @Composable () 
     }
     val scheme = if (dark) DarkScheme else LightScheme
     val money = MoneyColors(income = scheme.secondary, expense = scheme.error)
-    CompositionLocalProvider(LocalMoneyColors provides money) {
+    val pastels = if (dark) {
+        PastelTones(
+            peachContainer = scheme.tertiaryContainer,
+            onPeachContainer = scheme.onTertiaryContainer,
+            butterContainer = scheme.tertiaryContainer,
+            onButterContainer = scheme.onTertiaryContainer,
+        )
+    } else {
+        LightPastelTones
+    }
+    CompositionLocalProvider(LocalMoneyColors provides money, LocalPastelTones provides pastels) {
         MaterialTheme(
             colorScheme = scheme,
             typography = XenonTypography,

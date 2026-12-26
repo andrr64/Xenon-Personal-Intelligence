@@ -16,7 +16,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import com.andreas.xenon.R
 import com.andreas.xenon.core.ui.components.input.AppTextField
@@ -27,6 +26,7 @@ import com.andreas.xenon.core.ui.components.feedback.NoteKind
 import com.andreas.xenon.core.ui.components.input.SecretField
 import com.andreas.xenon.core.ui.components.feedback.SoftDialog
 import com.andreas.xenon.core.ui.components.feedback.Tone
+import com.andreas.xenon.core.ui.theme.CodeDisplayStyle
 import com.andreas.xenon.core.ui.theme.Spacing
 
 @Composable
@@ -52,8 +52,7 @@ internal fun RecoveryDialog(
     ) {
         Text(
             code,
-            style = MaterialTheme.typography.titleMedium,
-            fontFamily = FontFamily.Monospace,
+            style = CodeDisplayStyle,
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onPrimaryContainer,
             modifier = Modifier

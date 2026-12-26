@@ -22,12 +22,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.andreas.xenon.R
 import com.andreas.xenon.core.money.Money
 import com.andreas.xenon.core.money.formatRupiah
@@ -60,10 +58,15 @@ fun GroupedBarChart(
     modifier: Modifier = Modifier,
     focusIndex: Int? = null,
     height: Dp = Sizes.chartLarge,
+    emptyText: String? = null,
 ) {
     val allValues = remember(series) { series.flatMap { s -> s.values.map { it.minor } } + 0L }
     val maxVal = allValues.max()
     val minVal = allValues.min()
+    if (labels.isEmpty() || (maxVal == 0L && minVal == 0L)) {
+        ChartEmptyState(modifier = modifier, text = emptyText)
+        return
+    }
     val descPrefix = stringResource(R.string.chart_bar_description)
     val descItems = labels.mapIndexed { i, label ->
         val values = series.joinToString(", ") { s ->
@@ -78,7 +81,7 @@ fun GroupedBarChart(
         }
     }
     val measurer = rememberTextMeasurer()
-    val labelStyle = TextStyle(fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+    val labelStyle = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
     val gridColor = MaterialTheme.colorScheme.outlineVariant
     val scroll = rememberScrollState()
     val density = LocalDensity.current

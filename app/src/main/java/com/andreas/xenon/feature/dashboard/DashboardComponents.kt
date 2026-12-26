@@ -3,18 +3,14 @@ package com.andreas.xenon.feature.dashboard
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.TrendingUp
-import androidx.compose.material.icons.outlined.ChatBubbleOutline
-import androidx.compose.material.icons.rounded.AccountBalanceWallet
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.SwapHoriz
-import androidx.compose.material3.Icon
+import com.andreas.xenon.core.ui.icons.XenonIcons
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -64,10 +60,10 @@ internal fun DashboardShortcutsRow(
             .padding(top = Spacing.md),
         horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {
-        QuickShortcutPill(stringResource(R.string.common_chat), Icons.Outlined.ChatBubbleOutline, onChat, Modifier.weight(1f), Tone.Butter)
-        QuickShortcutPill(stringResource(R.string.dashboard_debt_title), Icons.Rounded.AccountBalanceWallet, onDebts, Modifier.weight(1f), Tone.Rose)
-        QuickShortcutPill(stringResource(R.string.dashboard_future_title), Icons.AutoMirrored.Rounded.TrendingUp, onFuture, Modifier.weight(1f), Tone.Butter)
-        QuickShortcutPill(stringResource(R.string.common_transactions), Icons.Rounded.SwapHoriz, onTransactions, Modifier.weight(1f), Tone.Butter)
+        QuickShortcutPill(stringResource(R.string.common_chat), XenonIcons.Chat, onChat, Modifier.weight(1f), Tone.Butter)
+        QuickShortcutPill(stringResource(R.string.dashboard_debt_title), XenonIcons.Debt, onDebts, Modifier.weight(1f), Tone.Rose)
+        QuickShortcutPill(stringResource(R.string.dashboard_future_title), XenonIcons.Future, onFuture, Modifier.weight(1f), Tone.Butter)
+        QuickShortcutPill(stringResource(R.string.common_transactions), XenonIcons.Transactions, onTransactions, Modifier.weight(1f), Tone.Butter)
     }
 }
 
@@ -82,8 +78,7 @@ internal fun DashboardLimitsCard(
         AppCard(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = Spacing.gutter)
-                .padding(top = Spacing.xs),
+                .padding(horizontal = Spacing.gutter),
             spacing = Spacing.md,
         ) {
             topLimits.forEach { status ->
@@ -104,33 +99,21 @@ internal fun DashboardLimitsCard(
         AppCard(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = Spacing.gutter)
-                .padding(top = Spacing.xs),
+                .padding(horizontal = Spacing.gutter),
+            contentPadding = PaddingValues(horizontal = Spacing.xl, vertical = Spacing.xxl),
             onClick = onSpendLimits,
         ) {
-            Row(
+            Column(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(Spacing.md),
             ) {
-                IconBadge(Icons.Rounded.AccountBalanceWallet, Tone.Mint)
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.limit_empty_title),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Text(
-                        text = stringResource(R.string.limit_add),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Medium,
-                    )
-                }
-                Icon(
-                    imageVector = Icons.Rounded.Add,
-                    contentDescription = stringResource(R.string.limit_add),
-                    tint = MaterialTheme.colorScheme.primary,
+                IconBadge(XenonIcons.SpendLimit, Tone.Mint, size = BadgeSize.XLarge)
+                Text(
+                    text = stringResource(R.string.limit_empty_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center,
                 )
             }
         }
@@ -183,7 +166,6 @@ internal fun LimiterDashboardRow(
                 Text(
                     text = limit.categoryName,
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -210,7 +192,7 @@ internal fun LimiterDashboardRow(
             Text(
                 text = "$percent%",
                 style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 color = progressColor,
             )
         }

@@ -271,7 +271,7 @@ private fun RuleRow(rule: RecurringRule, onClick: () -> Unit) {
         title = rule.title,
         subtitleContent = {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                AmountText(rule.amount, type = rule.type, style = MaterialTheme.typography.bodyMedium)
+                AmountText(rule.amount, type = rule.type, style = MaterialTheme.typography.titleSmall)
                 BadgeRow {
                     StatusPill(stringResource(R.string.recurring_badge_monthly))
                     StatusPill(

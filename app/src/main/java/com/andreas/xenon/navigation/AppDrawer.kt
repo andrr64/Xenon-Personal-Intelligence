@@ -49,6 +49,7 @@ internal fun AppDrawer(
     ModalDrawerSheet(
         modifier = modifier.width(Sizes.drawerWidth),
         drawerContainerColor = scheme.cardSurface,
+        drawerTonalElevation = Sizes.elevationNone,
     ) {
         Column(
             modifier = Modifier
@@ -64,8 +65,7 @@ internal fun AppDrawer(
             ) {
                 Text(
                     text = stringResource(R.string.app_name),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.headlineSmall,
                     color = scheme.onSurface,
                 )
                 Text(
@@ -83,7 +83,6 @@ internal fun AppDrawer(
             Text(
                 text = stringResource(R.string.drawer_title_settings),
                 style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.SemiBold,
                 color = scheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = Spacing.xl, vertical = Spacing.xs),
             )
@@ -122,7 +121,6 @@ internal fun AppDrawer(
             Text(
                 text = stringResource(R.string.drawer_title_other),
                 style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.SemiBold,
                 color = scheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = Spacing.xl, vertical = Spacing.xs),
             )

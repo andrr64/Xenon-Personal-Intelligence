@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
@@ -33,8 +32,6 @@ import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Receipt
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -58,6 +55,7 @@ import com.andreas.xenon.core.ui.components.input.AppButton
 import com.andreas.xenon.core.ui.components.input.AppTextField
 import com.andreas.xenon.core.ui.components.input.ButtonVariant
 import com.andreas.xenon.core.ui.components.input.MoneyField
+import com.andreas.xenon.core.ui.components.input.PillChip
 import com.andreas.xenon.core.ui.labels.labelRes
 import com.andreas.xenon.core.ui.preview.XenonScreenPreview
 import com.andreas.xenon.core.ui.text.UiText
@@ -337,15 +335,10 @@ private fun WalletTypeChips(selected: WalletType, onSelect: (WalletType) -> Unit
         verticalArrangement = Arrangement.spacedBy(Spacing.xs),
     ) {
         WalletType.entries.forEach { type ->
-            FilterChip(
+            PillChip(
+                label = stringResource(type.labelRes()),
                 selected = type == selected,
                 onClick = { onSelect(type) },
-                label = { Text(stringResource(type.labelRes())) },
-                leadingIcon = if (type == selected) {
-                    { Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(Sizes.iconSmall)) }
-                } else {
-                    null
-                },
             )
         }
     }

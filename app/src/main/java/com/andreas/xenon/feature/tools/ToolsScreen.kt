@@ -10,15 +10,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Insights
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Menu
-import androidx.compose.material.icons.rounded.Payments
-import androidx.compose.material.icons.rounded.Receipt
-import androidx.compose.material.icons.rounded.Repeat
-import androidx.compose.material.icons.rounded.Speed
-import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -28,26 +25,29 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.andreas.xenon.R
 import com.andreas.xenon.core.ui.components.feedback.IconBadge
 import com.andreas.xenon.core.ui.components.feedback.Tone
+import com.andreas.xenon.core.ui.components.feedback.container
+import com.andreas.xenon.core.ui.components.feedback.onContainer
 import com.andreas.xenon.core.ui.components.input.ActionIcon
 import com.andreas.xenon.core.ui.components.input.CatatButton
 import com.andreas.xenon.core.ui.components.layout.AppCard
-import com.andreas.xenon.core.ui.components.layout.Chevron
-import com.andreas.xenon.core.ui.components.layout.ListDivider
-import com.andreas.xenon.core.ui.components.layout.NavRow
 import com.andreas.xenon.core.ui.components.layout.ScreenHeader
 import com.andreas.xenon.core.ui.components.layout.SectionLabel
+import com.andreas.xenon.core.ui.components.layout.StatusPill
+import com.andreas.xenon.core.ui.icons.XenonIcons
 import com.andreas.xenon.core.ui.preview.XenonScreenPreview
 import com.andreas.xenon.core.ui.theme.BadgeSize
+import com.andreas.xenon.core.ui.theme.Sizes
 import com.andreas.xenon.core.ui.theme.Spacing
 import com.andreas.xenon.core.ui.theme.XenonTheme
+import com.andreas.xenon.core.ui.theme.cardSurface
+import com.andreas.xenon.core.ui.theme.isLight
 
 /**
- * Layar tab Alat (Tools): pusat semua fitur perencanaan, hutang, tagihan, impian, dan analitik Xenon
- * dengan kisi bento 2×2 untuk perencanaan dan kartu terkelompok untuk manajemen.
+ * Layar tab Alat (Tools): Flat Editorial Pastel Bento yang menampilkan 6 alat Xenon
+ * dengan seluruh ikon flat-design kustom ([XenonIcons]) dan 6 rona pastel Mode Terang yang kontras.
  */
 @Composable
 fun ToolsScreen(
@@ -82,6 +82,19 @@ fun ToolsScreen(
                     },
                 )
             }
+            item(key = "featured") {
+                ToolFeaturedCard(
+                    title = stringResource(R.string.dashboard_future_title),
+                    subtitle = stringResource(R.string.dashboard_future_desc),
+                    badge = stringResource(R.string.tools_badge_forecast),
+                    icon = XenonIcons.Future,
+                    tone = Tone.Lavender,
+                    onClick = onFuture,
+                    modifier = Modifier
+                        .padding(horizontal = Spacing.gutter)
+                        .padding(top = Spacing.sm),
+                )
+            }
             item(key = "planning_label") {
                 SectionLabel(
                     text = stringResource(R.string.tools_section_planning),
@@ -98,20 +111,20 @@ fun ToolsScreen(
                         .padding(horizontal = Spacing.gutter),
                     horizontalArrangement = Arrangement.spacedBy(Spacing.md),
                 ) {
-                    ToolGridCard(
-                        title = stringResource(R.string.dashboard_future_title),
-                        subtitle = stringResource(R.string.dashboard_future_desc),
-                        icon = Icons.Rounded.Insights,
-                        tone = Tone.Lavender,
-                        onClick = onFuture,
-                        modifier = Modifier.weight(1f).fillMaxHeight(),
-                    )
-                    ToolGridCard(
+                    ToolBentoCard(
                         title = stringResource(R.string.dashboard_debt_title),
                         subtitle = stringResource(R.string.dashboard_debt_desc),
-                        icon = Icons.Rounded.Payments,
+                        icon = XenonIcons.Debt,
                         tone = Tone.Rose,
                         onClick = onDebts,
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                    )
+                    ToolBentoCard(
+                        title = stringResource(R.string.dashboard_recurring_title),
+                        subtitle = stringResource(R.string.dashboard_recurring_desc),
+                        icon = XenonIcons.Recurring,
+                        tone = Tone.Peach,
+                        onClick = onRecurring,
                         modifier = Modifier.weight(1f).fillMaxHeight(),
                     )
                 }
@@ -125,20 +138,20 @@ fun ToolsScreen(
                         .padding(top = Spacing.md),
                     horizontalArrangement = Arrangement.spacedBy(Spacing.md),
                 ) {
-                    ToolGridCard(
-                        title = stringResource(R.string.dashboard_recurring_title),
-                        subtitle = stringResource(R.string.dashboard_recurring_desc),
-                        icon = Icons.Rounded.Repeat,
-                        tone = Tone.Sky,
-                        onClick = onRecurring,
-                        modifier = Modifier.weight(1f).fillMaxHeight(),
-                    )
-                    ToolGridCard(
+                    ToolBentoCard(
                         title = stringResource(R.string.dashboard_goals_title),
                         subtitle = stringResource(R.string.dashboard_goals_desc),
-                        icon = Icons.Rounded.Star,
-                        tone = Tone.Mint,
+                        icon = XenonIcons.Goal,
+                        tone = Tone.Butter,
                         onClick = onGoals,
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                    )
+                    ToolBentoCard(
+                        title = stringResource(R.string.dashboard_limit_title),
+                        subtitle = stringResource(R.string.dashboard_limit_desc),
+                        icon = XenonIcons.SpendLimit,
+                        tone = Tone.Mint,
+                        onClick = onSpendLimits,
                         modifier = Modifier.weight(1f).fillMaxHeight(),
                     )
                 }
@@ -148,50 +161,41 @@ fun ToolsScreen(
                     text = stringResource(R.string.tools_section_management),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = Spacing.textGutter)
-                        .padding(top = Spacing.xl),
+                        .padding(horizontal = Spacing.textGutter),
                 )
             }
             item(key = "management_card") {
-                AppCard(
+                ToolWideCard(
+                    title = stringResource(R.string.common_transactions),
+                    subtitle = stringResource(R.string.tx_subtitle),
+                    icon = XenonIcons.Transactions,
+                    tone = Tone.Sky,
+                    onClick = onTransactions,
                     modifier = Modifier.padding(horizontal = Spacing.gutter),
-                    contentPadding = PaddingValues(horizontal = Spacing.sm, vertical = Spacing.xs),
-                    spacing = 0.dp,
-                ) {
-                    NavRow(
-                        title = stringResource(R.string.dashboard_limit_title),
-                        subtitle = stringResource(R.string.dashboard_limit_desc),
-                        icon = Icons.Rounded.Speed,
-                        tone = Tone.Mint,
-                        onClick = onSpendLimits,
-                    )
-                    ListDivider(inset = true)
-                    NavRow(
-                        title = stringResource(R.string.common_transactions),
-                        subtitle = stringResource(R.string.tx_subtitle),
-                        icon = Icons.Rounded.Receipt,
-                        tone = Tone.Sky,
-                        onClick = onTransactions,
-                    )
-                }
+                )
             }
         }
     }
 }
 
 @Composable
-private fun ToolGridCard(
+private fun ToolFeaturedCard(
     title: String,
     subtitle: String,
+    badge: String,
     icon: ImageVector,
     tone: Tone,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val scheme = MaterialTheme.colorScheme
+    val badgeBg = if (scheme.isLight) scheme.cardSurface else tone.container()
+    val fg = tone.onContainer()
     AppCard(
         modifier = modifier,
-        contentPadding = PaddingValues(Spacing.lg),
-        spacing = Spacing.lg,
+        contentPadding = PaddingValues(Spacing.xl),
+        spacing = Spacing.md,
+        tone = tone,
         onClick = onClick,
     ) {
         Row(
@@ -199,8 +203,66 @@ private fun ToolGridCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            IconBadge(icon = icon, tone = tone, size = BadgeSize.Medium)
-            Chevron()
+            IconBadge(icon = icon, container = badgeBg, content = fg, size = BadgeSize.Large)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+            ) {
+                StatusPill(badge, tone = tone)
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                    contentDescription = null,
+                    tint = fg.copy(alpha = 0.7f),
+                    modifier = Modifier.size(Sizes.iconSmall),
+                )
+            }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleLarge,
+                color = fg,
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = fg.copy(alpha = 0.78f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ToolBentoCard(
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    tone: Tone,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val badgeBg = if (scheme.isLight) scheme.cardSurface else tone.container()
+    val fg = tone.onContainer()
+    AppCard(
+        modifier = modifier,
+        contentPadding = PaddingValues(Spacing.lg),
+        spacing = Spacing.lg,
+        tone = tone,
+        onClick = onClick,
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            IconBadge(icon = icon, container = badgeBg, content = fg, size = BadgeSize.Medium)
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                contentDescription = null,
+                tint = fg.copy(alpha = 0.65f),
+                modifier = Modifier.size(Sizes.iconSmall),
+            )
         }
         Column(
             modifier = Modifier.weight(1f, fill = false),
@@ -209,16 +271,65 @@ private fun ToolGridCard(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = fg,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = fg.copy(alpha = 0.78f),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ToolWideCard(
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    tone: Tone,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val badgeBg = if (scheme.isLight) scheme.cardSurface else tone.container()
+    val fg = tone.onContainer()
+    AppCard(
+        modifier = modifier,
+        contentPadding = PaddingValues(Spacing.lg),
+        tone = tone,
+        onClick = onClick,
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+        ) {
+            IconBadge(icon = icon, container = badgeBg, content = fg, size = BadgeSize.Large)
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(Spacing.xxs),
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = fg,
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = fg.copy(alpha = 0.78f),
+                )
+            }
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                contentDescription = null,
+                tint = fg.copy(alpha = 0.7f),
+                modifier = Modifier.size(Sizes.iconSmall),
             )
         }
     }

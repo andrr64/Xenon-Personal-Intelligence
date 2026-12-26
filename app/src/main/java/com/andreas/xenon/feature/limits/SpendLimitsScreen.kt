@@ -7,15 +7,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.andreas.xenon.R
 import com.andreas.xenon.core.money.Money
@@ -30,9 +29,11 @@ import com.andreas.xenon.core.ui.components.input.AddFab
 import com.andreas.xenon.core.ui.components.layout.BadgeRow
 import com.andreas.xenon.core.ui.components.layout.Chevron
 import com.andreas.xenon.core.ui.components.layout.DetailScaffold
-import com.andreas.xenon.core.ui.components.feedback.EmptyAction
-import com.andreas.xenon.core.ui.components.feedback.EmptyHint
+import com.andreas.xenon.core.ui.components.feedback.IconBadge
 import com.andreas.xenon.core.ui.components.feedback.InfoNote
+import com.andreas.xenon.core.ui.components.feedback.Tone
+import com.andreas.xenon.core.ui.icons.XenonIcons
+import com.andreas.xenon.core.ui.theme.BadgeSize
 import com.andreas.xenon.core.ui.components.layout.ListRow
 import com.andreas.xenon.core.ui.components.layout.LoadingBox
 import com.andreas.xenon.core.ui.components.layout.StatusPill
@@ -75,16 +76,19 @@ internal fun SpendLimitsContent(
         when {
             list == null -> LoadingBox(Modifier.padding(padding))
             list.isEmpty() -> Column(
-                Modifier
+                modifier = Modifier
                     .fillMaxSize()
                     .padding(padding)
-                    .padding(horizontal = Spacing.gutter, vertical = Spacing.sm),
+                    .padding(horizontal = Spacing.xxxl),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(Spacing.lg, Alignment.CenterVertically),
             ) {
-                EmptyHint(
-                    title = stringResource(R.string.limit_empty_title),
-                    message = stringResource(R.string.limit_empty_message),
-                    icon = Icons.Rounded.Speed,
-                    action = EmptyAction(stringResource(R.string.limit_add), onAdd, Icons.Rounded.Add),
+                IconBadge(XenonIcons.SpendLimit, Tone.Mint, size = BadgeSize.Hero)
+                Text(
+                    text = stringResource(R.string.limit_empty_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center,
                 )
             }
             else -> LazyColumn(

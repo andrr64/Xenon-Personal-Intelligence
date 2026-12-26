@@ -25,7 +25,9 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -37,17 +39,52 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.andreas.xenon.R
 import com.andreas.xenon.core.money.Money
 import com.andreas.xenon.core.money.formatCompact
 import com.andreas.xenon.core.money.formatRupiah
 import com.andreas.xenon.core.money.percentOf
+import com.andreas.xenon.core.ui.icons.XenonIcons
+import com.andreas.xenon.core.ui.theme.AmountTitleStyle
+import com.andreas.xenon.core.ui.theme.BadgeSize
 import com.andreas.xenon.core.ui.theme.LocalMoneyColors
 import com.andreas.xenon.core.ui.theme.Sizes
 import com.andreas.xenon.core.ui.theme.Spacing
+import com.andreas.xenon.core.ui.components.feedback.IconBadge
 import com.andreas.xenon.core.ui.components.feedback.Tone
 import com.andreas.xenon.core.ui.components.layout.StatusPill
+import kotlin.random.Random
+
+/** Keadaan kosong standar untuk seluruh grafik: ikon kustom besar di atas teks acak yang ramah. */
+@Composable
+fun ChartEmptyState(
+    modifier: Modifier = Modifier,
+    text: String? = null,
+    icon: ImageVector = XenonIcons.Chart,
+    tone: Tone = Tone.Lavender,
+) {
+    val resolvedText = if (text != null) {
+        text
+    } else {
+        val messages = stringArrayResource(R.array.ui_chart_empty_messages)
+        remember(messages.size) { messages[Random.nextInt(messages.size)] }
+    }
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = Spacing.lg, vertical = Spacing.xxl),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Spacing.md),
+    ) {
+        IconBadge(icon, tone, size = BadgeSize.XLarge)
+        Text(
+            text = resolvedText,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
 
 /** Batang berpasangan (pemasukan dan pengeluaran) per label. Canvas, tanpa pustaka grafik (ADR-006). */
 @Composable
@@ -60,9 +97,14 @@ fun BarChart(
     modifier: Modifier = Modifier,
     height: Dp = Sizes.chartBar,
     selected: Int? = null,
+    emptyText: String? = null,
 ) {
     val colors = LocalMoneyColors.current
     val max = remember(first, second) { (first + second).maxOfOrNull { it.minor } ?: 0L }
+    if (labels.isEmpty() || max <= 0L) {
+        ChartEmptyState(modifier = modifier, text = emptyText)
+        return
+    }
     val descPrefix = stringResource(R.string.ui_chart_bar_desc)
     val descItems = labels.mapIndexed { i, label ->
         stringResource(
@@ -81,7 +123,7 @@ fun BarChart(
         }
     }
     val measurer = rememberTextMeasurer()
-    val labelStyle = TextStyle(fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+    val labelStyle = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
     val gridColor = MaterialTheme.colorScheme.outlineVariant
     val density = LocalDensity.current
     val dashEffect = remember(density) {
@@ -183,7 +225,13 @@ fun QuarterColumns(
     expense: List<Money>,
     modifier: Modifier = Modifier,
     selected: Int? = null,
+    emptyText: String? = null,
 ) {
+    val hasData = remember(income, expense) { (income + expense).any { it.minor > 0L } }
+    if (!hasData) {
+        ChartEmptyState(modifier = modifier, text = emptyText)
+        return
+    }
     val labels = (0 until 4).map { stringResource(R.string.ui_quarter_short, it + 1) }
     val descItems = (0 until 4).map { i ->
         stringResource(
@@ -219,9 +267,14 @@ fun MonthColumns(
     expense: List<Money>,
     modifier: Modifier = Modifier,
     selected: Int? = null,
+    emptyText: String? = null,
 ) {
     val colors = LocalMoneyColors.current
     val max = remember(income, expense) { (income + expense).maxOfOrNull { it.minor } ?: 0L }
+    if (labels.isEmpty() || max <= 0L) {
+        ChartEmptyState(modifier = modifier, text = emptyText)
+        return
+    }
     val incomeWord = stringResource(R.string.common_income)
     val expenseWord = stringResource(R.string.common_expense)
     val descItems = labels.indices.map { i ->
@@ -332,8 +385,13 @@ fun DonutChart(
     colors: List<Color>,
     centerLabel: String,
     modifier: Modifier = Modifier,
+    emptyText: String? = null,
 ) {
     val total = remember(slices) { Money(slices.sumOf { it.second.minor }) }
+    if (slices.isEmpty() || total.minor <= 0L) {
+        ChartEmptyState(modifier = modifier, text = emptyText)
+        return
+    }
     val emptyDesc = stringResource(R.string.ui_donut_empty_desc)
     val donutPrefix = stringResource(R.string.ui_donut_desc)
     val sliceItems = if (total.minor <= 0L) emptyList() else slices.map { (name, money) ->
@@ -380,7 +438,7 @@ fun DonutChart(
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(centerLabel, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(total.formatCompact(), style = MaterialTheme.typography.titleLarge)
+                Text(total.formatCompact(), style = AmountTitleStyle)
             }
         }
         Column(

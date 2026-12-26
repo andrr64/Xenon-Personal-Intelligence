@@ -21,49 +21,56 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import com.andreas.xenon.core.ui.components.finance.toComposeColor
 import com.andreas.xenon.core.ui.icons.IconCatalog
 import com.andreas.xenon.core.ui.theme.BadgeSize
+import com.andreas.xenon.core.ui.theme.LocalPastelTones
 import com.andreas.xenon.core.ui.theme.cardSurface
 import com.andreas.xenon.core.ui.theme.isLight
 import com.andreas.xenon.core.ui.theme.shape
 import com.andreas.xenon.domain.model.WalletType
 
 /**
- * Pasangan warna (latar, isi) untuk lencana ikon dan badge, diturunkan langsung dari `MaterialTheme.colorScheme`.
+ * Pasangan warna (latar, isi) untuk lencana ikon dan badge, diturunkan dari `MaterialTheme.colorScheme` dan [LocalPastelTones].
  */
 enum class Tone { Lavender, Sky, Mint, Peach, Rose, Butter, Neutral }
 
 @Composable
-fun Tone.container(): Color = with(MaterialTheme.colorScheme) {
-    when (this@container) {
-        Tone.Lavender -> primaryContainer
-        Tone.Sky -> tertiaryContainer
-        Tone.Mint -> secondaryContainer
-        Tone.Peach, Tone.Butter -> tertiaryContainer
-        Tone.Rose -> errorContainer
-        Tone.Neutral -> surfaceContainerHigh
+fun Tone.container(): Color {
+    val scheme = MaterialTheme.colorScheme
+    val pastels = LocalPastelTones.current
+    return when (this) {
+        Tone.Lavender -> scheme.primaryContainer
+        Tone.Sky -> scheme.tertiaryContainer
+        Tone.Mint -> scheme.secondaryContainer
+        Tone.Peach -> pastels.peachContainer
+        Tone.Butter -> pastels.butterContainer
+        Tone.Rose -> scheme.errorContainer
+        Tone.Neutral -> scheme.surfaceContainerHigh
     }
 }
 
 /**
- * Latar kartu bernada halus untuk [AppCard], [MetricTile], dsb., diturunkan murni dari `MaterialTheme.colorScheme`.
+ * Latar kartu bernada halus untuk [AppCard], [MetricTile], dsb., diturunkan dari `MaterialTheme.colorScheme` dan [LocalPastelTones].
  */
 @Composable
 fun Tone.cardContainer(): Color = with(MaterialTheme.colorScheme) {
     if (this@cardContainer == Tone.Neutral) {
         cardSurface
     } else {
-        lerp(cardSurface, container(), if (isLight) 0.42f else 0.58f)
+        lerp(cardSurface, container(), if (isLight) 0.72f else 0.58f)
     }
 }
 
 @Composable
-fun Tone.onContainer(): Color = with(MaterialTheme.colorScheme) {
-    when (this@onContainer) {
-        Tone.Lavender -> onPrimaryContainer
-        Tone.Sky -> onTertiaryContainer
-        Tone.Mint -> onSecondaryContainer
-        Tone.Peach, Tone.Butter -> onTertiaryContainer
-        Tone.Rose -> onErrorContainer
-        Tone.Neutral -> onSurfaceVariant
+fun Tone.onContainer(): Color {
+    val scheme = MaterialTheme.colorScheme
+    val pastels = LocalPastelTones.current
+    return when (this) {
+        Tone.Lavender -> scheme.onPrimaryContainer
+        Tone.Sky -> scheme.onTertiaryContainer
+        Tone.Mint -> scheme.onSecondaryContainer
+        Tone.Peach -> pastels.onPeachContainer
+        Tone.Butter -> pastels.onButterContainer
+        Tone.Rose -> scheme.onErrorContainer
+        Tone.Neutral -> scheme.onSurfaceVariant
     }
 }
 
@@ -112,7 +119,7 @@ fun TintedBadge(
     val light = MaterialTheme.colorScheme.isLight
     // Di mode gelap warna gelap dicerahkan agar ikon tetap terbaca di atas semburat.
     val foreground = if (light) tint else lerp(tint, Color.White, 0.4f)
-    IconBadge(icon, tint.copy(alpha = if (light) 0.16f else 0.24f), foreground, modifier, size)
+    IconBadge(icon, tint.copy(alpha = 0.24f), foreground, modifier, size)
 }
 
 /** Lencana kategori. Kunci ikon tak dikenal memakai ikon generik. */

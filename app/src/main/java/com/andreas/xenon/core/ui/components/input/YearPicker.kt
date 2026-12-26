@@ -1,5 +1,6 @@
 package com.andreas.xenon.core.ui.components.input
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ExpandMore
@@ -18,6 +19,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import com.andreas.xenon.R
+import com.andreas.xenon.core.ui.theme.Sizes
 import com.andreas.xenon.core.ui.theme.isLight
 
 /** Pemilih tahun berbentuk pil kecil dengan menu. */
@@ -41,13 +43,17 @@ fun YearPicker(years: List<Int>, selected: Int, onSelect: (Int) -> Unit, modifie
             } else {
                 MaterialTheme.colorScheme.surfaceContainerLow
             },
+            tonalElevation = Sizes.elevationNone,
+            shadowElevation = Sizes.elevationNone,
+            border = BorderStroke(Sizes.borderThin, MaterialTheme.colorScheme.outlineVariant),
         ) {
             years.ifEmpty { listOf(selected) }.forEach { year ->
                 DropdownMenuItem(
                     text = {
                         Text(
                             year.toString(),
-                            fontWeight = if (year == selected) FontWeight.SemiBold else null,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = if (year == selected) FontWeight.SemiBold else FontWeight.Normal,
                             color = if (year == selected) MaterialTheme.colorScheme.primary else Color.Unspecified,
                         )
                     },

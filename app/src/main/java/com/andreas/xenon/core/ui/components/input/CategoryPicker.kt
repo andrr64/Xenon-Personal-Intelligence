@@ -196,7 +196,6 @@ private fun CategoryPickerList(
                             text = stringResource(R.string.tx_category_new),
                             style = MaterialTheme.typography.labelLarge,
                             color = scheme.primary,
-                            fontWeight = FontWeight.Medium,
                         )
                     }
                 }

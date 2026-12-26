@@ -22,7 +22,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.andreas.xenon.R
 import com.andreas.xenon.core.money.Money
@@ -41,6 +40,7 @@ import com.andreas.xenon.core.ui.components.layout.ListDivider
 import com.andreas.xenon.core.ui.components.layout.ListRow
 import com.andreas.xenon.core.ui.components.layout.StatusPill
 import com.andreas.xenon.core.ui.labels.tone
+import com.andreas.xenon.core.ui.theme.AmountTitleStyle
 import com.andreas.xenon.core.ui.theme.ControlShape
 import com.andreas.xenon.core.ui.theme.LocalMoneyColors
 import com.andreas.xenon.core.ui.theme.Sizes
@@ -86,7 +86,6 @@ internal fun MonthSummaryBar(
                 Text(
                     text = DateFormat.monthYear(selectedMonth),
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
                 )
                 Icon(
                     imageVector = Icons.Rounded.ArrowDropDown,
@@ -124,7 +123,7 @@ internal fun MonthSummaryBar(
             }
             AmountText(
                 money = remaining,
-                style = MaterialTheme.typography.headlineSmall,
+                style = AmountTitleStyle,
                 color = if (remaining.minor == 0L && total.minor > 0L) money.income else scheme.onSurface,
             )
         }

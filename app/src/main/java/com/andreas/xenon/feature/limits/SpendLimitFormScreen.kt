@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -25,6 +24,7 @@ import com.andreas.xenon.core.ui.components.input.MoneyField
 import com.andreas.xenon.core.ui.components.input.SegmentedChoice
 import com.andreas.xenon.core.ui.components.layout.AppCard
 import com.andreas.xenon.core.ui.components.layout.FormScaffold
+import com.andreas.xenon.core.ui.components.layout.FormSection
 import com.andreas.xenon.core.ui.preview.XenonScreenPreview
 import com.andreas.xenon.core.ui.theme.XenonTheme
 import com.andreas.xenon.domain.model.Category
@@ -105,13 +105,14 @@ internal fun SpendLimitFormContent(
         },
     ) {
         AppCard {
-            Text(stringResource(R.string.limit_field_category), style = MaterialTheme.typography.titleSmall)
-            CategoryPicker(
-                categories = ui.categories,
-                selectedId = ui.categoryId,
-                onSelect = onCategory,
-                onAddCategory = onAddCategory,
-            )
+            FormSection(stringResource(R.string.limit_field_category)) {
+                CategoryPicker(
+                    categories = ui.categories,
+                    selectedId = ui.categoryId,
+                    onSelect = onCategory,
+                    onAddCategory = onAddCategory,
+                )
+            }
             MoneyField(
                 label = stringResource(R.string.limit_field_amount),
                 digits = ui.amountDigits,
@@ -119,13 +120,14 @@ internal fun SpendLimitFormContent(
             )
         }
         AppCard {
-            Text(stringResource(R.string.limit_field_period), style = MaterialTheme.typography.titleSmall)
-            SegmentedChoice(
-                items = SpendLimitPeriod.entries,
-                selected = ui.period,
-                label = { periodLabels.getValue(it) },
-                onSelect = onPeriod,
-            )
+            FormSection(stringResource(R.string.limit_field_period)) {
+                SegmentedChoice(
+                    items = SpendLimitPeriod.entries,
+                    selected = ui.period,
+                    label = { periodLabels.getValue(it) },
+                    onSelect = onPeriod,
+                )
+            }
             if (ui.period == SpendLimitPeriod.CUSTOM_DATE) {
                 Dropdown(
                     label = stringResource(R.string.limit_field_anchor_day),

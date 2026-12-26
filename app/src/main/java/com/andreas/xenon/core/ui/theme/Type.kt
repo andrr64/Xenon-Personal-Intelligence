@@ -14,23 +14,37 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.andreas.xenon.R
 
-// Gaya tipografi ala Claude (100% offline-first, dibundel di res/font/):
-// - Newsreader (tegak & miring): serif editorial untuk judul, header layar, dialog, serta balasan & rich text chat.
-// - Inter: sans-serif netral presisi untuk isi, label, kontrol UI, dan nominal tabular.
+// Tipografi berbasis konteks (100% offline-first, dibundel di res/font/):
+// - Newsreader Display (`opsz = 32 sp`): judul editorial utama (`displayLarge`, `displayMedium`, `headline*`).
+// - Newsreader Text (`opsz = 14 sp`): judul layar/bagian (`titleLarge`) serta suara asisten AI (`ChatAssistant*`).
+// - Inter (`UiSans`): UI, kontrol, daftar, form, dan seluruh angka/nominal uang (`tnum`) agar presisi & mudah dipindai.
+// - Monospace: blok kode, kode inline, dan kode pemulihan cadangan (`Code*Style`).
 @OptIn(ExperimentalTextApi::class)
-val EditorialSerif = FontFamily(
-    Font(R.font.newsreader, FontWeight.Normal, FontStyle.Normal, variationSettings = FontVariation.Settings(FontVariation.weight(400))),
-    Font(R.font.newsreader, FontWeight.Medium, FontStyle.Normal, variationSettings = FontVariation.Settings(FontVariation.weight(500))),
-    Font(R.font.newsreader, FontWeight.SemiBold, FontStyle.Normal, variationSettings = FontVariation.Settings(FontVariation.weight(600))),
-    Font(R.font.newsreader, FontWeight.Bold, FontStyle.Normal, variationSettings = FontVariation.Settings(FontVariation.weight(700))),
-    Font(R.font.newsreader_italic, FontWeight.Normal, FontStyle.Italic, variationSettings = FontVariation.Settings(FontVariation.weight(400))),
-    Font(R.font.newsreader_italic, FontWeight.Medium, FontStyle.Italic, variationSettings = FontVariation.Settings(FontVariation.weight(500))),
-    Font(R.font.newsreader_italic, FontWeight.SemiBold, FontStyle.Italic, variationSettings = FontVariation.Settings(FontVariation.weight(600))),
-    Font(R.font.newsreader_italic, FontWeight.Bold, FontStyle.Italic, variationSettings = FontVariation.Settings(FontVariation.weight(700))),
+val EditorialDisplaySerif = FontFamily(
+    Font(R.font.newsreader, FontWeight.Normal, FontStyle.Normal, variationSettings = FontVariation.Settings(FontVariation.weight(400), FontVariation.opticalSizing(32.sp))),
+    Font(R.font.newsreader, FontWeight.Medium, FontStyle.Normal, variationSettings = FontVariation.Settings(FontVariation.weight(500), FontVariation.opticalSizing(32.sp))),
+    Font(R.font.newsreader, FontWeight.SemiBold, FontStyle.Normal, variationSettings = FontVariation.Settings(FontVariation.weight(600), FontVariation.opticalSizing(32.sp))),
+    Font(R.font.newsreader, FontWeight.Bold, FontStyle.Normal, variationSettings = FontVariation.Settings(FontVariation.weight(700), FontVariation.opticalSizing(32.sp))),
+    Font(R.font.newsreader_italic, FontWeight.Normal, FontStyle.Italic, variationSettings = FontVariation.Settings(FontVariation.weight(400), FontVariation.opticalSizing(32.sp))),
+    Font(R.font.newsreader_italic, FontWeight.Medium, FontStyle.Italic, variationSettings = FontVariation.Settings(FontVariation.weight(500), FontVariation.opticalSizing(32.sp))),
+    Font(R.font.newsreader_italic, FontWeight.SemiBold, FontStyle.Italic, variationSettings = FontVariation.Settings(FontVariation.weight(600), FontVariation.opticalSizing(32.sp))),
+    Font(R.font.newsreader_italic, FontWeight.Bold, FontStyle.Italic, variationSettings = FontVariation.Settings(FontVariation.weight(700), FontVariation.opticalSizing(32.sp))),
 )
 
 @OptIn(ExperimentalTextApi::class)
-private val UiSans = FontFamily(
+val EditorialSerif = FontFamily(
+    Font(R.font.newsreader, FontWeight.Normal, FontStyle.Normal, variationSettings = FontVariation.Settings(FontVariation.weight(400), FontVariation.opticalSizing(14.sp))),
+    Font(R.font.newsreader, FontWeight.Medium, FontStyle.Normal, variationSettings = FontVariation.Settings(FontVariation.weight(500), FontVariation.opticalSizing(14.sp))),
+    Font(R.font.newsreader, FontWeight.SemiBold, FontStyle.Normal, variationSettings = FontVariation.Settings(FontVariation.weight(600), FontVariation.opticalSizing(14.sp))),
+    Font(R.font.newsreader, FontWeight.Bold, FontStyle.Normal, variationSettings = FontVariation.Settings(FontVariation.weight(700), FontVariation.opticalSizing(14.sp))),
+    Font(R.font.newsreader_italic, FontWeight.Normal, FontStyle.Italic, variationSettings = FontVariation.Settings(FontVariation.weight(400), FontVariation.opticalSizing(14.sp))),
+    Font(R.font.newsreader_italic, FontWeight.Medium, FontStyle.Italic, variationSettings = FontVariation.Settings(FontVariation.weight(500), FontVariation.opticalSizing(14.sp))),
+    Font(R.font.newsreader_italic, FontWeight.SemiBold, FontStyle.Italic, variationSettings = FontVariation.Settings(FontVariation.weight(600), FontVariation.opticalSizing(14.sp))),
+    Font(R.font.newsreader_italic, FontWeight.Bold, FontStyle.Italic, variationSettings = FontVariation.Settings(FontVariation.weight(700), FontVariation.opticalSizing(14.sp))),
+)
+
+@OptIn(ExperimentalTextApi::class)
+val UiSans = FontFamily(
     Font(R.font.inter, FontWeight.Normal, variationSettings = FontVariation.Settings(FontVariation.weight(400))),
     Font(R.font.inter, FontWeight.Medium, variationSettings = FontVariation.Settings(FontVariation.weight(500))),
     Font(R.font.inter, FontWeight.SemiBold, variationSettings = FontVariation.Settings(FontVariation.weight(600))),
@@ -44,7 +58,7 @@ private val base = Typography()
 
 val XenonTypography = Typography(
     displayLarge = base.displayLarge.copy(
-        fontFamily = EditorialSerif,
+        fontFamily = EditorialDisplaySerif,
         fontWeight = FontWeight.Medium,
         fontSize = 40.sp,
         lineHeight = 46.sp,
@@ -52,23 +66,23 @@ val XenonTypography = Typography(
         fontFeatureSettings = SERIF_TABULAR,
     ),
     displayMedium = base.displayMedium.copy(
-        fontFamily = EditorialSerif,
+        fontFamily = EditorialDisplaySerif,
         fontWeight = FontWeight.Medium,
-        fontSize = 32.sp,
-        lineHeight = 38.sp,
+        fontSize = 34.sp,
+        lineHeight = 40.sp,
         letterSpacing = (-0.5).sp,
         fontFeatureSettings = SERIF_TABULAR,
     ),
     displaySmall = base.displaySmall.copy(
         fontFamily = UiSans,
-        fontWeight = FontWeight.Bold,
-        fontSize = 28.sp,
-        lineHeight = 34.sp,
-        letterSpacing = (-0.3).sp,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 30.sp,
+        lineHeight = 36.sp,
+        letterSpacing = (-0.4).sp,
         fontFeatureSettings = TABULAR,
     ),
     headlineLarge = base.headlineLarge.copy(
-        fontFamily = EditorialSerif,
+        fontFamily = EditorialDisplaySerif,
         fontWeight = FontWeight.SemiBold,
         fontSize = 28.sp,
         lineHeight = 34.sp,
@@ -76,26 +90,26 @@ val XenonTypography = Typography(
         fontFeatureSettings = SERIF_TABULAR,
     ),
     headlineMedium = base.headlineMedium.copy(
-        fontFamily = EditorialSerif,
+        fontFamily = EditorialDisplaySerif,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 25.sp,
-        lineHeight = 31.sp,
+        fontSize = 24.sp,
+        lineHeight = 30.sp,
         letterSpacing = (-0.3).sp,
         fontFeatureSettings = SERIF_TABULAR,
     ),
     headlineSmall = base.headlineSmall.copy(
-        fontFamily = EditorialSerif,
+        fontFamily = EditorialDisplaySerif,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 21.sp,
-        lineHeight = 27.sp,
+        fontSize = 22.sp,
+        lineHeight = 28.sp,
         letterSpacing = (-0.2).sp,
         fontFeatureSettings = SERIF_TABULAR,
     ),
     titleLarge = base.titleLarge.copy(
         fontFamily = EditorialSerif,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 19.sp,
-        lineHeight = 25.sp,
+        fontSize = 20.sp,
+        lineHeight = 26.sp,
         letterSpacing = (-0.15).sp,
         fontFeatureSettings = SERIF_TABULAR,
     ),
@@ -126,7 +140,7 @@ val XenonTypography = Typography(
         fontFamily = UiSans,
         fontWeight = FontWeight.Normal,
         fontSize = 14.sp,
-        lineHeight = 21.sp,
+        lineHeight = 20.sp,
         letterSpacing = 0.sp,
     ),
     bodySmall = base.bodySmall.copy(
@@ -149,6 +163,7 @@ val XenonTypography = Typography(
         fontSize = 12.sp,
         lineHeight = 16.sp,
         letterSpacing = 0.1.sp,
+        fontFeatureSettings = TABULAR,
     ),
     labelSmall = base.labelSmall.copy(
         fontFamily = UiSans,
@@ -156,6 +171,7 @@ val XenonTypography = Typography(
         fontSize = 11.sp,
         lineHeight = 14.sp,
         letterSpacing = 0.15.sp,
+        fontFeatureSettings = TABULAR,
     ),
 )
 
@@ -169,12 +185,57 @@ val BalanceAmountStyle = TextStyle(
     fontFeatureSettings = TABULAR,
 )
 
+private val BalanceAmountMediumStyle = TextStyle(
+    fontFamily = UiSans,
+    fontWeight = FontWeight.SemiBold,
+    fontSize = 28.sp,
+    lineHeight = 34.sp,
+    letterSpacing = (-0.4).sp,
+    fontFeatureSettings = TABULAR,
+)
+
+private val BalanceAmountCompactStyle = TextStyle(
+    fontFamily = UiSans,
+    fontWeight = FontWeight.SemiBold,
+    fontSize = 22.sp,
+    lineHeight = 28.sp,
+    letterSpacing = (-0.2).sp,
+    fontFeatureSettings = TABULAR,
+)
+
+/** Memilih skala angka saldo sesuai panjang string terformat (selalu Inter tabular). */
+fun balanceAmountStyleFor(formattedLength: Int): TextStyle = when {
+    formattedLength > 20 -> BalanceAmountCompactStyle
+    formattedLength > 16 -> BalanceAmountMediumStyle
+    else -> BalanceAmountStyle
+}
+
+/** Gaya angka nominal menonjol setara headline (Inter tabular, mis. ringkasan hutang/chat). */
+val AmountHeadlineStyle = TextStyle(
+    fontFamily = UiSans,
+    fontWeight = FontWeight.SemiBold,
+    fontSize = 24.sp,
+    lineHeight = 30.sp,
+    letterSpacing = (-0.3).sp,
+    fontFeatureSettings = TABULAR,
+)
+
+/** Gaya angka nominal/tahun setara judul (Inter tabular, mis. total donat, prefix Rp, pemilih tahun). */
+val AmountTitleStyle = TextStyle(
+    fontFamily = UiSans,
+    fontWeight = FontWeight.SemiBold,
+    fontSize = 20.sp,
+    lineHeight = 26.sp,
+    letterSpacing = (-0.15).sp,
+    fontFeatureSettings = TABULAR,
+)
+
 /** Gaya teks balasan asisten dan rich text di layar Chat (Newsreader editorial ala Claude). */
 val ChatAssistantTextStyle = TextStyle(
     fontFamily = EditorialSerif,
     fontWeight = FontWeight.Normal,
-    fontSize = 15.5.sp,
-    lineHeight = 23.sp,
+    fontSize = 16.sp,
+    lineHeight = 24.sp,
     letterSpacing = 0.sp,
     fontFeatureSettings = SERIF_TABULAR,
 )
@@ -187,6 +248,18 @@ val ChatAssistantNoteStyle = TextStyle(
     lineHeight = 19.sp,
     letterSpacing = 0.sp,
     fontFeatureSettings = SERIF_TABULAR,
+)
+
+/** Gaya blok kode di rich text (monospace berbasis `bodySmall`). */
+val CodeTextStyle: TextStyle = XenonTypography.bodySmall.copy(
+    fontFamily = FontFamily.Monospace,
+    lineHeight = 18.sp,
+)
+
+/** Gaya tampilan kode pemulihan cadangan (monospace berbasis `titleMedium`). */
+val CodeDisplayStyle: TextStyle = XenonTypography.titleMedium.copy(
+    fontFamily = FontFamily.Monospace,
+    letterSpacing = 0.5.sp,
 )
 
 // Soft Minimalist: tangga radius lapang dan lembut (8 / 12 / 16 / 20 / 24 dp) dengan kontrol kapsul penuh.
