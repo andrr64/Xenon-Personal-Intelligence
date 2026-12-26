@@ -239,7 +239,6 @@ private fun EmptyChat(ui: ChatViewModel.Ui, onPick: (String) -> Unit) {
             Text(
                 text = stringResource(R.string.chat_empty_title),
                 style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Medium,
                 color = scheme.onSurface,
             )
             Text(

@@ -117,7 +117,8 @@ fun ChatComposer(
         TextField(
             value = value,
             onValueChange = onValueChange,
-            placeholder = { Text(placeholder, color = scheme.outline) },
+            textStyle = MaterialTheme.typography.bodyLarge,
+            placeholder = { Text(placeholder, style = MaterialTheme.typography.bodyLarge, color = scheme.outline) },
             singleLine = false,
             maxLines = 4,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),

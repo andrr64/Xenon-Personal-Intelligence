@@ -314,7 +314,7 @@ private fun LazyListScope.monthList(
                             delta?.let { d ->
                                 Text(
                                     text = d.signedCompact(),
-                                    style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                                    style = MaterialTheme.typography.labelSmall,
                                     color = when {
                                         d.minor < 0L -> money.expense
                                         d.minor > 0L -> money.income

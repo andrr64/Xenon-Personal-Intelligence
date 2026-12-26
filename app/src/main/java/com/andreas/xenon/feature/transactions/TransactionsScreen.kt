@@ -21,7 +21,6 @@ import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.DonutLarge
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -38,7 +37,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.andreas.xenon.R
@@ -67,7 +65,7 @@ import com.andreas.xenon.core.ui.components.finance.transactionGroups
 import com.andreas.xenon.core.ui.labels.labelRes
 import com.andreas.xenon.core.ui.preview.XenonScreenPreview
 import com.andreas.xenon.core.ui.text.resolve
-import com.andreas.xenon.core.ui.theme.BalanceAmountStyle
+import com.andreas.xenon.core.ui.theme.balanceAmountStyleFor
 import com.andreas.xenon.core.ui.theme.LocalMoneyColors
 import com.andreas.xenon.core.ui.theme.PillShape
 import com.andreas.xenon.core.ui.theme.Spacing
@@ -161,24 +159,16 @@ internal fun TransactionsContent(
                             .padding(horizontal = Spacing.gutter)
                             .padding(top = Spacing.sm),
                     ) {
-                        if (ui.slices.isEmpty()) {
-                            EmptyHint(
-                                title = stringResource(R.string.tx_chart_empty_title),
-                                message = stringResource(R.string.tx_chart_empty_message, ui.year),
-                                icon = Icons.Rounded.DonutLarge,
-                            )
-                        } else {
-                            val sliceNames = ui.slices.map { slice ->
-                                if (slice.isOther) stringResource(R.string.common_other) else slice.name ?: stringResource(R.string.tx_uncategorized)
-                            }
-                            DonutChart(
-                                slices = ui.slices.mapIndexed { i, slice -> sliceNames[i] to slice.amount },
-                                colors = ui.slices.mapIndexed { i, slice ->
-                                    slice.colorHex?.toComposeColor() ?: fallback[i % fallback.size]
-                                },
-                                centerLabel = stringResource(R.string.common_total),
-                            )
+                        val sliceNames = ui.slices.map { slice ->
+                            if (slice.isOther) stringResource(R.string.common_other) else slice.name ?: stringResource(R.string.tx_uncategorized)
                         }
+                        DonutChart(
+                            slices = ui.slices.mapIndexed { i, slice -> sliceNames[i] to slice.amount },
+                            colors = ui.slices.mapIndexed { i, slice ->
+                                slice.colorHex?.toComposeColor() ?: fallback[i % fallback.size]
+                            },
+                            centerLabel = stringResource(R.string.common_total),
+                        )
                     }
                 }
             }
@@ -233,7 +223,7 @@ private fun SummaryPanel(summary: Summary) {
         // Kartu hero: arus kas bersih, bar pemasukan dan pengeluaran, lalu dua nominal di bawahnya.
         HeroCard {
             Column(Modifier.padding(Spacing.cardPadding), verticalArrangement = Arrangement.spacedBy(Spacing.lg)) {
-                AmountText(summary.net, style = BalanceAmountStyle)
+                AmountText(summary.net, style = balanceAmountStyleFor(summary.net.formatRupiah().length))
                 IncomeExpenseBar(summary.income, summary.expense)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     AmountText(summary.income, type = TxType.INCOME, style = MaterialTheme.typography.titleSmall)
@@ -285,7 +275,6 @@ private fun MonthlyChartCard(
                 Text(
                     text = chart.focusLabel,
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
                     textAlign = TextAlign.Center,
                 )
                 StatusPill(
@@ -302,21 +291,12 @@ private fun MonthlyChartCard(
             )
         }
 
-        val hasData = chart.months.any { it.income.minor > 0L || it.expense.minor > 0L }
-        if (!hasData) {
-            EmptyHint(
-                title = stringResource(R.string.tx_chart_empty_title),
-                message = stringResource(R.string.tx_chart_empty_message, chart.focusMonth.year),
-                icon = Icons.Rounded.DonutLarge,
-            )
-        } else {
-            MonthColumns(
-                labels = chart.months.map { it.label },
-                income = chart.months.map { it.income },
-                expense = chart.months.map { it.expense },
-                selected = 2,
-            )
-        }
+        MonthColumns(
+            labels = chart.months.map { it.label },
+            income = chart.months.map { it.income },
+            expense = chart.months.map { it.expense },
+            selected = 2,
+        )
     }
 }
 

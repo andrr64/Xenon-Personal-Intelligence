@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -19,6 +18,7 @@ import com.andreas.xenon.core.ui.components.layout.AppCard
 import com.andreas.xenon.core.ui.components.input.ButtonSize
 import com.andreas.xenon.core.ui.components.input.ButtonVariant
 import com.andreas.xenon.core.ui.components.feedback.InfoNote
+import com.andreas.xenon.core.ui.components.layout.FormSection
 import com.andreas.xenon.core.ui.theme.Spacing
 
 /** Kartu foto impian: tampilkan foto yang ada, lalu tombol pilih atau hapus. Tanpa foto, teks penjelas tampil. */
@@ -26,33 +26,34 @@ import com.andreas.xenon.core.ui.theme.Spacing
 internal fun GoalPhotoCard(photo: ByteArray?, onPick: () -> Unit, onRemove: () -> Unit) {
     val image = rememberGoalPhoto(photo)
     AppCard {
-        Text(stringResource(R.string.goals_photo_title), style = MaterialTheme.typography.titleSmall)
-        if (image != null) {
-            Image(
-                bitmap = image,
-                contentDescription = stringResource(R.string.goals_photo_content),
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxWidth().aspectRatio(4f / 3f).clip(MaterialTheme.shapes.medium),
-            )
-        } else {
-            InfoNote(stringResource(R.string.goals_photo_empty))
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-            AppButton(
-                text = stringResource(R.string.goals_photo_pick),
-                onClick = onPick,
-                variant = ButtonVariant.Tonal,
-                size = ButtonSize.Medium,
-                modifier = Modifier.weight(1f),
-            )
+        FormSection(stringResource(R.string.goals_photo_title)) {
             if (image != null) {
+                Image(
+                    bitmap = image,
+                    contentDescription = stringResource(R.string.goals_photo_content),
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxWidth().aspectRatio(4f / 3f).clip(MaterialTheme.shapes.medium),
+                )
+            } else {
+                InfoNote(stringResource(R.string.goals_photo_empty))
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 AppButton(
-                    text = stringResource(R.string.goals_photo_remove),
-                    onClick = onRemove,
-                    variant = ButtonVariant.Outline,
+                    text = stringResource(R.string.goals_photo_pick),
+                    onClick = onPick,
+                    variant = ButtonVariant.Tonal,
                     size = ButtonSize.Medium,
                     modifier = Modifier.weight(1f),
                 )
+                if (image != null) {
+                    AppButton(
+                        text = stringResource(R.string.goals_photo_remove),
+                        onClick = onRemove,
+                        variant = ButtonVariant.Outline,
+                        size = ButtonSize.Medium,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             }
         }
     }

@@ -169,6 +169,7 @@ fun AppBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
         containerColor = scheme.cardSurface,
+        tonalElevation = Sizes.elevationNone,
         shape = MaterialTheme.shapes.extraLarge.copy(bottomStart = CornerSize(0.dp), bottomEnd = CornerSize(0.dp)),
         dragHandle = { BottomSheetDefaults.DragHandle(color = scheme.outlineVariant) },
     ) {

@@ -1,7 +1,5 @@
 package com.andreas.xenon.feature.hutang
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.andreas.xenon.R
@@ -9,7 +7,6 @@ import com.andreas.xenon.core.ui.icons.CategoryPalette
 import com.andreas.xenon.core.money.Money
 import com.andreas.xenon.core.time.DateFormat
 import com.andreas.xenon.core.ui.components.feedback.AppBottomSheet
-import com.andreas.xenon.core.ui.components.feedback.EmptyHint
 import com.andreas.xenon.core.ui.components.layout.SectionCard
 import com.andreas.xenon.core.ui.components.finance.toComposeColor
 import com.andreas.xenon.domain.model.DebtUrgency
@@ -67,40 +64,23 @@ private fun ChartSection(ui: HutangUi) {
     val palette = CategoryPalette.hexes.mapNotNull { it.toComposeColor() }
     val otherLabel = stringResource(R.string.hutang_chart_creditor_other)
 
-    if (ui.creditorShares.isEmpty()) {
-        EmptyHint(
-            title = stringResource(R.string.hutang_chart_creditor_empty_title),
-            message = stringResource(R.string.hutang_chart_creditor_empty_message),
-            icon = Icons.Rounded.Payments,
+    val total = Money.sum(ui.creditorShares.map { it.amount })
+    SectionCard(title = stringResource(R.string.hutang_chart_creditor_title)) {
+        CreditorBreakdown(
+            shares = ui.creditorShares,
+            colors = ui.creditorShares.indices.map { palette[it % palette.size] },
+            total = total,
+            otherLabel = otherLabel,
         )
-    } else {
-        val total = Money.sum(ui.creditorShares.map { it.amount })
-        SectionCard(title = stringResource(R.string.hutang_chart_creditor_title)) {
-            CreditorBreakdown(
-                shares = ui.creditorShares,
-                colors = ui.creditorShares.indices.map { palette[it % palette.size] },
-                total = total,
-                otherLabel = otherLabel,
-            )
-        }
     }
 
-    val hasDue = ui.monthlyDue.any { it.paid.minor > 0L || it.unpaid.minor > 0L }
-    if (!hasDue) {
-        EmptyHint(
-            title = stringResource(R.string.hutang_chart_month_empty_title),
-            message = stringResource(R.string.hutang_chart_month_empty_message),
-            icon = Icons.Rounded.Payments,
+    SectionCard(title = stringResource(R.string.hutang_chart_month_title)) {
+        DueByMonthChart(
+            months = ui.monthlyDue,
+            labels = ui.monthlyDue.map { DateFormat.monthShort(it.month.monthValue - 1) },
+            paidLabel = stringResource(R.string.hutang_chart_paid),
+            unpaidLabel = stringResource(R.string.hutang_chart_unpaid),
+            description = stringResource(R.string.hutang_chart_month_desc),
         )
-    } else {
-        SectionCard(title = stringResource(R.string.hutang_chart_month_title)) {
-            DueByMonthChart(
-                months = ui.monthlyDue,
-                labels = ui.monthlyDue.map { DateFormat.monthShort(it.month.monthValue - 1) },
-                paidLabel = stringResource(R.string.hutang_chart_paid),
-                unpaidLabel = stringResource(R.string.hutang_chart_unpaid),
-                description = stringResource(R.string.hutang_chart_month_desc),
-            )
-        }
     }
 }

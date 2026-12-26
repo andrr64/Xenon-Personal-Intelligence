@@ -63,8 +63,8 @@ object Sizes {
     /** Ukuran ikon standar di bubble, chevron, dan tombol aksi. */
     val iconMedium: Dp = 20.dp
 
-    /** Ukuran ikon pada ubin pintasan cepat vertikal di beranda. */
-    val iconShortcut: Dp = 22.dp
+    /** Ukuran ikon pada ubin pintasan cepat vertikal di beranda (selaras grid 24×24 dp XenonIcons). */
+    val iconShortcut: Dp = 24.dp
 
     /** Ukuran ikon besar untuk pengantar layar kosong AI. */
     val iconLarge: Dp = 36.dp
@@ -133,6 +133,9 @@ enum class BadgeSize(val box: Dp, val icon: Dp) {
 
     /** Dialog dan keadaan kosong. */
     Large(48.dp, 24.dp),
+
+    /** Kartu keadaan kosong yang lapang di dalam layar. */
+    XLarge(64.dp, 32.dp),
 
     /** Identitas layar penuh (kunci, onboarding, tentang). */
     Hero(80.dp, 36.dp),

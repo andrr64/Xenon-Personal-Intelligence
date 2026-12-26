@@ -138,7 +138,6 @@ internal fun CategorySplitsSection(
                 Text(
                     stringResource(R.string.tx_category_splits_title),
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
                 )
                 Spacer(Modifier.height(Spacing.xxs))
                 if (diff == 0L) {

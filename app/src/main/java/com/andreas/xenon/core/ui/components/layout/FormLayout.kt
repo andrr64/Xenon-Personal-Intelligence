@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import com.andreas.xenon.R
 import com.andreas.xenon.core.money.MoneyInput
+import com.andreas.xenon.core.ui.theme.AmountTitleStyle
 import com.andreas.xenon.core.ui.theme.Spacing
 import com.andreas.xenon.core.ui.components.feedback.container
 import com.andreas.xenon.core.ui.components.input.MoneyVisualTransformation
@@ -99,7 +100,7 @@ fun AmountEntry(
         ) {
             Text(
                 prefix,
-                style = MaterialTheme.typography.titleLarge,
+                style = AmountTitleStyle,
                 color = scheme.onSurfaceVariant,
                 modifier = Modifier.padding(end = Spacing.sm + Spacing.xxs, bottom = Spacing.xs + Spacing.xxs),
             )

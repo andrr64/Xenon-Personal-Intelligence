@@ -33,7 +33,7 @@ fun AmountText(
     type: TxType? = null,
     style: TextStyle = MaterialTheme.typography.titleMedium,
     color: Color = Color.Unspecified,
-    fontWeight: FontWeight? = FontWeight.SemiBold,
+    fontWeight: FontWeight? = null,
     showSign: Boolean = true,
 ) {
     val colors = LocalMoneyColors.current

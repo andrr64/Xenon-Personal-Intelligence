@@ -23,6 +23,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
@@ -97,7 +98,14 @@ internal fun MainScaffold(scope: UnlockedScope, container: AppContainer) {
                                     selected = selected,
                                     onClick = { goTab(tab.route) },
                                     icon = { Icon(if (selected) tab.selectedIcon else tab.icon, contentDescription = null) },
-                                    label = { Text(stringResource(tab.labelRes)) },
+                                    label = {
+                                        Text(
+                                            stringResource(tab.labelRes),
+                                            style = MaterialTheme.typography.labelMedium,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    },
                                     colors = NavigationBarItemDefaults.colors(
                                         indicatorColor = scheme.navIndicatorColor,
                                         selectedIconColor = scheme.onNavIndicatorColor,

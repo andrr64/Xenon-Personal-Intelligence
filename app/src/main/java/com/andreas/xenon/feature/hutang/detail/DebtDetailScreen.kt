@@ -61,6 +61,7 @@ import com.andreas.xenon.core.ui.components.layout.StatusPill
 import com.andreas.xenon.core.ui.labels.tone
 import com.andreas.xenon.core.ui.preview.XenonScreenPreview
 import com.andreas.xenon.core.ui.text.resolve
+import com.andreas.xenon.core.ui.theme.AmountHeadlineStyle
 import com.andreas.xenon.core.ui.theme.LocalMoneyColors
 import com.andreas.xenon.core.ui.theme.Spacing
 import com.andreas.xenon.core.ui.theme.XenonTheme
@@ -342,7 +343,7 @@ private fun DebtCard(debt: Debt, today: LocalDate) {
             )
             AmountText(
                 money = if (debt.isPaid) debt.amount else debt.remaining,
-                style = MaterialTheme.typography.headlineMedium,
+                style = AmountHeadlineStyle,
             )
         }
         if (hasPartial) {
@@ -422,7 +423,7 @@ private fun PlanCard(plan: DebtPlan, installments: List<Debt>, today: LocalDate)
                 style = MaterialTheme.typography.labelLarge,
                 color = scheme.onSurfaceVariant,
             )
-            AmountText(remaining, style = MaterialTheme.typography.headlineMedium)
+            AmountText(remaining, style = AmountHeadlineStyle)
         }
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
             UsageProgressBar(

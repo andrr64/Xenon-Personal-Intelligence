@@ -23,7 +23,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import com.andreas.xenon.core.ui.theme.Sizes
@@ -108,7 +107,6 @@ fun QuickShortcutPill(
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Medium,
                 color = if (neutral) scheme.onSurfaceVariant else tone.onContainer(),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

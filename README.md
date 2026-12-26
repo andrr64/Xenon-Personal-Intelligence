@@ -56,7 +56,7 @@ Xenon is built around three pillars. Finance is fully available today. Tasks and
 * **Debts and installments:** manage one-time debts and monthly installments, with JSON import, per-creditor views, filters, charts, and statistics. Pay in full or in part, settle a creditor's monthly dues across several wallets, and undo payments.
 * **Recurring bills:** schedule monthly reminders that become real transactions only when you tap Pay or Receive.
 * **Future cashflow:** see where your balance is heading, starting from the current month. Add planned income, planned expenses, routine costs, and per-month adjustments for debts and plans.
-* **Goals, spend limits, and currencies:** track savings goals, set spending limits, and record transactions in other currencies with exchange-rate conversion.
+* **Goals, Spend Limiter, and currencies:** track savings goals, set a Spend Limiter per category, and record transactions in other currencies with exchange-rate conversion.
 
 ### 2. Tasks and time management (planned)
 
@@ -73,7 +73,7 @@ Xenon is built around three pillars. Finance is fully available today. Tasks and
 <p align="center">
   <img src="./docs/screenshots/01-dashboard.png" alt="Dashboard" width="24%" />
   <img src="./docs/screenshots/02-wallets.png" alt="Wallets with total balance and 12-month chart" width="24%" />
-  <img src="./docs/screenshots/03-tools.png" alt="Tools hub: future cashflow, debts, recurring transactions, goals, spend limits" width="24%" />
+  <img src="./docs/screenshots/03-tools.png" alt="Tools hub: future cashflow, debts, recurring transactions, goals, Spend Limiter" width="24%" />
   <img src="./docs/screenshots/04-transactions.png" alt="Transaction history and statistics" width="24%" />
 </p>
 

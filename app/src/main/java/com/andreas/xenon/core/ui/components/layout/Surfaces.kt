@@ -301,7 +301,7 @@ fun MetricTile(
 
     val isBalanceHidden = LocalBalanceVisibility.current?.hidden == true
 
-    Row(
+    Column(
         modifier
             .clip(shape)
             .background(tone.cardContainer(), shape)
@@ -312,22 +312,20 @@ fun MetricTile(
             )
             .padding(
                 horizontal = Spacing.md,
-                vertical = Spacing.lg,
+                vertical = Spacing.md + Spacing.xxs,
             ),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {
-        IconBadge(
-            icon = icon,
-            container = tone.container(),
-            content = iconTint,
-            size = BadgeSize.Small,
-        )
-
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(Spacing.xxs),
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.xs + Spacing.xxs),
         ) {
+            IconBadge(
+                icon = icon,
+                container = tone.container(),
+                content = iconTint,
+                size = BadgeSize.XSmall,
+            )
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelMedium,
@@ -335,29 +333,30 @@ fun MetricTile(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+        }
 
-            if (isBalanceHidden) {
-                val sign = if (isWithPositiveNegatif) {
-                    if (isIncome) "+ " else "− "
-                } else {
-                    ""
-                }
-
-                Text(
-                    text = "${sign}Rp $BALANCE_MASK",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = scheme.onSurface,
-                    maxLines = 1,
-                )
+        if (isBalanceHidden) {
+            val sign = if (isWithPositiveNegatif) {
+                if (isIncome) "+ " else "− "
             } else {
-                AmountText(
-                    amount,
-                    type = type,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = scheme.onSurface,
-                    showSign = isWithPositiveNegatif,
-                )
+                ""
             }
+
+            Text(
+                text = "${sign}Rp $BALANCE_MASK",
+                style = MaterialTheme.typography.titleMedium,
+                color = scheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        } else {
+            AmountText(
+                amount,
+                type = type,
+                style = MaterialTheme.typography.titleMedium,
+                color = scheme.onSurface,
+                showSign = isWithPositiveNegatif,
+            )
         }
     }
 }

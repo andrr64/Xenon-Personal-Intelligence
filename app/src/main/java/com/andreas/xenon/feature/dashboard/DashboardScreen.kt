@@ -227,20 +227,18 @@ internal fun DashboardContent(
                 ) {
                     SegmentedChoice(PeriodMode.entries, ui.mode, { modeLabels.getValue(it) }, onSelectMode)
                     PeriodStepper(ui, onPrevious = { onStep(-1) }, onNext = { onStep(1) })
-                    if (ui.income.isNotEmpty()) {
-                        if (ui.mode == PeriodMode.MONTH) {
-                            BarChart(
-                                labels = monthLabels,
-                                first = ui.income,
-                                second = ui.expense,
-                                firstLabel = stringResource(R.string.common_income),
-                                secondLabel = stringResource(R.string.common_expense),
-                                height = Sizes.chartDashboard,
-                                selected = ui.selected,
-                            )
-                        } else {
-                            QuarterColumns(income = ui.income, expense = ui.expense, selected = ui.selected)
-                        }
+                    if (ui.mode == PeriodMode.MONTH) {
+                        BarChart(
+                            labels = monthLabels,
+                            first = ui.income,
+                            second = ui.expense,
+                            firstLabel = stringResource(R.string.common_income),
+                            secondLabel = stringResource(R.string.common_expense),
+                            height = Sizes.chartDashboard,
+                            selected = ui.selected,
+                        )
+                    } else {
+                        QuarterColumns(income = ui.income, expense = ui.expense, selected = ui.selected)
                     }
                 }
             }

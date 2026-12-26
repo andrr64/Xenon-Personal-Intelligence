@@ -35,6 +35,8 @@ import com.andreas.xenon.core.ui.components.feedback.WalletAvatar
 import com.andreas.xenon.core.ui.labels.labelRes
 import com.andreas.xenon.core.ui.text.asString
 import com.andreas.xenon.core.ui.text.toUiText
+import com.andreas.xenon.core.ui.theme.AmountHeadlineStyle
+import com.andreas.xenon.core.ui.theme.AmountTitleStyle
 import com.andreas.xenon.core.ui.theme.Spacing
 import com.andreas.xenon.domain.assistant.Problem
 import com.andreas.xenon.domain.assistant.SummaryPeriod
@@ -82,7 +84,7 @@ private fun TransactionWidget(p: ToolPreview.Transaction, status: String?) {
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                AmountText(p.amount, type = p.type, style = MaterialTheme.typography.titleLarge)
+                AmountText(p.amount, type = p.type, style = AmountTitleStyle)
             }
             status?.let { StatusPill(it, tone = Tone.Mint, dot = true) }
         }
@@ -136,8 +138,8 @@ private fun SummaryWidget(r: ToolReply.Summary) {
                 FlowTiles(stringResource(R.string.common_income), r.income, stringResource(R.string.common_expense), r.expense)
                 KeyValueRow(stringResource(R.string.voice_summary_net), r.net.formatRupiah())
             }
-            TxType.INCOME -> AmountText(r.income, type = TxType.INCOME, style = MaterialTheme.typography.headlineSmall)
-            TxType.EXPENSE -> AmountText(r.expense, type = TxType.EXPENSE, style = MaterialTheme.typography.headlineSmall)
+            TxType.INCOME -> AmountText(r.income, type = TxType.INCOME, style = AmountHeadlineStyle)
+            TxType.EXPENSE -> AmountText(r.expense, type = TxType.EXPENSE, style = AmountHeadlineStyle)
             TxType.TRANSFER -> Unit
         }
         KeyValueRow(stringResource(R.string.voice_summary_count), r.count.toString())

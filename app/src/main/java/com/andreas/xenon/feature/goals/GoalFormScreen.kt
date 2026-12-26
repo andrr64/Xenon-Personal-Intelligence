@@ -6,7 +6,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -29,6 +28,7 @@ import com.andreas.xenon.core.ui.components.input.AppTextField
 import com.andreas.xenon.core.ui.components.layout.Chevron
 import com.andreas.xenon.core.ui.components.feedback.ConfirmDialog
 import com.andreas.xenon.core.ui.components.layout.FormScaffold
+import com.andreas.xenon.core.ui.components.layout.FormSection
 import com.andreas.xenon.core.ui.components.feedback.InfoNote
 import com.andreas.xenon.core.ui.components.layout.ListRow
 import com.andreas.xenon.core.ui.components.input.MonthPickerDialog
@@ -148,34 +148,36 @@ internal fun GoalFormContent(
                 )
             }
             AppCard {
-                Text(stringResource(R.string.goals_field_priority), style = MaterialTheme.typography.titleSmall)
-                SegmentedChoice(
-                    items = GoalPriority.entries,
-                    selected = ui.priority,
-                    label = { priorityLabels.getValue(it) },
-                    onSelect = onPriority,
-                )
-                Text(stringResource(R.string.goals_field_target), style = MaterialTheme.typography.titleSmall)
-                SegmentedChoice(
-                    items = GoalTargetKind.entries,
-                    selected = ui.targetKind,
-                    label = { targetLabels.getValue(it) },
-                    onSelect = onTargetKind,
-                )
-                when (ui.targetKind) {
-                    GoalTargetKind.NONE -> InfoNote(stringResource(R.string.goals_target_none_value))
-                    GoalTargetKind.MONTH -> ListRow(
-                        title = DateFormat.monthYear(ui.targetMonth),
-                        subtitle = stringResource(R.string.goals_target_pick_month),
-                        onClick = { pickingMonth = true },
-                        trailing = { Chevron() },
+                FormSection(stringResource(R.string.goals_field_priority)) {
+                    SegmentedChoice(
+                        items = GoalPriority.entries,
+                        selected = ui.priority,
+                        label = { priorityLabels.getValue(it) },
+                        onSelect = onPriority,
                     )
-                    GoalTargetKind.DAY -> ListRow(
-                        title = DateFormat.day(ui.targetDate),
-                        subtitle = stringResource(R.string.goals_target_pick_day),
-                        onClick = { pickingDate = true },
-                        trailing = { Chevron() },
+                }
+                FormSection(stringResource(R.string.goals_field_target)) {
+                    SegmentedChoice(
+                        items = GoalTargetKind.entries,
+                        selected = ui.targetKind,
+                        label = { targetLabels.getValue(it) },
+                        onSelect = onTargetKind,
                     )
+                    when (ui.targetKind) {
+                        GoalTargetKind.NONE -> InfoNote(stringResource(R.string.goals_target_none_value))
+                        GoalTargetKind.MONTH -> ListRow(
+                            title = DateFormat.monthYear(ui.targetMonth),
+                            subtitle = stringResource(R.string.goals_target_pick_month),
+                            onClick = { pickingMonth = true },
+                            trailing = { Chevron() },
+                        )
+                        GoalTargetKind.DAY -> ListRow(
+                            title = DateFormat.day(ui.targetDate),
+                            subtitle = stringResource(R.string.goals_target_pick_day),
+                            onClick = { pickingDate = true },
+                            trailing = { Chevron() },
+                        )
+                    }
                 }
             }
             GoalPhotoCard(

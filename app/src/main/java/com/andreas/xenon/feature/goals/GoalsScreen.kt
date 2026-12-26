@@ -129,7 +129,7 @@ private fun GoalListRow(goal: Goal, photoOf: suspend (Long) -> ByteArray?, onCli
             }
         },
         trailing = {
-            Text(goal.price.formatRupiah(), style = MaterialTheme.typography.titleSmall)
+            Text(goal.price.formatRupiah(), style = MaterialTheme.typography.titleMedium)
             Chevron()
         },
         onClick = onClick,

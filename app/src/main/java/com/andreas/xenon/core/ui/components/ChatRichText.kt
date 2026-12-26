@@ -35,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.andreas.xenon.core.ui.theme.CodeTextStyle
 import com.andreas.xenon.core.ui.theme.Sizes
 import com.andreas.xenon.core.ui.theme.Spacing
 
@@ -84,9 +85,9 @@ internal fun RichChatText(
         when (block) {
             is RichBlock.Heading -> {
                 val (sizeDelta, lineDelta) = when (block.level) {
-                    1 -> 3.sp to 4.sp
-                    2 -> 1.5.sp to 2.sp
-                    else -> 0.5.sp to 1.sp
+                    1 -> 4.sp to 4.sp
+                    2 -> 2.sp to 2.sp
+                    else -> 0.sp to 0.sp
                 }
                 Text(
                     text = remember(block.spans, codeBg, codeColor, linkStyles) {
@@ -181,7 +182,7 @@ internal fun RichChatText(
             ) {
                 Text(
                     text = block.code,
-                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                    style = CodeTextStyle,
                     color = codeColor,
                 )
             }

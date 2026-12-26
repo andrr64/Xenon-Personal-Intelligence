@@ -3,6 +3,7 @@
 package com.andreas.xenon.feature.settings.categories
 
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -55,6 +56,7 @@ import com.andreas.xenon.core.ui.components.feedback.Tone
 import com.andreas.xenon.core.ui.components.input.categoryKindLabels
 import com.andreas.xenon.core.ui.preview.XenonScreenPreview
 import com.andreas.xenon.core.ui.text.resolve
+import com.andreas.xenon.core.ui.theme.Sizes
 import com.andreas.xenon.core.ui.theme.Spacing
 import com.andreas.xenon.core.ui.theme.XenonTheme
 import com.andreas.xenon.core.ui.theme.isLight
@@ -225,10 +227,16 @@ private fun CategoryRow(category: Category, onEdit: () -> Unit, onToggleArchived
                     onDismissRequest = { menu = false },
                     shape = MaterialTheme.shapes.medium,
                     containerColor = if (scheme.isLight) scheme.surfaceContainerLowest else scheme.surfaceContainerLow,
+                    tonalElevation = Sizes.elevationNone,
+                    shadowElevation = Sizes.elevationNone,
+                    border = BorderStroke(Sizes.borderThin, scheme.outlineVariant),
                 ) {
                     DropdownMenuItem(
                         text = {
-                            Text(stringResource(if (category.isArchived) R.string.category_activate else R.string.common_archive))
+                            Text(
+                                stringResource(if (category.isArchived) R.string.category_activate else R.string.common_archive),
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
                         },
                         leadingIcon = { Icon(if (category.isArchived) Icons.Rounded.Unarchive else Icons.Rounded.Archive, contentDescription = null) },
                         onClick = {
@@ -238,7 +246,13 @@ private fun CategoryRow(category: Category, onEdit: () -> Unit, onToggleArchived
                     )
                     if (category.systemKey == null) {
                         DropdownMenuItem(
-                            text = { Text(stringResource(R.string.common_delete), color = MaterialTheme.colorScheme.error) },
+                            text = {
+                                Text(
+                                    stringResource(R.string.common_delete),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.error,
+                                )
+                            },
                             leadingIcon = { Icon(Icons.Rounded.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
                             onClick = {
                                 menu = false

@@ -27,15 +27,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.andreas.xenon.R
 import com.andreas.xenon.core.money.Money
 import com.andreas.xenon.core.money.formatRupiah
 import com.andreas.xenon.core.ui.theme.BadgeSize
-import com.andreas.xenon.core.ui.theme.BalanceAmountStyle
+import com.andreas.xenon.core.ui.theme.balanceAmountStyleFor
 import com.andreas.xenon.core.ui.theme.LocalMoneyColors
 import com.andreas.xenon.core.ui.theme.Sizes
 import com.andreas.xenon.core.ui.theme.Spacing
@@ -100,12 +98,7 @@ fun BalanceHero(
                 )
             }
             // Ikon mata dipisah ke sisi kanan kartu (space-between), sejajar vertikal dengan angka saldo.
-            val length = amount.formatRupiah().length
-            val amountStyle = when {
-                length > 20 -> BalanceAmountStyle.copy(fontSize = 22.sp, lineHeight = 28.sp)
-                length > 16 -> BalanceAmountStyle.copy(fontSize = 28.sp, lineHeight = 36.sp)
-                else -> BalanceAmountStyle
-            }
+            val amountStyle = balanceAmountStyleFor(amount.formatRupiah().length)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -116,7 +109,6 @@ fun BalanceHero(
                     modifier = Modifier.weight(1f),
                     style = amountStyle,
                     color = scheme.onLedgerHead,
-                    fontWeight = null,
                 )
                 if (visibility != null) {
                     Surface(
@@ -205,7 +197,6 @@ private fun FlowLine(label: String, value: String, tone: Tone, valueColor: Color
             modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.titleMedium,
             color = valueColor,
-            fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.End,
         )
     }

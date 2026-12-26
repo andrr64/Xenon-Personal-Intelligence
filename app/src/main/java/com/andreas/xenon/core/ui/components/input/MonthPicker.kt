@@ -27,6 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import com.andreas.xenon.R
 import com.andreas.xenon.core.time.DateFormat
+import com.andreas.xenon.core.ui.theme.AmountTitleStyle
 import com.andreas.xenon.core.ui.theme.ControlShape
 import com.andreas.xenon.core.ui.theme.Sizes
 import com.andreas.xenon.core.ui.theme.Spacing
@@ -59,8 +60,7 @@ fun MonthPickerDialog(
             )
             Text(
                 year.toString(),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold,
+                style = AmountTitleStyle,
                 modifier = Modifier.weight(1f),
                 textAlign = TextAlign.Center,
             )
