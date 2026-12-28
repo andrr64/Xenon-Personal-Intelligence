@@ -28,7 +28,7 @@ A private, local-first personal finance app for Android. Track wallets, spending
 ---
 
 > [!NOTE]
-> **Current version: `3.4.1` (`versionCode 50`)** · Room schema `v14` · Encrypted backup format `v6`. Everything is stored locally on your phone. The app interface is currently in **Indonesian**; this README is in English for a wider audience.
+> **Current version: `4.0.0` (`versionCode 51`)** · Room schema `v14` · Encrypted backup format `v7`. Everything is stored locally on your phone. The app interface is currently in **Indonesian**; this README is in English for a wider audience.
 
 ---
 
@@ -118,7 +118,7 @@ Releases are signed with the same certificate every time, so updates install dir
 * **Hardware-bound keys:** the Data Encryption Key (DEK) is wrapped by a key derived from your PIN (**Argon2id**) and bound to the Android Keystore.
 * **Auto-lock lifecycle:** leaving the app clears active ViewModels, closes the database, and zeroes the DEK in memory.
 * **Screenshot protection:** `FLAG_SECURE` blocks screenshots and hides content in the Recent Apps switcher.
-* **Encrypted backups:** export and restore full backups (format `v6`) protected by a password or Recovery Code. API keys stay excluded unless you opt in.
+* **Encrypted backups:** export and restore full backups (format `v7`) protected by a password or Recovery Code. API keys stay excluded unless you opt in.
 * **Minimal network footprint:** data leaves your phone only when you export a backup, manually check for updates in Settings › About, or enable optional AI features.
 
 ---

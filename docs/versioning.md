@@ -6,10 +6,10 @@
 
 | Angka | Lokasi | Nilai saat ini | Fungsi |
 |-------|--------|----------------|--------|
-| `versionName` | `app/build.gradle.kts` | 3.4.1 | Versi yang dilihat pengguna |
-| `versionCode` | `app/build.gradle.kts` | 50 | Angka pembaruan Android. Harus naik setiap rilis |
+| `versionName` | `app/build.gradle.kts` | 4.0.0 | Versi yang dilihat pengguna |
+| `versionCode` | `app/build.gradle.kts` | 51 | Angka pembaruan Android. Harus naik setiap rilis |
 | `DB_SCHEMA_VERSION` | `data/db/AppDatabase.kt` | 14 | Versi skema Room. Naik saat tabel atau kolom berubah |
-| `BACKUP_JSON_VERSION` | `data/backup/Backup.kt` | 6 | Versi format berkas cadangan. Naik saat isi berkas berubah |
+| `BACKUP_JSON_VERSION` | `data/backup/Backup.kt` | 7 | Versi format berkas cadangan. Naik saat isi berkas berubah |
 
 Keempatnya **tidak terkait** dan naik sendiri-sendiri. `DB_SCHEMA_VERSION` dan `BACKUP_JSON_VERSION` kebetulan sama-sama 6, tetapi jangan menaikkannya bersamaan karena alasan itu. Menaikkan `versionName` tidak otomatis menaikkan skema atau format cadangan.
 
@@ -72,5 +72,5 @@ Disetujui pemilik pada 2026-10-24. Pendekatan ini dipakai untuk semua rilis beri
 
 - **Database hanya maju, tidak mundur.** Migrasi naik (misalnya v7 ke v8) berjalan otomatis. Room tidak bisa menurunkan skema, dan aplikasi tidak memakai `fallbackToDestructiveMigration`. Karena itu versi lama tidak bisa membuka database yang sudah naik ke versi baru, misalnya 1.0.0 tidak bisa membuka database v8. Ini diterima sebagai batasan.
 - **Mundur lewat cadangan.** Kalau perlu kembali ke versi lama: buat cadangan di versi baru, pasang versi lama setelah menghapus aplikasi, lalu pulihkan cadangan. Data yang dibuat setelah cadangan terakhir tidak ikut.
-- **Cadangan hanya didukung untuk versi 1.0.0 dan seterusnya.** Format cadangan saat ini v6. Berkas v6 bisa dipulihkan di 1.0.0 dan versi yang lebih baru. Impian dan batas pengeluaran ada di berkas v6 sebagai bidang opsional, dan versi yang tidak mengenalnya mengabaikannya.
+- **Cadangan hanya didukung untuk versi 1.0.0 dan seterusnya.** Format cadangan saat ini v7 (memerlukan Xenon 4.0.0 atau lebih baru untuk memulihkan; Xenon 4.0.0 tetap dapat memulihkan berkas cadangan v1–v6). Impian dan batas pengeluaran ada sebagai bidang opsional.
 - **Kolom atau tabel baru tidak menaikkan format cadangan** bila bisa ditulis sebagai bidang opsional. Format naik hanya bila versi lama tidak bisa membaca berkas baru, dan kenaikan seperti itu termasuk aturan MAJOR di bagian 2.
