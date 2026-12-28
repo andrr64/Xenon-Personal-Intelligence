@@ -28,7 +28,7 @@ A private, local-first personal finance app for Android. Track wallets, spending
 ---
 
 > [!NOTE]
-> **Current version: `3.4.0` (`versionCode 49`)** · Room schema `v13` · Encrypted backup format `v6`. Everything is stored locally on your phone. The app interface is currently in **Indonesian**; this README is in English for a wider audience.
+> **Current version: `3.4.1` (`versionCode 50`)** · Room schema `v14` · Encrypted backup format `v6`. Everything is stored locally on your phone. The app interface is currently in **Indonesian**; this README is in English for a wider audience.
 
 ---
 
