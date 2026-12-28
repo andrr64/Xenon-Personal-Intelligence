@@ -20,9 +20,28 @@ class XenonIconsTest {
             "Xenon.Goal" to XenonIcons.Goal,
         )
 
+    private val navIcons
+        get() = listOf(
+            "XenonNav.Home" to XenonNavIcons.Home,
+            "XenonNav.HomeFilled" to XenonNavIcons.HomeFilled,
+            "XenonNav.Tools" to XenonNavIcons.Tools,
+            "XenonNav.ToolsFilled" to XenonNavIcons.ToolsFilled,
+            "XenonNav.Chat" to XenonNavIcons.Chat,
+            "XenonNav.ChatFilled" to XenonNavIcons.ChatFilled,
+            "XenonNav.Wallet" to XenonNavIcons.Wallet,
+            "XenonNav.WalletFilled" to XenonNavIcons.WalletFilled,
+            "XenonNav.Appearance" to XenonNavIcons.Appearance,
+            "XenonNav.Security" to XenonNavIcons.Security,
+            "XenonNav.Categories" to XenonNavIcons.Categories,
+            "XenonNav.Assistant" to XenonNavIcons.Assistant,
+            "XenonNav.DataBackup" to XenonNavIcons.DataBackup,
+            "XenonNav.Settings" to XenonNavIcons.Settings,
+            "XenonNav.About" to XenonNavIcons.About,
+        )
+
     @Test
     fun allIconsUseExact24dpGridAndViewport() {
-        shortcutIcons.forEach { (expectedName, icon) ->
+        (shortcutIcons + navIcons).forEach { (expectedName, icon) ->
             assertEquals("$expectedName name mismatch", expectedName, icon.name)
             assertEquals("$expectedName defaultWidth must be 24.dp", 24.dp, icon.defaultWidth)
             assertEquals("$expectedName defaultHeight must be 24.dp", 24.dp, icon.defaultHeight)
@@ -36,11 +55,14 @@ class XenonIconsTest {
         shortcutIcons.forEach { (name, icon) ->
             assertTrue("$name must have at least 2 vector nodes", icon.root.size >= 2)
         }
+        navIcons.forEach { (name, icon) ->
+            assertTrue("$name must have at least 1 vector node", icon.root.size >= 1)
+        }
     }
 
     @Test
     fun iconNamesAreUnique() {
-        val names = shortcutIcons.map { it.second.name }
+        val names = (shortcutIcons + navIcons).map { it.second.name }
         assertEquals(names.size, names.toSet().size)
     }
 
@@ -54,5 +76,20 @@ class XenonIconsTest {
         assertSame(XenonIcons.Chart, XenonIcons.Chart)
         assertSame(XenonIcons.Recurring, XenonIcons.Recurring)
         assertSame(XenonIcons.Goal, XenonIcons.Goal)
+        assertSame(XenonNavIcons.Home, XenonNavIcons.Home)
+        assertSame(XenonNavIcons.HomeFilled, XenonNavIcons.HomeFilled)
+        assertSame(XenonNavIcons.Tools, XenonNavIcons.Tools)
+        assertSame(XenonNavIcons.ToolsFilled, XenonNavIcons.ToolsFilled)
+        assertSame(XenonNavIcons.Chat, XenonNavIcons.Chat)
+        assertSame(XenonNavIcons.ChatFilled, XenonNavIcons.ChatFilled)
+        assertSame(XenonNavIcons.Wallet, XenonNavIcons.Wallet)
+        assertSame(XenonNavIcons.WalletFilled, XenonNavIcons.WalletFilled)
+        assertSame(XenonNavIcons.Appearance, XenonNavIcons.Appearance)
+        assertSame(XenonNavIcons.Security, XenonNavIcons.Security)
+        assertSame(XenonNavIcons.Categories, XenonNavIcons.Categories)
+        assertSame(XenonNavIcons.Assistant, XenonNavIcons.Assistant)
+        assertSame(XenonNavIcons.DataBackup, XenonNavIcons.DataBackup)
+        assertSame(XenonNavIcons.Settings, XenonNavIcons.Settings)
+        assertSame(XenonNavIcons.About, XenonNavIcons.About)
     }
 }

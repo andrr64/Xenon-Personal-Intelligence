@@ -26,6 +26,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+enum class SpendLimitMode { REGULAR, CUSTOM }
+
 data class SpendLimitFormUi(
     val loaded: Boolean = false,
     val editId: Long? = null,
@@ -33,7 +35,7 @@ data class SpendLimitFormUi(
     val categoryId: Long? = null,
     val amountDigits: String = "",
     val period: SpendLimitPeriod = SpendLimitPeriod.MONTHLY,
-    val anchorDay: Int = 1,
+    val anchorDate: LocalDate = LocalDate.now(Periods.zone()),
     val today: LocalDate = LocalDate.now(Periods.zone()),
     val busy: Boolean = false,
     val error: UiText? = null,
@@ -42,6 +44,7 @@ data class SpendLimitFormUi(
     val confirmDelete: Boolean = false,
 ) {
     val isEdit: Boolean get() = editId != null
+    val mode: SpendLimitMode get() = if (period.isCustom) SpendLimitMode.CUSTOM else SpendLimitMode.REGULAR
 }
 
 class SpendLimitFormViewModel(
@@ -51,10 +54,13 @@ class SpendLimitFormViewModel(
     private val clock: AppClock,
 ) : ViewModel() {
     private val state = MutableStateFlow(
-        SpendLimitFormUi(
-            editId = limitId,
-            today = clock.today(Periods.zone()),
-        ),
+        clock.today(Periods.zone()).let { today ->
+            SpendLimitFormUi(
+                editId = limitId,
+                anchorDate = today,
+                today = today,
+            )
+        },
     )
     val ui: StateFlow<SpendLimitFormUi> = state.asStateFlow()
 
@@ -73,12 +79,22 @@ class SpendLimitFormViewModel(
                     state.update { it.copy(error = userMsg(MsgKey.SPEND_LIMIT_NOT_FOUND).toUiText()) }
                 } else {
                     state.update {
+                        val resolvedAnchorDate = existing.anchorDate
+                            ?: if (existing.period == SpendLimitPeriod.CUSTOM_DATE && existing.anchorDay != null) {
+                                SpendLimitRules.windowOf(
+                                    SpendLimitPeriod.CUSTOM_DATE,
+                                    it.today,
+                                    existing.anchorDay,
+                                ).start
+                            } else {
+                                it.today
+                            }
                         it.copy(
                             loaded = true,
                             categoryId = existing.categoryId,
                             amountDigits = existing.amount.minor.toString(),
                             period = existing.period,
-                            anchorDay = existing.anchorDay ?: it.today.dayOfMonth,
+                            anchorDate = resolvedAnchorDate,
                         )
                     }
                 }
@@ -88,18 +104,17 @@ class SpendLimitFormViewModel(
 
     fun onCategory(id: Long) = state.update { it.copy(categoryId = id) }
     fun onAmount(digits: String) = state.update { it.copy(amountDigits = digits) }
-    fun onPeriod(value: SpendLimitPeriod) = state.update { current ->
-        val day = if (value == SpendLimitPeriod.CUSTOM_DATE && current.period != SpendLimitPeriod.CUSTOM_DATE) {
-            current.anchorDay.coerceIn(SpendLimitRules.MIN_ANCHOR_DAY, SpendLimitRules.MAX_ANCHOR_DAY)
-        } else {
-            current.anchorDay
+    fun onMode(mode: SpendLimitMode) = state.update { current ->
+        val nextPeriod = when (mode) {
+            SpendLimitMode.REGULAR -> if (current.period.isCustom) SpendLimitPeriod.MONTHLY else current.period
+            SpendLimitMode.CUSTOM -> if (current.period.isCustom) current.period else SpendLimitPeriod.CUSTOM_DATE
         }
-        current.copy(period = value, anchorDay = day)
+        current.copy(period = nextPeriod)
     }
 
-    fun onAnchorDay(day: Int) = state.update {
-        it.copy(anchorDay = day.coerceIn(SpendLimitRules.MIN_ANCHOR_DAY, SpendLimitRules.MAX_ANCHOR_DAY))
-    }
+    fun onPeriod(value: SpendLimitPeriod) = state.update { it.copy(period = value) }
+
+    fun onAnchorDate(date: LocalDate) = state.update { it.copy(anchorDate = date) }
 
     fun askDelete(value: Boolean) = state.update { it.copy(confirmDelete = value) }
 
@@ -135,7 +150,8 @@ class SpendLimitFormViewModel(
             categoryId = form.categoryId,
             amount = MoneyInput.parseOrZero(form.amountDigits),
             period = form.period,
-            anchorDay = if (form.period == SpendLimitPeriod.CUSTOM_DATE) form.anchorDay else null,
+            anchorDay = if (form.period == SpendLimitPeriod.CUSTOM_DATE) form.anchorDate.dayOfMonth else null,
+            anchorDate = if (form.period.isCustom) form.anchorDate else null,
         )
         launchMutation(
             state = state,

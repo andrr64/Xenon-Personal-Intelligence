@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.andreas.xenon.R
 import com.andreas.xenon.core.ui.icons.CategoryPalette
@@ -104,6 +105,7 @@ fun <T> SegmentedChoice(
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
                     color = textColor,
+                    textAlign = TextAlign.Center,
                     modifier = Modifier.padding(horizontal = Spacing.sm),
                 )
             }

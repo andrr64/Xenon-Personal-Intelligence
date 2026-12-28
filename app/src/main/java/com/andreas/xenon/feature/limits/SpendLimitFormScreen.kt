@@ -1,6 +1,5 @@
 ﻿package com.andreas.xenon.feature.limits
 
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material3.MaterialTheme
@@ -10,21 +9,25 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.andreas.xenon.R
+import com.andreas.xenon.core.time.DateFormat
+import com.andreas.xenon.core.time.toUtcPickerMillis
+import com.andreas.xenon.core.time.utcPickerMillisToLocalDate
 import com.andreas.xenon.core.ui.components.feedback.ConfirmDialog
 import com.andreas.xenon.core.ui.components.feedback.InfoNote
 import com.andreas.xenon.core.ui.components.input.ActionIcon
+import com.andreas.xenon.core.ui.components.input.AppDatePickerDialog
 import com.andreas.xenon.core.ui.components.input.CategoryEditorSheet
 import com.andreas.xenon.core.ui.components.input.CategoryPicker
-import com.andreas.xenon.core.ui.components.input.Dropdown
 import com.andreas.xenon.core.ui.components.input.MoneyField
 import com.andreas.xenon.core.ui.components.input.SegmentedChoice
 import com.andreas.xenon.core.ui.components.layout.AppCard
+import com.andreas.xenon.core.ui.components.layout.Chevron
 import com.andreas.xenon.core.ui.components.layout.FormScaffold
 import com.andreas.xenon.core.ui.components.layout.FormSection
+import com.andreas.xenon.core.ui.components.layout.ListRow
 import com.andreas.xenon.core.ui.preview.XenonScreenPreview
 import com.andreas.xenon.core.ui.theme.XenonTheme
 import com.andreas.xenon.domain.model.Category
@@ -48,8 +51,9 @@ fun SpendLimitFormScreen(
         onCategory = vm::onCategory,
         onAddCategory = { showAddCategory = true },
         onAmount = vm::onAmount,
+        onMode = vm::onMode,
         onPeriod = vm::onPeriod,
-        onAnchorDay = vm::onAnchorDay,
+        onAnchorDate = vm::onAnchorDate,
         onSave = vm::save,
         onAskDelete = vm::askDelete,
         onDelete = vm::delete,
@@ -74,16 +78,26 @@ internal fun SpendLimitFormContent(
     onCategory: (Long) -> Unit,
     onAddCategory: () -> Unit,
     onAmount: (String) -> Unit,
+    onMode: (SpendLimitMode) -> Unit,
     onPeriod: (SpendLimitPeriod) -> Unit,
-    onAnchorDay: (Int) -> Unit,
+    onAnchorDate: (LocalDate) -> Unit,
     onSave: () -> Unit,
     onAskDelete: (Boolean) -> Unit,
     onDelete: () -> Unit,
 ) {
     // Label dihitung di sini (konteks Composable), karena SegmentedChoice meminta lambda biasa.
+    val modeLabels = mapOf(
+        SpendLimitMode.REGULAR to stringResource(R.string.limit_mode_regular),
+        SpendLimitMode.CUSTOM to stringResource(R.string.limit_mode_custom),
+    )
+    val regularPeriods = remember {
+        listOf(SpendLimitPeriod.DAILY, SpendLimitPeriod.WEEKLY, SpendLimitPeriod.MONTHLY)
+    }
+    val customPeriods = remember {
+        listOf(SpendLimitPeriod.CUSTOM_WEEKLY, SpendLimitPeriod.CUSTOM_DATE)
+    }
     val periodLabels = SpendLimitPeriod.entries.associateWith { stringResource(it.labelRes()) }
-    val dayOptions = remember { (SpendLimitRules.MIN_ANCHOR_DAY..SpendLimitRules.MAX_ANCHOR_DAY).toList() }
-    val dayLabels = dayOptions.associateWith { stringResource(R.string.limit_anchor_day_option, it) }
+    var pickingDate by remember { mutableStateOf(false) }
 
     FormScaffold(
         title = stringResource(if (ui.isEdit) R.string.limit_edit_title else R.string.limit_new_title),
@@ -120,31 +134,77 @@ internal fun SpendLimitFormContent(
             )
         }
         AppCard {
-            FormSection(stringResource(R.string.limit_field_period)) {
+            FormSection(stringResource(R.string.limit_field_mode)) {
                 SegmentedChoice(
-                    items = SpendLimitPeriod.entries,
-                    selected = ui.period,
-                    label = { periodLabels.getValue(it) },
-                    onSelect = onPeriod,
+                    items = SpendLimitMode.entries,
+                    selected = ui.mode,
+                    label = { modeLabels.getValue(it) },
+                    onSelect = onMode,
                 )
             }
-            if (ui.period == SpendLimitPeriod.CUSTOM_DATE) {
-                Dropdown(
-                    label = stringResource(R.string.limit_field_anchor_day),
-                    items = dayOptions,
-                    selected = ui.anchorDay,
-                    itemLabel = { dayLabels.getValue(it) },
-                    onSelect = onAnchorDay,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                val previewWindow = remember(ui.today, ui.anchorDay) {
-                    SpendLimitRules.windowOf(SpendLimitPeriod.CUSTOM_DATE, ui.today, ui.anchorDay)
+            if (ui.mode == SpendLimitMode.REGULAR) {
+                FormSection(stringResource(R.string.limit_field_period)) {
+                    SegmentedChoice(
+                        items = regularPeriods,
+                        selected = ui.period,
+                        label = { periodLabels.getValue(it) },
+                        onSelect = onPeriod,
+                    )
                 }
-                InfoNote(
-                    text = stringResource(R.string.limit_anchor_day_preview, previewWindow.label()),
-                )
+            } else {
+                FormSection(stringResource(R.string.limit_field_start_date)) {
+                    ListRow(
+                        title = DateFormat.day(ui.anchorDate),
+                        subtitle = stringResource(R.string.limit_pick_start_date),
+                        onClick = { pickingDate = true },
+                        trailing = { Chevron() },
+                    )
+                }
+                FormSection(stringResource(R.string.limit_field_recurrence)) {
+                    SegmentedChoice(
+                        items = customPeriods,
+                        selected = ui.period,
+                        label = { periodLabels.getValue(it) },
+                        onSelect = onPeriod,
+                    )
+                }
+                val previewWindow = remember(ui.period, ui.today, ui.anchorDate) {
+                    SpendLimitRules.windowOf(
+                        period = ui.period,
+                        today = ui.today,
+                        anchorDay = ui.anchorDate.dayOfMonth,
+                        anchorDate = ui.anchorDate,
+                    )
+                }
+                val upcoming = SpendLimitRules.isUpcoming(previewWindow, ui.today)
+                val previewTitle = if (upcoming) {
+                    stringResource(R.string.limit_preview_title_upcoming, previewWindow.label())
+                } else {
+                    stringResource(R.string.limit_preview_title_active, previewWindow.label())
+                }
+                val previewBody = when (ui.period) {
+                    SpendLimitPeriod.CUSTOM_WEEKLY -> if (upcoming) {
+                        stringResource(R.string.limit_preview_body_weekly_upcoming, DateFormat.day(ui.anchorDate))
+                    } else {
+                        stringResource(R.string.limit_preview_body_weekly, DateFormat.day(ui.anchorDate))
+                    }
+                    else -> if (upcoming) {
+                        stringResource(R.string.limit_preview_body_monthly_upcoming, DateFormat.day(ui.anchorDate))
+                    } else {
+                        stringResource(R.string.limit_preview_body_monthly, ui.anchorDate.dayOfMonth)
+                    }
+                }
+                InfoNote(title = previewTitle, text = previewBody)
             }
         }
+    }
+
+    if (pickingDate) {
+        AppDatePickerDialog(
+            initialMillis = ui.anchorDate.toUtcPickerMillis(),
+            onConfirm = { onAnchorDate(utcPickerMillisToLocalDate(it)) },
+            onDismiss = { pickingDate = false },
+        )
     }
 
     if (ui.confirmDelete) {
@@ -173,15 +233,16 @@ private fun SpendLimitFormContentPreview() {
                 categoryId = 1L,
                 amountDigits = "1500000",
                 period = SpendLimitPeriod.CUSTOM_DATE,
-                anchorDay = 31,
+                anchorDate = LocalDate.of(2026, 1, 31),
                 today = LocalDate.of(2026, 2, 15),
             ),
             onBack = {},
             onCategory = {},
             onAddCategory = {},
             onAmount = {},
+            onMode = {},
             onPeriod = {},
-            onAnchorDay = {},
+            onAnchorDate = {},
             onSave = {},
             onAskDelete = {},
             onDelete = {},

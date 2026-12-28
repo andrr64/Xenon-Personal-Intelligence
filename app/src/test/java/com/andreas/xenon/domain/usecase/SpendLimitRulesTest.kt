@@ -7,6 +7,7 @@ import com.andreas.xenon.domain.model.SpendLimitDraft
 import com.andreas.xenon.domain.model.SpendLimitLevel
 import com.andreas.xenon.domain.model.SpendLimitPeriod
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -152,7 +153,107 @@ class SpendLimitRulesTest {
     }
 
     @Test
-    fun `validasi menolak batas tanpa kategori, jumlah nol, dan tanggal reset di luar 1 sampai 31`() {
+    fun `periode custom mingguan berulang tiap 7 hari lintas bulan dan tahun`() {
+        val anchor = LocalDate.of(2026, 2, 25)
+        // Hari pertama siklus = anchor
+        assertEquals(
+            PeriodWindow(LocalDate.of(2026, 2, 25), LocalDate.of(2026, 3, 3)),
+            SpendLimitRules.windowOf(SpendLimitPeriod.CUSTOM_WEEKLY, LocalDate.of(2026, 2, 25), anchorDate = anchor),
+        )
+        // Masih di siklus yang sama pada hari ke-6 (lintas Feb non-kabisat 28 hari -> 3 Mar)
+        assertEquals(
+            PeriodWindow(LocalDate.of(2026, 2, 25), LocalDate.of(2026, 3, 3)),
+            SpendLimitRules.windowOf(SpendLimitPeriod.CUSTOM_WEEKLY, LocalDate.of(2026, 3, 3), anchorDate = anchor),
+        )
+        // Siklus kedua mulai tepat hari ke-7 (4 Mar)
+        assertEquals(
+            PeriodWindow(LocalDate.of(2026, 3, 4), LocalDate.of(2026, 3, 10)),
+            SpendLimitRules.windowOf(SpendLimitPeriod.CUSTOM_WEEKLY, LocalDate.of(2026, 3, 4), anchorDate = anchor),
+        )
+        // Lintas tahun 2026 -> 2027
+        val yearAnchor = LocalDate.of(2026, 12, 29)
+        assertEquals(
+            PeriodWindow(LocalDate.of(2026, 12, 29), LocalDate.of(2027, 1, 4)),
+            SpendLimitRules.windowOf(SpendLimitPeriod.CUSTOM_WEEKLY, LocalDate.of(2027, 1, 2), anchorDate = yearAnchor),
+        )
+        // Lintas Feb kabisat 2028 (29 hari)
+        val leapAnchor = LocalDate.of(2028, 2, 25)
+        assertEquals(
+            PeriodWindow(LocalDate.of(2028, 2, 25), LocalDate.of(2028, 3, 2)),
+            SpendLimitRules.windowOf(SpendLimitPeriod.CUSTOM_WEEKLY, LocalDate.of(2028, 2, 29), anchorDate = leapAnchor),
+        )
+    }
+
+    @Test
+    fun `siklus custom mingguan berurutan tanpa celah atau tumpang tindih sepanjang 2026 sampai 2028`() {
+        val anchor = LocalDate.of(2026, 1, 1)
+        var day = anchor
+        val endDay = LocalDate.of(2028, 12, 31)
+        var previous: PeriodWindow? = null
+        while (!day.isAfter(endDay)) {
+            val window = SpendLimitRules.windowOf(SpendLimitPeriod.CUSTOM_WEEKLY, day, anchorDate = anchor)
+            assertFalse(SpendLimitRules.isUpcoming(window, day))
+            assertTrue("start <= day for $day", !window.start.isAfter(day))
+            assertTrue("day <= end for $day", !day.isAfter(window.end))
+            assertEquals("window length must be 7 days", window.start.plusDays(6), window.end)
+            if (previous != null && window != previous) {
+                assertEquals("window must be contiguous at $day", previous.end.plusDays(1), window.start)
+            }
+            previous = window
+            day = day.plusDays(1)
+        }
+    }
+
+    @Test
+    fun `tanggal mulai di masa depan mengembalikan periode pertama dan berstatus upcoming`() {
+        val today = LocalDate.of(2026, 12, 28)
+        val futureWeekly = LocalDate.of(2027, 1, 5)
+        val weeklyWindow = SpendLimitRules.windowOf(
+            SpendLimitPeriod.CUSTOM_WEEKLY,
+            today,
+            anchorDate = futureWeekly,
+        )
+        assertEquals(PeriodWindow(LocalDate.of(2027, 1, 5), LocalDate.of(2027, 1, 11)), weeklyWindow)
+        assertTrue(SpendLimitRules.isUpcoming(weeklyWindow, today))
+        assertFalse(SpendLimitRules.isUpcoming(weeklyWindow, LocalDate.of(2027, 1, 5)))
+
+        val futureMonthly = LocalDate.of(2027, 1, 31)
+        val monthlyWindow = SpendLimitRules.windowOf(
+            SpendLimitPeriod.CUSTOM_DATE,
+            today,
+            anchorDate = futureMonthly,
+        )
+        // Feb 2027 non-kabisat: nextStart dijepit ke 28 Feb, jadi periode pertama berakhir 27 Feb.
+        assertEquals(PeriodWindow(LocalDate.of(2027, 1, 31), LocalDate.of(2027, 2, 27)), monthlyWindow)
+        assertTrue(SpendLimitRules.isUpcoming(monthlyWindow, today))
+        assertFalse(SpendLimitRules.isUpcoming(monthlyWindow, LocalDate.of(2027, 1, 31)))
+    }
+
+    @Test
+    fun `periode per tanggal memakai anchorDate 30 dan 31 dengan clamping Februari 2026 dan 2028`() {
+        val anchor30 = LocalDate.of(2026, 1, 30)
+        // 2026 non-kabisat: Feb hanya 28 hari -> reset dijepit ke 28 Feb, lalu kembali ke 30 Mar.
+        assertEquals(
+            PeriodWindow(LocalDate.of(2026, 1, 30), LocalDate.of(2026, 2, 27)),
+            SpendLimitRules.windowOf(SpendLimitPeriod.CUSTOM_DATE, LocalDate.of(2026, 2, 15), anchorDate = anchor30),
+        )
+        assertEquals(
+            PeriodWindow(LocalDate.of(2026, 2, 28), LocalDate.of(2026, 3, 29)),
+            SpendLimitRules.windowOf(SpendLimitPeriod.CUSTOM_DATE, LocalDate.of(2026, 3, 15), anchorDate = anchor30),
+        )
+        assertEquals(
+            PeriodWindow(LocalDate.of(2026, 3, 30), LocalDate.of(2026, 4, 29)),
+            SpendLimitRules.windowOf(SpendLimitPeriod.CUSTOM_DATE, LocalDate.of(2026, 4, 15), anchorDate = anchor30),
+        )
+        // 2028 kabisat: Feb 29 hari -> reset tanggal 30 dijepit ke 29 Feb, lalu kembali ke 30 Mar.
+        assertEquals(
+            PeriodWindow(LocalDate.of(2028, 2, 29), LocalDate.of(2028, 3, 29)),
+            SpendLimitRules.windowOf(SpendLimitPeriod.CUSTOM_DATE, LocalDate.of(2028, 3, 10), anchorDate = anchor30),
+        )
+    }
+
+    @Test
+    fun `validasi menolak batas tanpa kategori, jumlah nol, tanggal mulai kosong, dan tanggal reset di luar 1 sampai 31`() {
         assertEquals(
             MsgKey.SPEND_LIMIT_CATEGORY_REQUIRED,
             SpendLimitRules.validate(SpendLimitDraft(null, Money(1L), SpendLimitPeriod.DAILY))?.key,
@@ -160,6 +261,15 @@ class SpendLimitRulesTest {
         assertEquals(
             MsgKey.AMOUNT_NOT_POSITIVE,
             SpendLimitRules.validate(SpendLimitDraft(1L, Money(0L), SpendLimitPeriod.DAILY))?.key,
+        )
+        assertEquals(
+            MsgKey.SPEND_LIMIT_DATE_REQUIRED,
+            SpendLimitRules.validate(SpendLimitDraft(1L, Money(1L), SpendLimitPeriod.CUSTOM_WEEKLY, anchorDate = null))?.key,
+        )
+        assertNull(
+            SpendLimitRules.validate(
+                SpendLimitDraft(1L, Money(1L), SpendLimitPeriod.CUSTOM_WEEKLY, anchorDate = LocalDate.of(2026, 12, 28)),
+            ),
         )
         assertEquals(
             MsgKey.SPEND_LIMIT_DAY_INVALID,
@@ -175,6 +285,11 @@ class SpendLimitRulesTest {
         )
         assertNull(SpendLimitRules.validate(SpendLimitDraft(1L, Money(1L), SpendLimitPeriod.CUSTOM_DATE, 1)))
         assertNull(SpendLimitRules.validate(SpendLimitDraft(1L, Money(1L), SpendLimitPeriod.CUSTOM_DATE, 31)))
+        assertNull(
+            SpendLimitRules.validate(
+                SpendLimitDraft(1L, Money(1L), SpendLimitPeriod.CUSTOM_DATE, anchorDate = LocalDate.of(2026, 1, 30)),
+            ),
+        )
         assertNull(SpendLimitRules.validate(SpendLimitDraft(1L, Money(1L), SpendLimitPeriod.DAILY)))
     }
 }

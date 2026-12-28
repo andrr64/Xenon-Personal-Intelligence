@@ -1,0 +1,29 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Back stacked card edge (soft blush) -->
+    <path
+        android:fillColor="#F8B4BF"
+        android:pathData="M17,5 H29 C32.31,5 35,7.69 35,11 V29 C35,32.31 32.31,35 29,35 H17 C13.69,35 11,32.31 11,29 V11 C11,7.69 13.69,5 17,5 Z" />
+    <!-- Main rounded bill sheet (coral rose) -->
+    <path
+        android:fillColor="#F06A7E"
+        android:pathData="M13,10 H26 C29.31,10 32,12.69 32,16 V36 C32,39.31 29.31,42 26,42 H13 C9.69,42 7,39.31 7,36 V16 C7,12.69 9.69,10 13,10 Z" />
+    <!-- Two rounded horizontal bill lines -->
+    <path
+        android:fillColor="#FFF5F7"
+        android:pathData="M14,17 H25 C26.1,17 27,17.9 27,19 C27,20.1 26.1,21 25,21 H14 C12.9,21 12,20.1 12,19 C12,17.9 12.9,17 14,17 Z" />
+    <path
+        android:fillColor="#FFF5F7"
+        android:pathData="M14,24 H21 C22.1,24 23,24.9 23,26 C23,27.1 22.1,28 21,28 H14 C12.9,28 12,27.1 12,26 C12,24.9 12.9,24 14,24 Z" />
+    <!-- Overlapping flat circular due badge (warm amber) -->
+    <path
+        android:fillColor="#F6B93B"
+        android:pathData="M33,24.5 A9.5,9.5 0 1 1 33,43.5 A9.5,9.5 0 1 1 33,24.5 Z" />
+    <!-- Horizontal rounded accent mark (deep berry) -->
+    <path
+        android:fillColor="#8F2237"
+        android:pathData="M29,32.5 H37 C37.83,32.5 38.5,33.17 38.5,34 C38.5,34.83 37.83,35.5 37,35.5 H29 C28.17,35.5 27.5,34.83 27.5,34 C27.5,33.17 28.17,32.5 29,32.5 Z" />
+</vector>

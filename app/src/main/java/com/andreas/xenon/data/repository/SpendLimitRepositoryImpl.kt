@@ -15,6 +15,7 @@ import com.andreas.xenon.data.db.SpendLimitRow
 import com.andreas.xenon.domain.model.CategoryKind
 import com.andreas.xenon.domain.model.SpendLimit
 import com.andreas.xenon.domain.model.SpendLimitDraft
+import com.andreas.xenon.domain.model.SpendLimitLevel
 import com.andreas.xenon.domain.model.SpendLimitPeriod
 import com.andreas.xenon.domain.model.SpendLimitStatus
 import com.andreas.xenon.domain.repository.SpendLimitRepository
@@ -34,9 +35,12 @@ class SpendLimitRepositoryImpl(private val db: AppDatabase, private val clock: A
         return combine(dao.observeAll(), changes) { rows, _ ->
             if (rows.isEmpty()) return@combine emptyList()
             val limits = rows.map { it.toDomain() }
-            val windowByLimitId = limits.associate { it.id to SpendLimitRules.windowOf(it.period, today, it.anchorDay) }
-            val spentByLimitId = HashMap<Long, Money>(limits.size)
-            for ((window, windowLimits) in limits.groupBy { windowByLimitId.getValue(it.id) }) {
+            val windowByLimitId = limits.associate {
+                it.id to SpendLimitRules.windowOf(it.period, today, it.anchorDay, it.anchorDate)
+            }
+            val activeLimits = limits.filter { !SpendLimitRules.isUpcoming(windowByLimitId.getValue(it.id), today) }
+            val spentByLimitId = HashMap<Long, Money>(activeLimits.size)
+            for ((window, windowLimits) in activeLimits.groupBy { windowByLimitId.getValue(it.id) }) {
                 val from = window.start.startOfDayMillis(zone)
                 val to = window.end.plusDays(1).startOfDayMillis(zone)
                 val totalsByCat = windowLimits.map { it.categoryId }.distinct().flatMapBatched { chunk ->
@@ -47,13 +51,16 @@ class SpendLimitRepositoryImpl(private val db: AppDatabase, private val clock: A
                 }
             }
             limits.map { limit ->
-                val spent = spentByLimitId[limit.id] ?: Money.ZERO
                 val window = windowByLimitId.getValue(limit.id)
+                val isUpcoming = SpendLimitRules.isUpcoming(window, today)
+                val spent = if (isUpcoming) Money.ZERO else (spentByLimitId[limit.id] ?: Money.ZERO)
+                val level = if (isUpcoming) SpendLimitLevel.OK else SpendLimitRules.levelOf(spent, limit.amount)
                 SpendLimitStatus(
                     limit = limit,
                     spent = spent,
                     window = window,
-                    level = SpendLimitRules.levelOf(spent, limit.amount),
+                    level = level,
+                    isUpcoming = isUpcoming,
                 )
             }
         }
@@ -75,7 +82,12 @@ class SpendLimitRepositoryImpl(private val db: AppDatabase, private val clock: A
             amount = draft.amount.minor,
             period = draft.period.name,
             createdAt = existing?.createdAt ?: clock.nowMillis(),
-            anchorDay = if (draft.period == SpendLimitPeriod.CUSTOM_DATE) draft.anchorDay else null,
+            anchorDay = if (draft.period == SpendLimitPeriod.CUSTOM_DATE) {
+                draft.anchorDate?.dayOfMonth ?: draft.anchorDay
+            } else {
+                null
+            },
+            anchorEpochDay = if (draft.period.isCustom) draft.anchorDate?.toEpochDay() else null,
         )
         if (existing == null) {
             dao.insert(entity)
@@ -99,6 +111,7 @@ class SpendLimitRepositoryImpl(private val db: AppDatabase, private val clock: A
         categoryIconKey = categoryIconKey,
         categoryColorHex = categoryColorHex,
         anchorDay = limit.anchorDay,
+        anchorDate = limit.anchorEpochDay?.let(LocalDate::ofEpochDay),
     )
 
     private companion object {

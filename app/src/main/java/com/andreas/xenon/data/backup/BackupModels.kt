@@ -98,6 +98,7 @@ data class SpendLimitDto(
     val period: String,
     val createdAt: Long,
     val anchorDay: Int? = null,
+    val anchorEpochDay: Long? = null,
 )
 
 /** Aksi bayar hutang (induk). Lihat [com.andreas.xenon.data.db.DebtPaymentBatchEntity]. */

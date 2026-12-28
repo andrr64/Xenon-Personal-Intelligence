@@ -189,7 +189,8 @@ private fun ToolFeaturedCard(
     modifier: Modifier = Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val badgeBg = if (scheme.isLight) scheme.cardSurface else tone.container()
+    val iconBg = if (scheme.isLight) scheme.cardSurface else scheme.surfaceContainerHigh
+    val iconFg = scheme.onSurface
     val fg = tone.onContainer()
     AppCard(
         modifier = modifier,
@@ -203,7 +204,7 @@ private fun ToolFeaturedCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            IconBadge(icon = icon, container = badgeBg, content = fg, size = BadgeSize.Large)
+            IconBadge(icon = icon, container = iconBg, content = iconFg, size = BadgeSize.Large)
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
@@ -242,7 +243,8 @@ private fun ToolBentoCard(
     modifier: Modifier = Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val badgeBg = if (scheme.isLight) scheme.cardSurface else tone.container()
+    val iconBg = if (scheme.isLight) scheme.cardSurface else scheme.surfaceContainerHigh
+    val iconFg = scheme.onSurface
     val fg = tone.onContainer()
     AppCard(
         modifier = modifier,
@@ -256,7 +258,7 @@ private fun ToolBentoCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            IconBadge(icon = icon, container = badgeBg, content = fg, size = BadgeSize.Medium)
+            IconBadge(icon = icon, container = iconBg, content = iconFg, size = BadgeSize.Medium)
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
                 contentDescription = null,
@@ -296,7 +298,8 @@ private fun ToolWideCard(
     modifier: Modifier = Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val badgeBg = if (scheme.isLight) scheme.cardSurface else tone.container()
+    val iconBg = if (scheme.isLight) scheme.cardSurface else scheme.surfaceContainerHigh
+    val iconFg = scheme.onSurface
     val fg = tone.onContainer()
     AppCard(
         modifier = modifier,
@@ -309,7 +312,7 @@ private fun ToolWideCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.md),
         ) {
-            IconBadge(icon = icon, container = badgeBg, content = fg, size = BadgeSize.Large)
+            IconBadge(icon = icon, container = iconBg, content = iconFg, size = BadgeSize.Large)
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(Spacing.xxs),

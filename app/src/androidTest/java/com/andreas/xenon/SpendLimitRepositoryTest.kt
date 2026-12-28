@@ -21,6 +21,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
@@ -140,5 +142,48 @@ class SpendLimitRepositoryTest {
         }
 
         assertEquals(0, limits.observeStatuses(LocalDate.of(2026, 10, 21)).first().size)
+    }
+
+    @Test
+    fun `pemakaian_custom_mingguan_menghitung_siklus_7_hari_dari_tanggal_mulai`() = runBlocking {
+        val food = category("Kopi")
+        val anchor = LocalDate.of(2026, 10, 10)
+        limits.save(
+            null,
+            SpendLimitDraft(food, Money(100_000L), SpendLimitPeriod.CUSTOM_WEEKLY, anchorDate = anchor),
+        )
+        // Siklus kedua: 17 Okt – 23 Okt
+        expense(food, 25_000L, LocalDate.of(2026, 10, 16)) // siklus 1, tidak masuk
+        expense(food, 40_000L, LocalDate.of(2026, 10, 17)) // masuk
+        expense(food, 15_000L, LocalDate.of(2026, 10, 23)) // masuk
+        expense(food, 30_000L, LocalDate.of(2026, 10, 24)) // siklus 3, tidak masuk
+
+        val status = limits.observeStatuses(LocalDate.of(2026, 10, 20)).first().single()
+
+        assertFalse(status.isUpcoming)
+        assertEquals(Money(55_000L), status.spent)
+        assertEquals(SpendLimitLevel.OK, status.level)
+        assertEquals(LocalDate.of(2026, 10, 17), status.window.start)
+        assertEquals(LocalDate.of(2026, 10, 23), status.window.end)
+    }
+
+    @Test
+    fun `batas_dengan_tanggal_mulai_masa_depan_berstatus_upcoming_dan_pemakaian_nol`() = runBlocking {
+        val travel = category("Liburan")
+        val start = LocalDate.of(2027, 1, 10)
+        limits.save(
+            null,
+            SpendLimitDraft(travel, Money(500_000L), SpendLimitPeriod.CUSTOM_WEEKLY, anchorDate = start),
+        )
+        val today = LocalDate.of(2026, 12, 28)
+        expense(travel, 200_000L, today)
+
+        val status = limits.observeStatuses(today).first().single()
+
+        assertTrue(status.isUpcoming)
+        assertEquals(Money.ZERO, status.spent)
+        assertEquals(SpendLimitLevel.OK, status.level)
+        assertEquals(LocalDate.of(2027, 1, 10), status.window.start)
+        assertEquals(LocalDate.of(2027, 1, 16), status.window.end)
     }
 }

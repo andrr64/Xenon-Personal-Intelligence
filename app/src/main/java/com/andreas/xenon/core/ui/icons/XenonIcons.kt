@@ -1,24 +1,29 @@
 package com.andreas.xenon.core.ui.icons
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.PathBuilder
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
 /**
- * Katalog ikon flat-design kustom milik Xenon (gaya Flat Geometric Duotone, 100% offline-first).
- * Seluruh artboard memakai grid tepat 24×24 dp (area aktif 20×20 dp) dengan tinta hitam ber-alpha
- * (0.18f untuk bidang isi duotone, 1.0f untuk garis geometris 1.85 dp) sehingga warna tint dari
- * `Icon(..., tint = ...)` otomatis mewarnai kedua lapisan di mode Terang maupun Gelap.
+ * Katalog ikon **Pure Flat 2D Monochrome** kustom milik Xenon (rounded geometric ala Samsung One UI,
+ * 100% offline-first). Seluruh artboard memakai grid tepat 24×24 dp dengan lapisan tinta solid
+ * akromatik (`1.0f` primer, `0.45f` menengah, `0.22f` lembut) serta `EvenOdd` cutout tanpa gradien,
+ * shadow, maupun efek 3D, sehingga seragam dengan [XenonNavIcons] di sidebar dan bottom navbar.
  */
 object XenonIcons {
     private val Ink = SolidColor(Color.Black)
-    private const val DUOTONE_ALPHA = 0.18f
-    private const val STROKE_WIDTH = 1.85f
-    private const val BADGE_STROKE_WIDTH = 1.6f
+    private const val ALPHA_PRIMARY = 1.0f
+    private const val ALPHA_MID = 0.45f
+    private const val ALPHA_SOFT = 0.22f
 
     private var _chat: ImageVector? = null
     private var _debt: ImageVector? = null
@@ -46,358 +51,326 @@ object XenonIcons {
         viewportHeight = 24f,
     )
 
-    /** Gelembung dialog geometris datar dengan bintang 4-sudut asisten Personal Intelligence. */
+    private fun PathBuilder.roundedRect(
+        left: Float,
+        top: Float,
+        right: Float,
+        bottom: Float,
+        radius: Float,
+    ) {
+        val r = radius.coerceAtMost((right - left) / 2f).coerceAtMost((bottom - top) / 2f)
+        moveTo(left + r, top)
+        horizontalLineTo(right - r)
+        quadTo(right, top, right, top + r)
+        verticalLineTo(bottom - r)
+        quadTo(right, bottom, right - r, bottom)
+        horizontalLineTo(left + r)
+        quadTo(left, bottom, left, bottom - r)
+        verticalLineTo(top + r)
+        quadTo(left, top, left + r, top)
+        close()
+    }
+
+    private fun PathBuilder.circle(cx: Float, cy: Float, r: Float) {
+        moveTo(cx + r, cy)
+        arcTo(r, r, 0f, true, true, cx - r, cy)
+        arcTo(r, r, 0f, true, true, cx + r, cy)
+        close()
+    }
+
+    private fun PathBuilder.fourPointStar(cx: Float, cy: Float, radius: Float) {
+        moveTo(cx, cy - radius)
+        quadTo(cx, cy, cx + radius, cy)
+        quadTo(cx, cy, cx, cy + radius)
+        quadTo(cx, cy, cx - radius, cy)
+        quadTo(cx, cy, cx, cy - radius)
+        close()
+    }
+
+    private fun PathBuilder.speechBubble(
+        left: Float,
+        top: Float,
+        right: Float,
+        bottom: Float,
+        tailX: Float,
+        tailY: Float,
+        radius: Float,
+    ) {
+        moveTo(left + radius, top)
+        horizontalLineTo(right - radius)
+        quadTo(right, top, right, top + radius)
+        verticalLineTo(bottom - radius)
+        quadTo(right, bottom, right - radius, bottom)
+        horizontalLineTo(left + radius * 1.35f)
+        lineTo(tailX, tailY)
+        quadTo(left + 0.3f, tailY + 0.8f, left + 0.3f, bottom - radius * 0.6f)
+        verticalLineTo(top + radius)
+        quadTo(left, top, left + radius, top)
+        close()
+    }
+
+    private fun px(cx: Float, r: Float, deg: Float): Float = cx + r * cos(deg * PI / 180.0).toFloat()
+    private fun py(cy: Float, r: Float, deg: Float): Float = cy + r * sin(deg * PI / 180.0).toFloat()
+
+    /** Busur cincin solid berujung bulat searah jarum jam (derajat layar: 0° = kanan, 90° = bawah). */
+    private fun PathBuilder.roundedAnnularArc(
+        cx: Float,
+        cy: Float,
+        rIn: Float,
+        rOut: Float,
+        startDeg: Float,
+        endDeg: Float,
+    ) {
+        val capR = (rOut - rIn) / 2f
+        val largeArc = (endDeg - startDeg) > 180f
+        moveTo(px(cx, rOut, startDeg), py(cy, rOut, startDeg))
+        arcTo(rOut, rOut, 0f, largeArc, true, px(cx, rOut, endDeg), py(cy, rOut, endDeg))
+        arcTo(capR, capR, 0f, false, true, px(cx, rIn, endDeg), py(cy, rIn, endDeg))
+        arcTo(rIn, rIn, 0f, largeArc, false, px(cx, rIn, startDeg), py(cy, rIn, startDeg))
+        arcTo(capR, capR, 0f, false, true, px(cx, rOut, startDeg), py(cy, rOut, startDeg))
+        close()
+    }
+
+    /** Panah siklus solid berujung pangkal bulat searah jarum jam di sekeliling ([cx], [cy]). */
+    private fun PathBuilder.cycleArrow(
+        cx: Float,
+        cy: Float,
+        rIn: Float,
+        rOut: Float,
+        startDeg: Float,
+        headBaseDeg: Float,
+        tipDeg: Float,
+        wingSpread: Float,
+    ) {
+        val capR = (rOut - rIn) / 2f
+        val rMid = (rIn + rOut) / 2f
+        val largeArc = (headBaseDeg - startDeg) > 180f
+        moveTo(px(cx, rOut, startDeg), py(cy, rOut, startDeg))
+        arcTo(rOut, rOut, 0f, largeArc, true, px(cx, rOut, headBaseDeg), py(cy, rOut, headBaseDeg))
+        lineTo(px(cx, rOut + wingSpread, headBaseDeg), py(cy, rOut + wingSpread, headBaseDeg))
+        lineTo(px(cx, rMid, tipDeg), py(cy, rMid, tipDeg))
+        lineTo(px(cx, rIn - wingSpread, headBaseDeg), py(cy, rIn - wingSpread, headBaseDeg))
+        lineTo(px(cx, rIn, headBaseDeg), py(cy, rIn, headBaseDeg))
+        arcTo(rIn, rIn, 0f, largeArc, false, px(cx, rIn, startDeg), py(cy, rIn, startDeg))
+        arcTo(capR, capR, 0f, false, true, px(cx, rOut, startDeg), py(cy, rOut, startDeg))
+        close()
+    }
+
+    /** Panah horizontal solid membulat; [right] = true mengarah kanan, false mengarah kiri. */
+    private fun PathBuilder.horizontalArrow(
+        yCenter: Float,
+        left: Float,
+        right: Float,
+        shaftHalf: Float,
+        wingHalf: Float,
+        headLen: Float,
+        pointRight: Boolean,
+    ) {
+        if (pointRight) {
+            val headX = right - headLen
+            moveTo(left + shaftHalf, yCenter - shaftHalf)
+            horizontalLineTo(headX)
+            verticalLineTo(yCenter - wingHalf)
+            lineTo(right, yCenter)
+            lineTo(headX, yCenter + wingHalf)
+            verticalLineTo(yCenter + shaftHalf)
+            horizontalLineTo(left + shaftHalf)
+            quadTo(left, yCenter + shaftHalf, left, yCenter)
+            quadTo(left, yCenter - shaftHalf, left + shaftHalf, yCenter - shaftHalf)
+            close()
+        } else {
+            val headX = left + headLen
+            moveTo(right - shaftHalf, yCenter + shaftHalf)
+            horizontalLineTo(headX)
+            verticalLineTo(yCenter + wingHalf)
+            lineTo(left, yCenter)
+            lineTo(headX, yCenter - wingHalf)
+            verticalLineTo(yCenter - shaftHalf)
+            horizontalLineTo(right - shaftHalf)
+            quadTo(right, yCenter - shaftHalf, right, yCenter)
+            quadTo(right, yCenter + shaftHalf, right - shaftHalf, yCenter + shaftHalf)
+            close()
+        }
+    }
+
+    /** Gelembung dialog solid membulat dengan bintang 4-sudut EvenOdd cutout. */
     private fun buildChat(): ImageVector = iconBuilder("Xenon.Chat").apply {
-        path(fill = Ink, fillAlpha = DUOTONE_ALPHA) {
-            moveTo(7f, 4f)
-            horizontalLineTo(17f)
-            quadTo(20.5f, 4f, 20.5f, 7.5f)
-            verticalLineTo(14f)
-            quadTo(20.5f, 17.5f, 17f, 17.5f)
-            horizontalLineTo(8.2f)
-            lineTo(3.5f, 20.5f)
-            verticalLineTo(7.5f)
-            quadTo(3.5f, 4f, 7f, 4f)
-            close()
+        path(fill = Ink, fillAlpha = ALPHA_SOFT) {
+            speechBubble(left = 3.0f, top = 3.2f, right = 21.0f, bottom = 17.9f, tailX = 4.9f, tailY = 20.6f, radius = 4.6f)
         }
-        path(
-            stroke = Ink,
-            strokeLineWidth = STROKE_WIDTH,
-            strokeLineCap = StrokeCap.Round,
-            strokeLineJoin = StrokeJoin.Round,
-        ) {
-            moveTo(7f, 4f)
-            horizontalLineTo(17f)
-            quadTo(20.5f, 4f, 20.5f, 7.5f)
-            verticalLineTo(14f)
-            quadTo(20.5f, 17.5f, 17f, 17.5f)
-            horizontalLineTo(8.2f)
-            lineTo(3.5f, 20.5f)
-            verticalLineTo(7.5f)
-            quadTo(3.5f, 4f, 7f, 4f)
-            close()
-        }
-        path(fill = Ink) {
-            moveTo(12f, 7.25f)
-            quadTo(12f, 10.75f, 15.5f, 10.75f)
-            quadTo(12f, 10.75f, 12f, 14.25f)
-            quadTo(12f, 10.75f, 8.5f, 10.75f)
-            quadTo(12f, 10.75f, 12f, 7.25f)
-            close()
+        path(fill = Ink, fillAlpha = ALPHA_PRIMARY, pathFillType = PathFillType.EvenOdd) {
+            speechBubble(left = 4.3f, top = 4.5f, right = 19.7f, bottom = 16.6f, tailX = 5.9f, tailY = 19.0f, radius = 3.9f)
+            fourPointStar(cx = 12f, cy = 10.55f, radius = 3.4f)
         }
     }.build()
 
-    /** Kartu/nota tagihan datar bergaris catatan dengan lencana jatuh tempo di sudut kanan bawah. */
+    /** Kartu tagihan membulat (cutout EvenOdd baris catatan) dengan lencana jam jatuh tempo solid. */
     private fun buildDebt(): ImageVector = iconBuilder("Xenon.Debt").apply {
-        path(fill = Ink, fillAlpha = DUOTONE_ALPHA) {
-            moveTo(6f, 3.5f)
-            horizontalLineTo(14f)
-            quadTo(16.5f, 3.5f, 16.5f, 6f)
-            verticalLineTo(18f)
-            quadTo(16.5f, 20.5f, 14f, 20.5f)
-            horizontalLineTo(6f)
-            quadTo(3.5f, 20.5f, 3.5f, 18f)
-            verticalLineTo(6f)
-            quadTo(3.5f, 3.5f, 6f, 3.5f)
+        path(fill = Ink, fillAlpha = ALPHA_MID, pathFillType = PathFillType.EvenOdd) {
+            roundedRect(left = 3.4f, top = 3.2f, right = 16.8f, bottom = 20.4f, radius = 3.0f)
+            roundedRect(left = 6.0f, top = 6.8f, right = 13.8f, bottom = 8.8f, radius = 1.0f)
+            roundedRect(left = 6.0f, top = 10.6f, right = 10.8f, bottom = 12.6f, radius = 1.0f)
+            roundedRect(left = 6.0f, top = 14.4f, right = 10.0f, bottom = 16.4f, radius = 1.0f)
+        }
+        // Lencana jam jatuh tempo bulat dengan potongan jarum L tunggal (tanpa tumpang-tindih EvenOdd).
+        path(fill = Ink, fillAlpha = ALPHA_PRIMARY, pathFillType = PathFillType.EvenOdd) {
+            circle(cx = 16.4f, cy = 16.4f, r = 4.6f)
+            moveTo(15.65f, 13.7f)
+            horizontalLineTo(17.15f)
+            verticalLineTo(15.75f)
+            horizontalLineTo(19.0f)
+            verticalLineTo(17.25f)
+            horizontalLineTo(15.65f)
             close()
-        }
-        path(
-            stroke = Ink,
-            strokeLineWidth = STROKE_WIDTH,
-            strokeLineCap = StrokeCap.Round,
-            strokeLineJoin = StrokeJoin.Round,
-        ) {
-            moveTo(16.5f, 11f)
-            verticalLineTo(6f)
-            quadTo(16.5f, 3.5f, 14f, 3.5f)
-            horizontalLineTo(6f)
-            quadTo(3.5f, 3.5f, 3.5f, 6f)
-            verticalLineTo(18f)
-            quadTo(3.5f, 20.5f, 6f, 20.5f)
-            horizontalLineTo(11.7f)
-        }
-        path(
-            stroke = Ink,
-            strokeLineWidth = STROKE_WIDTH,
-            strokeLineCap = StrokeCap.Round,
-            strokeLineJoin = StrokeJoin.Round,
-        ) {
-            moveTo(7f, 8f)
-            horizontalLineTo(13f)
-            moveTo(7f, 12f)
-            horizontalLineTo(11f)
-            moveTo(7f, 16f)
-            horizontalLineTo(10f)
-        }
-        path(fill = Ink, fillAlpha = DUOTONE_ALPHA) {
-            moveTo(20.5f, 16.5f)
-            arcTo(3.5f, 3.5f, 0f, true, true, 13.5f, 16.5f)
-            arcTo(3.5f, 3.5f, 0f, true, true, 20.5f, 16.5f)
-            close()
-        }
-        path(
-            stroke = Ink,
-            strokeLineWidth = STROKE_WIDTH,
-            strokeLineCap = StrokeCap.Round,
-            strokeLineJoin = StrokeJoin.Round,
-        ) {
-            moveTo(20.5f, 16.5f)
-            arcTo(3.5f, 3.5f, 0f, true, true, 13.5f, 16.5f)
-            arcTo(3.5f, 3.5f, 0f, true, true, 20.5f, 16.5f)
-            close()
-        }
-        path(
-            stroke = Ink,
-            strokeLineWidth = BADGE_STROKE_WIDTH,
-            strokeLineCap = StrokeCap.Round,
-            strokeLineJoin = StrokeJoin.Round,
-        ) {
-            moveTo(17f, 14.9f)
-            verticalLineTo(16.6f)
-            lineTo(18.3f, 17.3f)
         }
     }.build()
 
-    /** Grafik proyeksi horizon naik dengan bidang duotone datar dan bintang penunjuk arah. */
+    /** Tiga pilar proyeksi naik bertingkat membulat di atas garis dasar dengan bintang kanan/kiri atas. */
     private fun buildFuture(): ImageVector = iconBuilder("Xenon.Future").apply {
-        path(fill = Ink, fillAlpha = DUOTONE_ALPHA) {
-            moveTo(4f, 19.5f)
-            verticalLineTo(15.5f)
-            lineTo(9.5f, 11.5f)
-            lineTo(13.5f, 13.5f)
-            lineTo(20f, 7.5f)
-            verticalLineTo(19.5f)
-            close()
+        path(fill = Ink, fillAlpha = ALPHA_SOFT) {
+            roundedRect(left = 3.6f, top = 13.2f, right = 7.8f, bottom = 18.0f, radius = 1.5f)
         }
-        path(
-            stroke = Ink,
-            strokeLineWidth = STROKE_WIDTH,
-            strokeLineCap = StrokeCap.Round,
-            strokeLineJoin = StrokeJoin.Round,
-        ) {
-            moveTo(4f, 15.5f)
-            lineTo(9.5f, 11.5f)
-            lineTo(13.5f, 13.5f)
-            lineTo(20f, 7.5f)
+        path(fill = Ink, fillAlpha = ALPHA_MID) {
+            roundedRect(left = 9.9f, top = 9.6f, right = 14.1f, bottom = 18.0f, radius = 1.5f)
         }
-        path(
-            stroke = Ink,
-            strokeLineWidth = STROKE_WIDTH,
-            strokeLineCap = StrokeCap.Round,
-            strokeLineJoin = StrokeJoin.Round,
-        ) {
-            moveTo(3.5f, 19.5f)
-            horizontalLineTo(20.5f)
+        path(fill = Ink, fillAlpha = ALPHA_PRIMARY) {
+            roundedRect(left = 16.2f, top = 4.8f, right = 20.4f, bottom = 18.0f, radius = 1.5f)
         }
-        path(fill = Ink) {
-            moveTo(7.5f, 3.6f)
-            quadTo(7.5f, 6.2f, 10.1f, 6.2f)
-            quadTo(7.5f, 6.2f, 7.5f, 8.8f)
-            quadTo(7.5f, 6.2f, 4.9f, 6.2f)
-            quadTo(7.5f, 6.2f, 7.5f, 3.6f)
-            close()
+        path(fill = Ink, fillAlpha = ALPHA_SOFT) {
+            roundedRect(left = 3.2f, top = 19.2f, right = 20.8f, bottom = 20.8f, radius = 0.8f)
+        }
+        path(fill = Ink, fillAlpha = ALPHA_PRIMARY) {
+            fourPointStar(cx = 6.2f, cy = 6.8f, radius = 2.8f)
         }
     }.build()
 
-    /** Dua jalur arus kas datar berlawanan arah di atas bidang kapsul duotone lembut. */
+    /** Dua panah arus kas solid berlawanan arah di dalam squircle lembut. */
     private fun buildTransactions(): ImageVector = iconBuilder("Xenon.Transactions").apply {
-        path(fill = Ink, fillAlpha = DUOTONE_ALPHA) {
-            moveTo(7.5f, 4.5f)
-            horizontalLineTo(16.5f)
-            quadTo(20f, 4.5f, 20f, 8f)
-            verticalLineTo(16f)
-            quadTo(20f, 19.5f, 16.5f, 19.5f)
-            horizontalLineTo(7.5f)
-            quadTo(4f, 19.5f, 4f, 16f)
-            verticalLineTo(8f)
-            quadTo(4f, 4.5f, 7.5f, 4.5f)
-            close()
+        path(fill = Ink, fillAlpha = ALPHA_SOFT) {
+            roundedRect(left = 3.2f, top = 3.6f, right = 20.8f, bottom = 20.4f, radius = 5.4f)
         }
-        path(
-            stroke = Ink,
-            strokeLineWidth = STROKE_WIDTH,
-            strokeLineCap = StrokeCap.Round,
-            strokeLineJoin = StrokeJoin.Round,
-        ) {
-            moveTo(6.5f, 9f)
-            horizontalLineTo(17.5f)
-            moveTo(14.5f, 6f)
-            lineTo(17.5f, 9f)
-            lineTo(14.5f, 12f)
+        path(fill = Ink, fillAlpha = ALPHA_PRIMARY) {
+            horizontalArrow(
+                yCenter = 8.6f,
+                left = 6.5f,
+                right = 17.5f,
+                shaftHalf = 1.0f,
+                wingHalf = 2.7f,
+                headLen = 3.5f,
+                pointRight = true,
+            )
         }
-        path(
-            stroke = Ink,
-            strokeLineWidth = STROKE_WIDTH,
-            strokeLineCap = StrokeCap.Round,
-            strokeLineJoin = StrokeJoin.Round,
-        ) {
-            moveTo(17.5f, 15f)
-            horizontalLineTo(6.5f)
-            moveTo(9.5f, 12f)
-            lineTo(6.5f, 15f)
-            lineTo(9.5f, 18f)
+        path(fill = Ink, fillAlpha = ALPHA_MID) {
+            horizontalArrow(
+                yCenter = 15.4f,
+                left = 6.5f,
+                right = 17.5f,
+                shaftHalf = 1.0f,
+                wingHalf = 2.7f,
+                headLen = 3.5f,
+                pointRight = false,
+            )
         }
     }.build()
 
-    /** Indikator batas pengeluaran datar (busur meter duotone + jarum penunjuk ke ambang atas). */
+    /** Gauge setengah lingkaran solid membulat (track lembut + segmen batas + jarum & poros primer). */
     private fun buildSpendLimit(): ImageVector = iconBuilder("Xenon.SpendLimit").apply {
-        path(fill = Ink, fillAlpha = DUOTONE_ALPHA) {
-            moveTo(4.5f, 17.2f)
-            arcTo(8f, 8f, 0f, true, true, 19.5f, 17.2f)
-            close()
+        path(fill = Ink, fillAlpha = ALPHA_SOFT) {
+            roundedAnnularArc(cx = 12f, cy = 14.8f, rIn = 5.2f, rOut = 8.6f, startDeg = 160f, endDeg = 380f)
+        }
+        path(fill = Ink, fillAlpha = ALPHA_MID) {
+            roundedAnnularArc(cx = 12f, cy = 14.8f, rIn = 5.2f, rOut = 8.6f, startDeg = 160f, endDeg = 305f)
         }
         path(
             stroke = Ink,
-            strokeLineWidth = STROKE_WIDTH,
+            strokeLineWidth = 2.2f,
             strokeLineCap = StrokeCap.Round,
             strokeLineJoin = StrokeJoin.Round,
         ) {
-            moveTo(4.5f, 17.2f)
-            arcTo(8f, 8f, 0f, true, true, 19.5f, 17.2f)
+            moveTo(12f, 14.8f)
+            lineTo(px(12f, 6.2f, 305f), py(14.8f, 6.2f, 305f))
         }
-        path(
-            stroke = Ink,
-            strokeLineWidth = STROKE_WIDTH,
-            strokeLineCap = StrokeCap.Round,
-        ) {
-            moveTo(12f, 6.5f)
-            verticalLineTo(8.6f)
-        }
-        path(
-            stroke = Ink,
-            strokeLineWidth = STROKE_WIDTH,
-            strokeLineCap = StrokeCap.Round,
-        ) {
-            moveTo(12f, 15f)
-            lineTo(15.6f, 10.6f)
-        }
-        path(fill = Ink) {
-            moveTo(13.5f, 15f)
-            arcTo(1.5f, 1.5f, 0f, true, true, 10.5f, 15f)
-            arcTo(1.5f, 1.5f, 0f, true, true, 13.5f, 15f)
-            close()
+        path(fill = Ink, fillAlpha = ALPHA_PRIMARY, pathFillType = PathFillType.EvenOdd) {
+            circle(cx = 12f, cy = 14.8f, r = 2.4f)
+            circle(cx = 12f, cy = 14.8f, r = 0.85f)
         }
     }.build()
 
-    /** Grafik tiga pilar datar duotone di atas garis dasar. */
+    /** Grafik tiga pilar solid membulat dengan puncak di tengah di atas garis dasar lembut. */
     private fun buildChart(): ImageVector = iconBuilder("Xenon.Chart").apply {
-        val pillars = listOf(
-            Triple(4.75f, 8.25f, 12.5f),
-            Triple(10.25f, 13.75f, 5.5f),
-            Triple(15.75f, 19.25f, 9.5f),
-        )
-        pillars.forEach { (left, right, top) ->
-            val r = 1.2f
-            path(fill = Ink, fillAlpha = DUOTONE_ALPHA) {
-                moveTo(left, 19.5f)
-                verticalLineTo(top + r)
-                quadTo(left, top, left + r, top)
-                horizontalLineTo(right - r)
-                quadTo(right, top, right, top + r)
-                verticalLineTo(19.5f)
-                close()
-            }
-            path(
-                stroke = Ink,
-                strokeLineWidth = STROKE_WIDTH,
-                strokeLineCap = StrokeCap.Round,
-                strokeLineJoin = StrokeJoin.Round,
-            ) {
-                moveTo(left, 19.5f)
-                verticalLineTo(top + r)
-                quadTo(left, top, left + r, top)
-                horizontalLineTo(right - r)
-                quadTo(right, top, right, top + r)
-                verticalLineTo(19.5f)
-            }
+        path(fill = Ink, fillAlpha = ALPHA_MID) {
+            roundedRect(left = 3.6f, top = 11.0f, right = 8.2f, bottom = 18.2f, radius = 1.7f)
         }
-        path(
-            stroke = Ink,
-            strokeLineWidth = STROKE_WIDTH,
-            strokeLineCap = StrokeCap.Round,
-        ) {
-            moveTo(3.5f, 19.5f)
-            horizontalLineTo(20.5f)
+        path(fill = Ink, fillAlpha = ALPHA_PRIMARY) {
+            roundedRect(left = 9.7f, top = 4.4f, right = 14.3f, bottom = 18.2f, radius = 1.7f)
+        }
+        path(fill = Ink, fillAlpha = ALPHA_MID) {
+            roundedRect(left = 15.8f, top = 8.0f, right = 20.4f, bottom = 18.2f, radius = 1.7f)
+        }
+        path(fill = Ink, fillAlpha = ALPHA_SOFT) {
+            roundedRect(left = 3.0f, top = 19.2f, right = 21.0f, bottom = 20.8f, radius = 0.8f)
         }
     }.build()
 
-    /** Lingkaran siklus berulang dua arah datar (duotone lembut + dua busur panah). */
+    /** Lingkaran siklus berulang dua arah dengan dua panah busur solid simetris dan inti lembut. */
     private fun buildRecurring(): ImageVector = iconBuilder("Xenon.Recurring").apply {
-        path(fill = Ink, fillAlpha = DUOTONE_ALPHA) {
-            moveTo(18.5f, 12f)
-            arcTo(6.5f, 6.5f, 0f, true, true, 5.5f, 12f)
-            arcTo(6.5f, 6.5f, 0f, true, true, 18.5f, 12f)
-            close()
+        path(fill = Ink, fillAlpha = ALPHA_SOFT) {
+            circle(cx = 12f, cy = 12f, r = 3.3f)
         }
-        path(
-            stroke = Ink,
-            strokeLineWidth = STROKE_WIDTH,
-            strokeLineCap = StrokeCap.Round,
-            strokeLineJoin = StrokeJoin.Round,
-        ) {
-            moveTo(5.5f, 12f)
-            arcTo(6.5f, 6.5f, 0f, false, true, 16.6f, 7.4f)
-            moveTo(13.8f, 7.4f)
-            horizontalLineTo(16.6f)
-            verticalLineTo(4.6f)
+        path(fill = Ink, fillAlpha = ALPHA_PRIMARY) {
+            cycleArrow(
+                cx = 12f,
+                cy = 12f,
+                rIn = 5.7f,
+                rOut = 8.1f,
+                startDeg = 188f,
+                headBaseDeg = 304f,
+                tipDeg = 338f,
+                wingSpread = 1.4f,
+            )
         }
-        path(
-            stroke = Ink,
-            strokeLineWidth = STROKE_WIDTH,
-            strokeLineCap = StrokeCap.Round,
-            strokeLineJoin = StrokeJoin.Round,
-        ) {
-            moveTo(18.5f, 12f)
-            arcTo(6.5f, 6.5f, 0f, false, true, 7.4f, 16.6f)
-            moveTo(10.2f, 16.6f)
-            horizontalLineTo(7.4f)
-            verticalLineTo(19.4f)
+        path(fill = Ink, fillAlpha = ALPHA_MID) {
+            cycleArrow(
+                cx = 12f,
+                cy = 12f,
+                rIn = 5.7f,
+                rOut = 8.1f,
+                startDeg = 8f,
+                headBaseDeg = 124f,
+                tipDeg = 158f,
+                wingSpread = 1.4f,
+            )
         }
     }.build()
 
-    /** Sasaran impian datar (cakram duotone + cincin target terbuka + anak panah menuju pusat). */
+    /** Target sasaran konsentris datar (3 cakram bertingkat) dengan anak panah solid menuju pusat. */
     private fun buildGoal(): ImageVector = iconBuilder("Xenon.Goal").apply {
-        path(fill = Ink, fillAlpha = DUOTONE_ALPHA) {
-            moveTo(20f, 12f)
-            arcTo(8f, 8f, 0f, true, true, 4f, 12f)
-            arcTo(8f, 8f, 0f, true, true, 20f, 12f)
+        path(fill = Ink, fillAlpha = ALPHA_SOFT) {
+            circle(cx = 11.0f, cy = 13.0f, r = 7.8f)
+        }
+        path(fill = Ink, fillAlpha = ALPHA_MID) {
+            circle(cx = 11.0f, cy = 13.0f, r = 5.0f)
+        }
+        path(fill = Ink, fillAlpha = ALPHA_PRIMARY) {
+            circle(cx = 11.0f, cy = 13.0f, r = 2.3f)
+        }
+        path(
+            stroke = Ink,
+            strokeLineWidth = 2.0f,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round,
+        ) {
+            moveTo(11.0f, 13.0f)
+            lineTo(18.8f, 5.2f)
+        }
+        path(fill = Ink, fillAlpha = ALPHA_PRIMARY) {
+            moveTo(17.2f, 3.6f)
+            horizontalLineTo(19.6f)
+            quadTo(20.6f, 3.6f, 20.6f, 4.6f)
+            verticalLineTo(7.0f)
+            lineTo(18.6f, 8.2f)
+            lineTo(15.8f, 5.4f)
             close()
-        }
-        path(
-            stroke = Ink,
-            strokeLineWidth = STROKE_WIDTH,
-            strokeLineCap = StrokeCap.Round,
-            strokeLineJoin = StrokeJoin.Round,
-        ) {
-            moveTo(19.6f, 9.5f)
-            arcTo(8f, 8f, 0f, true, true, 14.5f, 4.4f)
-        }
-        path(
-            stroke = Ink,
-            strokeLineWidth = STROKE_WIDTH,
-            strokeLineCap = StrokeCap.Round,
-            strokeLineJoin = StrokeJoin.Round,
-        ) {
-            moveTo(16.3f, 10.6f)
-            arcTo(4.5f, 4.5f, 0f, true, true, 13.4f, 7.7f)
-        }
-        path(fill = Ink) {
-            moveTo(13.6f, 12f)
-            arcTo(1.6f, 1.6f, 0f, true, true, 10.4f, 12f)
-            arcTo(1.6f, 1.6f, 0f, true, true, 13.6f, 12f)
-            close()
-        }
-        path(
-            stroke = Ink,
-            strokeLineWidth = STROKE_WIDTH,
-            strokeLineCap = StrokeCap.Round,
-            strokeLineJoin = StrokeJoin.Round,
-        ) {
-            moveTo(19.5f, 4.5f)
-            lineTo(12f, 12f)
-            moveTo(17f, 4.5f)
-            horizontalLineTo(19.5f)
-            verticalLineTo(7f)
         }
     }.build()
 }

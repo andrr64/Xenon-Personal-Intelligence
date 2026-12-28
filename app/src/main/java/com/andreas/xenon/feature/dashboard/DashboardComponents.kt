@@ -24,6 +24,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.andreas.xenon.R
 import com.andreas.xenon.core.money.formatRupiah
 import com.andreas.xenon.core.money.percentOf
+import com.andreas.xenon.core.time.DateFormat
 import com.andreas.xenon.core.ui.components.input.ActionIcon
 import com.andreas.xenon.core.ui.components.input.AppButton
 import com.andreas.xenon.core.ui.components.layout.AppCard
@@ -60,10 +61,10 @@ internal fun DashboardShortcutsRow(
             .padding(top = Spacing.md),
         horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {
-        QuickShortcutPill(stringResource(R.string.common_chat), XenonIcons.Chat, onChat, Modifier.weight(1f), Tone.Butter)
-        QuickShortcutPill(stringResource(R.string.dashboard_debt_title), XenonIcons.Debt, onDebts, Modifier.weight(1f), Tone.Rose)
-        QuickShortcutPill(stringResource(R.string.dashboard_future_title), XenonIcons.Future, onFuture, Modifier.weight(1f), Tone.Butter)
-        QuickShortcutPill(stringResource(R.string.common_transactions), XenonIcons.Transactions, onTransactions, Modifier.weight(1f), Tone.Butter)
+        QuickShortcutPill(stringResource(R.string.common_chat), R.drawable.ic_dashboard_chat, onChat, Modifier.weight(1f), Tone.Lavender)
+        QuickShortcutPill(stringResource(R.string.dashboard_debt_title), R.drawable.ic_dashboard_debt, onDebts, Modifier.weight(1f), Tone.Rose)
+        QuickShortcutPill(stringResource(R.string.dashboard_future_title), R.drawable.ic_dashboard_future, onFuture, Modifier.weight(1f), Tone.Mint)
+        QuickShortcutPill(stringResource(R.string.common_transactions), R.drawable.ic_dashboard_transactions, onTransactions, Modifier.weight(1f), Tone.Sky)
     }
 }
 
@@ -133,13 +134,19 @@ internal fun LimiterDashboardRow(
     val fraction = status.usageFraction()
     val percent = status.spent.percentOf(limit.amount)
     val isHidden = LocalBalanceVisibility.current?.hidden == true
-    val progressColor = when (status.level) {
-        SpendLimitLevel.OK -> LocalMoneyColors.current.income
-        SpendLimitLevel.NEAR -> Tone.Peach.onContainer()
-        SpendLimitLevel.OVER -> MaterialTheme.colorScheme.error
+    val progressColor = when {
+        status.isUpcoming -> MaterialTheme.colorScheme.onSurfaceVariant
+        status.level == SpendLimitLevel.OK -> LocalMoneyColors.current.income
+        status.level == SpendLimitLevel.NEAR -> Tone.Peach.onContainer()
+        else -> MaterialTheme.colorScheme.error
     }
     val spentText = if (isHidden) "Rp $BALANCE_MASK" else status.spent.formatRupiah()
     val limitText = if (isHidden) "Rp $BALANCE_MASK" else limit.amount.formatRupiah()
+    val subtitleText = if (status.isUpcoming) {
+        stringResource(R.string.limit_upcoming_message, DateFormat.day(status.window.start))
+    } else {
+        "$spentText / $limitText"
+    }
 
     Column(
         modifier = modifier
@@ -171,8 +178,12 @@ internal fun LimiterDashboardRow(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = "$spentText / $limitText",
-                    style = MaterialTheme.typography.bodySmall,
+                    text = subtitleText,
+                    style = if (status.isUpcoming) {
+                        MaterialTheme.typography.bodySmall
+                    } else {
+                        MaterialTheme.typography.labelMedium
+                    },
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -194,6 +205,7 @@ internal fun LimiterDashboardRow(
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = progressColor,
+                softWrap = false,
             )
         }
     }

@@ -9,14 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.Category
-import androidx.compose.material.icons.rounded.CloudSync
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Palette
-import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -32,9 +24,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import com.andreas.xenon.BuildConfig
 import com.andreas.xenon.R
+import com.andreas.xenon.core.ui.icons.XenonNavIcons
+import com.andreas.xenon.core.ui.preview.XenonScreenPreview
 import com.andreas.xenon.core.ui.theme.ControlShape
 import com.andreas.xenon.core.ui.theme.Sizes
 import com.andreas.xenon.core.ui.theme.Spacing
+import com.andreas.xenon.core.ui.theme.XenonTheme
 import com.andreas.xenon.core.ui.theme.cardSurface
 
 /**
@@ -89,27 +84,27 @@ internal fun AppDrawer(
 
             DrawerItem(
                 title = stringResource(R.string.settings_appearance_title),
-                icon = Icons.Rounded.Palette,
+                icon = XenonNavIcons.Appearance,
                 onClick = { onNavigate(AppearanceRoute) },
             )
             DrawerItem(
                 title = stringResource(R.string.settings_security_title),
-                icon = Icons.Rounded.Shield,
+                icon = XenonNavIcons.Security,
                 onClick = { onNavigate(SecurityRoute) },
             )
             DrawerItem(
                 title = stringResource(R.string.common_category),
-                icon = Icons.Rounded.Category,
+                icon = XenonNavIcons.Categories,
                 onClick = { onNavigate(CategoriesRoute) },
             )
             DrawerItem(
                 title = stringResource(R.string.settings_ai_title),
-                icon = Icons.Rounded.AutoAwesome,
+                icon = XenonNavIcons.Assistant,
                 onClick = { onNavigate(AiRoute) },
             )
             DrawerItem(
                 title = stringResource(R.string.settings_data_title),
-                icon = Icons.Rounded.CloudSync,
+                icon = XenonNavIcons.DataBackup,
                 onClick = { onNavigate(DataRoute) },
             )
 
@@ -127,12 +122,12 @@ internal fun AppDrawer(
 
             DrawerItem(
                 title = stringResource(R.string.common_settings),
-                icon = Icons.Rounded.Settings,
+                icon = XenonNavIcons.Settings,
                 onClick = { onNavigate(SettingsRoute) },
             )
             DrawerItem(
                 title = stringResource(R.string.settings_about_title),
-                icon = Icons.Rounded.Info,
+                icon = XenonNavIcons.About,
                 onClick = { onNavigate(AboutRoute) },
             )
 
@@ -169,4 +164,12 @@ private fun DrawerItem(
             unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
         ),
     )
+}
+
+@XenonScreenPreview
+@Composable
+private fun AppDrawerPreview() {
+    XenonTheme {
+        AppDrawer(onNavigate = {})
+    }
 }

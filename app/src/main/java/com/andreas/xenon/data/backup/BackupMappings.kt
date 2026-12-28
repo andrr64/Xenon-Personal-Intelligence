@@ -132,9 +132,11 @@ internal fun GoalDto.toPhotoEntity(): GoalPhotoEntity? {
     return GoalPhotoEntity(goalId = id, mimeType = mime, sizeBytes = bytes.size.toLong(), data = bytes)
 }
 
-internal fun SpendLimitEntity.toDto() = SpendLimitDto(id, categoryId, amount, period, createdAt, anchorDay)
+internal fun SpendLimitEntity.toDto() =
+    SpendLimitDto(id, categoryId, amount, period, createdAt, anchorDay, anchorEpochDay)
 
-internal fun SpendLimitDto.toEntity() = SpendLimitEntity(id, categoryId, amount, period, createdAt, anchorDay)
+internal fun SpendLimitDto.toEntity() =
+    SpendLimitEntity(id, categoryId, amount, period, createdAt, anchorDay, anchorEpochDay)
 
 internal fun ExpensePlanDto.toEntity() = ExpensePlanEntity(id, label, amount, startMonth, endMonth, createdAt)
 

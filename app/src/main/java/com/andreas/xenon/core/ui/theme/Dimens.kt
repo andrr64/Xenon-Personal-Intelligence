@@ -63,8 +63,8 @@ object Sizes {
     /** Ukuran ikon standar di bubble, chevron, dan tombol aksi. */
     val iconMedium: Dp = 20.dp
 
-    /** Ukuran ikon pada ubin pintasan cepat vertikal di beranda (selaras grid 24×24 dp XenonIcons). */
-    val iconShortcut: Dp = 24.dp
+    /** Ukuran ikon pada ubin pintasan cepat vertikal di beranda (kelipatan 4 dp untuk ilustrasi flat 2D). */
+    val iconShortcut: Dp = 28.dp
 
     /** Ukuran ikon besar untuk pengantar layar kosong AI. */
     val iconLarge: Dp = 36.dp

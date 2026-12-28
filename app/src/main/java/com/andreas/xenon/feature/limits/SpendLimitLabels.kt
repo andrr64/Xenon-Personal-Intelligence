@@ -18,17 +18,27 @@ internal fun SpendLimitPeriod.labelRes(): Int = when (this) {
     SpendLimitPeriod.DAILY -> R.string.limit_period_daily
     SpendLimitPeriod.WEEKLY -> R.string.limit_period_weekly
     SpendLimitPeriod.MONTHLY -> R.string.limit_period_monthly
-    SpendLimitPeriod.CUSTOM_DATE -> R.string.limit_period_custom_date
+    SpendLimitPeriod.CUSTOM_WEEKLY -> R.string.limit_period_custom_weekly
+    SpendLimitPeriod.CUSTOM_DATE -> R.string.limit_period_custom_monthly
 }
 
-/** Label badge periode batas; menampilkan tanggal reset untuk siklus per tanggal. */
+/** Label badge periode batas; menampilkan tanggal mulai atau tanggal reset untuk siklus custom. */
 @Composable
-internal fun SpendLimit.periodLabel(): String =
-    if (period == SpendLimitPeriod.CUSTOM_DATE && anchorDay != null) {
-        stringResource(R.string.limit_period_custom_date_badge, anchorDay)
-    } else {
-        stringResource(period.labelRes())
+internal fun SpendLimit.periodLabel(): String = when (period) {
+    SpendLimitPeriod.CUSTOM_WEEKLY -> anchorDate?.let {
+        stringResource(R.string.limit_period_custom_weekly_badge, DateFormat.day(it))
+    } ?: stringResource(R.string.limit_period_custom_weekly_badge_short)
+    SpendLimitPeriod.CUSTOM_DATE -> {
+        val day = anchorDate?.dayOfMonth ?: anchorDay
+        if (day != null) {
+            stringResource(R.string.limit_period_custom_date_badge, day)
+        } else {
+            stringResource(period.labelRes())
+        }
     }
+    SpendLimitPeriod.DAILY, SpendLimitPeriod.WEEKLY, SpendLimitPeriod.MONTHLY ->
+        stringResource(period.labelRes())
+}
 
 /** Warna pemakaian: hijau selama aman, peach saat mendekati batas, rose saat batas tercapai. */
 internal fun SpendLimitLevel.tone(): Tone = when (this) {
@@ -39,10 +49,11 @@ internal fun SpendLimitLevel.tone(): Tone = when (this) {
 
 /** Kalimat status di bawah nama kategori. */
 @Composable
-internal fun SpendLimitStatus.message(): String = when (level) {
-    SpendLimitLevel.OK -> stringResource(R.string.limit_remaining, remaining.formatRupiah())
-    SpendLimitLevel.NEAR -> stringResource(R.string.limit_near, remaining.formatRupiah())
-    SpendLimitLevel.OVER -> stringResource(R.string.limit_reached)
+internal fun SpendLimitStatus.message(): String = when {
+    isUpcoming -> stringResource(R.string.limit_upcoming_message, DateFormat.day(window.start))
+    level == SpendLimitLevel.OK -> stringResource(R.string.limit_remaining, remaining.formatRupiah())
+    level == SpendLimitLevel.NEAR -> stringResource(R.string.limit_near, remaining.formatRupiah())
+    else -> stringResource(R.string.limit_reached)
 }
 
 /** Rentang periode dalam format biasa, misalnya "1 Okt 2026 – 31 Okt 2026". */

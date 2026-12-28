@@ -1,6 +1,8 @@
 package com.andreas.xenon.core.ui.components.feedback
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import com.andreas.xenon.core.ui.theme.Sizes
@@ -82,6 +85,61 @@ fun QuickShortcutPill(
 ) {
     val scheme = MaterialTheme.colorScheme
     val neutral = tone == Tone.Neutral
+    QuickShortcutTile(
+        label = label,
+        onClick = onClick,
+        modifier = modifier,
+        tone = tone,
+    ) {
+        Icon(
+            icon,
+            contentDescription = null,
+            tint = when {
+                !neutral -> tone.onContainer()
+                scheme.isLight -> scheme.tertiary
+                else -> scheme.primary
+            },
+            modifier = Modifier.size(Sizes.iconShortcut),
+        )
+    }
+}
+
+/**
+ * Pintasan cepat vertikal dengan ikon multi-warna Pure Flat 2D (tanpa tinting).
+ * [tone] mewarnai latar kartu dan label dari palet tema; warna asli drawable tetap utuh di mode Terang maupun Gelap.
+ */
+@Composable
+fun QuickShortcutPill(
+    label: String,
+    @DrawableRes iconRes: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    tone: Tone = Tone.Neutral,
+) {
+    QuickShortcutTile(
+        label = label,
+        onClick = onClick,
+        modifier = modifier,
+        tone = tone,
+    ) {
+        Image(
+            painter = painterResource(iconRes),
+            contentDescription = null,
+            modifier = Modifier.size(Sizes.iconShortcut),
+        )
+    }
+}
+
+@Composable
+private fun QuickShortcutTile(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier,
+    tone: Tone,
+    iconContent: @Composable () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val neutral = tone == Tone.Neutral
     Surface(
         onClick = onClick,
         shape = MaterialTheme.shapes.medium,
@@ -94,16 +152,7 @@ fun QuickShortcutPill(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(Spacing.xs + Spacing.xxs, Alignment.CenterVertically),
         ) {
-            Icon(
-                icon,
-                contentDescription = null,
-                tint = when {
-                    !neutral -> tone.onContainer()
-                    scheme.isLight -> scheme.tertiary
-                    else -> scheme.primary
-                },
-                modifier = Modifier.size(Sizes.iconShortcut),
-            )
+            iconContent()
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelMedium,
