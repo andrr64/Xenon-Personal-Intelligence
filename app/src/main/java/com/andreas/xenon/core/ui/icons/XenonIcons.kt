@@ -3,8 +3,6 @@ package com.andreas.xenon.core.ui.icons
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathBuilder
 import androidx.compose.ui.graphics.vector.path
@@ -273,6 +271,25 @@ object XenonIcons {
         }
     }.build()
 
+    /** Kapsul datar solid berujung bulat dari ([x1], [y1]) ke ([x2], [y2]) dengan ketebalan penuh [width]. */
+    private fun PathBuilder.roundedSegment(x1: Float, y1: Float, x2: Float, y2: Float, width: Float) {
+        val dx = x2 - x1
+        val dy = y2 - y1
+        val len = kotlin.math.hypot(dx.toDouble(), dy.toDouble()).toFloat()
+        if (len <= 0f) return
+        val ux = dx / len
+        val uy = dy / len
+        val r = width / 2f
+        val nx = -uy * r
+        val ny = ux * r
+        moveTo(x1 + nx, y1 + ny)
+        lineTo(x2 + nx, y2 + ny)
+        arcTo(r, r, 0f, false, false, x2 - nx, y2 - ny)
+        lineTo(x1 - nx, y1 - ny)
+        arcTo(r, r, 0f, false, false, x1 + nx, y1 + ny)
+        close()
+    }
+
     /** Gauge setengah lingkaran solid membulat (track lembut + segmen batas + jarum & poros primer). */
     private fun buildSpendLimit(): ImageVector = iconBuilder("Xenon.SpendLimit").apply {
         path(fill = Ink, fillAlpha = ALPHA_SOFT) {
@@ -281,14 +298,8 @@ object XenonIcons {
         path(fill = Ink, fillAlpha = ALPHA_MID) {
             roundedAnnularArc(cx = 12f, cy = 14.8f, rIn = 5.2f, rOut = 8.6f, startDeg = 160f, endDeg = 305f)
         }
-        path(
-            stroke = Ink,
-            strokeLineWidth = 2.2f,
-            strokeLineCap = StrokeCap.Round,
-            strokeLineJoin = StrokeJoin.Round,
-        ) {
-            moveTo(12f, 14.8f)
-            lineTo(px(12f, 6.2f, 305f), py(14.8f, 6.2f, 305f))
+        path(fill = Ink, fillAlpha = ALPHA_PRIMARY) {
+            roundedSegment(12f, 14.8f, px(12f, 6.2f, 305f), py(14.8f, 6.2f, 305f), width = 2.2f)
         }
         path(fill = Ink, fillAlpha = ALPHA_PRIMARY, pathFillType = PathFillType.EvenOdd) {
             circle(cx = 12f, cy = 14.8f, r = 2.4f)
@@ -354,14 +365,8 @@ object XenonIcons {
         path(fill = Ink, fillAlpha = ALPHA_PRIMARY) {
             circle(cx = 11.0f, cy = 13.0f, r = 2.3f)
         }
-        path(
-            stroke = Ink,
-            strokeLineWidth = 2.0f,
-            strokeLineCap = StrokeCap.Round,
-            strokeLineJoin = StrokeJoin.Round,
-        ) {
-            moveTo(11.0f, 13.0f)
-            lineTo(18.8f, 5.2f)
+        path(fill = Ink, fillAlpha = ALPHA_PRIMARY) {
+            roundedSegment(11.0f, 13.0f, 18.8f, 5.2f, width = 2.0f)
         }
         path(fill = Ink, fillAlpha = ALPHA_PRIMARY) {
             moveTo(17.2f, 3.6f)

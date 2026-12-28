@@ -178,6 +178,30 @@ interface OpenedBackup {
     val preview: BackupPreview
 }
 
+/** Status kompatibilitas berkas cadangan terhadap versi aplikasi dan skema saat ini. */
+enum class BackupCompatibility {
+    COMPATIBLE,
+    COMPATIBLE_WITH_WARNINGS,
+}
+
+/** Status verifikasi integritas berkas cadangan. */
+enum class BackupIntegrityStatus {
+    VERIFIED_ENCRYPTED,
+    VERIFIED_CHECKSUM,
+    UNVERIFIED_LEGACY,
+}
+
+/** Jenis peringatan kondisi spesial saat membuka berkas cadangan (tidak memblokir pemulihan). */
+enum class BackupWarningKind {
+    LEGACY_FORMAT,
+    NEWER_APP_VERSION,
+    NEWER_DB_SCHEMA,
+    OLDER_DB_SCHEMA,
+    DIFFERENT_BUILD_TYPE,
+    UNKNOWN_OPTIONAL_FEATURES,
+    FUTURE_TIMESTAMP,
+}
+
 data class BackupPreview(
     val createdAt: Long,
     val walletCount: Int,
@@ -188,6 +212,18 @@ data class BackupPreview(
     val latestMillis: Long?,
     val netWorth: Money,
     val encrypted: Boolean,
+    val formatVersion: Int = 1,
+    val appVersion: String = "",
+    val appVersionCode: Int? = null,
+    val dbSchemaVersion: Int? = null,
+    val backupId: String? = null,
+    val integrity: BackupIntegrityStatus = BackupIntegrityStatus.UNVERIFIED_LEGACY,
+    val compatibility: BackupCompatibility = BackupCompatibility.COMPATIBLE,
+    val warnings: List<BackupWarningKind> = emptyList(),
+    val goalCount: Int = 0,
+    val spendLimitCount: Int = 0,
+    val debtCount: Int = 0,
+    val attachmentCount: Int = 0,
 )
 
 /** Pilihan tema tampilan. SYSTEM mengikuti pengaturan terang/gelap ponsel. Teksnya ada di layar pengaturan. */

@@ -86,7 +86,7 @@ fun AppButton(
         )
     }
     val border = if (variant == ButtonVariant.Outline) {
-        BorderStroke(Sizes.borderThin, if (enabled) scheme.outline else scheme.outlineVariant)
+        BorderStroke(Sizes.borderThin, if (enabled) scheme.outlineVariant else scheme.outlineVariant.copy(alpha = 0.45f))
     } else {
         null
     }

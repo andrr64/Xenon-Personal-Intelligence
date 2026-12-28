@@ -1,7 +1,6 @@
 ﻿package com.andreas.xenon.feature.future
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -33,8 +32,8 @@ import com.andreas.xenon.core.ui.components.layout.SectionLabel
 import com.andreas.xenon.core.ui.text.asString
 import com.andreas.xenon.core.ui.text.toUiText
 import com.andreas.xenon.core.ui.theme.BadgeSize
-import com.andreas.xenon.core.ui.theme.Sizes
 import com.andreas.xenon.core.ui.theme.Spacing
+import com.andreas.xenon.core.ui.theme.cardSurface
 import com.andreas.xenon.domain.model.Advice
 import com.andreas.xenon.domain.model.AdviceSeverity
 
@@ -72,20 +71,13 @@ private fun AdviceCard(advice: Advice, modifier: Modifier) {
     }
     val scheme = MaterialTheme.colorScheme
     val info = kind == NoteKind.Info
-    val container = if (info) scheme.surfaceContainerLow else kind.tone.container()
+    val container = if (info) scheme.cardSurface else kind.tone.container()
     val content = if (info) scheme.onSurfaceVariant else kind.tone.onContainer()
     val shape = MaterialTheme.shapes.large
     Row(
         modifier
             .clip(shape)
             .background(container, shape)
-            .then(
-                if (info) {
-                    Modifier.border(Sizes.borderThin, scheme.outlineVariant.copy(alpha = 0.7f), shape)
-                } else {
-                    Modifier
-                },
-            )
             .padding(Spacing.md)
             .then(if (kind == NoteKind.Error) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier),
         verticalAlignment = Alignment.Top,

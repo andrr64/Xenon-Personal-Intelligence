@@ -232,7 +232,7 @@ private fun ColorDot(color: Color, selected: Boolean, label: String, onClick: ()
         contentAlignment = Alignment.Center,
     ) {
         if (selected) {
-            val checkTint = if (color.luminance() > 0.5f) Color(0xFF16181D) else Color.White
+            val checkTint = if (color.luminance() > 0.5f) Color(0xFF18171F) else Color.White
             Icon(Icons.Rounded.Check, contentDescription = null, tint = checkTint, modifier = Modifier.size(18.dp))
         }
     }

@@ -39,6 +39,7 @@ import com.andreas.xenon.core.time.DateFormat
 import com.andreas.xenon.core.ui.components.input.AppButton
 import com.andreas.xenon.core.ui.components.input.ButtonSize
 import com.andreas.xenon.core.ui.components.input.ButtonVariant
+import com.andreas.xenon.core.ui.components.layout.BadgeRow
 import com.andreas.xenon.core.ui.components.layout.CheckRow
 import com.andreas.xenon.core.ui.components.feedback.ConfirmDialog
 import com.andreas.xenon.core.ui.components.layout.DetailScaffold
@@ -53,7 +54,10 @@ import com.andreas.xenon.core.ui.components.feedback.Tone
 import com.andreas.xenon.core.ui.preview.XenonScreenPreview
 import com.andreas.xenon.core.ui.theme.Spacing
 import com.andreas.xenon.core.ui.theme.XenonTheme
+import com.andreas.xenon.domain.model.BackupCompatibility
+import com.andreas.xenon.domain.model.BackupIntegrityStatus
 import com.andreas.xenon.domain.model.BackupSecretKind
+import com.andreas.xenon.domain.model.BackupWarningKind
 
 @Composable
 fun DataScreen(vm: DataViewModel, onBack: () -> Unit) {
@@ -269,8 +273,43 @@ internal fun DataContent(
             secondaryLabel = stringResource(R.string.common_cancel),
             onSecondary = onCancelRestore,
         ) {
+            BadgeRow {
+                when (preview.integrity) {
+                    BackupIntegrityStatus.VERIFIED_ENCRYPTED -> StatusPill(
+                        stringResource(R.string.backup_preview_status_verified_encrypted),
+                        tone = Tone.Mint,
+                        dot = true,
+                    )
+                    BackupIntegrityStatus.VERIFIED_CHECKSUM -> StatusPill(
+                        stringResource(R.string.backup_preview_status_verified),
+                        tone = Tone.Mint,
+                        dot = true,
+                    )
+                    BackupIntegrityStatus.UNVERIFIED_LEGACY -> StatusPill(
+                        stringResource(R.string.backup_preview_status_legacy),
+                        tone = Tone.Neutral,
+                    )
+                }
+                if (preview.compatibility == BackupCompatibility.COMPATIBLE_WITH_WARNINGS) {
+                    StatusPill(
+                        stringResource(R.string.backup_preview_status_warning),
+                        tone = Tone.Peach,
+                        dot = true,
+                    )
+                }
+            }
             Column {
                 KeyValueRow(stringResource(R.string.backup_preview_created), DateFormat.dayTime(preview.createdAt))
+                if (preview.appVersion.isNotBlank()) {
+                    val versionText = preview.appVersionCode?.let {
+                        stringResource(R.string.backup_preview_app_version_with_code, preview.appVersion, it)
+                    } ?: preview.appVersion
+                    KeyValueRow(stringResource(R.string.backup_preview_app_version), versionText)
+                }
+                val formatText = preview.dbSchemaVersion?.let {
+                    stringResource(R.string.backup_preview_format_with_schema, preview.formatVersion, it)
+                } ?: stringResource(R.string.backup_preview_format_value, preview.formatVersion)
+                KeyValueRow(stringResource(R.string.backup_preview_format), formatText)
                 KeyValueRow(stringResource(R.string.common_wallet), preview.walletCount.toString())
                 KeyValueRow(stringResource(R.string.common_category), preview.categoryCount.toString())
                 KeyValueRow(stringResource(R.string.common_transactions), preview.transactionCount.toString())
@@ -283,6 +322,26 @@ internal fun DataContent(
                     }
                 }
                 KeyValueRow(stringResource(R.string.backup_preview_total_balance), preview.netWorth.formatRupiah())
+            }
+            if (preview.warnings.isNotEmpty()) {
+                val warningText = preview.warnings.map { kind ->
+                    stringResource(
+                        when (kind) {
+                            BackupWarningKind.LEGACY_FORMAT -> R.string.backup_warning_legacy_format
+                            BackupWarningKind.NEWER_APP_VERSION -> R.string.backup_warning_newer_app
+                            BackupWarningKind.NEWER_DB_SCHEMA -> R.string.backup_warning_newer_schema
+                            BackupWarningKind.OLDER_DB_SCHEMA -> R.string.backup_warning_older_schema
+                            BackupWarningKind.DIFFERENT_BUILD_TYPE -> R.string.backup_warning_different_build
+                            BackupWarningKind.UNKNOWN_OPTIONAL_FEATURES -> R.string.backup_warning_unknown_optional_features
+                            BackupWarningKind.FUTURE_TIMESTAMP -> R.string.backup_warning_future_timestamp
+                        },
+                    )
+                }.joinToString("\n")
+                InfoNote(
+                    text = warningText,
+                    title = stringResource(R.string.backup_preview_compatibility_title),
+                    kind = NoteKind.Warning,
+                )
             }
             if (preview.encrypted && preview.credentialCount > 0) {
                 CheckRow(

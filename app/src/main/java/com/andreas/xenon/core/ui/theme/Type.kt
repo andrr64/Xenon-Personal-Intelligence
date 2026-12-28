@@ -83,7 +83,7 @@ val XenonTypography = Typography(
     ),
     headlineLarge = base.headlineLarge.copy(
         fontFamily = EditorialDisplaySerif,
-        fontWeight = FontWeight.SemiBold,
+        fontWeight = FontWeight.Medium,
         fontSize = 28.sp,
         lineHeight = 34.sp,
         letterSpacing = (-0.4).sp,
@@ -91,7 +91,7 @@ val XenonTypography = Typography(
     ),
     headlineMedium = base.headlineMedium.copy(
         fontFamily = EditorialDisplaySerif,
-        fontWeight = FontWeight.SemiBold,
+        fontWeight = FontWeight.Medium,
         fontSize = 24.sp,
         lineHeight = 30.sp,
         letterSpacing = (-0.3).sp,
@@ -99,7 +99,7 @@ val XenonTypography = Typography(
     ),
     headlineSmall = base.headlineSmall.copy(
         fontFamily = EditorialDisplaySerif,
-        fontWeight = FontWeight.SemiBold,
+        fontWeight = FontWeight.Medium,
         fontSize = 22.sp,
         lineHeight = 28.sp,
         letterSpacing = (-0.2).sp,
@@ -107,7 +107,7 @@ val XenonTypography = Typography(
     ),
     titleLarge = base.titleLarge.copy(
         fontFamily = EditorialSerif,
-        fontWeight = FontWeight.SemiBold,
+        fontWeight = FontWeight.Medium,
         fontSize = 20.sp,
         lineHeight = 26.sp,
         letterSpacing = (-0.15).sp,
@@ -235,7 +235,7 @@ val ChatAssistantTextStyle = TextStyle(
     fontFamily = EditorialSerif,
     fontWeight = FontWeight.Normal,
     fontSize = 16.sp,
-    lineHeight = 24.sp,
+    lineHeight = 26.sp,
     letterSpacing = 0.sp,
     fontFeatureSettings = SERIF_TABULAR,
 )
@@ -245,7 +245,7 @@ val ChatAssistantNoteStyle = TextStyle(
     fontFamily = EditorialSerif,
     fontWeight = FontWeight.Normal,
     fontSize = 13.sp,
-    lineHeight = 19.sp,
+    lineHeight = 20.sp,
     letterSpacing = 0.sp,
     fontFeatureSettings = SERIF_TABULAR,
 )

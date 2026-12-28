@@ -35,6 +35,7 @@ fun MsgKey.resId(): Int = when (this) {
     MsgKey.ATTACHMENT_TOO_LARGE -> R.string.msg_attachment_too_large
     MsgKey.ATTACHMENT_TOO_MANY -> R.string.msg_attachment_too_many
     MsgKey.BACKUP_API_KEY_INVALID -> R.string.msg_backup_api_key_invalid
+    MsgKey.BACKUP_APP_MISMATCH -> R.string.msg_backup_app_mismatch
     MsgKey.BACKUP_BALANCE_MISMATCH -> R.string.msg_backup_balance_mismatch
     MsgKey.BACKUP_CATEGORY_KIND_INVALID -> R.string.msg_backup_category_kind_invalid
     MsgKey.BACKUP_CATEGORY_KIND_MISMATCH -> R.string.msg_backup_category_kind_mismatch
@@ -42,27 +43,34 @@ fun MsgKey.resId(): Int = when (this) {
     MsgKey.BACKUP_CATEGORY_NAME_DUPLICATE -> R.string.msg_backup_category_name_duplicate
     MsgKey.BACKUP_CATEGORY_NAME_INVALID -> R.string.msg_backup_category_name_invalid
     MsgKey.BACKUP_CATEGORY_REQUIRED -> R.string.msg_backup_category_required
+    MsgKey.BACKUP_CHECKSUM_MISMATCH -> R.string.msg_backup_checksum_mismatch
     MsgKey.BACKUP_DEBT_INVALID -> R.string.msg_backup_debt_invalid
     MsgKey.BACKUP_DEBT_LINK_MISSING -> R.string.msg_backup_debt_link_missing
     MsgKey.BACKUP_DEBT_PAYMENT_INVALID -> R.string.msg_backup_debt_payment_invalid
     MsgKey.BACKUP_DECRYPT_FAILED -> R.string.msg_backup_decrypt_failed
+    MsgKey.BACKUP_FEATURE_UNSUPPORTED -> R.string.msg_backup_feature_unsupported
     MsgKey.BACKUP_FILE_CORRUPT -> R.string.msg_backup_file_corrupt
     MsgKey.BACKUP_FILE_INVALID -> R.string.msg_backup_file_invalid
     MsgKey.BACKUP_FILE_TOO_LARGE -> R.string.msg_backup_file_too_large
+    MsgKey.BACKUP_GOAL_INVALID -> R.string.msg_backup_goal_invalid
     MsgKey.BACKUP_EXPORT_TOO_LARGE -> R.string.msg_backup_export_too_large
     MsgKey.FX_RATE_UNAVAILABLE -> R.string.msg_fx_rate_unavailable
     MsgKey.BACKUP_ATTACHMENT_INVALID -> R.string.msg_backup_attachment_invalid
     MsgKey.BACKUP_ID_DUPLICATE -> R.string.msg_backup_id_duplicate
     MsgKey.BACKUP_INCOME_INVALID -> R.string.msg_backup_income_invalid
     MsgKey.BACKUP_EXPENSE_INVALID -> R.string.msg_backup_expense_invalid
+    MsgKey.BACKUP_METADATA_INVALID -> R.string.msg_backup_metadata_invalid
+    MsgKey.BACKUP_METADATA_MISMATCH -> R.string.msg_backup_metadata_mismatch
     MsgKey.BACKUP_RECURRING_INVALID -> R.string.msg_backup_recurring_invalid
     MsgKey.BACKUP_NOTE_TOO_LONG -> R.string.msg_backup_note_too_long
     MsgKey.BACKUP_NOT_BACKUP_FILE -> R.string.msg_backup_not_backup_file
     MsgKey.BACKUP_PASSWORD_DIGITS_ONLY -> R.string.msg_backup_password_digits_only
     MsgKey.BACKUP_PASSWORD_TOO_SHORT -> R.string.msg_backup_password_too_short
+    MsgKey.BACKUP_PLAIN_HAS_CREDENTIALS -> R.string.msg_backup_plain_has_credentials
     MsgKey.BACKUP_PROVIDER_INVALID -> R.string.msg_backup_provider_invalid
     MsgKey.BACKUP_SECRET_KIND_MISSING -> R.string.msg_backup_secret_kind_missing
     MsgKey.BACKUP_SECRET_REQUIRED -> R.string.msg_backup_secret_required
+    MsgKey.BACKUP_SPEND_LIMIT_INVALID -> R.string.msg_backup_spend_limit_invalid
     MsgKey.BACKUP_TRANSFER_HAS_CATEGORY -> R.string.msg_backup_transfer_has_category
     MsgKey.BACKUP_TRANSFER_INCOMPLETE -> R.string.msg_backup_transfer_incomplete
     MsgKey.BACKUP_TRANSFER_TARGET_INVALID -> R.string.msg_backup_transfer_target_invalid

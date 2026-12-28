@@ -63,8 +63,8 @@ object Sizes {
     /** Ukuran ikon standar di bubble, chevron, dan tombol aksi. */
     val iconMedium: Dp = 20.dp
 
-    /** Ukuran ikon pada ubin pintasan cepat vertikal di beranda (kelipatan 4 dp untuk ilustrasi flat 2D). */
-    val iconShortcut: Dp = 28.dp
+    /** Ukuran ikon pada ubin pintasan cepat vertikal di beranda (selaras grid 24×24 dp XenonIcons). */
+    val iconShortcut: Dp = 24.dp
 
     /** Ukuran ikon besar untuk pengantar layar kosong AI. */
     val iconLarge: Dp = 36.dp
@@ -148,7 +148,8 @@ fun BadgeSize.shape(): RoundedCornerShape = RoundedCornerShape(50)
 val ColorScheme.isLight: Boolean get() = background.luminance() > 0.5f
 
 /**
- * Permukaan kartu utama: kertas putih bersih di mode terang, dark-slate terangkat di mode gelap.
+ * Permukaan kartu utama: kertas putih bersih di atas kanvas soft lavender-paper (#F4F3F8) di mode terang,
+ * deep lavender-charcoal terangkat (#201F28) di atas kanvas (#16151C) di mode gelap.
  */
 val ColorScheme.cardSurface: Color get() = if (isLight) surfaceContainerLowest else surfaceContainerLow
 
@@ -159,16 +160,16 @@ val ColorScheme.cardSurface: Color get() = if (isLight) surfaceContainerLowest e
 val ColorScheme.raised: Color get() = if (isLight) surfaceContainerLowest else surfaceContainerHighest
 
 /**
- * Latar kepala kartu saldo: ice-blue lembut (#E6F2FC) di mode terang, slate-biru gelap (#162738) di mode gelap.
+ * Latar kepala kartu saldo: soft lavender-stone (#E5E2EE) di mode terang, (#282733) di mode gelap.
  * Pasangannya [onLedgerHead].
  */
-val ColorScheme.ledgerHead: Color get() = tertiaryContainer
+val ColorScheme.ledgerHead: Color get() = surfaceContainer
 
 /** Warna teks dan ikon di atas [ledgerHead]. */
-val ColorScheme.onLedgerHead: Color get() = onTertiaryContainer
+val ColorScheme.onLedgerHead: Color get() = onSurface
 
-/** Warna indikator aktif pada NavigationBar bawah (kapsul mint-teal lembut). */
+/** Warna indikator aktif pada NavigationBar bawah (kapsul lavender lembut). */
 val ColorScheme.navIndicatorColor: Color get() = primaryContainer
 
 /** Warna ikon di atas [navIndicatorColor]. */
-val ColorScheme.onNavIndicatorColor: Color get() = primary
+val ColorScheme.onNavIndicatorColor: Color get() = onPrimaryContainer

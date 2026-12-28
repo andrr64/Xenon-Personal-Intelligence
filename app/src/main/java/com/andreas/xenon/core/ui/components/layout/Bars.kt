@@ -16,7 +16,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -31,9 +30,7 @@ import androidx.compose.ui.res.stringResource
 import com.andreas.xenon.R
 import com.andreas.xenon.core.ui.text.UiText
 import com.andreas.xenon.core.ui.text.asString
-import com.andreas.xenon.core.ui.theme.Sizes
 import com.andreas.xenon.core.ui.theme.Spacing
-import com.andreas.xenon.core.ui.theme.cardSurface
 import com.andreas.xenon.core.ui.components.feedback.ErrorBanner
 import com.andreas.xenon.core.ui.components.input.ActionIcon
 import com.andreas.xenon.core.ui.components.input.AppButton
@@ -88,19 +85,16 @@ fun DetailScaffold(
 @Composable
 fun BottomActionBar(content: @Composable ColumnScope.() -> Unit) {
     val scheme = MaterialTheme.colorScheme
-    Surface(color = scheme.cardSurface) {
-        Column(Modifier.fillMaxWidth()) {
-            HorizontalDivider(thickness = Sizes.borderThin, color = scheme.outlineVariant.copy(alpha = 0.5f))
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .imePadding()
-                    .padding(horizontal = Spacing.textGutter, vertical = Spacing.md),
-                verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-                content = content,
-            )
-        }
+    Surface(color = scheme.background) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .imePadding()
+                .padding(horizontal = Spacing.textGutter, vertical = Spacing.md),
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+            content = content,
+        )
     }
 }
 

@@ -1,6 +1,5 @@
 package com.andreas.xenon.core.ui.components.finance
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -35,7 +34,6 @@ import com.andreas.xenon.core.money.formatRupiah
 import com.andreas.xenon.core.ui.theme.BadgeSize
 import com.andreas.xenon.core.ui.theme.balanceAmountStyleFor
 import com.andreas.xenon.core.ui.theme.LocalMoneyColors
-import com.andreas.xenon.core.ui.theme.Sizes
 import com.andreas.xenon.core.ui.theme.Spacing
 import com.andreas.xenon.core.ui.theme.cardSurface
 import com.andreas.xenon.core.ui.theme.ledgerHead
@@ -47,7 +45,7 @@ import com.andreas.xenon.core.ui.components.layout.StatusPill
 
 /**
  * Kartu besar untuk satu hal yang paling penting di layar (saldo):
- * permukaan kertas/slate dengan garis tepi tipis ([outlineVariant]) tanpa gradien dekoratif.
+ * permukaan kertas/warm charcoal tanpa border maupun gradien dekoratif.
  */
 @Composable
 fun HeroCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
@@ -56,7 +54,6 @@ fun HeroCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() 
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.extraLarge,
         color = scheme.cardSurface,
-        border = BorderStroke(Sizes.borderThin, scheme.outlineVariant.copy(alpha = 0.5f)),
     ) {
         Column(content = content)
     }
@@ -113,7 +110,7 @@ fun BalanceHero(
                 if (visibility != null) {
                     Surface(
                         shape = CircleShape,
-                        color = scheme.onLedgerHead.copy(alpha = 0.10f),
+                        color = scheme.onLedgerHead.copy(alpha = 0.08f),
                         modifier = Modifier.size(BadgeSize.Medium.box),
                     ) {
                         ActionIcon(
@@ -186,7 +183,7 @@ private fun FlowLine(label: String, value: String, tone: Tone, valueColor: Color
     Row(
         Modifier
             .fillMaxWidth()
-            .then(if (divider) Modifier.dashedTopLine(MaterialTheme.colorScheme.outlineVariant) else Modifier)
+            .then(if (divider) Modifier.dashedTopLine(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)) else Modifier)
             .padding(vertical = Spacing.sm + Spacing.xxs),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.md),

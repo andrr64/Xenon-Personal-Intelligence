@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
@@ -30,7 +29,6 @@ import com.andreas.xenon.core.ui.theme.ControlShape
 import com.andreas.xenon.core.ui.theme.Sizes
 import com.andreas.xenon.core.ui.theme.Spacing
 import com.andreas.xenon.core.ui.theme.XenonTheme
-import com.andreas.xenon.core.ui.theme.cardSurface
 
 /**
  * Sidebar kiri (Left Navigation Drawer) untuk Pengaturan dan utilitas aplikasi.
@@ -43,7 +41,7 @@ internal fun AppDrawer(
     val scheme = MaterialTheme.colorScheme
     ModalDrawerSheet(
         modifier = modifier.width(Sizes.drawerWidth),
-        drawerContainerColor = scheme.cardSurface,
+        drawerContainerColor = scheme.background,
         drawerTonalElevation = Sizes.elevationNone,
     ) {
         Column(
@@ -70,9 +68,7 @@ internal fun AppDrawer(
                 )
             }
 
-            Spacer(Modifier.height(Spacing.lg))
-            HorizontalDivider(thickness = Sizes.borderThin, color = scheme.outlineVariant.copy(alpha = 0.5f))
-            Spacer(Modifier.height(Spacing.md))
+            Spacer(Modifier.height(Spacing.xl))
 
             // Section Label: Pengaturan
             Text(
@@ -108,9 +104,7 @@ internal fun AppDrawer(
                 onClick = { onNavigate(DataRoute) },
             )
 
-            Spacer(Modifier.height(Spacing.lg))
-            HorizontalDivider(thickness = Sizes.borderThin, color = scheme.outlineVariant.copy(alpha = 0.5f))
-            Spacer(Modifier.height(Spacing.md))
+            Spacer(Modifier.height(Spacing.xl))
 
             // Section Label: Lainnya
             Text(

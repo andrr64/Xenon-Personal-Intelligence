@@ -1,6 +1,5 @@
 ﻿package com.andreas.xenon.core.ui.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -35,16 +34,13 @@ import com.andreas.xenon.core.ui.theme.ChatAssistantTextStyle
 import com.andreas.xenon.core.ui.theme.Sizes
 import com.andreas.xenon.core.ui.theme.Spacing
 import com.andreas.xenon.core.ui.theme.cardSurface
-import com.andreas.xenon.core.ui.theme.isLight
 
-private val UserBubbleShape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = 16.dp, bottomEnd = 4.dp)
-private val AssistantBubbleShape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = 4.dp, bottomEnd = 16.dp)
+private val UserBubbleShape = RoundedCornerShape(20.dp)
 
 /**
- * Gelembung percakapan Soft Minimalist:
- * pesan pengguna rata kanan memakai [primaryContainer] dengan [onPrimaryContainer], sedangkan balasan asisten
- * rata kiri memakai [surfaceContainer] dengan sudut asimetris menghadap kiri.
- * [content] bebas berupa teks maupun widget terstruktur.
+ * Percakapan editorial ala Claude:
+ * pesan pengguna rata kanan memakai gelembung lembut tanpa border ([surfaceContainer]), sedangkan balasan
+ * asisten tampil langsung di atas kanvas tanpa kotak/border dengan tipografi serif Newsreader yang lega.
  */
 @Composable
 fun ChatBubble(
@@ -57,18 +53,25 @@ fun ChatBubble(
         modifier.fillMaxWidth(),
         horizontalArrangement = if (fromUser) Arrangement.End else Arrangement.Start,
     ) {
-        Column(
-            Modifier
-                .then(if (fromUser) Modifier else Modifier.padding(end = Spacing.lg))
-                .widthIn(max = if (fromUser) USER_BUBBLE_MAX else ASSISTANT_BUBBLE_MAX)
-                .background(
-                    color = if (fromUser) scheme.primaryContainer else scheme.surfaceContainer,
-                    shape = if (fromUser) UserBubbleShape else AssistantBubbleShape,
-                )
-                .padding(horizontal = Spacing.lg, vertical = Spacing.md),
-            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-            content = content,
-        )
+        if (fromUser) {
+            Column(
+                Modifier
+                    .widthIn(max = USER_BUBBLE_MAX)
+                    .background(color = scheme.surfaceContainer, shape = UserBubbleShape)
+                    .padding(horizontal = Spacing.lg, vertical = Spacing.md),
+                verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+                content = content,
+            )
+        } else {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = ASSISTANT_PROSE_MAX)
+                    .padding(horizontal = Spacing.xs, vertical = Spacing.xs),
+                verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+                content = content,
+            )
+        }
     }
 }
 
@@ -80,16 +83,16 @@ fun ChatBubbleText(text: String, fromUser: Boolean, modifier: Modifier = Modifie
         text = text,
         modifier = modifier,
         style = if (fromUser) MaterialTheme.typography.bodyMedium else ChatAssistantTextStyle,
-        color = if (fromUser) scheme.onPrimaryContainer else scheme.onSurface,
-        codeBg = if (fromUser) scheme.onPrimaryContainer.copy(alpha = 0.12f) else scheme.surfaceContainerHigh,
-        codeColor = if (fromUser) scheme.onPrimaryContainer else scheme.onSurface,
-        quoteBarColor = if (fromUser) scheme.onPrimaryContainer.copy(alpha = 0.45f) else scheme.primary,
-        linkColor = if (fromUser) scheme.onPrimaryContainer else if (scheme.isLight) scheme.onPrimaryContainer else scheme.primary,
+        color = scheme.onSurface,
+        codeBg = if (fromUser) scheme.surfaceContainerHigh else scheme.surfaceContainerLow,
+        codeColor = scheme.onSurface,
+        quoteBarColor = scheme.primary,
+        linkColor = scheme.primary,
     )
 }
 
 /**
- * Kolom tulis pesan Soft Minimalist: permukaan kartu berbatas tipis `outlineVariant` dengan tombol kirim
+ * Kolom tulis pesan ala Claude: permukaan kertas/charcoal membulat tanpa border dengan tombol kirim
  * berukuran minimal 44 dp di sisi kanan.
  */
 @Composable
@@ -104,7 +107,7 @@ fun ChatComposer(
     sendEnabled: Boolean = value.isNotBlank(),
 ) {
     val scheme = MaterialTheme.colorScheme
-    val shape = MaterialTheme.shapes.large
+    val shape = MaterialTheme.shapes.extraLarge
     Surface(
         modifier = modifier
             .fillMaxWidth()
@@ -112,7 +115,6 @@ fun ChatComposer(
             .padding(horizontal = Spacing.gutter, vertical = Spacing.sm),
         shape = shape,
         color = scheme.cardSurface,
-        border = BorderStroke(Sizes.borderThin, scheme.outlineVariant),
     ) {
         TextField(
             value = value,
@@ -160,5 +162,5 @@ fun ChatComposer(
     }
 }
 
-private val USER_BUBBLE_MAX = 280.dp
-private val ASSISTANT_BUBBLE_MAX = 340.dp
+private val USER_BUBBLE_MAX = 300.dp
+private val ASSISTANT_PROSE_MAX = 560.dp

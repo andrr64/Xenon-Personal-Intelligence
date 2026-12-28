@@ -82,6 +82,11 @@ Nama berkas bawaan: `xenon-AAAA-MM-DD.smbk` (atau `.json`).
 - `version` 4 menambah `expensePlans` dan `inactiveMonths` pada `incomePlans` (dokumen 09 §2.3a, §2.3b). Berkas v4 yang tidak memuat `expensePlans` ditolak. Berkas v3 atau lebih lama dibuka dengan rencana pengeluaran kosong dan bulan nonaktif kosong.
 - `version` 2 menambah `incomePlans`, `debtPlans`, dan `debts` (dokumen 09 §4). Berkas v1 tetap dibuka dan ketiga tabel itu dianggap kosong. Berkas v2 yang tidak memuat salah satunya ditolak sebagai tidak lengkap. Berkas dengan versi lebih baru ditolak.
 - Tautan hutang ke data lain memakai ID dari berkas: `planId` ke `debtPlans`, serta `debtPayments` ke `debts`, `transactions`, dan `debtPaymentBatches`. Semuanya diperiksa saat validasi. Berkas v5 dan sebelumnya punya `paymentTransactionId` di tiap hutang. Saat dibuka, tautan itu diubah menjadi satu aksi bayar dengan satu bagian, dan validasi v6 dijalankan pada hasilnya.
+- `version` 7 menstandarisasi seluruh 16 tabel wajib (tidak boleh `null`) dan menambahkan blok `metadata` (`BackupMetadata` di `BackupMetadata.kt`): `backupId`, `appId`, `appVersion`, `appVersionCode`, `dbSchemaVersion`, `minAppVersionCode`, `minDbSchemaVersion`, `buildType`, `platform`, `baseCurrency`, `createdAtIso`, `encrypted`, `includesCredentials`, `requiredFeatures`, `optionalFeatures`, `tables`, `counts`, `checksumAlgorithm` (`"SHA-384"` — standar NSA CNSA 2.0), dan `payloadChecksum` (96 karakter hex SHA-384 streaming dari JSON `BackupData`).
+- **Hardening & deteksi kompatibilitas (`BackupCompatibilityEvaluator`)**:
+  - Blokir keras: `appId` berbeda (`BACKUP_APP_MISMATCH`), `version > 7` / `minAppVersionCode` / `minDbSchemaVersion` lebih tinggi (`BACKUP_VERSION_NEWER`), `requiredFeatures` asing (`BACKUP_FEATURE_UNSUPPORTED`), checksum `SHA-384` tidak cocok atau algoritma diturunkan (`BACKUP_CHECKSUM_MISMATCH` / `BACKUP_METADATA_INVALID`), `counts`/`tables`/`encrypted`/`includesCredentials` tidak cocok (`BACKUP_METADATA_MISMATCH`), berkas polos memuat `credentials` (`BACKUP_PLAIN_HAS_CREDENTIALS`).
+  - Peringatan non-blokir (`COMPATIBLE_WITH_WARNINGS` di `BackupPreview`): `LEGACY_FORMAT` (`v1`–`v6`), `NEWER_APP_VERSION`, `NEWER_DB_SCHEMA`, `OLDER_DB_SCHEMA`, `DIFFERENT_BUILD_TYPE`, `UNKNOWN_OPTIONAL_FEATURES`, dan `FUTURE_TIMESTAMP`.
+  - Validasi lengkap semua tabel tambahan (`goals` + foto Base64, `spendLimits` + keunikan kategori + siklus custom, mata uang/FX, dan integritas referensi `monthReductions`).
 - `credentials` berisi daftar hanya jika berkas terenkripsi dan pengguna memilihnya; selain itu `null`.
 - Memakai `kotlinx.serialization`. Field tak dikenal diabaikan (agar versi lama tahan terhadap field baru); field wajib yang hilang = berkas ditolak.
 
@@ -112,10 +117,10 @@ Ada empat angka versi yang berbeda. Jangan tertukar:
 
 | Yang diversi | Konstanta di kode | Nilai sekarang | Naik saat |
 |--------------|-------------------|----------------|-----------|
-| Skema database Room | `DB_SCHEMA_VERSION` (`AppDatabase.kt`) | 6 | Tabel atau kolom database berubah. Wajib ada `Migration` dan berkas `app/schemas/*.json` (dokumen 02 §8) |
-| Isi cadangan JSON (§5.1) | `BACKUP_JSON_VERSION` (`Backup.kt`) | 6 | Ada tabel atau kolom baru di berkas cadangan |
+| Skema database Room | `DB_SCHEMA_VERSION` (`AppDatabase.kt`) | 14 | Tabel atau kolom database berubah. Wajib ada `Migration` dan berkas `app/schemas/*.json` (dokumen 02 §8) |
+| Isi cadangan JSON (§5.1) | `BACKUP_JSON_VERSION` (`Backup.kt`) | 7 | Ada tabel, kolom, atau perubahan metadata standar di berkas cadangan |
 | Kontainer terenkripsi `.smbk` (§5.2) | `CONTAINER_VERSION` (`Backup.kt`) | 1 | Cara bungkus atau enkripsi berubah |
-| Versi aplikasi | `versionName` di `app/build.gradle.kts` | 0.2.1 (versionCode 5) | Setiap rilis. Hanya dicatat di berkas sebagai `appVersion`, tidak dipakai untuk memutuskan pembacaan |
+| Versi aplikasi | `versionName` / `versionCode` di `app/build.gradle.kts` | 3.4.1 (versionCode 50) | Setiap rilis. Dicatat di header JSON dan `metadata` untuk deteksi kompatibilitas |
 
 **Aturan membaca cadangan:**
 

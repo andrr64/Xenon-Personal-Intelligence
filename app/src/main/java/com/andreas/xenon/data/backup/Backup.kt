@@ -43,9 +43,10 @@ private const val MB = 1024 * 1024
 /**
  * Versi isi JSON. Naik saat ada tabel atau kolom baru di berkas. v2 menambah income_plans, debt_plans, debts;
  * v4 menambah expense_plans dan inactiveMonths pada rencana pemasukan; v5 menambah lampiran transaksi;
- * v6 menambah aksi bayar dan bagian pembayaran hutang (pembayaran sebagian).
+ * v6 menambah aksi bayar dan bagian pembayaran hutang (pembayaran sebagian);
+ * v7 menstandarisasi seluruh tabel wajib dan menambah metadata lengkap + checksum SHA-384 (CNSA 2.0).
  */
-internal const val BACKUP_JSON_VERSION = 6
+internal const val BACKUP_JSON_VERSION = 7
 
 /** Versi JSON terendah yang masih bisa dibuka. Berkas yang lebih lama ditolak. */
 internal const val MIN_SUPPORTED_JSON_VERSION = 1
@@ -56,6 +57,7 @@ internal const val JSON_VERSION_WITH_RECURRING = 3
 internal const val JSON_VERSION_WITH_EXPENSE_PLANS = 4
 internal const val JSON_VERSION_WITH_ATTACHMENTS = 5
 internal const val JSON_VERSION_WITH_DEBT_PAYMENTS = 6
+internal const val JSON_VERSION_WITH_STANDARD_METADATA = 7
 
 /** Versi kontainer biner .smbk (dokumen 04 §5.2). Naik hanya bila cara bungkus atau enkripsinya berubah. */
 internal const val CONTAINER_VERSION = 1
@@ -74,6 +76,7 @@ class BackupRepositoryImpl(
     private val db: AppDatabase,
     private val prefs: AppPreferences,
     private val clock: AppClock = SystemAppClock,
+    private val env: BackupRuntimeEnv = BackupRuntimeEnv.current(),
 ) : BackupRepository {
 
     override suspend fun writeBackup(
@@ -122,12 +125,19 @@ class BackupRepositoryImpl(
                 },
             )
         }
+        val metadata = BackupIntegrity.buildMetadata(
+            data = data,
+            createdAt = now,
+            encrypted = encrypt,
+            env = env,
+        )
         val file = BackupFile(
             format = FORMAT,
             version = BACKUP_JSON_VERSION,
             createdAt = now,
-            appVersion = APP_VERSION,
+            appVersion = env.appVersion,
             data = data,
+            metadata = metadata,
         )
         // Berkas ditulis ke buffer lewat pembatas ukuran. Begitu melewati batas, penulisan berhenti.
         // Langsung ke tujuan, tanpa buffer penuh di memori. Batasnya tetap dijaga saat menulis.
@@ -188,7 +198,7 @@ class BackupRepositoryImpl(
             } catch (e: IOException) {
                 failMsg(MsgKey.BACKUP_FILE_CORRUPT)
             }
-            BackupValidator.validate(file, encrypted)
+            BackupValidator.validate(file, encrypted, env = env, nowMillis = clock.nowMillis())
         }
 
     override suspend fun restore(opened: OpenedBackup, includeCredentials: Boolean) {
@@ -197,8 +207,8 @@ class BackupRepositoryImpl(
             db.withTransaction {
                 // Anak dihapus dulu (FK RESTRICT), lalu diisi dari induk ke anak. Lihat RESTORE_INSERT_ORDER.
                 // Tabel yang tidak ada di berkas (misalnya impian di berkas lama) dibiarkan apa adanya.
-                RESTORE_DELETE_ORDER.filter { payload.data.carries(it) }.forEach { clearTable(it) }
-                RESTORE_INSERT_ORDER.filter { payload.data.carries(it) }.forEach { fillTable(it, payload.data) }
+                RESTORE_DELETE_ORDER.filter { payload.carries(it) }.forEach { clearTable(it) }
+                RESTORE_INSERT_ORDER.filter { payload.carries(it) }.forEach { fillTable(it, payload.data) }
 
                 // Verifikasi saldo sebelum commit; gagal berarti semua perubahan dibatalkan.
                 val actual = Money.sum(

@@ -229,7 +229,7 @@ private fun CategoryRow(category: Category, onEdit: () -> Unit, onToggleArchived
                     containerColor = if (scheme.isLight) scheme.surfaceContainerLowest else scheme.surfaceContainerLow,
                     tonalElevation = Sizes.elevationNone,
                     shadowElevation = Sizes.elevationNone,
-                    border = BorderStroke(Sizes.borderThin, scheme.outlineVariant),
+                    border = BorderStroke(Sizes.borderThin, scheme.outlineVariant.copy(alpha = 0.45f)),
                 ) {
                     DropdownMenuItem(
                         text = {

@@ -3,7 +3,6 @@
 import androidx.annotation.StringRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,6 +18,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -42,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.andreas.xenon.R
 import com.andreas.xenon.core.money.MoneyInput
@@ -92,13 +93,13 @@ fun IntroScreen(onNext: () -> Unit) {
                 text = stringResource(R.string.onboarding_intro_title),
                 style = MaterialTheme.typography.displayMedium,
                 color = scheme.onBackground,
-                modifier = Modifier.padding(top = Spacing.xxl + Spacing.xs),
+                modifier = Modifier.widthIn(max = PROSE_MAX_WIDTH).padding(top = Spacing.xxl + Spacing.xs),
             )
             Text(
                 text = stringResource(R.string.onboarding_intro_body),
                 style = MaterialTheme.typography.bodyLarge,
                 color = scheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = Spacing.md, bottom = Spacing.xxxl),
+                modifier = Modifier.widthIn(max = PROSE_MAX_WIDTH).padding(top = Spacing.md, bottom = Spacing.xxxl),
             )
             AppButton(
                 text = stringResource(R.string.common_next),
@@ -149,13 +150,13 @@ fun FeaturesScreen(onNext: () -> Unit) {
                     text = stringResource(item.titleRes),
                     style = MaterialTheme.typography.headlineMedium,
                     color = scheme.onBackground,
-                    modifier = Modifier.padding(top = Spacing.xxl + Spacing.xs),
+                    modifier = Modifier.widthIn(max = PROSE_MAX_WIDTH).padding(top = Spacing.xxl + Spacing.xs),
                 )
                 Text(
                     text = stringResource(item.bodyRes),
                     style = MaterialTheme.typography.bodyLarge,
                     color = scheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = Spacing.md),
+                    modifier = Modifier.widthIn(max = PROSE_MAX_WIDTH).padding(top = Spacing.md),
                 )
             }
         }
@@ -295,7 +296,6 @@ private fun WalletPreviewCard(ui: SetupUi) {
         color = animatedContainer,
         contentColor = animatedContent,
         shape = MaterialTheme.shapes.extraLarge,
-        border = BorderStroke(Sizes.borderThin, scheme.outlineVariant.copy(alpha = 0.7f)),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
@@ -343,6 +343,8 @@ private fun WalletTypeChips(selected: WalletType, onSelect: (WalletType) -> Unit
         }
     }
 }
+
+private val PROSE_MAX_WIDTH = 520.dp
 
 @XenonScreenPreview
 @Composable

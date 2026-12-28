@@ -2,7 +2,6 @@
 
 package com.andreas.xenon.core.ui.components.feedback
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -42,7 +41,7 @@ import com.andreas.xenon.core.ui.components.input.ButtonSize
 import com.andreas.xenon.core.ui.components.input.ButtonVariant
 
 /**
- * Dialog standar: sudut lembut (`shapes.extraLarge`), latar kartu bersih bertepi tipis `outlineVariant`, lencana ikon opsional,
+ * Dialog standar: sudut lembut (`shapes.extraLarge`), latar kartu bersih tanpa border, lencana ikon opsional,
  * dan tombol bertumpuk selebar dialog supaya label panjang tetap muat.
  */
 @Composable
@@ -65,7 +64,6 @@ fun SoftDialog(
         Surface(
             shape = MaterialTheme.shapes.extraLarge,
             color = scheme.cardSurface,
-            border = BorderStroke(Sizes.borderThin, scheme.outlineVariant.copy(alpha = 0.7f)),
         ) {
             Column(Modifier.padding(Spacing.xxl)) {
                 if (icon != null) {
@@ -171,7 +169,7 @@ fun AppBottomSheet(
         containerColor = scheme.cardSurface,
         tonalElevation = Sizes.elevationNone,
         shape = MaterialTheme.shapes.extraLarge.copy(bottomStart = CornerSize(0.dp), bottomEnd = CornerSize(0.dp)),
-        dragHandle = { BottomSheetDefaults.DragHandle(color = scheme.outlineVariant) },
+        dragHandle = { BottomSheetDefaults.DragHandle(color = scheme.outlineVariant.copy(alpha = 0.7f)) },
     ) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
             Text(

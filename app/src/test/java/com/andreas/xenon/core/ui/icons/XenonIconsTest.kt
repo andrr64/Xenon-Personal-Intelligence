@@ -37,6 +37,7 @@ class XenonIconsTest {
             "XenonNav.DataBackup" to XenonNavIcons.DataBackup,
             "XenonNav.Settings" to XenonNavIcons.Settings,
             "XenonNav.About" to XenonNavIcons.About,
+            "XenonNav.Language" to XenonNavIcons.Language,
         )
 
     @Test
@@ -91,5 +92,6 @@ class XenonIconsTest {
         assertSame(XenonNavIcons.DataBackup, XenonNavIcons.DataBackup)
         assertSame(XenonNavIcons.Settings, XenonNavIcons.Settings)
         assertSame(XenonNavIcons.About, XenonNavIcons.About)
+        assertSame(XenonNavIcons.Language, XenonNavIcons.Language)
     }
 }

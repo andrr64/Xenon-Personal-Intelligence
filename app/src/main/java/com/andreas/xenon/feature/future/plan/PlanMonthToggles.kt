@@ -1,7 +1,6 @@
 package com.andreas.xenon.feature.future.plan
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -69,7 +68,7 @@ internal fun PlanMonthToggles(months: List<YearMonth>, inactive: Set<YearMonth>,
     }
 }
 
-/** Satu bulan di kisi. Aktif = latar lavender; nonaktif = garis tipis dengan teks dicoret. */
+/** Satu bulan di kisi. Aktif = latar terracotta-clay lembut; nonaktif = permukaan tonal redup dengan teks dicoret. */
 @Composable
 private fun MonthToggleCell(month: YearMonth, off: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
@@ -77,10 +76,7 @@ private fun MonthToggleCell(month: YearMonth, off: Boolean, onToggle: () -> Unit
         modifier
             .heightIn(min = Sizes.buttonMedium)
             .clip(ControlShape)
-            .background(if (off) scheme.surface else scheme.primaryContainer, ControlShape)
-            .then(
-                if (off) Modifier.border(Sizes.borderThin, scheme.outlineVariant, ControlShape) else Modifier,
-            )
+            .background(if (off) scheme.surfaceContainerLow else scheme.primaryContainer, ControlShape)
             .toggleable(value = !off, role = Role.Checkbox, onValueChange = { onToggle() })
             .padding(horizontal = Spacing.xs),
         contentAlignment = Alignment.Center,

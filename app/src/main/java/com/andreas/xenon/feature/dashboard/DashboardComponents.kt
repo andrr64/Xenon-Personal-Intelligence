@@ -61,10 +61,10 @@ internal fun DashboardShortcutsRow(
             .padding(top = Spacing.md),
         horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {
-        QuickShortcutPill(stringResource(R.string.common_chat), R.drawable.ic_dashboard_chat, onChat, Modifier.weight(1f), Tone.Lavender)
-        QuickShortcutPill(stringResource(R.string.dashboard_debt_title), R.drawable.ic_dashboard_debt, onDebts, Modifier.weight(1f), Tone.Rose)
-        QuickShortcutPill(stringResource(R.string.dashboard_future_title), R.drawable.ic_dashboard_future, onFuture, Modifier.weight(1f), Tone.Mint)
-        QuickShortcutPill(stringResource(R.string.common_transactions), R.drawable.ic_dashboard_transactions, onTransactions, Modifier.weight(1f), Tone.Sky)
+        QuickShortcutPill(stringResource(R.string.common_chat), XenonIcons.Chat, onChat, Modifier.weight(1f), Tone.Lavender)
+        QuickShortcutPill(stringResource(R.string.dashboard_debt_title), XenonIcons.Debt, onDebts, Modifier.weight(1f), Tone.Rose)
+        QuickShortcutPill(stringResource(R.string.dashboard_future_title), XenonIcons.Future, onFuture, Modifier.weight(1f), Tone.Mint)
+        QuickShortcutPill(stringResource(R.string.common_transactions), XenonIcons.Transactions, onTransactions, Modifier.weight(1f), Tone.Sky)
     }
 }
 

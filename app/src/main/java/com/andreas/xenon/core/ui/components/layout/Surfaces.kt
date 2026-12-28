@@ -1,8 +1,6 @@
 package com.andreas.xenon.core.ui.components.layout
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -72,14 +70,13 @@ fun AppCard(
     val scheme = MaterialTheme.colorScheme
     val shape = MaterialTheme.shapes.large
     val color = tone?.cardContainer() ?: scheme.cardSurface
-    val border = BorderStroke(Sizes.borderThin, scheme.outlineVariant.copy(alpha = 0.7f))
     val inner: @Composable () -> Unit = {
         Column(Modifier.padding(contentPadding), verticalArrangement = Arrangement.spacedBy(spacing), content = content)
     }
     if (onClick != null) {
-        Surface(onClick = onClick, modifier = modifier.fillMaxWidth(), shape = shape, color = color, border = border, content = inner)
+        Surface(onClick = onClick, modifier = modifier.fillMaxWidth(), shape = shape, color = color, content = inner)
     } else {
-        Surface(modifier = modifier.fillMaxWidth(), shape = shape, color = color, border = border, content = inner)
+        Surface(modifier = modifier.fillMaxWidth(), shape = shape, color = color, content = inner)
     }
 }
 
@@ -101,7 +98,7 @@ fun ListDivider(modifier: Modifier = Modifier, inset: Boolean = true) {
     HorizontalDivider(
         modifier = modifier.padding(start = if (inset) Spacing.xxxl + Spacing.xxl else 0.dp),
         thickness = Sizes.borderThin,
-        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f),
     )
 }
 
@@ -120,7 +117,6 @@ fun SectionCard(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         color = scheme.cardSurface,
-        border = BorderStroke(Sizes.borderThin, scheme.outlineVariant.copy(alpha = 0.7f)),
     ) {
         Column {
             Row(
@@ -130,7 +126,7 @@ fun SectionCard(
                         start = Spacing.xl,
                         end = Spacing.xl,
                         top = Spacing.lg,
-                        bottom = if (content != null) Spacing.md else Spacing.lg,
+                        bottom = if (content != null) Spacing.sm else Spacing.lg,
                     ),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Spacing.md),
@@ -149,15 +145,11 @@ fun SectionCard(
                 trailing?.invoke(this)
             }
             if (content != null) {
-                HorizontalDivider(
-                    thickness = Sizes.borderThin,
-                    color = scheme.outlineVariant.copy(alpha = 0.45f),
-                )
                 Column(
                     Modifier.padding(
                         start = Spacing.cardPadding,
                         end = Spacing.cardPadding,
-                        top = Spacing.lg,
+                        top = Spacing.sm,
                         bottom = Spacing.cardPadding,
                     ),
                     verticalArrangement = Arrangement.spacedBy(Spacing.lg),
@@ -305,11 +297,6 @@ fun MetricTile(
         modifier
             .clip(shape)
             .background(tone.cardContainer(), shape)
-            .border(
-                Sizes.borderThin,
-                scheme.outlineVariant.copy(alpha = 0.65f),
-                shape,
-            )
             .padding(
                 horizontal = Spacing.md,
                 vertical = Spacing.md + Spacing.xxs,

@@ -30,6 +30,13 @@ object BackupCodec {
         out.flush()
     }
 
+    /** Menulis payload [BackupData] kanonik secara streaming untuk perhitungan checksum SHA-384 tanpa buffer besar. */
+    @OptIn(ExperimentalSerializationApi::class)
+    fun encodeDataTo(data: BackupData, out: OutputStream) {
+        json.encodeToStream(BackupData.serializer(), data, out)
+        out.flush()
+    }
+
     /** Field tak dikenal diabaikan. Field wajib yang hilang atau salah tipe membuat berkas ditolak sebagai rusak. */
     fun decode(plain: ByteArray): BackupFile = decodeFrom(ByteArrayInputStream(plain))
 

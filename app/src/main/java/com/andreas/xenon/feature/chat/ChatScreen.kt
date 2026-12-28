@@ -54,6 +54,7 @@ import com.andreas.xenon.core.ui.theme.ChatAssistantTextStyle
 import com.andreas.xenon.core.ui.theme.Sizes
 import com.andreas.xenon.core.ui.theme.Spacing
 import com.andreas.xenon.core.ui.theme.XenonTheme
+import com.andreas.xenon.core.ui.theme.cardSurface
 import com.andreas.xenon.domain.assistant.Confirmation
 import com.andreas.xenon.domain.assistant.Problem
 import com.andreas.xenon.domain.assistant.SummaryPeriod
@@ -252,7 +253,7 @@ private fun EmptyChat(ui: ChatViewModel.Ui, onPick: (String) -> Unit) {
                 Surface(
                     onClick = { onPick(example) },
                     shape = MaterialTheme.shapes.large,
-                    color = scheme.surfaceContainerLow,
+                    color = scheme.cardSurface,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Row(

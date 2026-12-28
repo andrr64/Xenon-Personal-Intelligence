@@ -130,7 +130,7 @@ class BackupCodecTest {
 
     @Test
     fun `versi berkas yang lebih baru ditolak`() {
-        val file = sampleFile().copy(version = 7)
+        val file = sampleFile().copy(version = BACKUP_JSON_VERSION + 1)
 
         assertEquals(MsgKey.BACKUP_VERSION_NEWER, errorOf { validate(file) })
     }

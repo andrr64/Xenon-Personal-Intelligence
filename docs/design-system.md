@@ -23,8 +23,8 @@ Keputusan revamp UI terbaru dirangkum di §15 (Riwayat keputusan), dengan refere
 8. **Badge, bukan pemisah.** Keterangan ringkas (wallet, tanggal, catatan, jumlah, periode) ditampilkan sebagai beberapa `StatusPill` di dalam `BadgeRow`, bukan satu kalimat yang disambung ` · `, `–`, atau `—` (lihat §6.9).
 9. **Badge identitas itu netral.** Nama bank, nama dompet, nama kreditur, dan jenis memakai `Tone.Neutral`, bukan warna hijau. Hijau hanya untuk pemasukan.
 10. **Pastel hanya di mode terang.** Mode gelap memakai dark-slate yang tenang, tanpa pastel mencolok.
-11. **Flat Design murni.** Seluruh permukaan, kartu, bottom sheet, drawer, dan menu popup memakai elevasi `0 dp` (`Sizes.elevationNone`). Hierarki dibangun lewat perbedaan warna permukaan dan garis tepi tipis `1 dp` (`outlineVariant`), tanpa bayangan (*drop shadow*), gradien, glow, atau efek 3D.
-12. **Ikon kustom buatan sendiri (`XenonIcons`).** Tombol fitur baru memakai ikon vektor *Flat Geometric Duotone* dari `core/ui/icons/XenonIcons.kt` (grid `24×24 dp`), bukan ikon bawaan Material Design.
+11. **Flat Design murni & minim outline.** Seluruh permukaan, kartu, dialog, bottom sheet, drawer, dan input memakai elevasi `0 dp` (`Sizes.elevationNone`) dengan **pemisahan tonal antar permukaan** tanpa garis tepi keras pada kartu/dialog/divider. Garis tipis lembut (`outlineVariant` alpha `0.45f`) hanya dipakai untuk batas menu popup mengambang, `ButtonVariant.Outline`, dan garis acuan grafik.
+12. **Ikon kustom buatan sendiri (`XenonIcons` / `XenonNavIcons`).** Fitur, pintasan Beranda, bottom navigation, dan sidebar memakai ikon vektor **Pure Flat 2D Monochrome** (solid grayscale fills, rounded geometric, nol stroke/outline, grid `24×24 dp`).
 
 Kalau ragu, cari layar yang sudah ada dengan pola serupa dan tiru strukturnya (lihat §12).
 
@@ -156,57 +156,59 @@ Bentuk lencana adalah bulat penuh (`RoundedCornerShape(50)` via `BadgeSize.shape
 ### 2.5 Helper warna permukaan
 
 - `MaterialTheme.colorScheme.isLight`: `true` bila tema aktif terang.
-- `MaterialTheme.colorScheme.cardSurface`: permukaan kartu utama (`surfaceContainerLowest` di terang, `surfaceContainerLow` di gelap).
+- `MaterialTheme.colorScheme.cardSurface`: permukaan kartu utama (`surfaceContainerLowest` `#FFFFFF` di terang, `surfaceContainerLow` `#201F28` di gelap).
 - `MaterialTheme.colorScheme.raised`: permukaan "terangkat" (`surfaceContainerLowest` di terang, `surfaceContainerHighest` di gelap).
-- `MaterialTheme.colorScheme.ledgerHead` / `onLedgerHead`: latar dan teks kepala kartu saldo (`tertiaryContainer` dan `onTertiaryContainer`), solid tanpa gradien.
-- `MaterialTheme.colorScheme.navIndicatorColor` / `onNavIndicatorColor`: warna indikator tab navigasi bawah (`primaryContainer` dan `primary`).
+- `MaterialTheme.colorScheme.ledgerHead` / `onLedgerHead`: latar dan teks kepala kartu saldo (`surfaceContainer` soft lavender-stone `#E5E2EE`/`#282733` dan `onSurface`), solid tanpa gradien.
+- `MaterialTheme.colorScheme.navIndicatorColor` / `onNavIndicatorColor`: warna indikator tab navigasi bawah (`primaryContainer` dan `onPrimaryContainer`).
 
 ---
 
-## 3. Warna (Material 3 Murni — Soft Minimalist Mint-Teal & Ice-Slate)
+## 3. Warna (Material 3 Murni — Soft Lavender-Stone Editorial)
 
-Palet aplikasi memakai gaya **Soft Minimalist Mint-Teal & Ice-Slate** berbasis `MaterialTheme.colorScheme` murni tanpa gradien AI, tanpa efek glow/aura, dan tanpa warna hex lepas di luar `Theme.kt`.
+Palet aplikasi memakai gaya **Soft Lavender-Stone — Editorial Minim Outline** berbasis `MaterialTheme.colorScheme` murni (`#57516E` / `#C7C1D9` lavender-stone lembut selaras header `BalanceHero` `#E5E2EE` / `#282733` + aksen teal `#1B7A68` / `#5ED3C3`), tanpa gradien AI, tanpa efek glow/aura, dan tanpa warna hex lepas di luar `Theme.kt`.
 
-### 3.1 Terang (Orbital Graphite + 6 Pastel Terang Jelas)
+### 3.1 Terang (Soft Lavender-Paper + Soft Lavender-Stone)
 
-Latar utama: `background` `#F7F7F8`, kartu (`cardSurface` / `surfaceContainerLowest`) `#FFFFFF`, permukaan sekunder `#F4F5F7` / `#ECEEF2`, batas `outlineVariant` `#E5E5EA`, teks utama `onBackground` `#16181D`.
+Latar utama: `background` `#F4F3F8`, kartu (`cardSurface` / `surfaceContainerLowest`) `#FFFFFF`, permukaan sekunder `#ECEAF3` / `#E5E2EE`, batas `outlineVariant` `#E0DCEB`, teks utama `onBackground` `#18171F`.
 
 | Peran | Nilai | Dipakai untuk |
 |-------|-------|---------------|
-| `primary` | `#1F242D` | Tombol Primary, FAB kapsul, border input fokus, ikon/label tab aktif, tombol kirim Chat |
+| `primary` | `#57516E` | Tombol Primary, FAB kapsul, label fokus, tombol kirim Chat |
 | `onPrimary` | `#FFFFFF` | Teks dan ikon di atas `primary` |
-| `primaryContainer` | `#DDE4F6` | Tombol Tonal, segmen aktif, chip terpilih, bubble chat pengguna, indikator nav bar (`Tone.Lavender`) |
-| `onPrimaryContainer` | `#1C2747` | Teks dan ikon di atas `primaryContainer` |
-| `secondary` | `#187A5C` | Pemasukan (`LocalMoneyColors.current.income`) |
-| `secondaryContainer` | `#CBEFE0` | `Tone.Mint` (pemasukan, berhasil, Pembatas Pengeluaran) |
-| `onSecondaryContainer` | `#0E4B37` | Teks dan ikon di atas `secondaryContainer` |
-| `tertiary` | `#475569` | Aksen netral pendukung |
-| `tertiaryContainer` | `#D4E8FA` | Kepala kartu saldo (`ledgerHead`) & `Tone.Sky` |
-| `onTertiaryContainer` | `#143554` | Teks dan ikon di atas `tertiaryContainer` |
-| `error` | `#C23B4E` | Pengeluaran (`LocalMoneyColors.current.expense`) dan aksi merusak |
-| `errorContainer` | `#F9D6DC` | `Tone.Rose` (pengeluaran, hutang, hapus) |
-| `onErrorContainer` | `#751B2A` | Teks dan ikon di atas `errorContainer` |
-| `LightPastelTones.peach` | `#FDE1CC` / `#6E3510` | `Tone.Peach` (peringatan, arsip, tampilan) khusus Mode Terang |
-| `LightPastelTones.butter` | `#F8EAC2` / `#59420D` | `Tone.Butter` (pintasan cepat, bahasa) khusus Mode Terang |
+| `primaryContainer` | `#E2DFEC` | Tombol Tonal, segmen aktif, chip terpilih, indikator nav bar (`Tone.Lavender`) |
+| `onPrimaryContainer` | `#363147` | Teks dan ikon di atas `primaryContainer` |
+| `secondary` | `#1B7A68` | Pemasukan (`LocalMoneyColors.current.income`) |
+| `secondaryContainer` | `#D6EFE7` | `Tone.Mint` (pemasukan, berhasil, Pembatas Pengeluaran) |
+| `onSecondaryContainer` | `#0F483D` | Teks dan ikon di atas `secondaryContainer` |
+| `tertiary` | `#4B5E78` | Aksen netral pendukung |
+| `tertiaryContainer` | `#DAE7F6` | `Tone.Sky` (transfer, informasi) |
+| `onTertiaryContainer` | `#1B3554` | Teks dan ikon di atas `tertiaryContainer` |
+| `error` | `#BC3B52` | Pengeluaran (`LocalMoneyColors.current.expense`) dan aksi merusak |
+| `errorContainer` | `#F4DCE2` | `Tone.Rose` (pengeluaran, hutang, hapus) |
+| `onErrorContainer` | `#701D2E` | Teks dan ikon di atas `errorContainer` |
+| `LightPastelTones.peach` | `#F5E2D4` / `#693917` | `Tone.Peach` (peringatan, arsip, tampilan) |
+| `LightPastelTones.butter` | `#F1E8CE` / `#574212` | `Tone.Butter` (pintasan cepat, bahasa) |
 
-### 3.2 Gelap (Dark-Slate & Mint-Teal)
+### 3.2 Gelap (Deep Lavender-Charcoal)
 
 | Peran | Nilai |
 |-------|-------|
-| `background`, `surface` | `#0E1418` (Dark-Slate, teks `#E8EFF5`) |
-| `surfaceContainerLowest` | `#141C22` |
-| `surfaceContainerLow` (`cardSurface`, bottom bar, drawer, dialog) | `#161F26` |
-| `surfaceContainer` (`ActionIcon` tonal gelap) | `#1E2831` |
-| `surfaceContainerHigh` | `#27333E` |
-| `surfaceContainerHighest` (`raised`, track grafik donat) | `#31404D` |
-| `outlineVariant` (garis tepi tipis kartu & divider) | `#232F3A` |
-| `outline` | `#556677` |
-| `onSurface` | `#E8EFF5` |
-| `onSurfaceVariant` | `#94A3B3` |
-| `primary` | `#4FD1C5`, teks `onPrimary` `#062E2B` |
-| `primaryContainer` (tombol Tonal, segmen aktif, chip aktif, indikator nav) | `#153835`, teks `onPrimaryContainer` `#C8F5EE` |
-| `tertiaryContainer` (kepala kartu saldo gelap) | `#162738`, teks `onTertiaryContainer` `#E2F0FC` |
-| `error` | `#F48BA7` |
+| `background`, `surface` | `#16151C` (Deep Lavender-Charcoal, teks `#ECEBF4`) |
+| `surfaceContainerLowest` | `#1B1A22` |
+| `surfaceContainerLow` (`cardSurface`, input tonal) | `#201F28` |
+| `surfaceContainer` (`ledgerHead`, bubble pengguna, `ActionIcon` tonal gelap) | `#282733` |
+| `surfaceContainerHigh` | `#32303F` |
+| `surfaceContainerHighest` (`raised`, track grafik donat) | `#3D3B4D` |
+| `outlineVariant` (popup tipis & garis grafik) | `#312F3D` |
+| `outline` | `#69657A` |
+| `onSurface` | `#ECEBF4` |
+| `onSurfaceVariant` | `#A29FB2` |
+| `primary` | `#C7C1D9`, teks `onPrimary` `#1C1A24` |
+| `primaryContainer` (tombol Tonal, segmen aktif, chip aktif, indikator nav) | `#2E2C3A`, teks `onPrimaryContainer` `#E6E3F0` |
+| `secondary` / `secondaryContainer` | `#5ED3C3` / `#193430` (`#C7F2EA`) |
+| `tertiaryContainer` | `#222B3B`, teks `onTertiaryContainer` `#DEE9FA` |
+| `error` / `errorContainer` | `#F08A9B` / `#3B222A` (`#FFDCE2`) |
+| `DarkPastelTones.peach` / `butter` | `#382B24` (`#F5DCCB`) / `#353023` (`#F0E6C8`) |
 
 ### 3.3 Peran warna permukaan
 
@@ -595,7 +597,7 @@ Ubin angka untuk mosaik beranda (`shapes.large`, berbatas tipis `outlineVariant`
 ### 6.7 Form (`FormFields.kt`, `FormLayout.kt`, `Pickers.kt`)
 
 #### `AppTextField(value, onValueChange, label, modifier, placeholder, supportingText, error, isError, singleLine, enabled, readOnly, prefix, leadingIcon, trailingIcon, keyboardOptions, keyboardActions, visualTransformation)`
-Field teks Soft Minimalist (`OutlinedTextField` dengan sudut 16 dp / `shapes.medium`, latar `cardSurface`, garis tepi tipis `outlineVariant` saat idle dan `primary` saat fokus), sudah `fillMaxWidth()`.
+Field teks tonal tanpa border ala Claude (`TextField` dengan sudut 16 dp / `shapes.medium`, latar `surfaceContainerLow` saat idle, `surfaceContainer` saat fokus, dan indikator bawah transparan), sudah `fillMaxWidth()`.
 - `error` (String) menggantikan `supportingText` dan memberi tint galat lembut.
 - `isError = true` tanpa `error` untuk menandai field tanpa teks galat (galat ditampilkan di `ErrorBanner`).
 - Beri `placeholder` berisi contoh nyata: "Misalnya: makan siang".
@@ -943,4 +945,7 @@ Centang semua sebelum menyatakan pekerjaan UI selesai:
 | 2026-11-15 | Revamp UI keseluruhan bergaya **Google Gemini** | Digantikan oleh revamp di bawah |
 | 2026-12-23 | Revamp **Soft Minimalist Mint-Teal & Ice-Slate** Material 3: kanvas `#F8FAFC`/`#FFFFFF`/`#178579`/`#DFF5F1`/`#E6F2FC` & dark-slate `#0E1418`/`#161F26`/`#4FD1C5`/`#153835`/`#162738`, radius `8–24 dp`, kontrol & FAB kapsul penuh, lencana ikon bulat, tanpa gradien/glow, dan multipreview Light + Dark (`@XenonScreenPreview`) di seluruh 29 layar `feature/` | Penyeragaman komponen, token, dan tooling Android Studio |
 | 2026-12-26 | Standarisasi **Flat Design murni** (`0 dp` shadow & tonal elevation di seluruh kontainer termasuk sheet, drawer, dan popup dropdown dengan border `1 dp` `outlineVariant`) dan pengenalan ikon kustom **Flat Geometric Duotone** (`XenonIcons`, `24×24 dp`) dimulai dari 4 tombol pintasan Beranda (`Chat`, `Debt`, `Future`, `Transactions`) | Bottom Navigation Bar (`MainTabs.kt`) tetap memakai ikon default untuk tahap ini |
-| 2026-12-27 | Penguatan **6 pastel Mode Terang** (`Theme.kt` + `LocalPastelTones`, `cardContainer` `72%`, `TintedBadge` `24%` alpha) dengan kontras WCAG ≥ 4,5:1 | Mode Gelap (`DarkScheme`) tetap tidak diubah |
+| `2026-12-27` | Penguatan **6 pastel Mode Terang** (`Theme.kt` + `LocalPastelTones`, `cardContainer` `72%`, `TintedBadge` `24%` alpha) dengan kontras WCAG ≥ 4,5:1 | Mode Gelap (`DarkScheme`) tetap tidak diubah |
+| 2026-12-29 | Revamp **Claude Warm Parchment / Charcoal — Minim Outline**: palet hangat `#F4F3EE`/`#FFFFFF`/`#B25030` & `#1A1917`/`#242320`/`#D97757`, borderless tonal cards/dialogs/inputs (`TextField`), chat asisten editorial langsung di atas kanvas (`ChatAssistantTextStyle` `16/26 sp`, judul `Newsreader` Medium), ikon solid Pure Flat 2D Monochrome tanpa stroke di `XenonIcons`/`XenonNavIcons` (hapus 4 drawable warna-warni Beranda) | Tata letak seluruh layar tetap dipertahankan |
+| 2026-12-29 | Penyesuaian tema utama ke **Xenon Lavender — Editorial Minim Outline**: aksen `#6D5BD0`/`#A99BFF` dan kanvas `#F4F3F8`/`#16151C` selaras logo Xenon, `BalanceHero` tetap tenang di soft lavender-stone (`#E5E2EE`/`#282733`), gaya minim outline & ikon monokrom datar dipertahankan | Seluruh palet lolos kontras WCAG AA ≥ 4,5:1 |
+| 2026-12-29 | Pelunakan aksen primer ke **Soft Lavender-Stone — Editorial Minim Outline**: `primary`/`primaryContainer` diturunkan saturasinya ke `#57516E`/`#E2DFEC` (Terang) dan `#C7C1D9`/`#2E2C3A` (Gelap), selaras header `BalanceHero` (`#E5E2EE`/`#282733`) | Tetap minim outline & kontras WCAG AA ≥ 4,5:1 |

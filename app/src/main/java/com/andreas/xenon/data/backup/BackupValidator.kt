@@ -28,10 +28,30 @@ import java.util.Base64
 
 /** Validasi berkas sebagai input tak tepercaya (dokumen 04 §7). */
 object BackupValidator {
-    fun validate(file: BackupFile, encrypted: Boolean): BackupPayload {
+    fun validate(
+        file: BackupFile,
+        encrypted: Boolean,
+        env: BackupRuntimeEnv = BackupRuntimeEnv.current(),
+        nowMillis: Long = System.currentTimeMillis(),
+    ): BackupPayload {
         requireMsg(file.format == FORMAT, MsgKey.BACKUP_NOT_BACKUP_FILE)
         requireMsg(file.version >= MIN_SUPPORTED_JSON_VERSION, MsgKey.BACKUP_FILE_INVALID)
         requireMsg(file.version <= BACKUP_JSON_VERSION, MsgKey.BACKUP_VERSION_NEWER)
+        // Verifikasi metadata, kompatibilitas, dan checksum SHA-384 sebelum transformasi data lama.
+        val compatibility = BackupCompatibilityEvaluator.evaluate(file, encrypted, env, nowMillis)
+        // Berkas v7 menstandarisasi seluruh tabel wajib agar tidak ada tabel yang hilang diam-diam.
+        if (file.version >= JSON_VERSION_WITH_STANDARD_METADATA) {
+            val raw = file.data
+            requireMsg(
+                raw.incomePlans != null && raw.expensePlans != null &&
+                    raw.debtPlans != null && raw.debts != null &&
+                    raw.debtPaymentBatches != null && raw.debtPayments != null &&
+                    raw.recurringRules != null && raw.recurringPostings != null &&
+                    raw.attachments != null && raw.goals != null &&
+                    raw.spendLimits != null && raw.transactionCategories != null,
+                MsgKey.BACKUP_FILE_INVALID,
+            )
+        }
         val data = if (file.version < JSON_VERSION_WITH_DEBT_PAYMENTS) withLegacyPayments(file.data) else file.data
         // Berkas v1 memang belum punya ketiga tabel ini. Berkas v2 yang tidak memuatnya dianggap tidak lengkap.
         requireMsg(
@@ -95,7 +115,15 @@ object BackupValidator {
             requireMsg(seenNames.add(it.kind + "|" + it.name.lowercase()), MsgKey.BACKUP_CATEGORY_NAME_DUPLICATE)
         }
 
-        validateMonthReductions(data.monthReductions)
+        validateCurrenciesAndFx(data.wallets, data.transactions)
+        validateMonthReductions(
+            rows = data.monthReductions,
+            debtIds = debts.map { it.id }.toSet(),
+            incomePlanIds = incomePlans.map { it.id }.toSet(),
+            expensePlanIds = expensePlans.map { it.id }.toSet(),
+        )
+        validateGoals(data.goals.orEmpty())
+        validateSpendLimits(data.spendLimits.orEmpty(), categoryById)
 
         var netWorth = Money.ZERO
         data.wallets.forEach { netWorth += Money(it.initialBalance) }
@@ -167,8 +195,20 @@ object BackupValidator {
             latestMillis = times.maxOrNull(),
             netWorth = netWorth,
             encrypted = encrypted,
+            formatVersion = file.version,
+            appVersion = file.appVersion,
+            appVersionCode = file.metadata?.appVersionCode,
+            dbSchemaVersion = file.metadata?.dbSchemaVersion,
+            backupId = file.metadata?.backupId,
+            integrity = compatibility.integrity,
+            compatibility = compatibility.compatibility,
+            warnings = compatibility.warnings,
+            goalCount = data.goals.orEmpty().size,
+            spendLimitCount = data.spendLimits.orEmpty().size,
+            debtCount = debts.size,
+            attachmentCount = data.attachments.orEmpty().size,
         )
-        return BackupPayload(data, preview)
+        return BackupPayload(data, preview, file.metadata)
     }
 
     /** Rincian alokasi per kategori untuk transaksi multi-kategori. Null di berkas lama; bila ada, harus sah dan cocok jumlahnya. */

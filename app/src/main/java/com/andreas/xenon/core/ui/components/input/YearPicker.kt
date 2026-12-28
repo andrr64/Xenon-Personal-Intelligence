@@ -45,7 +45,7 @@ fun YearPicker(years: List<Int>, selected: Int, onSelect: (Int) -> Unit, modifie
             },
             tonalElevation = Sizes.elevationNone,
             shadowElevation = Sizes.elevationNone,
-            border = BorderStroke(Sizes.borderThin, MaterialTheme.colorScheme.outlineVariant),
+            border = BorderStroke(Sizes.borderThin, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
         ) {
             years.ifEmpty { listOf(selected) }.forEach { year ->
                 DropdownMenuItem(

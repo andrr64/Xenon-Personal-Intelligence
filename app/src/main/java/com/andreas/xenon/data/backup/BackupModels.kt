@@ -12,6 +12,8 @@ data class BackupFile(
     val createdAt: Long,
     val appVersion: String,
     val data: BackupData,
+    /** Metadata standar wajib untuk v7+. Null di berkas lama v1–v6. */
+    val metadata: BackupMetadata? = null,
 )
 
 @Serializable
@@ -276,13 +278,29 @@ data class CredentialDto(
 class BackupPayload(
     val data: BackupData,
     override val preview: BackupPreview,
-) : OpenedBackup
+    val metadata: BackupMetadata? = null,
+) : OpenedBackup {
+    internal fun carries(table: BackupTable): Boolean = metadata?.tables?.contains(table.key) ?: data.carries(table)
+}
 
 /** Tabel yang ikut cadangan (dokumen 04 §8, 09 §4). */
-internal enum class BackupTable {
-    WALLETS, CATEGORIES, TRANSACTIONS, TRANSACTION_ATTACHMENTS, TRANSACTION_CATEGORIES, INCOME_PLANS, EXPENSE_PLANS,
-    DEBT_PLANS, DEBTS, DEBT_PAYMENT_BATCHES, DEBT_PAYMENTS, RECURRING_RULES, RECURRING_POSTINGS, GOALS, SPEND_LIMITS,
-    MONTH_REDUCTIONS,
+internal enum class BackupTable(val key: String) {
+    WALLETS("wallets"),
+    CATEGORIES("categories"),
+    TRANSACTIONS("transactions"),
+    TRANSACTION_ATTACHMENTS("attachments"),
+    TRANSACTION_CATEGORIES("transactionCategories"),
+    INCOME_PLANS("incomePlans"),
+    EXPENSE_PLANS("expensePlans"),
+    DEBT_PLANS("debtPlans"),
+    DEBTS("debts"),
+    DEBT_PAYMENT_BATCHES("debtPaymentBatches"),
+    DEBT_PAYMENTS("debtPayments"),
+    RECURRING_RULES("recurringRules"),
+    RECURRING_POSTINGS("recurringPostings"),
+    GOALS("goals"),
+    SPEND_LIMITS("spendLimits"),
+    MONTH_REDUCTIONS("monthReductions"),
 }
 
 /**

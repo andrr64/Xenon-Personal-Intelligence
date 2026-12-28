@@ -3,8 +3,6 @@ package com.andreas.xenon.core.ui.icons
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathBuilder
 import androidx.compose.ui.graphics.vector.path
@@ -20,9 +18,8 @@ import androidx.compose.ui.unit.dp
 object XenonNavIcons {
     private val Ink = SolidColor(Color.Black)
     private const val ALPHA_PRIMARY = 1.0f
-    private const val ALPHA_MID = 0.45f
-    private const val ALPHA_SOFT = 0.22f
-    private const val STROKE_WIDTH = 1.85f
+    private const val ALPHA_MID = 0.50f
+    private const val ALPHA_SOFT = 0.24f
 
     // Bottom Navbar — unselected & selected
     private var _home: ImageVector? = null
@@ -42,6 +39,7 @@ object XenonNavIcons {
     private var _dataBackup: ImageVector? = null
     private var _settings: ImageVector? = null
     private var _about: ImageVector? = null
+    private var _language: ImageVector? = null
 
     val Home: ImageVector get() = _home ?: buildHome().also { _home = it }
     val HomeFilled: ImageVector get() = _homeFilled ?: buildHomeFilled().also { _homeFilled = it }
@@ -59,6 +57,7 @@ object XenonNavIcons {
     val DataBackup: ImageVector get() = _dataBackup ?: buildDataBackup().also { _dataBackup = it }
     val Settings: ImageVector get() = _settings ?: buildSettings().also { _settings = it }
     val About: ImageVector get() = _about ?: buildAbout().also { _about = it }
+    val Language: ImageVector get() = _language ?: buildLanguage().also { _language = it }
 
     private fun iconBuilder(name: String): ImageVector.Builder = ImageVector.Builder(
         name = name,
@@ -129,27 +128,20 @@ object XenonNavIcons {
     // Bottom Navbar Icons (Unselected & Selected)
     // -------------------------------------------------------------------------
 
-    /** Rumah membulat lembut ala One UI (unselected: isi lembut + garis tepi). */
+    /** Rumah solid membulat lembut ala One UI tanpa garis tepi (unselected: abu-abu menengah + pintu cutout). */
     private fun buildHome(): ImageVector = iconBuilder("XenonNav.Home").apply {
-        path(fill = Ink, fillAlpha = ALPHA_SOFT) { houseBody() }
-        path(
-            stroke = Ink,
-            strokeLineWidth = STROKE_WIDTH,
-            strokeLineCap = StrokeCap.Round,
-            strokeLineJoin = StrokeJoin.Round,
-        ) { houseBody() }
-        path(
-            stroke = Ink,
-            strokeLineWidth = STROKE_WIDTH,
-            strokeLineCap = StrokeCap.Round,
-            strokeLineJoin = StrokeJoin.Round,
-        ) {
-            moveTo(10f, 20.1f)
-            verticalLineTo(15.2f)
-            quadTo(10f, 13.6f, 11.6f, 13.6f)
-            horizontalLineTo(12.4f)
-            quadTo(14f, 13.6f, 14f, 15.2f)
-            verticalLineTo(20.1f)
+        path(fill = Ink, fillAlpha = ALPHA_SOFT) {
+            roundedRect(left = 5.6f, top = 11.4f, right = 18.4f, bottom = 20.2f, radius = 2.6f)
+        }
+        path(fill = Ink, fillAlpha = ALPHA_MID, pathFillType = PathFillType.EvenOdd) {
+            houseBody()
+            moveTo(9.8f, 20.2f)
+            verticalLineTo(15.3f)
+            quadTo(9.8f, 13.4f, 11.7f, 13.4f)
+            horizontalLineTo(12.3f)
+            quadTo(14.2f, 13.4f, 14.2f, 15.3f)
+            verticalLineTo(20.2f)
+            close()
         }
     }.build()
 
@@ -167,32 +159,25 @@ object XenonNavIcons {
         }
     }.build()
 
-    /** Bento 2×2 membulat dengan ubin kanan-atas miring (unselected). */
+    /** Bento 2×2 solid datar tanpa garis tepi dengan ubin kanan-atas miring (unselected). */
     private fun buildTools(): ImageVector = iconBuilder("XenonNav.Tools").apply {
-        // 3 squircle standar
         listOf(
             listOf(3.8f, 3.8f, 10.6f, 10.6f),
             listOf(3.8f, 13.4f, 10.6f, 20.2f),
             listOf(13.4f, 13.4f, 20.2f, 20.2f),
         ).forEach { (l, t, r, b) ->
-            path(fill = Ink, fillAlpha = ALPHA_SOFT) { roundedRect(l, t, r, b, 2.3f) }
-            path(
-                stroke = Ink,
-                strokeLineWidth = STROKE_WIDTH,
-                strokeLineCap = StrokeCap.Round,
-                strokeLineJoin = StrokeJoin.Round,
-            ) { roundedRect(l, t, r, b, 2.3f) }
+            path(fill = Ink, fillAlpha = ALPHA_MID) { roundedRect(l, t, r, b, 2.4f) }
         }
-        // Ubin kanan-atas berbentuk belah ketupat membulat (aksen One UI)
-        path(fill = Ink, fillAlpha = ALPHA_MID) {
-            moveTo(16.8f, 3.4f)
-            quadTo(17.2f, 3.1f, 17.6f, 3.4f)
-            lineTo(20.5f, 6.3f)
-            quadTo(20.9f, 6.7f, 20.5f, 7.1f)
-            lineTo(17.6f, 10f)
-            quadTo(17.2f, 10.4f, 16.8f, 10f)
-            lineTo(13.9f, 7.1f)
-            quadTo(13.5f, 6.7f, 13.9f, 6.3f)
+        // Ubin kanan-atas berbentuk belah ketupat membulat (aksen lembut One UI)
+        path(fill = Ink, fillAlpha = ALPHA_SOFT) {
+            moveTo(16.4f, 3.4f)
+            quadTo(17f, 2.8f, 17.6f, 3.4f)
+            lineTo(20.6f, 6.4f)
+            quadTo(21.2f, 7f, 20.6f, 7.6f)
+            lineTo(17.6f, 10.6f)
+            quadTo(17f, 11.2f, 16.4f, 10.6f)
+            lineTo(13.4f, 7.6f)
+            quadTo(12.8f, 7f, 13.4f, 6.4f)
             close()
         }
     }.build()
@@ -219,24 +204,12 @@ object XenonNavIcons {
         }
     }.build()
 
-    /** Gelembung chat organik membulat dengan dua garis kapsul singkat (unselected). */
+    /** Gelembung chat solid datar tanpa garis tepi dengan dua garis kapsul cutout EvenOdd (unselected). */
     private fun buildChat(): ImageVector = iconBuilder("XenonNav.Chat").apply {
-        path(fill = Ink, fillAlpha = ALPHA_SOFT) { speechBubble() }
-        path(
-            stroke = Ink,
-            strokeLineWidth = STROKE_WIDTH,
-            strokeLineCap = StrokeCap.Round,
-            strokeLineJoin = StrokeJoin.Round,
-        ) { speechBubble() }
-        path(
-            stroke = Ink,
-            strokeLineWidth = STROKE_WIDTH,
-            strokeLineCap = StrokeCap.Round,
-        ) {
-            moveTo(8.2f, 9.5f)
-            horizontalLineTo(15.8f)
-            moveTo(8.2f, 12.8f)
-            horizontalLineTo(13f)
+        path(fill = Ink, fillAlpha = ALPHA_MID, pathFillType = PathFillType.EvenOdd) {
+            speechBubble()
+            roundedRect(left = 7.6f, top = 8.4f, right = 16.4f, bottom = 10.1f, radius = 0.85f)
+            roundedRect(left = 7.6f, top = 11.7f, right = 13.4f, bottom = 13.4f, radius = 0.85f)
         }
     }.build()
 
@@ -250,37 +223,19 @@ object XenonNavIcons {
         }
     }.build()
 
-    /** Dompet membulat dengan lipatan kartu atas dan kancing sisi kanan (unselected). */
+    /** Dompet solid datar tanpa garis tepi dengan kartu atas lembut dan slot kancing (unselected). */
     private fun buildWallet(): ImageVector = iconBuilder("XenonNav.Wallet").apply {
         // Kartu lembut mengintip di atas dompet
         path(fill = Ink, fillAlpha = ALPHA_SOFT) {
-            roundedRect(5.2f, 3.9f, 18.2f, 8.2f, 2.2f)
+            roundedRect(5.2f, 3.8f, 18.2f, 9.2f, 2.3f)
         }
-        // Badan dompet
-        path(fill = Ink, fillAlpha = ALPHA_SOFT) {
+        // Badan dompet solid abu-abu menengah dengan slot kancing EvenOdd
+        path(fill = Ink, fillAlpha = ALPHA_MID, pathFillType = PathFillType.EvenOdd) {
             roundedRect(3.4f, 6.8f, 20.4f, 19.6f, 3.4f)
+            roundedRect(14.5f, 11.1f, 20.4f, 15.3f, 2.1f)
         }
-        path(
-            stroke = Ink,
-            strokeLineWidth = STROKE_WIDTH,
-            strokeLineCap = StrokeCap.Round,
-            strokeLineJoin = StrokeJoin.Round,
-        ) {
-            moveTo(5.6f, 6.8f)
-            verticalLineTo(5.8f)
-            quadTo(5.6f, 4.1f, 7.3f, 4.1f)
-            horizontalLineTo(16.6f)
-            quadTo(18.2f, 4.1f, 18.2f, 5.8f)
-            verticalLineTo(6.8f)
-        }
-        path(
-            stroke = Ink,
-            strokeLineWidth = STROKE_WIDTH,
-            strokeLineCap = StrokeCap.Round,
-            strokeLineJoin = StrokeJoin.Round,
-        ) { roundedRect(3.4f, 6.8f, 20.4f, 19.6f, 3.4f) }
-        path(fill = Ink, fillAlpha = ALPHA_PRIMARY) {
-            circle(16.4f, 13.2f, 1.35f)
+        path(fill = Ink, fillAlpha = 0.85f) {
+            circle(16.7f, 13.2f, 1.2f)
         }
     }.build()
 
@@ -456,6 +411,73 @@ object XenonNavIcons {
             circle(12f, 12f, 8.6f)
             circle(12f, 8.3f, 1.15f)
             roundedRect(10.85f, 10.9f, 13.15f, 16.8f, 1.15f)
+        }
+    }.build()
+
+    /**
+     * Bola dunia monokrom membulat (Bahasa): halo lembut + 2 kubah meridian tengah solid
+     * dan 4 sabit samping abu-abu menengah yang terpisah rapi oleh celah ekuator & meridian.
+     */
+    private fun buildLanguage(): ImageVector = iconBuilder("XenonNav.Language").apply {
+        // Halo lingkaran lembut agar senada dengan Appearance dan About
+        path(fill = Ink, fillAlpha = ALPHA_SOFT) {
+            circle(12f, 12f, 9.6f)
+        }
+        // Bola solid primer dengan potongan garis ekuator & 2 meridian elips membulat (EvenOdd)
+        path(fill = Ink, fillAlpha = ALPHA_MID) {
+            // Sabit kiri-atas
+            moveTo(3.75f, 10.45f)
+            arcTo(8.4f, 8.4f, 0f, false, true, 9.6f, 3.95f)
+            curveTo(8.35f, 5.7f, 7.65f, 7.95f, 7.5f, 10.45f)
+            quadTo(7.45f, 11.2f, 6.7f, 11.2f)
+            horizontalLineTo(4.4f)
+            quadTo(3.6f, 11.2f, 3.75f, 10.45f)
+            close()
+            // Sabit kiri-bawah
+            moveTo(3.75f, 13.55f)
+            quadTo(3.6f, 12.8f, 4.4f, 12.8f)
+            horizontalLineTo(6.7f)
+            quadTo(7.45f, 12.8f, 7.5f, 13.55f)
+            curveTo(7.65f, 16.05f, 8.35f, 18.3f, 9.6f, 20.05f)
+            arcTo(8.4f, 8.4f, 0f, false, true, 3.75f, 13.55f)
+            close()
+            // Sabit kanan-atas
+            moveTo(20.25f, 10.45f)
+            quadTo(20.4f, 11.2f, 19.6f, 11.2f)
+            horizontalLineTo(17.3f)
+            quadTo(16.55f, 11.2f, 16.5f, 10.45f)
+            curveTo(16.35f, 7.95f, 15.65f, 5.7f, 14.4f, 3.95f)
+            arcTo(8.4f, 8.4f, 0f, false, true, 20.25f, 10.45f)
+            close()
+            // Sabit kanan-bawah
+            moveTo(20.25f, 13.55f)
+            arcTo(8.4f, 8.4f, 0f, false, true, 14.4f, 20.05f)
+            curveTo(15.65f, 18.3f, 16.35f, 16.05f, 16.5f, 13.55f)
+            quadTo(16.55f, 12.8f, 17.3f, 12.8f)
+            horizontalLineTo(19.6f)
+            quadTo(20.4f, 12.8f, 20.25f, 13.55f)
+            close()
+        }
+        // Kubah meridian tengah solid (atas & bawah)
+        path(fill = Ink, fillAlpha = ALPHA_PRIMARY) {
+            // Kubah atas-tengah
+            moveTo(11.3f, 3.75f)
+            quadTo(12f, 3.3f, 12.7f, 3.75f)
+            curveTo(14.05f, 5.35f, 14.95f, 7.7f, 15.1f, 10.45f)
+            quadTo(15.15f, 11.2f, 14.35f, 11.2f)
+            horizontalLineTo(9.65f)
+            quadTo(8.85f, 11.2f, 8.9f, 10.45f)
+            curveTo(9.05f, 7.7f, 9.95f, 5.35f, 11.3f, 3.75f)
+            close()
+            // Kubah bawah-tengah
+            moveTo(9.65f, 12.8f)
+            horizontalLineTo(14.35f)
+            quadTo(15.15f, 12.8f, 15.1f, 13.55f)
+            curveTo(14.95f, 16.3f, 14.05f, 18.65f, 12.7f, 20.25f)
+            quadTo(12f, 20.7f, 11.3f, 20.25f)
+            curveTo(9.95f, 18.65f, 9.05f, 16.3f, 8.9f, 13.55f)
+            quadTo(8.85f, 12.8f, 9.65f, 12.8f)
+            close()
         }
     }.build()
 }

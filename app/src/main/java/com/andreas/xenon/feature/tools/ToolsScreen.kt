@@ -18,6 +18,7 @@ import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -28,8 +29,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.andreas.xenon.R
 import com.andreas.xenon.core.ui.components.feedback.IconBadge
 import com.andreas.xenon.core.ui.components.feedback.Tone
-import com.andreas.xenon.core.ui.components.feedback.container
-import com.andreas.xenon.core.ui.components.feedback.onContainer
 import com.andreas.xenon.core.ui.components.input.ActionIcon
 import com.andreas.xenon.core.ui.components.input.CatatButton
 import com.andreas.xenon.core.ui.components.layout.AppCard
@@ -44,10 +43,11 @@ import com.andreas.xenon.core.ui.theme.Spacing
 import com.andreas.xenon.core.ui.theme.XenonTheme
 import com.andreas.xenon.core.ui.theme.cardSurface
 import com.andreas.xenon.core.ui.theme.isLight
+import com.andreas.xenon.core.ui.theme.ledgerHead
 
 /**
- * Layar tab Alat (Tools): Flat Editorial Pastel Bento yang menampilkan 6 alat Xenon
- * dengan seluruh ikon flat-design kustom ([XenonIcons]) dan 6 rona pastel Mode Terang yang kontras.
+ * Layar tab Alat (Tools): bento editorial bersih bernuansa Soft Lavender-Stone dan netral minim outline
+ * dengan seluruh ikon pure flat 2D monokrom ([XenonIcons]).
  */
 @Composable
 fun ToolsScreen(
@@ -88,7 +88,6 @@ fun ToolsScreen(
                     subtitle = stringResource(R.string.dashboard_future_desc),
                     badge = stringResource(R.string.tools_badge_forecast),
                     icon = XenonIcons.Future,
-                    tone = Tone.Lavender,
                     onClick = onFuture,
                     modifier = Modifier
                         .padding(horizontal = Spacing.gutter)
@@ -115,7 +114,6 @@ fun ToolsScreen(
                         title = stringResource(R.string.dashboard_debt_title),
                         subtitle = stringResource(R.string.dashboard_debt_desc),
                         icon = XenonIcons.Debt,
-                        tone = Tone.Rose,
                         onClick = onDebts,
                         modifier = Modifier.weight(1f).fillMaxHeight(),
                     )
@@ -123,7 +121,6 @@ fun ToolsScreen(
                         title = stringResource(R.string.dashboard_recurring_title),
                         subtitle = stringResource(R.string.dashboard_recurring_desc),
                         icon = XenonIcons.Recurring,
-                        tone = Tone.Peach,
                         onClick = onRecurring,
                         modifier = Modifier.weight(1f).fillMaxHeight(),
                     )
@@ -142,7 +139,6 @@ fun ToolsScreen(
                         title = stringResource(R.string.dashboard_goals_title),
                         subtitle = stringResource(R.string.dashboard_goals_desc),
                         icon = XenonIcons.Goal,
-                        tone = Tone.Butter,
                         onClick = onGoals,
                         modifier = Modifier.weight(1f).fillMaxHeight(),
                     )
@@ -150,7 +146,6 @@ fun ToolsScreen(
                         title = stringResource(R.string.dashboard_limit_title),
                         subtitle = stringResource(R.string.dashboard_limit_desc),
                         icon = XenonIcons.SpendLimit,
-                        tone = Tone.Mint,
                         onClick = onSpendLimits,
                         modifier = Modifier.weight(1f).fillMaxHeight(),
                     )
@@ -169,7 +164,6 @@ fun ToolsScreen(
                     title = stringResource(R.string.common_transactions),
                     subtitle = stringResource(R.string.tx_subtitle),
                     icon = XenonIcons.Transactions,
-                    tone = Tone.Sky,
                     onClick = onTransactions,
                     modifier = Modifier.padding(horizontal = Spacing.gutter),
                 )
@@ -184,51 +178,52 @@ private fun ToolFeaturedCard(
     subtitle: String,
     badge: String,
     icon: ImageVector,
-    tone: Tone,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
     val iconBg = if (scheme.isLight) scheme.cardSurface else scheme.surfaceContainerHigh
-    val iconFg = scheme.onSurface
-    val fg = tone.onContainer()
-    AppCard(
-        modifier = modifier,
-        contentPadding = PaddingValues(Spacing.xl),
-        spacing = Spacing.md,
-        tone = tone,
+    Surface(
         onClick = onClick,
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = scheme.ledgerHead,
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
+        Column(
+            modifier = Modifier.padding(Spacing.xl),
+            verticalArrangement = Arrangement.spacedBy(Spacing.md),
         ) {
-            IconBadge(icon = icon, container = iconBg, content = iconFg, size = BadgeSize.Large)
             Row(
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                StatusPill(badge, tone = tone)
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                    contentDescription = null,
-                    tint = fg.copy(alpha = 0.7f),
-                    modifier = Modifier.size(Sizes.iconSmall),
+                IconBadge(icon = icon, container = iconBg, content = scheme.onSurface, size = BadgeSize.Large)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                ) {
+                    StatusPill(badge, tone = Tone.Neutral)
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                        contentDescription = null,
+                        tint = scheme.onSurfaceVariant,
+                        modifier = Modifier.size(Sizes.iconSmall),
+                    )
+                }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = scheme.onSurface,
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurfaceVariant,
                 )
             }
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleLarge,
-                color = fg,
-            )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = fg.copy(alpha = 0.78f),
-            )
         }
     }
 }
@@ -238,19 +233,15 @@ private fun ToolBentoCard(
     title: String,
     subtitle: String,
     icon: ImageVector,
-    tone: Tone,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val iconBg = if (scheme.isLight) scheme.cardSurface else scheme.surfaceContainerHigh
-    val iconFg = scheme.onSurface
-    val fg = tone.onContainer()
+    val iconBg = if (scheme.isLight) scheme.surfaceContainerLow else scheme.surfaceContainerHigh
     AppCard(
         modifier = modifier,
         contentPadding = PaddingValues(Spacing.lg),
         spacing = Spacing.lg,
-        tone = tone,
         onClick = onClick,
     ) {
         Row(
@@ -258,11 +249,11 @@ private fun ToolBentoCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            IconBadge(icon = icon, container = iconBg, content = iconFg, size = BadgeSize.Medium)
+            IconBadge(icon = icon, container = iconBg, content = scheme.onSurface, size = BadgeSize.Medium)
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
                 contentDescription = null,
-                tint = fg.copy(alpha = 0.65f),
+                tint = scheme.onSurfaceVariant.copy(alpha = 0.7f),
                 modifier = Modifier.size(Sizes.iconSmall),
             )
         }
@@ -273,14 +264,14 @@ private fun ToolBentoCard(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
-                color = fg,
+                color = scheme.onSurface,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodySmall,
-                color = fg.copy(alpha = 0.78f),
+                color = scheme.onSurfaceVariant,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -293,18 +284,14 @@ private fun ToolWideCard(
     title: String,
     subtitle: String,
     icon: ImageVector,
-    tone: Tone,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val iconBg = if (scheme.isLight) scheme.cardSurface else scheme.surfaceContainerHigh
-    val iconFg = scheme.onSurface
-    val fg = tone.onContainer()
+    val iconBg = if (scheme.isLight) scheme.surfaceContainerLow else scheme.surfaceContainerHigh
     AppCard(
         modifier = modifier,
         contentPadding = PaddingValues(Spacing.lg),
-        tone = tone,
         onClick = onClick,
     ) {
         Row(
@@ -312,7 +299,7 @@ private fun ToolWideCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.md),
         ) {
-            IconBadge(icon = icon, container = iconBg, content = iconFg, size = BadgeSize.Large)
+            IconBadge(icon = icon, container = iconBg, content = scheme.onSurface, size = BadgeSize.Large)
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(Spacing.xxs),
@@ -320,18 +307,18 @@ private fun ToolWideCard(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
-                    color = fg,
+                    color = scheme.onSurface,
                 )
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = fg.copy(alpha = 0.78f),
+                    color = scheme.onSurfaceVariant,
                 )
             }
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
                 contentDescription = null,
-                tint = fg.copy(alpha = 0.7f),
+                tint = scheme.onSurfaceVariant.copy(alpha = 0.7f),
                 modifier = Modifier.size(Sizes.iconSmall),
             )
         }

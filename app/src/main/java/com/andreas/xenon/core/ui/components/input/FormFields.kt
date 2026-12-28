@@ -23,11 +23,11 @@ import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuAnchorType
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldColors
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -52,26 +52,26 @@ import com.andreas.xenon.R
 import com.andreas.xenon.core.money.MoneyInput
 import com.andreas.xenon.core.ui.theme.Sizes
 import com.andreas.xenon.core.ui.theme.Spacing
-import com.andreas.xenon.core.ui.theme.cardSurface
 import com.andreas.xenon.core.ui.theme.isLight
 import com.andreas.xenon.core.ui.components.feedback.icon
 
-/** Warna field standar Soft Minimalist: OutlinedTextField berbatas tipis `outlineVariant` saat idle dan `primary` saat fokus. */
+/** Warna field tonal tanpa border ala Claude: permukaan lembut [surfaceContainerLow] saat idle dan [surfaceContainer] saat fokus. */
 @Composable
 private fun fieldColors(): TextFieldColors {
     val scheme = MaterialTheme.colorScheme
-    return OutlinedTextFieldDefaults.colors(
-        focusedContainerColor = scheme.cardSurface,
-        unfocusedContainerColor = scheme.cardSurface,
-        disabledContainerColor = scheme.surfaceContainerLow,
-        errorContainerColor = scheme.cardSurface,
-        focusedBorderColor = scheme.primary,
-        unfocusedBorderColor = scheme.outlineVariant,
-        disabledBorderColor = scheme.outlineVariant,
-        errorBorderColor = scheme.error,
+    return TextFieldDefaults.colors(
+        focusedContainerColor = scheme.surfaceContainer,
+        unfocusedContainerColor = scheme.surfaceContainerLow,
+        disabledContainerColor = scheme.surfaceContainerLow.copy(alpha = 0.55f),
+        errorContainerColor = scheme.errorContainer.copy(alpha = 0.45f),
+        focusedIndicatorColor = Color.Transparent,
+        unfocusedIndicatorColor = Color.Transparent,
+        disabledIndicatorColor = Color.Transparent,
+        errorIndicatorColor = Color.Transparent,
         focusedLabelColor = scheme.primary,
         unfocusedLabelColor = scheme.onSurfaceVariant,
         errorLabelColor = scheme.error,
+        cursorColor = scheme.primary,
     )
 }
 
@@ -102,7 +102,7 @@ fun AppTextField(
     visualTransformation: VisualTransformation = VisualTransformation.None,
 ) {
     val support = error ?: supportingText
-    OutlinedTextField(
+    TextField(
         value = value,
         onValueChange = onValueChange,
         label = { Text(label) },
@@ -206,7 +206,7 @@ fun <T> Dropdown(
             },
             tonalElevation = Sizes.elevationNone,
             shadowElevation = Sizes.elevationNone,
-            border = BorderStroke(Sizes.borderThin, MaterialTheme.colorScheme.outlineVariant),
+            border = BorderStroke(Sizes.borderThin, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
         ) {
             items.forEach { item ->
                 val isSelected = item == selected
@@ -281,7 +281,7 @@ fun SuggestField(
             },
             tonalElevation = Sizes.elevationNone,
             shadowElevation = Sizes.elevationNone,
-            border = BorderStroke(Sizes.borderThin, MaterialTheme.colorScheme.outlineVariant),
+            border = BorderStroke(Sizes.borderThin, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
         ) {
             matches.forEach { name ->
                 DropdownMenuItem(
@@ -356,8 +356,7 @@ fun SelectField(
         enabled = enabled,
         modifier = modifier.fillMaxWidth().heightIn(min = Sizes.field),
         shape = MaterialTheme.shapes.medium,
-        color = if (enabled) scheme.cardSurface else scheme.surfaceContainerLow,
-        border = BorderStroke(Sizes.borderThin, scheme.outlineVariant),
+        color = if (enabled) scheme.surfaceContainerLow else scheme.surfaceContainerLow.copy(alpha = 0.55f),
     ) {
         Row(
             Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm + Spacing.xxs),

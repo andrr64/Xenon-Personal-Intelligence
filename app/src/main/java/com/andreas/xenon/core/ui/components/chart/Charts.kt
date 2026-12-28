@@ -124,7 +124,7 @@ fun BarChart(
     }
     val measurer = rememberTextMeasurer()
     val labelStyle = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-    val gridColor = MaterialTheme.colorScheme.outlineVariant
+    val gridColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
     val density = LocalDensity.current
     val dashEffect = remember(density) {
         with(density) { PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx())) }
@@ -335,7 +335,7 @@ private fun PeriodColumns(
 ) {
     val colors = LocalMoneyColors.current
     val max = remember(income, expense) { (income + expense).maxOfOrNull { it.minor } ?: 0L }
-    val gridColor = MaterialTheme.colorScheme.outlineVariant
+    val gridColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
     val semanticsModifier = if (description != null) {
         modifier.fillMaxWidth().semantics { contentDescription = description }
     } else {
